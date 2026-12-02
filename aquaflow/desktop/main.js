@@ -21,7 +21,7 @@ const { registerCadIpc } = require("./cad-native");
 // AF-NEXT-006 — atomic project save/open, autosave snapshots, unclean-exit detection.
 const { registerProjectIpc, acquireSessionLock, releaseSessionLock } = require("./project-files");
 const { createOpenQueue, READY_CHANNEL, OPEN_CHANNEL } = require("./open-queue");
-const { registerRenderExportIpc } = require("./render-export");
+const { registerRenderExportIpc, consumeVideoDestination } = require("./render-export");
 // Durable main-process log + crash records (Help → Open Logs Folder) and the startup
 // page-file / commit check shown as a banner in the UI.
 const crashLog = require("./crash-log");
@@ -418,8 +418,9 @@ function registerLicenseIpc() {
 // anchor click. With NO will-download handler, packaged Electron leaves that download
 // as an orphaned .tmp in the Downloads folder and the button appears to do nothing —
 // this is exactly the "click Export, no response" symptom. Save straight to the user's
-// Downloads folder under the suggested name (de-duplicated) and reveal it, so every
-// export gives an unmistakable, dialog-independent response.
+// Downloads folder under the suggested name (de-duplicated) and reveals it, so every
+// export gives an unmistakable response. A video render can first confirm an exact path
+// through render:choose-video-file; that one-time destination takes precedence here.
 function installDownloadHandler() {
   session.defaultSession.on("will-download", (_event, item) => {
     try {
@@ -427,8 +428,9 @@ function installDownloadHandler() {
       const suggested = item.getFilename() || "aquaflow-download";
       const ext = path.extname(suggested);
       const stem = path.basename(suggested, ext);
-      let target = path.join(downloads, suggested);
-      for (let n = 1; fs.existsSync(target); n++) target = path.join(downloads, `${stem} (${n})${ext}`);
+      const chosen = consumeVideoDestination(suggested);
+      let target = chosen || path.join(downloads, suggested);
+      if (!chosen) for (let n = 1; fs.existsSync(target); n++) target = path.join(downloads, `${stem} (${n})${ext}`);
       item.setSavePath(target);
       item.once("done", (_e, state) => {
         if (state === "completed") {

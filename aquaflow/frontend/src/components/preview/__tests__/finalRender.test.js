@@ -6,6 +6,7 @@ import {
   isGpuLimitError, checkGpu, verifyTierScene, applyFinalExtras, renderStats, formatClock,
   frameFileName, frameDigits, sequencePrefix, sequenceNote, encodeWav, createSequenceSink,
   createVideoSink, createZipWriter, snapshotView, restoreView, abortError, tierLabel, FINAL_SIZE_EXPONENT,
+  studioExportPixelRatio, chooseVideoDestination, cancelVideoDestination,
 } from "../finalRender";
 import { QUALITY_CONFIG, TIER_ORDER } from "../sceneQuality";
 import { halfResSprayEnabled } from "../halfResParticles";
@@ -62,6 +63,15 @@ describe("quality choice", () => {
     expect(supersampleFor({ tier: "ultra", width: 3840, height: 2160 })).toBe(1);
     expect(supersampleFor({ tier: "ultra", width: 1920, height: 1080, maxSize: 3000 })).toBe(1.5);
     expect(supersampleFor({ tier: "ultra", width: 1280, height: 720 })).toBe(2);
+  });
+
+  it("Studio video preserves preview density and supersamples Final and Ultra within GPU limits", () => {
+    const frame = { width: 1920, height: 1080 };
+    expect(studioExportPixelRatio({ ...frame, quality: "preview", previewRatio: 1.75 })).toBe(1.75);
+    expect(studioExportPixelRatio({ ...frame, quality: "high", previewRatio: 1 })).toBe(1.5);
+    expect(studioExportPixelRatio({ ...frame, quality: "ultra", previewRatio: 1 })).toBe(2);
+    expect(studioExportPixelRatio({ ...frame, quality: "ultra", previewRatio: 1, maxPixels: 1920 * 1080 * 3 })).toBe(1.5);
+    expect(studioExportPixelRatio({ ...frame, quality: "preview", previewRatio: 2, maxSize: 3000 })).toBe(1.5);
   });
 });
 
@@ -392,5 +402,29 @@ describe("entry-GPU final size limit", () => {
     expect(cap("ultra", "software", 3840, 2160)).toBeNull();
     expect(cap("ultra", "mid", 3840, 2160)).toBe("ultra");
     expect(cap(null, "entry", 3840, 2160)).toBeNull();
+  });
+});
+
+
+describe("video save destination", () => {
+  it("uses a browser download when no desktop dialog is available", async () => {
+    expect(await chooseVideoDestination("show.mp4", null)).toEqual({ name: "show.mp4", path: null, desktop: false });
+  });
+
+  it("honours dialog cancellation before rendering", async () => {
+    const bridge = { chooseVideoFile: vi.fn(async () => ({ canceled: true })) };
+    expect(await chooseVideoDestination("show.mp4", bridge)).toBeNull();
+    expect(bridge.chooseVideoFile).toHaveBeenCalledWith({ name: "show.mp4", title: "Save rendered video as" });
+  });
+
+  it("keeps the selected path and releases an unused reservation", async () => {
+    const bridge = {
+      chooseVideoFile: vi.fn(async () => ({ ok: true, path: "D:/Videos/My Show.mp4", name: "show.mp4" })),
+      cancelVideoFile: vi.fn(),
+    };
+    const destination = await chooseVideoDestination("show.mp4", bridge);
+    expect(destination).toEqual({ name: "show.mp4", path: "D:/Videos/My Show.mp4", desktop: true });
+    cancelVideoDestination(destination, bridge);
+    expect(bridge.cancelVideoFile).toHaveBeenCalledWith("show.mp4");
   });
 });

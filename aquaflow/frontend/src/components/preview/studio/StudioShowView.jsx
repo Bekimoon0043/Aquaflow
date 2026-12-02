@@ -3,7 +3,7 @@
 // with, bloom, a reflective rippled basin, indirect light from lit water and a night sky.
 // It follows the preview clock and the project's camera track, and renders frame-exact video.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { EasyScene } from "../../panels/easy/EasyScene";
 import { poolShape, basinPolygon, sceneItems, showJets } from "../../panels/easy/sceneData";
 import { createShowHistory } from "./showHistory";
@@ -25,7 +25,7 @@ function showClips(plan, timelineTracks) {
   }));
 }
 
-export default function StudioShowView({ cameraTrack, followCamera = true, song = null, render = {}, onClose }) {
+const StudioShowView = forwardRef(function StudioShowView({ cameraTrack, followCamera = true, song = null, render = {}, onClose }, ref) {
   const hostRef = useRef(null);
   const sceneRef = useRef(null);
   const fixtures = useEngineeringStore((s) => s.fixtures);
@@ -90,6 +90,7 @@ export default function StudioShowView({ cameraTrack, followCamera = true, song 
     if (!scene || job) return;
     const { planBake, frameShowTime, frameTimestamp } = await import("../../../video/bakedTimeline");
     const { openBakedEncoder } = await import("../../../video/bakedEncoder");
+    const { createFrameCapture, gpuMaxSize, studioExportPixelRatio, chooseVideoDestination, cancelVideoDestination } = await import("../finalRender");
     const total = Number(plan?.duration) || Math.max(1, ...((timelineTracks || []).flatMap((t) => (t.clips || []).map((c) => (Number(c.startTime) || 0) + (Number(c.duration) || 0)))));
     const startS = Math.min(Math.max(0, Number(render.bakeStart) || 0), Math.max(0, total - 0.1));
     const durationS = Number(render.bakeDuration) > 0 ? Number(render.bakeDuration) : Math.max(0.1, total - startS);
@@ -102,27 +103,35 @@ export default function StudioShowView({ cameraTrack, followCamera = true, song 
     scene.baking = true;
     const canvas = scene.renderer.domElement;
     const keep = { w: hostRef.current.clientWidth, h: hostRef.current.clientHeight, pr: scene.renderer.getPixelRatio() };
+    let destination = null;
     try {
-      scene.renderer.setPixelRatio(1);
+      const pr = studioExportPixelRatio({ quality: render.exportQuality, previewRatio: keep.pr,
+        width: bake.width, height: bake.height, maxSize: gpuMaxSize(scene) });
+      const capture = pr !== 1 ? createFrameCapture(canvas, bake.width, bake.height) : null;
+      scene.renderer.setPixelRatio(pr);
       scene.renderer.setSize(bake.width, bake.height, false);
-      scene.composer?.setPixelRatio?.(1);
+      scene.composer?.setPixelRatio?.(pr);
       scene.composer?.setSize(bake.width, bake.height);
       scene.camera.aspect = bake.width / bake.height;
       scene.camera.updateProjectionMatrix();
-      const encoder = await openBakedEncoder(canvas, bake, { audio: song?.file ? { file: song.file, loopS: song.loopS || 0 } : null });
+      const encoder = await openBakedEncoder(capture?.canvas || canvas, bake, { audio: song?.file ? { file: song.file, loopS: song.loopS || 0 } : null });
+      const name = `aquaflow-studio-${bake.width}x${bake.height}-${Date.now()}.${encoder.codec?.ext || "mp4"}`;
+      destination = await chooseVideoDestination(name);
+      if (!destination) { await encoder.cancel?.(); throw Object.assign(new Error("cancelled"), { name: "AbortError" }); }
       for (let i = 0; i < bake.frames; i++) {
         if (abort.aborted) { encoder.cancel?.(); throw Object.assign(new Error("cancelled"), { name: "AbortError" }); }
         scene.renderAt(frameShowTime(bake, i), 1 / bake.fps);
+        capture?.capture();
         await encoder.addFrame(frameTimestamp(bake, i), 1 / bake.fps);
         if (i % 15 === 0) { setJob((j) => j && { ...j, frame: i }); await new Promise((r) => setTimeout(r, 0)); }
       }
       const out = await encoder.finish();
-      const name = `aquaflow-studio-${bake.width}x${bake.height}-${Date.now()}.${out.ext || "mp4"}`;
       const url = URL.createObjectURL(out.blob);
       const a = document.createElement("a"); a.href = url; a.download = name; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
-      setMsg(`✓ ${bake.width}×${bake.height} · ${bake.fps} fps · ${bake.durationS.toFixed(1)} s${encoder.hasAudio ? " · with music" : ""} · ${Math.round((Date.now() - started) / 1000)} s → ${name}`);
+      setMsg(`✓ ${bake.width}×${bake.height} · ${bake.fps} fps · ${bake.durationS.toFixed(1)} s · ${pr}× detail${encoder.hasAudio ? " · with music" : ""} · ${Math.round((Date.now() - started) / 1000)} s → ${destination.path || name}`);
     } catch (e) {
+      cancelVideoDestination(destination);
       setMsg(e?.name === "AbortError" ? "Render cancelled." : `Render failed: ${e?.message || e}`);
     } finally {
       scene.baking = false;
@@ -137,6 +146,8 @@ export default function StudioShowView({ cameraTrack, followCamera = true, song 
     }
   };
 
+  useImperativeHandle(ref, () => ({ renderVideo }));
+
   return (
     <div style={{ position: "absolute", inset: 0, zIndex: 5, background: "#050b16" }}>
       <div ref={hostRef} style={{ position: "absolute", inset: 0 }} />
@@ -150,4 +161,6 @@ export default function StudioShowView({ cameraTrack, followCamera = true, song 
       </div>
     </div>
   );
-}
+});
+
+export default StudioShowView;

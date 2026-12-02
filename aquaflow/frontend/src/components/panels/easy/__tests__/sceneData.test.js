@@ -38,4 +38,14 @@ describe("show jets for the Studio renderer", () => {
     expect(jets.find((j) => j.id === "v").varioSpanDeg).toBe(40);
     expect(jets.find((j) => j.id === "w").varioSpanDeg).toBe(80);
   });
+  it("flags air cannons as blasts (drawn as a wide foaming column), not plain jets", () => {
+    const jets = showJets([
+      { id: "a50", type: "nozzle_air_shooter_50e_50m_oase", x: 0, y: 0, engineering: { jetHeightM: 50 } },
+      { id: "a20", type: "nozzle_air_shooter_24e_30m_oase", x: 4, y: 0, engineering: { jetHeightM: 20 } },
+      { id: "jet", type: "nozzle_straight_dn15", x: 8, y: 0, engineering: { jetHeightM: 12 } },
+    ]);
+    expect(jets.find((j) => j.id === "a50").blast).toBe(true);
+    expect(jets.find((j) => j.id === "a20").blast).toBe(true);
+    expect(jets.find((j) => j.id === "jet").blast).toBe(false);
+  });
 });

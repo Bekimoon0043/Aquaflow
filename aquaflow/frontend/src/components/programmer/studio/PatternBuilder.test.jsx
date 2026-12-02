@@ -19,7 +19,7 @@ const ring = (n, height) => Array.from({ length: n }, (_, i) => ({
 
 let replace;
 function setup({ height = 2.5, head = 4 } = {}) {
-  useEngineeringStore.setState({ fixtures: ring(8, height), siteModels: [], params: { ...useEngineeringStore.getState().params, design_head_m: head } });
+  useEngineeringStore.setState({ fixtures: [...ring(8, height), ...Array.from({ length: 8 }, (_, i) => ({ id: `light-${i + 1}`, label: `Light ${i + 1}`, type: 'light_uw_rgb_36w', x: i, y: 0, engineering: {} }))], siteModels: [], params: { ...useEngineeringStore.getState().params, design_head_m: head } });
   useProjectStore.setState({ programmer: null });
   replace = vi.fn();
   useICANPreviewStore.setState({ replace, playback: 'stopped', position: 0 });
@@ -82,7 +82,7 @@ describe('Pattern builder in the 3D show timeline', () => {
     expect(useEngineeringStore.getState().fixtures[0].engineering.jetHeightM).toBe(.58); // nothing yet
     fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }));
     const state = useEngineeringStore.getState();
-    expect(state.fixtures.every(f => f.engineering.jetHeightM === 2)).toBe(true);
+    expect(state.fixtures.filter(f => f.type.startsWith('nozzle_')).every(f => f.engineering.jetHeightM === 2)).toBe(true);
     expect(state.params.design_head_m).toBe(3);
     expect(within(dialog).queryByRole('alert')).toBeNull();
   });
@@ -95,5 +95,31 @@ describe('Pattern builder in the 3D show timeline', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('dialog', { name: 'Pattern builder' })).toBeNull();
     expect(screen.getByText(/Low jets/)).toBeTruthy();
+  });
+});
+
+
+describe('Pattern builder light mode and live mini preview', () => {
+  it('shows the animated water preview, then switches to light-specific controls and output', () => {
+    setup();
+    fireEvent.click(screen.getByRole('button', { name: /Pattern builder/ }));
+    const dialog = screen.getByRole('dialog', { name: 'Pattern builder' });
+    expect(within(dialog).getByRole('img', { name: 'Live preview of the jets' })).toBeTruthy();
+
+    fireEvent.change(within(dialog).getByLabelText('Pattern group'), { target: { value: 'quick:lights' } });
+    expect(within(dialog).getByRole('img', { name: 'Live preview of the lights' })).toBeTruthy();
+    expect(within(dialog).getByLabelText('Min brightness')).toBeTruthy();
+    expect(within(dialog).getByLabelText('Max brightness')).toBeTruthy();
+    expect(within(dialog).queryByLabelText('High')).toBeNull();
+    expect(within(dialog).queryByText(/Jets about/)).toBeNull();
+    expect(within(dialog).queryByText('Lights match the water')).toBeNull();
+
+    fireEvent.click(within(dialog).getByRole('radio', { name: /Light chase/ }));
+    fireEvent.change(within(dialog).getByLabelText('Max brightness'), { target: { value: '80' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Apply' }));
+    expect(recipes()).toHaveLength(1);
+    expect(recipes()[0]).toMatchObject({ intensity: 80, color: '#65d9d0' });
+    expect(useProjectStore.getState().programmer.studio.groups.map(group => group.name)).toContain('All lights');
+    expect(useProjectStore.getState().programmer.timelineClips.every(clip => clip.type.startsWith('lighting_'))).toBe(true);
   });
 });

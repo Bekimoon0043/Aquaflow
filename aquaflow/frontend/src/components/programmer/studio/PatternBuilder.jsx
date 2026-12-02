@@ -11,6 +11,7 @@ import {
 } from './patternLibrary';
 import { fillSong, grid, syncPatternOptions } from './beatSync';
 import { attachSong, useSongBeats } from './musicSync';
+import { PatternPreview } from './PatternCreator';
 import { useStems } from './stemSync';
 import { STEM_ROLES } from './stemAnalysis';
 import { availableSources, programFromStems, songStem, sourceById, suggestRows } from './stemProgram';
@@ -54,6 +55,15 @@ const Advanced = ({ on, open = false, note = '', children }) => (on
 const withoutSync = ({ sync, ...rest }) => rest; // eslint-disable-line no-unused-vars
 const mmss = t => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')}`;
 const SECTION_COLORS = { intro: '#2f6bff', verse: '#35d0c0', chorus: '#ffb347', bridge: '#9b6bff', outro: '#2f6bff' };
+const LIGHT_PRESETS = {
+  wave: ['Light wave', 'A soft brightness wave travels through the group'],
+  chase: ['Light chase', 'Lights run one after another around the group'],
+  ripple: ['Light ripple', 'Brightness spreads out from the centre'],
+  breathing: ['Breathing glow', 'All lights brighten and dim together'],
+  mirror: ['Mirror glow', 'Two halves brighten towards or away from the middle'],
+  sparkle: ['Twinkle', 'Random lights twinkle on and off'],
+  pulse: ['Flash pulse', 'All lights pulse together'],
+};
 
 const readText = file => (typeof file.text === 'function' ? file.text() : new Promise((resolve, reject) => {
   const reader = new FileReader();
@@ -135,13 +145,19 @@ export default function PatternBuilder({ studio, items, params = {}, showLength 
   const group = groups.find(g => g.id === groupId);
   const lightGroup = groups.find(g => g.id === lights.groupId);
   const members = membersOf(group);
+  const lightOnly = members.length > 0 && members.every(isLightItem);
   const controls = PRESET_CONTROLS[preset];
   const set = patch => setOptions(o => ({ ...o, ...patch }));
   const minLevel = controls.minLevel ? Math.min(options.minLevel, options.maxLevel) : 0;
   const synced = syncOn && analysis ? syncPatternOptions(preset, { ...options, minLevel }, analysis, { members: members.length }) : null;
   const finalOptions = synced?.info ? synced.options : { ...options, minLevel };
   const timing = snapCycles(finalOptions.duration, finalOptions.lapSeconds);
-  const visibility = visibilityCheck({ members, params, minLevel, maxLevel: options.maxLevel });
+  const previewField = { kind: 'custom', shape: ['chase', 'pulse'].includes(preset) ? 'pulse' : preset === 'sparkle' ? 'triangle' : 'sine',
+    path: ['breathing', 'pulse'].includes(preset) ? 'together' : preset === 'ripple' ? 'from-point' : preset === 'sparkle' ? 'random' : 'around',
+    motion: 'repeat', period: timing.lapSeconds, crests: options.crests || 1, opposite: preset === 'mirror',
+    low: minLevel, high: options.maxLevel, width: preset === 'chase' || preset === 'pulse' ? 0.16 : 0.5 };
+  const previewLight = { color: options.color, colorMode: 'solid', colors: [options.color] };
+  const visibility = lightOnly ? null : visibilityCheck({ members, params, minLevel, maxLevel: options.maxLevel });
   const songLength = analysis ? Math.min(600, Math.round(analysis.duration * 10) / 10) : null;
   const wholeLength = songLength || showLength;
   const editing = !!base.current;
@@ -154,7 +170,7 @@ export default function PatternBuilder({ studio, items, params = {}, showLength 
     if (!group) return;
     const previous = [...applied].reverse().find(a => !a.fill) || base.current;
     const result = buildPatternUnit(studio, { preset, options: finalOptions, group, items,
-      lights: lights.enabled && lightGroup ? { group: lightGroup, color: lights.color, level: lights.level } : null,
+      lights: !lightOnly && lights.enabled && lightGroup ? { group: lightGroup, color: lights.color, level: lights.level } : null,
       unitId: previous?.unitId || null, replaceIds: previous?.recipeIds || [] });
     let next = result.studio;
     const g = synced?.info ? grid(analysis) : null;
@@ -356,7 +372,7 @@ export default function PatternBuilder({ studio, items, params = {}, showLength 
       <input ref={importRef} type="file" accept="application/json,.json" hidden aria-label="Import presets file" onChange={e => { importPresets(e.target.files?.[0]); e.target.value = ''; }} />
     </div>
 
-    <label className="pb-row" title="Which jets the pattern runs on. Quick groups are created on Apply; fixture data is not changed.">
+    <label className="pb-row" title={lightOnly ? 'Which lights this pattern controls.' : 'Which jets the pattern runs on. Quick groups are created on Apply; fixture data is not changed.'}>
       <span>Group</span>
       <select aria-label="Pattern group" value={groupId} onChange={e => setGroupId(e.target.value)}>
         {!groups.length && <option value="">No programmable items</option>}
@@ -366,13 +382,18 @@ export default function PatternBuilder({ studio, items, params = {}, showLength 
     {group?.quick && <small className="pb-hint">Creates group “{group.name}”, ordered clockwise</small>}
 
     <div className="pb-presets" role="radiogroup" aria-label="Pattern preset">
-      {PATTERN_PRESETS.map(p => <button key={p.id} role="radio" aria-checked={preset === p.id} className={preset === p.id ? 'active' : ''} title={p.hint} onClick={() => pick(p.id)}>
-        <PresetIcon id={p.id} /><b>{p.label}</b><small>{p.hint}</small>
-      </button>)}
+      {PATTERN_PRESETS.map(p => {
+        const [label, hint] = lightOnly ? LIGHT_PRESETS[p.id] : [p.label, p.hint];
+        return <button key={p.id} role="radio" aria-checked={preset === p.id} className={preset === p.id ? 'active' : ''} title={hint} onClick={() => pick(p.id)}>
+          <PresetIcon id={p.id} /><b>{label}</b><small>{hint}</small>
+        </button>;
+      })}
     </div>
 
+    <PatternPreview field={previewField} light={previewLight} mode={lightOnly ? 'light' : 'water'} />
+
     <div className="pb-controls">
-      <Slider label="Speed" min={1} max={60} step={.5} value={options.lapSeconds} onChange={v => set({ lapSeconds: v })}
+      <Slider label={lightOnly ? 'Cycle time' : 'Speed'} min={1} max={60} step={.5} value={options.lapSeconds} onChange={v => set({ lapSeconds: v })}
         tip="Seconds for one lap. Snapped so a whole number of laps fills the clip and the loop is seamless."
         display={synced?.info ? synced.info.label.replace(/^lap /, '') : `${timing.lapSeconds} s/lap`} />
       {synced?.info
@@ -381,8 +402,8 @@ export default function PatternBuilder({ studio, items, params = {}, showLength 
         : <small className="pb-hint" title={timing.snapped ? `You chose ${timing.requested} s; ${timing.cycles} whole laps fit ${options.duration} s exactly.` : 'Whole laps — the loop is seamless.'}>
             ↻ {timing.cycles} lap{timing.cycles > 1 ? 's' : ''}{timing.snapped ? ` · snapped to ${timing.lapSeconds} s for a seamless loop` : ' · seamless loop'}
           </small>}
-      {controls.minLevel && <Slider label="Low" unit=" %" min={0} max={100} value={options.minLevel} onChange={v => set({ minLevel: Math.min(v, options.maxLevel) })} tip="Lowest water level between crests" />}
-      <Slider label="High" unit=" %" min={5} max={100} value={options.maxLevel} onChange={v => set({ maxLevel: v, minLevel: Math.min(options.minLevel, v) })} tip="Highest water level at the crest" />
+      {controls.minLevel && <Slider label={lightOnly ? 'Min brightness' : 'Low'} unit=" %" min={0} max={100} value={options.minLevel} onChange={v => set({ minLevel: Math.min(v, options.maxLevel) })} tip={lightOnly ? 'Lowest light brightness between crests' : 'Lowest water level between crests'} />}
+      <Slider label={lightOnly ? 'Max brightness' : 'High'} unit=" %" min={5} max={100} value={options.maxLevel} onChange={v => set({ maxLevel: v, minLevel: Math.min(options.minLevel, v) })} tip={lightOnly ? 'Highest light brightness at the crest' : 'Highest water level at the crest'} />
       {controls.direction && <label className="pb-row" title={preset === 'mirror' ? 'Halves move towards or away from the middle' : 'Which way the crest travels'}>
         <span>Direction</span>
         <select aria-label="Direction" value={options.order} onChange={e => set({ order: e.target.value })}>
@@ -395,8 +416,8 @@ export default function PatternBuilder({ studio, items, params = {}, showLength 
           <option value="sides">Left | right</option><option value="front-back">Front | back</option>
         </select>
       </label>}
-      {controls.crests && <Slider label="Crests" min={1} max={4} value={options.crests} onChange={v => set({ crests: v })} tip="How many crests chase each other around the group" />}
-      {controls.smoothness && <div className="pb-row" title="Shape of each crest"><span>Shape</span>
+      {controls.crests && <Slider label={lightOnly ? 'Light crests' : 'Crests'} min={1} max={4} value={options.crests} onChange={v => set({ crests: v })} tip="How many crests chase each other around the group" />}
+      {controls.smoothness && <div className="pb-row" title="Shape of each crest"><span>{lightOnly ? 'Fade shape' : 'Shape'}</span>
         <div className="pb-segment" role="radiogroup" aria-label="Shape">
           {SMOOTHNESS.map(([id, label]) => <button key={id} role="radio" aria-checked={options.smoothness === id} className={options.smoothness === id ? 'active' : ''} onClick={() => set({ smoothness: id })}>{label}</button>)}
         </div></div>}
@@ -408,7 +429,7 @@ export default function PatternBuilder({ studio, items, params = {}, showLength 
         <label title="Start time in seconds"><span>Start</span><input aria-label="Start" type="number" min={0} max={599} step={.5} value={options.start} onChange={e => set({ start: Math.max(0, Number(e.target.value) || 0) })} /></label>
         <label title="Clip length in seconds"><span>Length</span><input aria-label="Length" type="number" min={1} max={600} step={.5} value={options.duration} onChange={e => set({ duration: Math.max(1, Number(e.target.value) || 1) })} /></label>
         <button onClick={() => set({ start: 0, duration: wholeLength })} title={`${songLength ? 'Whole song' : 'Whole show'}: 0–${wholeLength} s`}>{songLength ? 'Whole song' : 'Whole show'}</button>
-        <input aria-label="Water colour" type="color" value={options.color} onChange={e => set({ color: e.target.value })} title="Clip colour" />
+        <input aria-label={lightOnly ? 'Light colour' : 'Water colour'} type="color" value={options.color} onChange={e => set({ color: e.target.value })} title="Pattern colour" />
       </div>
     </div>
 
@@ -447,12 +468,12 @@ export default function PatternBuilder({ studio, items, params = {}, showLength 
         <label className="pb-check" title="Snap start and length to bars, laps to whole beats; chase, sparkle and pulse hit on the beat">
           <input type="checkbox" aria-label="Sync to music" checked={syncOn} disabled={!beats.file} onChange={e => toggleSync(e.target.checked)} />Sync to music</label>
         <span className="sp-grow" />
-        <button onClick={fill} disabled={!beats.file || !group || beats.status === 'working'}
-          title="Lay patterns over the whole song for this group: calm intro, waves in verses, chase and mirror in choruses, ripple accents, fade-out ending. Levels follow the music. Lights follow if ticked below. Replaces an earlier fill; one Undo removes it.">♫ Fill the song</button>
+        {!lightOnly && <button onClick={fill} disabled={!beats.file || !group || beats.status === 'working'}
+          title="Lay patterns over the whole song for this group: calm intro, waves in verses, chase and mirror in choruses, ripple accents, fade-out ending. Levels follow the music. Lights follow if ticked below. Replaces an earlier fill; one Undo removes it.">♫ Fill the song</button>}
       </div>
     </div>
 
-    <div className="pb-stems" aria-label="Stems">
+    {!lightOnly && <div className="pb-stems" aria-label="Stems">
       <div className="pb-row">
         <strong title="Separate tracks of the song (drums, bass, vocals, other…) from the producer, a DAW or a stem splitter">Stems</strong>
         <span className="sp-grow" />
@@ -552,9 +573,9 @@ export default function PatternBuilder({ studio, items, params = {}, showLength 
             title={`Each linked part drives its group: ${rowsNow.map(r => `${sourceById(r.sourceId)?.label} → ${groups.find(g => g.id === r.groupId)?.name || '?'}`).join('; ')}. Kicks and hats lift the jets on every hit, bass and other parts follow their loudness, a melody moves the jets with the notes and rests when nobody sings. Replaces earlier stem programming; one Undo removes it.`}>Follow exactly</button>
         </div>
       </Advanced>}
-    </div>
+    </div>}
 
-    <div className="pb-lights">
+    {!lightOnly && <div className="pb-lights">
       <label className="pb-check" title="Adds a light pattern with the same order, laps and spread"><input type="checkbox" checked={lights.enabled} disabled={!lightGroups.length} onChange={e => setLights(l => ({ ...l, enabled: e.target.checked }))} />
         Lights match the water{!lightGroups.length && <small> · no lights</small>}</label>
       {lights.enabled && <>
@@ -564,7 +585,7 @@ export default function PatternBuilder({ studio, items, params = {}, showLength 
         </label>
         <Slider label="Brightness" unit=" %" min={5} max={100} value={lights.level} onChange={v => setLights(l => ({ ...l, level: v }))} tip="Softer than the water by default" />
       </>}
-    </div>
+    </div>}
 
     {visibility?.warnings.length > 0 && <div className="pb-warnings" role="alert">
       {visibility.warnings.map(w => <div key={w.code} className="pb-warning" title={w.detail}><span>⚠ {w.text}</span>

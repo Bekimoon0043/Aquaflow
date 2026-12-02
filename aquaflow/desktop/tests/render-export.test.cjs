@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { createRenderExportStore, registerRenderExportIpc, safeFileName } = require("../render-export");
+const { createRenderExportStore, registerRenderExportIpc, safeFileName, safeVideoName, consumeVideoDestination, cancelVideoDestination } = require("../render-export");
 
 const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), "aquaflow-render-export-"));
 
@@ -80,4 +80,35 @@ test("append and patch stream one file inside the approved folder only", () => {
   assert.deepEqual([...fs.readFileSync(path.join(dir, "w.abc"))], [1, 9, 3, 4, 5, 6]);
   assert.throws(() => store.write(token, "w.abc", new Uint8Array([1]), { mode: "patch", offset: -1 }), /offset/);
   assert.throws(() => store.write(token, "../w.abc", new Uint8Array([1]), { mode: "append" }), /Refusing/);
+});
+
+
+test("video save dialog reserves the exact user-chosen path once", async () => {
+  const dir = tmpDir(), handlers = {};
+  const win = { webContents: { mainFrame: "main" } };
+  const event = { sender: win.webContents, senderFrame: "main" };
+  registerRenderExportIpc({
+    ipcMain: { handle: (name, fn) => { handlers[name] = fn; } }, getMainWindow: () => win,
+    dialog: { showSaveDialog: async () => ({ canceled: false, filePath: path.join(dir, "My Show") }) },
+  });
+  assert.equal(safeVideoName("studio-show.mp4"), "studio-show.mp4");
+  assert.equal(safeVideoName("../escape.mp4"), null);
+  const chosen = await handlers["render:choose-video-file"](event, { name: "studio-show.mp4" });
+  const target = path.join(dir, "My Show.mp4");
+  assert.deepEqual(chosen, { ok: true, path: target, name: "studio-show.mp4" });
+  assert.equal(consumeVideoDestination("studio-show.mp4"), target);
+  assert.equal(consumeVideoDestination("studio-show.mp4"), null);
+});
+
+test("cancelled video dialog and cancelled render leave no destination", async () => {
+  const handlers = {};
+  const win = { webContents: { mainFrame: "main" } };
+  const event = { sender: win.webContents, senderFrame: "main" };
+  registerRenderExportIpc({
+    ipcMain: { handle: (name, fn) => { handlers[name] = fn; } }, getMainWindow: () => win,
+    dialog: { showSaveDialog: async () => ({ canceled: true }) },
+  });
+  assert.deepEqual(await handlers["render:choose-video-file"](event, { name: "cancelled.webm" }), { canceled: true });
+  assert.equal(consumeVideoDestination("cancelled.webm"), null);
+  cancelVideoDestination("unused.webm");
 });

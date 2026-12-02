@@ -1,5 +1,32 @@
 # AquaFlow Studio — Current Status
 
+**2026-11-25: AquaFlow Studio 1.2.100 - Depence R4 look, measured side by side; the Odaa film show**
+
+- **New show** `Desktop/Odaa_3Obsa_Depence_Film.aquapkg`, built by `aquaflow/frontend/scripts/build-odaa-depence-f1.mjs` (fill data `scripts/data/odaa-depence-f1-fill.json`) on `Odaa_3Obsa_Music_Synced_Pattern.aquapkg`, which is unchanged.
+  - **Source:** the LuxuryCon Depence film of fountain F1 (151.8 s), studied second by second and frame by frame. Its soundtrack is an edit of the 3Obsa song: film 0–12.9 s → song +9.80, 12.9–64.8 → +26.35, 64.8–117.3 → +51.20, 117.3–149.6 → +171.20.
+  - **Fill:** song stretches the film skips repeat its choreography from the most similar music (2-bar spectral match, clip-budgeted). Song 245 s is a true chorus repeat (match 0.91).
+  - **Left out:** the image projections and the laser line.
+  - **Blasts:** copied unchanged; the build verifies the 1,020 blast clips are identical. Sun-ray jets raised to 16 m for the film's shooters.
+  - **Size:** 48,606 clips, under the 50,000 limit. Fastest 1D swing 55°/s (drives 88°/s).
+- **Renderer, from side-by-side stills with the film:**
+  - Jets are solid lit bodies (even body plus a glassy core), about 0.3 m wide at 8 m and 0.4 m at 14 m, white-hot at the nozzle.
+  - A wider body spreads the same light, so dense white shows (Bellagio) no longer burn to a white wall.
+  - An open Vario is a filled translucent cone (54 overlapping sheet outlets, each at 2 % light and ambient), coloured, not white.
+  - Lamp light on the lake is local (pool gain 0.5).
+- **Verified:** 216 files / 2,097 tests pass. Stills compared at 10 film moments (Odaa) and Bellagio 26/125/230 s.
+- **Not verified:** the new show played end to end in the installed app; live playback speed on a slow GPU.
+
+**2026-11-25: AquaFlow Studio 1.2.99 - Depence R4-style water in the Studio renderer**
+
+- **Reference:** LuxuryCon's Depence R4 film "Ethiopia 13 Fountains" (10.5 min, 13,297 frames), studied in contact sheets and frame-by-frame crops. Depence draws every jet as a continuous glowing stream, keeps loose drops for the crown spray, lights jets full height and breaks lamp light on the water into glints.
+- **Continuous streams** (`components/panels/easy/streamRibbons.js`): each outlet's water is one lit ribbon through the drops that left over the last flight, so 1D/2D/3D swings draw arches, X-shapes and S-curves. Switch-on/off edges are found by bisection (rising heads, detached falling tails). The quad is the geometry's `position` attribute; without it three.js draws nothing.
+- **Widths:** water jets about 0.15 m at 8 m up to 0.35 m, widening as they break up. Air cannons (`nozzle_air_shooter_*`, flagged `blast` in `showJets`) are about 1 m wide at 50 m and spray wider.
+- **Crown:** past the apex, 70 % of a vertical jet's drops fade within 0.6 s and 30 % fall back and splash (`crownFade`). Angled arcs fall back whole. The top fifth of the rise is softened.
+- **Look:** finer spray dots, dimmer streak lines, softer guided-light fade, stronger bloom, rippled glints in the lamp pools, and no design-mode base discs in shows.
+- **Kimi's 1.2.95–1.2.98 work** (Studio preview in Show Programming, light-only Pattern Builder, video save dialog, supersampled Studio video) is included in this build.
+- **Verified:** 216 test files / 2,097 tests pass (new: `streamRibbons.test.js`, crown fade, blast detection) and the 7 desktop render-export tests. Stills of Odaa (25/31/85/145/175 s) and Bellagio (26/125/230 s) were compared before and after.
+- **Not verified:** live playback speed on a slow GPU (up to 120,000 stream segments per frame) and a full exported video.
+
 **2026-11-24: AquaFlow Studio 1.2.94 - Odaa · 3Obsa ten-pattern show (client running order) + rainbow sketch from the front**
 
 - **New show** `Desktop/Odaa_3Obsa_10_Patterns.aquapkg`, built by `aquaflow/frontend/scripts/build-odaa-3obsa-patterns.mjs` on the same site and song. It follows the client's ten patterns in order:

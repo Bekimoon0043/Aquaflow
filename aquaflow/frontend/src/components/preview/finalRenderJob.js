@@ -7,6 +7,7 @@ import {
   runFinalRender, bakeTierFor, verifyTierScene, supersampleFor, gpuMaxSize, snapshotView, restoreView,
   createFrameCapture, createVideoSink, createSequenceSink, sequencePrefix, sequenceNote, encodeWav,
   openDesktopFolderWriter, createZipWriter, tierLabel, finishWithWatch, entryTierCap, settleWithin, watchContextLoss, waitForContext,
+  chooseVideoDestination, cancelVideoDestination,
 } from "./finalRender";
 
 const download = (blob, name) => {
@@ -107,20 +108,23 @@ export async function runBakeJob({
     const { openBakedEncoder } = await import("../../video/bakedEncoder");
     const capture = pr !== 1 ? createFrameCapture(s.canvas, plan.width, plan.height) : null;
     const encoder = await openBakedEncoder(capture ? capture.canvas : s.canvas, plan, { audio });
+    const file = `aquaflow-${stamp}-${tier}-${Date.now()}.${encoder.codec?.ext || "mp4"}`;
+    const destination = await chooseVideoDestination(file);
+    if (!destination) { await settleWithin(encoder.cancel?.()); return { cancelled: true }; }
     try {
       const sink = createVideoSink({ encoder, capture, scene: s });
       await s.bakeVideo({ plan, sampleSignals: sampler.sample, encoder: sink, abort, pixelRatio: pr, onProgress: progress });
       progress({ frame: plan.frames, frames: plan.frames, phase: "finalize" });
-      const { blob, ext, codec } = await finishWithWatch(encoder, {
+      const { blob, codec } = await finishWithWatch(encoder, {
         abort, isLost, timeoutMs: 60000 + plan.frames * 100,
       });
-      const file = `aquaflow-${stamp}-${tier}-${Date.now()}.${ext}`;
       download(blob, file);
       return {
-        file, bytes: blob.size, codec: codec.video.toUpperCase(), supersample: pr,
+        file: destination.path || file, bytes: blob.size, codec: codec.video.toUpperCase(), supersample: pr,
         hasAudio: encoder.hasAudio, audioInfo: encoder.audioInfo || null, audioNote: encoder.audioNote || null,
       };
     } catch (e) {
+      cancelVideoDestination(destination);
       await settleWithin(encoder.cancel?.());   // may never settle after a GPU reset
       throw e;
     }

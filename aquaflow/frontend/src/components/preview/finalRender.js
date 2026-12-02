@@ -86,6 +86,16 @@ export function supersampleFor({ tier, width, height, maxSize = 16384, maxPixels
   return 1;
 }
 
+export function studioExportPixelRatio({ quality = "preview", previewRatio = 1, width, height, maxSize = 16384, maxPixels = MAX_SUPERSAMPLE_PIXELS }) {
+  const preview = Math.min(2, Math.max(1, Number(previewRatio) || 1));
+  const want = quality === "ultra" ? 2 : quality === "high" ? Math.max(1.5, preview) : preview;
+  const choices = [...new Set([want, 2, 1.75, 1.5, 1.25, 1])].filter(pr => pr <= want).sort((a, b) => b - a);
+  for (const pr of choices) {
+    if (width * pr <= maxSize && height * pr <= maxSize && width * height * pr * pr <= maxPixels) return pr;
+  }
+  return 1;
+}
+
 /** Live preview adaptive quality must never act during a bake or while a bake holds a tier. */
 export const adaptiveAllowed = ({ bakeTier = null, baking = false } = {}) => !bakeTier && !baking;
 
@@ -521,4 +531,16 @@ export async function openDesktopFolderWriter(bridge, { title } = {}) {
     async finish() { return null; },
     get bytes() { return bytes; },
   };
+}
+
+export async function chooseVideoDestination(name, bridge = globalThis.window?.aquaflow?.render) {
+  if (!bridge?.chooseVideoFile) return { name, path: null, desktop: false };
+  const res = await bridge.chooseVideoFile({ name, title: "Save rendered video as" });
+  if (!res || res.canceled) return null;
+  if (!res.ok) throw new Error(res.error || "Could not choose a video destination.");
+  return { name, path: res.path || name, desktop: true };
+}
+
+export function cancelVideoDestination(destination, bridge = globalThis.window?.aquaflow?.render) {
+  if (destination?.desktop) bridge?.cancelVideoFile?.(destination.name);
 }

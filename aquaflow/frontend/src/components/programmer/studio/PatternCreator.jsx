@@ -33,7 +33,7 @@ function resample(points) {
   });
 }
 
-function Preview({ field, light }) {
+export function PatternPreview({ field, light, mode = 'water' }) {
   const [t, setT] = useState(1.2);
   useEffect(() => {
     let alive = true, last = performance.now(), handle;
@@ -45,20 +45,22 @@ function Preview({ field, light }) {
   }, []);
   const geo = useMemo(() => memberGeometry(previewMembers, { origin: field.origin || 'tip' }), [field.origin]);
   const span = Math.max(4, field.period * 2);
-  const local = 1.2 + (t % span); // stay clear of the soft start
+  const local = 1.2 + (t % span);
   const levels = geo.map(g => fieldLevel({ ...field, ease: 0 }, g, local, local + 100));
   const W = 300, H = 120;
   const colour = i => light.colorMode === 'sequence' && light.colors?.length ? light.colors[Math.min(light.colors.length - 1, Math.floor(((t % 12) / 12) * light.colors.length))]
     : light.colorMode === 'rainbow' ? `hsl(${Math.round(((i / PREVIEW_JETS - local / 10) % 1 + 1) % 1 * 360)} 90% 60%)` : light.color;
   return <div className="pc-preview">
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Live preview of the jets">
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={mode === 'light' ? 'Live preview of the lights' : 'Live preview of the jets'}>
       {previewMembers.map((m, i) => {
         const cx = W / 2 + m.x * 120, cy = 58 + m.y * 46, h = levels[i] / 100 * 34;
-        return <g key={m.id}><line x1={cx} x2={cx} y1={cy} y2={cy - h} stroke={colour(i)} strokeWidth="3" strokeLinecap="round" opacity={0.35 + levels[i] / 160} />
-          <circle cx={cx} cy={cy} r="1.6" fill="#7f95a8" /></g>;
+        return <g key={m.id}>{mode === 'light'
+          ? <circle cx={cx} cy={cy} r={3 + levels[i] / 28} fill={colour(i)} opacity={0.2 + levels[i] / 125} />
+          : <><line x1={cx} x2={cx} y1={cy} y2={cy - h} stroke={colour(i)} strokeWidth="3" strokeLinecap="round" opacity={0.35 + levels[i] / 160} />
+            <circle cx={cx} cy={cy} r="1.6" fill="#7f95a8" /></>}</g>;
       })}
     </svg>
-    <small>Live preview: {PREVIEW_JETS} jets around a triangle (tip at the top) — taller line = higher water</small>
+    <small>{mode === 'light' ? 'Live light preview: dot size and opacity show brightness and colour' : `Live preview: ${PREVIEW_JETS} jets around a triangle (tip at the top) — taller line = higher water`}</small>
   </div>;
 }
 
@@ -269,7 +271,7 @@ export default function PatternCreator({ studio, items, start = 0, editBlock = n
         </section>
       </div>
       <aside className="pc-side">
-        <Preview field={effective} light={L} />
+        <PatternPreview field={effective} light={L} />
         <div className="pc-actions">
           <button className="sp-primary" onClick={add}>{editBlock ? 'Update pattern' : '+ Add to timeline'}</button>
           <button onClick={save} title="Keep this pattern type in this project and on this computer">★ Save as my pattern</button>

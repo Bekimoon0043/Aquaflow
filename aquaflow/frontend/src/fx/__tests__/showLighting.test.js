@@ -1,5 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { showLampLevels, showLightExposure } from '../../components/panels/easy/EasyScene';
+import { crownFade, showLampLevels, showLightExposure } from '../../components/panels/easy/EasyScene';
+
+describe('crown spray after the apex', () => {
+  const vy = 9.81 * 2;                       // apex 2 s after leaving the nozzle
+  it('every drop is visible on the way up', () => {
+    expect(crownFade(1.9, vy, 1)).toBe(1);
+  });
+  it('a vertical jet’s crown drops fade away within 0.6 s of the apex', () => {
+    expect(crownFade(2.3, vy, 1)).toBeCloseTo(0.5, 6);
+    expect(crownFade(2.6, vy, 1)).toBe(0);
+    expect(crownFade(4, vy, 1)).toBe(0);
+  });
+  it('the drops that fall back stay visible down to the lake', () => {
+    expect(crownFade(3.5, vy, 1, true)).toBe(1);
+  });
+  it('an angled arc stays a coherent stream and falls back whole', () => {
+    expect(crownFade(3.5, vy, Math.cos(Math.PI / 4))).toBeGreaterThan(0.95);   // 45° rainbow jet
+    expect(crownFade(3.5, vy, Math.cos(Math.PI / 3))).toBe(1);                 // 60° arc
+    expect(crownFade(2.6, vy, Math.cos(0.4))).toBeGreaterThan(0); // slightly tilted: partly fades
+  });
+});
 
 describe('Studio standalone light rendering', () => {
   it('an off lamp emits no lens or pool light', () => {

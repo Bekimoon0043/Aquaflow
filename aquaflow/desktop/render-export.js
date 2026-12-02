@@ -1,5 +1,6 @@
-// AF-3D-VID-002 — image-sequence export: the renderer asks the user for a folder once,
-// then streams numbered frames (and an audio WAV + note) into it.
+// AF-3D-VID-002 — image-sequence export and native video destination selection.
+// Image export asks for a folder once, then streams numbered frames (and an audio WAV + note).
+// Video export remembers one exact user-confirmed save path for the matching blob download.
 //
 // Security model: the renderer never sends a path. "render:choose-folder" opens the OS
 // folder dialog and returns an opaque token for the folder the USER picked; every write
@@ -11,6 +12,24 @@ const crypto = require("crypto");
 
 const MAX_FILE_BYTES = 256 * 1024 * 1024;           // one 8K PNG is far below this
 const SAFE_NAME = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,120}\.(png|wav|txt|vdb|ply|json|abc|glb|fbx|py)$/i;
+const VIDEO_NAME = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,180}\.(mp4|webm)$/i;
+const videoDestinations = new Map();
+
+function safeVideoName(name) {
+  const value = String(name || "");
+  return VIDEO_NAME.test(value) && !value.includes("..") && path.basename(value) === value ? value : null;
+}
+
+function consumeVideoDestination(name) {
+  const key = String(name || "");
+  const target = videoDestinations.get(key) || null;
+  videoDestinations.delete(key);
+  return target;
+}
+
+function cancelVideoDestination(name) {
+  videoDestinations.delete(String(name || ""));
+}
 
 function safeFileName(name) {
   const n = String(name || "");
@@ -80,8 +99,23 @@ function registerRenderExportIpc({ ipcMain, dialog, getMainWindow, fs: fsx = fs 
     if (!fsx.statSync(folder).isDirectory()) throw new Error("Not a folder.");
     return { ok: true, path: folder, token: store.approve(folder) };
   });
+  handle("render:choose-video-file", async (options = {}) => {
+    const name = safeVideoName(options.name);
+    if (!name) throw new Error("Choose an MP4 or WebM video filename.");
+    const extension = path.extname(name).toLowerCase();
+    const res = await dialog.showSaveDialog(getMainWindow(), {
+      title: String(options.title || "Save rendered video as").slice(0, 120),
+      defaultPath: name,
+      filters: [{ name: extension === ".webm" ? "WebM video" : "MP4 video", extensions: [extension.slice(1)] }],
+    });
+    if (res.canceled || !res.filePath) return { canceled: true };
+    const target = path.extname(res.filePath).toLowerCase() === extension ? res.filePath : `${res.filePath}${extension}`;
+    videoDestinations.set(name, target);
+    return { ok: true, path: target, name };
+  });
+  handle("render:cancel-video-file", async (name) => { cancelVideoDestination(name); return { ok: true }; });
   handle("render:write-file", async (token, name, bytes, options) => store.write(token, name, bytes, options || {}));
   return store;
 }
 
-module.exports = { registerRenderExportIpc, createRenderExportStore, safeFileName, MAX_FILE_BYTES };
+module.exports = { registerRenderExportIpc, createRenderExportStore, safeFileName, safeVideoName, consumeVideoDestination, cancelVideoDestination, MAX_FILE_BYTES };

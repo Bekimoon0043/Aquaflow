@@ -100,6 +100,7 @@ const LIGHT_PRESETS = [
 export default function PreviewPanel() {
   const canvasRef    = useRef(null);
   const sceneRef     = useRef(null);
+  const studioShowRef = useRef(null);
   const containerRef = useRef(null);
 
   // View state belongs to the unified AquaFlow project, not to this component.
@@ -771,6 +772,10 @@ if (sitePreview.active && sitePreview.plan) {
   };
 
   const renderSmoothVideo = async () => {
+    if (renderSettings.studioLook !== false && exportFormat === "video" && studioShowRef.current?.renderVideo) {
+      await studioShowRef.current.renderVideo();
+      return;
+    }
     const scene = sceneRef.current;
     if (!scene || bake) return;
     if (recording) { scene.stopRecording(); setRecording(false); }
@@ -907,7 +912,7 @@ if (sitePreview.active && sitePreview.plan) {
         <canvas ref={canvasRef} aria-label="Interactive 3D fountain viewport" style={{ flex:1, display:"block", minWidth:0 }}
           onPointerEnter={() => sceneRef.current && setActiveScene(sceneRef.current)} />
         {renderSettings.studioLook !== false && (
-          <StudioShowView cameraTrack={cameraTrack} followCamera={cam === CAMERA_MODES.ANIMATED}
+          <StudioShowView ref={studioShowRef} cameraTrack={cameraTrack} followCamera={cam === CAMERA_MODES.ANIMATED}
             song={resolveExportSong({ source: sitePreview.active && sitePreview.plan ? "site-preview" : "timeline", site: sitePreview, programmerSong: programmerSong || liveAssetFiles.get(SONG_ASSET) || null })}
             render={renderSettings} onClose={() => updateRender({ studioLook: false })} />
         )}

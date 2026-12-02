@@ -71,6 +71,8 @@ export function showJets(fixtures) {
       axes: motion?.axes || 0, splayDeg: motion?.splayDeg || 0, aimTiltDeg: Number(e.aimTiltDeg) || Number(e.aimDeg) || 0,
       vario: /vario_jet/i.test(String(f.type || "")), varioSpanDeg: Number(e.varioSpanDeg) > 0 ? Number(e.varioSpanDeg) : 40,
       bell: /mushroom|bell|umbrella/i.test(String(e.nozzleStyle || "")),
+      // An air cannon / air shooter throws a thick, foaming column, much wider than a water jet.
+      blast: /air_?shooter|air_?burst|cannon|blast/i.test(String(f.type || "")),
       outlets: Math.max(1, Math.round(Number(e.outletCount) || 1)), lightId: pairedTo.get(f.id) || nearestLight(f) };
   });
 }

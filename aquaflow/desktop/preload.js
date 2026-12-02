@@ -87,11 +87,15 @@ contextBridge.exposeInMainWorld("aquaflow", {
     memoryStatus() { return ipcRenderer.invoke("system:memory-status"); },
   },
 
-  // AF-3D-VID-002 — PNG image-sequence export. chooseFolder() opens the OS dialog and returns
-  // { ok, path, token } | { canceled }; writeFile only writes bare *.png/*.wav/*.txt and simulation-cache (*.vdb/*.ply/*.json/*.abc/*.glb/*.py) names; options.mode "append"/"patch" stream one .abc
+  // AF-3D-VID-002 — PNG image-sequence export plus native video destination selection.
+  // chooseFolder() opens an OS folder dialog; chooseVideoFile() reserves the exact video path
+  // confirmed by the user before rendering starts.
+  // chooseFolder() returns { ok, path, token } | { canceled }; writeFile only writes bare *.png/*.wav/*.txt and simulation-cache (*.vdb/*.ply/*.json/*.abc/*.glb/*.py) names; options.mode "append"/"patch" stream one .abc
   // into the folder behind that token.
   render: {
     chooseFolder(options) { return ipcRenderer.invoke("render:choose-folder", options || {}); },
+    chooseVideoFile(options) { return ipcRenderer.invoke("render:choose-video-file", options || {}); },
+    cancelVideoFile(name) { return ipcRenderer.invoke("render:cancel-video-file", String(name || "")); },
     writeFile(token, name, bytes, options) {
       const mode = options && (options.mode === "append" || options.mode === "patch") ? options.mode : undefined;
       return ipcRenderer.invoke("render:write-file", String(token || ""), String(name || ""), bytes,
