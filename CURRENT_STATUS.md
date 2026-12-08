@@ -1,5 +1,20 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-08: AquaFlow Studio 1.2.101 - Beat pattern: make patterns by watching beats 1 · 2 · 3 · 4**
+
+- **Research (as a user):** seven buttons and three editors make "a pattern"; every time is typed in seconds; music sync is a tick box below the fold; the beat of the bar is never shown; correcting the beat grid is done blind.
+- **Beat pad** (`programmer/studio/BeatPad.jsx`, logic in `beatPattern.js`): the gold **♩ Beat pattern** button in the 3D show timeline and in Show Programming.
+  - One row per group of jets or lights, one square per beat (or half beat) of 1, 2 or 4 bars. Click: strong → soft → off.
+  - Moves per row: Jump / Roll / Hold (lights: Flash / Roll / On); ready rhythms (every beat, 1 & 3, 2 & 4 …); low and high level; colour.
+  - The column under the music lights up while the show plays; **▶ Watch the beats** runs it without playing the show. Each row has a live level meter.
+  - Placement is in bars: start bar, "plays for N bars", to the end of the section, whole song. Clip count is shown (warning above 20,000).
+  - "Beats look off?": nudge ◀ ▶ and **This is beat 1** correct the song's beat grid while watching the count.
+  - Output is ordinary curve recipes (one unit, pieces ≤ 16 s so hits stay sharp at 25 samples/s). It reopens in the pad by double-click, follows drags and resizes in whole loops.
+- **Beat counter** 1 · 2 · 3 · 4 with the bar number on both transport bars, once the song's beats are known.
+- **Verified:** 218 test files / 2,110 tests pass (new: `beatPattern.test.js`, `BeatPad.test.jsx`); production build; the pad opened on `Odaa_3Obsa_10_Patterns.aquapkg` in a real browser in both screens, a pattern added, no page errors.
+- **Not verified:** the pad with a song whose beats are analysed (the test show had no cached beats, so it ran on the 75 BPM tempo map); how a fast Jump looks in 3D water on real nozzle physics.
+- **Not done yet (from the research):** bar numbers on the timeline ruler, one "Add pattern" entry instead of seven buttons, the Pattern builder split into "one pattern" and "whole show from music".
+
 **2026-11-25: AquaFlow Studio 1.2.100 - Depence R4 look, measured side by side; the Odaa film show**
 
 - **New show** `Desktop/Odaa_3Obsa_Depence_Film.aquapkg`, built by `aquaflow/frontend/scripts/build-odaa-depence-f1.mjs` (fill data `scripts/data/odaa-depence-f1-fill.json`) on `Odaa_3Obsa_Music_Synced_Pattern.aquapkg`, which is unchanged.

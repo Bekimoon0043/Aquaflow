@@ -24,6 +24,8 @@ import SpatialPlan from './SpatialPlan';
 import StudioTimeline from './StudioTimeline';
 import EnvelopeEditor from './EnvelopeEditor';
 import PatternBuilder, { VisibilityBadge } from './PatternBuilder';
+import BeatPad, { TransportBeat } from './BeatPad';
+import { BEAT_PRESET } from './beatPattern';
 import { readFountainDesign } from './fountainDesign';
 import { conflictSummary, groupConflicts } from './groupAdvisor';
 import { useMusicLanes } from './MusicLanes';
@@ -59,7 +61,14 @@ export default function ShowStudio() {
   const [message, setMessage] = useState(''), [frame, setFrame] = useState(0), [palette, setPalette] = useState(false);
   const [commandSearch, setCommandSearch] = useState(''), [builder, setBuilderState] = useState(null);
   // null = closed; { key, editId } = open (editId reopens a builder-made pattern in place).
-  const setBuilder = (open, editId = null) => setBuilderState(open ? { key: Date.now(), editId } : null);
+  const [beatPad, setBeatPad] = useState(null);
+  const openBeatPad = (editId = null) => { setBuilderState(null); setBeatPad({ key: Date.now(), editId }); };
+  // Beat patterns reopen in the Beat pad, everything else in the pattern builder.
+  const setBuilder = (open, editId = null) => {
+    if (open && editId && studio.recipes.find(r => r.id === editId)?.pattern?.preset === BEAT_PRESET) { openBeatPad(editId); return; }
+    if (open) setBeatPad(null);
+    setBuilderState(open ? { key: Date.now(), editId } : null);
+  };
   const [groupName, setGroupName] = useState(''), [prompt, setPrompt] = useState(() => readPrompt('Back row slow blue wave in the chorus, drums fireworks on the drop, everything white at the end'));
   const [aiDuration, setAiDuration] = useState(24), [proposal, setProposal] = useState(null), [proposalIds, setProposalIds] = useState([]), [ghost, setGhost] = useState(false), [busy, setBusy] = useState(false);
   // ✦ AI compose: the song analysis and basin it reads, and its status line.
@@ -337,8 +346,8 @@ export default function ShowStudio() {
       <button className="sp-primary" onClick={save} disabled={pending}>Save .aqua</button><button onClick={() => setPalette(true)} title="Commands · Ctrl+K">⌘ Commands</button><button onClick={() => navigate('geometry')}>Engineering ↗</button>
     </header>
     <div className="sp-transport"><button onClick={() => { setPlaying(false); seek(0); }} title="Stop preview">■</button><button className="sp-play" onClick={() => { if (time >= end) seek(0); setPlaying(!playing); }} disabled={pending || !clips.length}>{playing ? 'Ⅱ Pause' : '▶ Play preview'}</button>
-      <output>{clock(time)}</output><button aria-pressed={loop} onClick={() => setLoop(!loop)}>Loop</button><span className="sp-divider" />
-      <button onClick={() => addPattern()}>+ Pattern</button><button onClick={() => setBuilder(true)} title="Build a wave, chase, ripple… with live preview">✦ Pattern builder</button><button onClick={createGroup}>+ Group</button><button onClick={() => setTab('ai')}>AI compose</button><button onClick={() => setTab('compile')}>Compile / Siemens</button><button className={plcPlaying ? 'sp-primary' : ''} onClick={() => setTab('compile')} title="Send this show to PLCSIM or the PLC">{plcPlaying ? `PLC ▶ ${plcPlaying.elapsed.toFixed(1)}s` : '▶ Play on PLC'}</button><SiteSyncButton items={items} studio={studio} change={change} clips={clips} audio={audio} time={time} playing={playing} />
+      <output>{clock(time)}</output><TransportBeat studio={studio} time={time} /><button aria-pressed={loop} onClick={() => setLoop(!loop)}>Loop</button><span className="sp-divider" />
+      <button className="sp-primary" onClick={() => openBeatPad()} title="The easy way: tick what the water and lights do on beats 1 · 2 · 3 · 4, and watch the beats move with the music">♩ Beat pattern</button><button onClick={() => addPattern()}>+ Pattern</button><button onClick={() => setBuilder(true)} title="Build a wave, chase, ripple… with live preview">✦ Pattern builder</button><button onClick={createGroup}>+ Group</button><button onClick={() => setTab('ai')}>AI compose</button><button onClick={() => setTab('compile')}>Compile / Siemens</button><button className={plcPlaying ? 'sp-primary' : ''} onClick={() => setTab('compile')} title="Send this show to PLCSIM or the PLC">{plcPlaying ? `PLC ▶ ${plcPlaying.elapsed.toFixed(1)}s` : '▶ Play on PLC'}</button><SiteSyncButton items={items} studio={studio} change={change} clips={clips} audio={audio} time={time} playing={playing} />
       <span className="sp-grow" /><button aria-pressed={!studio.layout.hideExplorer} onClick={() => layout({ hideExplorer: !studio.layout.hideExplorer })}>Explorer</button><button aria-pressed={!studio.layout.hideInspector} onClick={() => layout({ hideInspector: !studio.layout.hideInspector })}>Inspector</button><label className="sp-inline">Layout<select value={studio.layout.preset} onChange={e => { layout({ preset: e.target.value }); if (e.target.value === 'AI') setTab('ai'); }}>{['Compose', 'Spatial', 'Timing', 'AI'].map(p => <option key={p}>{p}</option>)}</select></label>
     </div>
     <div className="sp-main">
@@ -452,6 +461,9 @@ export default function ShowStudio() {
       onPatternBuilder={() => setBuilder(true)} onEditPattern={id => setBuilder(true, id)} stripExtras={<VisibilityBadge studio={studio} items={items} params={params} />} />
     {builder && <PatternBuilder key={builder.key} editRecipeId={builder.editId} studio={studio} items={items} params={params} showLength={Math.round(Math.max(30, end) * 10) / 10}
       onChange={next => change(next)} onUndo={doc.undo} onClose={() => setBuilder(false)} />}
+    {beatPad && <BeatPad key={beatPad.key} editRecipeId={beatPad.editId} studio={studio} items={items} showLength={Math.round(Math.max(30, end) * 10) / 10}
+      time={time} playing={playing} onSeek={seek} onTogglePlay={() => setPlaying(v => !v)}
+      onChange={next => change(next)} onUndo={doc.undo} onClose={() => setBeatPad(null)} />}
     <footer className="sp-footer" role="status"><span>{message || (issues.length ? `${issues.length} programming issue(s) — open Compile to review` : 'Engineering linked · Space play/pause · Ctrl+G group · Ctrl+D duplicate · Ctrl+K commands')}</span>{message && <button onClick={() => setMessage('')}>×</button>}<span className="sp-grow" /><span>{items.filter(i => i.tracks.length).length} programmable · {studio.groups.length} show groups</span></footer>
     {palette && <div className="sp-modal" onClick={() => setPalette(false)}><div role="dialog" aria-label="Show commands" onClick={e => e.stopPropagation()}><div className="sp-strip"><strong>Commands</strong><button onClick={() => setPalette(false)}>Close</button></div><input autoFocus aria-label="Find command" placeholder="Find a command…" value={commandSearch} onChange={e => setCommandSearch(e.target.value)} />{commands.filter(([label]) => label.toLowerCase().includes(commandSearch.toLowerCase())).map(([label, run, key]) => <button key={label} onClick={() => { setPalette(false); run(); }}>{label}<kbd>{key}</kbd></button>)}</div></div>}
   </div>;

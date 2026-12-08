@@ -7,6 +7,8 @@ import { createFullShowPreview } from '../../../utils/fullShowPreview';
 import StudioTimeline from './StudioTimeline';
 import PreviewSequence from './PreviewSequence';
 import PatternBuilder, { VisibilityBadge } from './PatternBuilder';
+import BeatPad, { TransportBeat } from './BeatPad';
+import { BEAT_PRESET } from './beatPattern';
 import { useProgrammerSong } from './musicSync';
 import { usePreviewSongPlayback } from './previewAudio';
 import {
@@ -38,7 +40,13 @@ export default function PreviewShowTimeline({ height = 300 }) {
   const [view, setView] = useState('sequence');
   // null = closed; { key, editId } = open (editId reopens a builder-made pattern).
   const [builder, setBuilder] = useState(null);
-  const openBuilder = (editId = null) => setBuilder({ key: Date.now(), editId });
+  // The Beat pad: a pattern ticked on the beats of the bar. Beat patterns reopen in it.
+  const [beatPad, setBeatPad] = useState(null);
+  const openBeatPad = (editId = null) => { setBuilder(null); setBeatPad({ key: Date.now(), editId }); };
+  const openBuilder = (editId = null) => {
+    if (editId && isBeatRecipe(editId)) { openBeatPad(editId); return; }
+    setBeatPad(null); setBuilder({ key: Date.now(), editId });
+  };
   // The show's song plays with the 3D preview. The preview sidebar's own player takes
   // over while it is open (it plays the same file), so the song never doubles up.
   const song = useProgrammerSong();
@@ -51,6 +59,7 @@ export default function PreviewShowTimeline({ height = 300 }) {
   useEffect(() => { history.current = []; setUndoDepth(0); }, [revision]);
 
   const studio = useMemo(() => readStudio(programmer), [programmer]);
+  const isBeatRecipe = id => studio.recipes.find(r => r.id === id)?.pattern?.preset === BEAT_PRESET;
   const items = useMemo(
     () => inventory(fixtures, models, poolCenter(geometry, params, poolType)),
     [fixtures, models, geometry, params, poolType],
@@ -165,12 +174,13 @@ export default function PreviewShowTimeline({ height = 300 }) {
         {preview.playback === 'playing' ? 'Ⅱ Pause' : '▶ Play preview'}
       </button>
       <output>{clock(preview.position)}</output>
+      <TransportBeat studio={studio} time={preview.position} />
       <button onClick={undo} disabled={!undoDepth} title="Undo last timeline edit">↶ Undo</button>
       <button aria-pressed={loop} onClick={() => setLoop(value => !value)}>Loop</button>
       <span className="sp-divider" />
       <span className="preview-timeline-cues">{resolved.clips.length} resolved cues</span>
       {song && <span className="preview-timeline-song" title={`${song.name} plays with the preview`}>♪ {song.name}</span>}
-      {editable && <button onClick={() => openBuilder(editable.id)} title="Open this pattern in the pattern builder">✦ Edit in builder</button>}
+      {editable && <button onClick={() => openBuilder(editable.id)} title="Open this pattern in the editor that made it">✦ Edit pattern</button>}
       {resolved.issues.length > 0 && <span className="preview-timeline-error">{resolved.issues.length} issue(s)</span>}
       {message && <span className="preview-timeline-message">{message}</span>}
       <span className="sp-grow" />
@@ -180,7 +190,7 @@ export default function PreviewShowTimeline({ height = 300 }) {
       studio={studio} items={items} definitions={programmer?.patternDefinitions || []} time={preview.position}
       playing={preview.playback === 'playing'} showLength={showLength} onSeek={preview.seek}
       onChange={change} onChangeLive={changeLive}
-      onEditInBuilder={id => openBuilder(id)} onPatternBuilder={() => openBuilder()} onProgrammingView={() => setView('programming')}
+      onEditInBuilder={id => openBuilder(id)} onPatternBuilder={() => openBuilder()} onBeatPad={() => openBeatPad()} onProgrammingView={() => setView('programming')}
       extras={<VisibilityBadge studio={studio} items={items} params={params} />}
     /> : <>
     <div className="seq-bar"><strong>PROGRAMMING VIEW</strong><span className="seq-muted">Group / channel rows, as in Show Programming</span>
@@ -201,5 +211,8 @@ export default function PreviewShowTimeline({ height = 300 }) {
     </>}
     {builder && <PatternBuilder key={builder.key} editRecipeId={builder.editId} studio={studio} items={items} params={params} showLength={showLength}
       onChange={next => change(next)} onUndo={undo} onClose={() => setBuilder(null)} />}
+    {beatPad && <BeatPad key={beatPad.key} editRecipeId={beatPad.editId} studio={studio} items={items} showLength={showLength}
+      time={preview.position} playing={preview.playback === 'playing'} onSeek={preview.seek} onTogglePlay={play}
+      onChange={next => change(next)} onUndo={undo} onClose={() => setBeatPad(null)} />}
   </div>;
 }

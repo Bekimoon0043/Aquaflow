@@ -8,6 +8,7 @@ import { newRecipe, uid } from './showModel';
 import { defaultField, fieldKind } from './wavePatterns';
 import { builderGroups, isLightItem, isWaterItem } from './patternPresets';
 import { motionAxesOf } from './motionPatterns';
+import { BEAT_PRESET, resizeBeatUnit } from './beatPattern';
 
 const r3 = v => Math.round(v * 1000) / 1000;
 const MAX_END = 600;
@@ -35,7 +36,7 @@ export function showBlocks(studio, definitions = []) {
     const name = recipes.filter(r => !['lights', 'accent', 'motion'].includes(r.pattern?.role)).length > 1 ? water.name.replace(/ · (left|right|front|back)$/, '') : water.name;
     blocks.push({ id: key, type, name, start, duration: r3(end - start),
       color: (lights || water).color || '#65d9d0', muted: recipes.every(r => r.muted),
-      kindLabel: type === 'motion' ? `${motion.motion?.axes || 1}D motion` : type === 'field' ? fieldKind(water.field?.kind).label : type === 'builder' ? 'Pattern builder' : water.effect,
+      kindLabel: type === 'motion' ? `${motion.motion?.axes || 1}D motion` : type === 'field' ? fieldKind(water.field?.kind).label : type === 'builder' ? (water.pattern.preset === BEAT_PRESET ? 'Beat pattern' : 'Pattern builder') : water.effect,
       recipeIds: recipes.map(r => r.id), legacyIds: [], water, lights, motion, unitId: water.pattern?.id || null });
   }
   const recorded = new Map();
@@ -83,6 +84,8 @@ export function moveBlock(studio, block, start) {
 /** Change a pattern's length (recipes only; recorded cues cannot be stretched). */
 export function resizeBlock(studio, block, duration) {
   if (block.type === 'recorded') return studio;
+  // A beat pattern keeps whole loops: it is rebuilt at the new length.
+  if (block.water?.pattern?.preset === BEAT_PRESET) return resizeBeatUnit(studio, block.recipeIds[0], duration);
   const d = r3(Math.max(1, Math.min(MAX_END - block.start, duration)));
   const r = ids(block.recipeIds);
   return { ...studio, recipes: studio.recipes.map(x => {

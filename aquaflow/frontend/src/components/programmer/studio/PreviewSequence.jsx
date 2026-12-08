@@ -163,7 +163,7 @@ function RecipeInspector({ block, onPatch }) {
   </>;
 }
 
-export default function PreviewSequence({ studio, items, definitions, time, playing, showLength, onSeek, onChange, onChangeLive, onEditInBuilder, onPatternBuilder, onProgrammingView, extras = null, onExportFile = download }) {
+export default function PreviewSequence({ studio, items, definitions, time, playing, showLength, onSeek, onChange, onChangeLive, onEditInBuilder, onPatternBuilder, onBeatPad = null, onProgrammingView, extras = null, onExportFile = download }) {
   const blocks = useMemo(() => showBlocks(studio, definitions), [studio, definitions]);
   const [selectedId, setSelectedId] = useState(null);
   const [zoom, setZoom] = useState(0); // 0 = fit the whole show
@@ -336,6 +336,7 @@ export default function PreviewSequence({ studio, items, definitions, time, play
           setMenu(m => m ? false : { left: r.left, bottom: window.innerHeight - r.top + 4, maxHeight: Math.max(160, r.top - 12) });
         }}>+ Add pattern</button>
         {menu && <div className="seq-menu" role="menu" style={menu}>
+          {onBeatPad && <button role="menuitem" className="seq-menu-create" onClick={() => { setMenu(false); onBeatPad(); }}><b>♩ Beat pattern…</b><small>Tick what the water and lights do on beats 1 · 2 · 3 · 4 and watch the beats move</small></button>}
           <button role="menuitem" className="seq-menu-create" onClick={() => { setMenu(false); setCreator({ block: null }); }}><b>✎ Create your own pattern…</b><small>Build a pattern from a movement shape, a path, timing, height and lights</small></button>
           {myTypes(studio).length > 0 && <div className="seq-menu-head">MY PATTERNS</div>}
           {myTypes(studio).map(t => <button key={t.id} role="menuitem" onClick={() => add('custom', t)}><b>★ {t.name}</b><small>Your pattern type</small></button>)}
@@ -360,6 +361,7 @@ export default function PreviewSequence({ studio, items, definitions, time, play
         }}>▤ Project patterns ({projectBlocks.length})</button>
         {projectOpen && <ProjectPatternBrowser style={projectOpen} blocks={projectBlocks} onSelect={revealProjectBlock} />}
       </div>
+      {onBeatPad && <button className="sp-primary" onClick={onBeatPad} title="The easy way: tick what the water and lights do on beats 1 · 2 · 3 · 4, and watch the beats move with the music">♩ Beat pattern</button>}
       <button onClick={() => setCreator({ block: null })} title="Build your own pattern from its basic pieces">✎ Create pattern</button>
       <button onClick={onPatternBuilder} title="Chase, ripple, sparkle, pulse and music-synced patterns">✦ Pattern builder</button>
       <button onClick={() => exportBlocks(selected ? [selected] : blocks)} title={selected ? 'Save the selected pattern to a file' : 'Save every pattern in the show to a file'}>⤓ Export{selected ? '' : ' all'}</button>
@@ -428,7 +430,7 @@ export default function PreviewSequence({ studio, items, definitions, time, play
             ✎ {selected.water.field?.kind === 'custom' ? 'Edit in pattern creator' : 'See how it is made (pattern creator)'}</button>}
           {selected.type === 'field' && <FieldInspector block={selected} studio={studio} items={items}
             onPatch={p => patch(p)} onPatchLive={p => patch(p, true)} />}
-          {selected.type === 'builder' && <button onClick={() => onEditInBuilder(selected.recipeIds[0])}>✦ Edit in builder</button>}
+          {selected.type === 'builder' && <button onClick={() => onEditInBuilder(selected.recipeIds[0])}>{selected.kindLabel === 'Beat pattern' ? '♩ Edit the beats' : '✦ Edit in builder'}</button>}
           {selected.type === 'recipe' && <RecipeInspector block={selected} onPatch={p => onChange(s => updateRecipeBlock(s, selected, p))} />}
           {selected.type === 'recorded' && <p className="seq-hint">Recorded pattern ({selected.legacyIds.length} cues). You can move or delete it.
             To change its shape, add a new pattern with “+ Add pattern”.</p>}
