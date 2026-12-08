@@ -11,8 +11,9 @@
   - "Beats look off?": nudge ◀ ▶ and **This is beat 1** correct the song's beat grid while watching the count.
   - Output is ordinary curve recipes (one unit, pieces ≤ 16 s so hits stay sharp at 25 samples/s). It reopens in the pad by double-click, follows drags and resizes in whole loops.
 - **Beat counter** 1 · 2 · 3 · 4 with the bar number on both transport bars, once the song's beats are known.
-- **Verified:** 218 test files / 2,110 tests pass (new: `beatPattern.test.js`, `BeatPad.test.jsx`); production build; the pad opened on `Odaa_3Obsa_10_Patterns.aquapkg` in a real browser in both screens, a pattern added, no page errors.
-- **Not verified:** the pad with a song whose beats are analysed (the test show had no cached beats, so it ran on the 75 BPM tempo map); how a fast Jump looks in 3D water on real nozzle physics.
+- **Pattern made before the beats were found:** the pad says it is not on the song's bars and **Move it onto the song's beats** fixes it in one click. "Find the beats" is the gold button until the song has beats.
+- **Verified:** 218 test files / 2,110 tests pass (new: `beatPattern.test.js`, `BeatPad.test.jsx`); production build. **Installed 1.2.101 driven end to end** on a copy of `Odaa_3Obsa_10_Patterns.aquapkg`: 37 of 37 checks (tick cycle, Watch the beats, bars / half beats, rhythms, valve warning and fix, add, update, Play it with the lit column following the show, Find the beats, nudge, reopen by double-click, move onto the song's beats, delete, Show Programming add and undo), no page errors.
+- **Not verified:** by ear, whether the found beats sit on the music (no audio in the automated run); **This is beat 1**; resizing a beat block by dragging in the installed app (unit-tested only); a 6/8 song.
 - **Not done yet (from the research):** bar numbers on the timeline ruler, one "Add pattern" entry instead of seven buttons, the Pattern builder split into "one pattern" and "whole show from music".
 
 **2026-11-25: AquaFlow Studio 1.2.100 - Depence R4 look, measured side by side; the Odaa film show**

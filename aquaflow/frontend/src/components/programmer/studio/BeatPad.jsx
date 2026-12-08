@@ -133,6 +133,15 @@ export default function BeatPad({ studio, items, time = 0, playing = false, show
   const nudge = by => setMeter({ nudgeS: r3((meter.nudgeS || 0) + by) });
   const beatOneHere = () => { const pos = beatPosition(time, g); if (pos.beat) setMeter({ downbeat: (meter.downbeat || 0) + pos.beat }); };
 
+  // A pattern made before the song's beats were found (or corrected) sits beside the song's bars.
+  const songBar = barStart(Math.max(1, Math.round((start - g.barOrigin) / g.barSec) + 1), g);
+  const offSong = g.fromSong && (Math.abs(start - songBar) > 0.03 || Math.abs(spec.beatSec - g.beatSec) > 0.002);
+  const followSong = () => {
+    setSpec(s => ({ ...s, bpm: r3(g.bpm), beatSec: r3(g.beatSec) }));
+    setStart(Math.min(songBar, 600 - loop));
+    setNote('Now on the song’s bars — press Update to keep it');
+  };
+
   const section = song?.sections?.find(s => start >= s.start - 0.05 && start < s.end - 0.05) || null;
   const toSectionEnd = () => section && setLoops(loopsFor(spec, start, section.end - start));
   const wholeSong = () => { const s = barStart(1, g); setStart(s); setLoops(loopsFor(spec, s, (song?.duration || showLength) - s)); };
@@ -158,11 +167,11 @@ export default function BeatPad({ studio, items, time = 0, playing = false, show
       <span className="bp-grow" />
       <BeatCounter g={g} time={counterTime} bar={playing} />
       <output className="bp-bpm" title={g.fromSong ? 'Tempo of the show song' : 'No song beats yet: the tempo map is used'}>♩ {Math.round(g.bpm)} BPM</output>
-      {!g.fromSong && beats.file && <button onClick={() => beats.analyze()} disabled={beats.status === 'working'} title="Find the tempo and the bars of the show song">{beats.status === 'working' ? 'Listening…' : 'Find the beats'}</button>}
+      {!g.fromSong && beats.file && <button className="sp-primary" onClick={() => beats.analyze()} disabled={beats.status === 'working'} title="Find the tempo and the bars of the show song">{beats.status === 'working' ? 'Listening…' : 'Find the beats'}</button>}
       <button onClick={onClose} aria-label="Close beat pattern" title="Close">✕</button>
     </div>
     <p className="bp-help">Each column is one beat of the bar. Click a square where the water or the lights should move: once = strong, twice = soft, three times = off.
-      Press ▶ and the lit column shows which beat is playing.{!g.fromSong && !beats.file ? ' Load the show song to follow its real beats.' : ''}</p>
+      Press ▶ and the lit column shows which beat is playing.{!g.fromSong ? (beats.file ? ' First press “Find the beats” so the squares sit on the song’s real beats.' : ' Load the show song to follow its real beats.') : ''}</p>
 
     <div className="bp-tools">
       <button className="bp-watch" aria-pressed={watch && !playing} disabled={playing} onClick={() => { setClock(0); setWatch(w => !w); }}
@@ -255,6 +264,9 @@ export default function BeatPad({ studio, items, time = 0, playing = false, show
       <span className="bp-grow" />
       <small className={clips > 20000 ? 'bp-heavy' : ''} title="Timed clips this pattern adds (a show holds 50,000). Shorter runs or smaller groups need fewer.">{mmss(start)}–{mmss(end)} · {clips.toLocaleString()} clips{clips > 20000 ? ' — heavy' : ''}</small>
     </div>
+
+    {offSong && <p className="bp-note-row bp-fast" role="note">⚠ This pattern is not on the song’s bars (it was made at {Math.round(spec.bpm)} BPM starting at {mmss(start)}).
+      <button onClick={followSong}>Move it onto the song’s beats</button></p>}
 
     <div className="bp-foot">
       {note && <span className="bp-status" role="status">{note}</span>}
