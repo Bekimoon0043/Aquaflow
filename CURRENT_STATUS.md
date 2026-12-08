@@ -1,5 +1,18 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-08: AquaFlow Studio 1.2.102 - Lights: colour-changing beat rows, water reflections that break into glints**
+
+- **How light programming reaches DMX (checked, not changed):**
+  - A light pattern is a recipe on a group of lights → `compileStudio` → one timed clip per light on `lighting_master` (level 0–100 plus a `color`) or on `lighting_red/green/blue`.
+  - `show/evaluateShowFrame.js` decides each frame: highest level wins per light; colour comes from the RGB channels if any are active, else from the winning master clip's colour; output = colour × level; `lightBytes` rounds it to three bytes 0–255.
+  - To the site: either inside the Siemens PLC show data (site sync `lights.via = 'plc'`, the PLC drives DMX) or Art-Net from the PC. Backend `engine/protocol_bus.py` looks the fixture up in the DMX map (universe, start channel), fails closed if it has no address, and writes four channels: dimmer, red, green, blue. `services/dmx_assigner.py` hands out addresses without overlaps.
+  - **Limit found:** the Art-Net path always writes 4 channels (dimmer + RGB), whatever the fixture profile. RGBW, 3-channel RGB and moving-head profiles get addresses of the right width but not the right channel layout.
+- **Light patterns in the Beat pad:** a light row now has a **Colours** line: up to 4 colours, ready sets (Fire, Ocean, Party, Green · yellow · red, White & blue), changing **every flash** or **every bar**. The squares show the colour each flash gets. Colours keep turning from loop to loop. Engine: `colorEnvelopes` in `beatPattern.js` (one curve recipe per colour and piece; a colour holds a moment into the next so highest-wins never dips).
+- **3D lights:** reflections of lit jets on the lake were clean sine "snakes". Now three octaves of drifting wind chop break each reflection into separate glints, with dark water between; distortion is smaller when looking down (`WATER_SHADER` in `EasyScene.js`, show mode only; the design view keeps its calm mirror).
+- **Verified:** 218 test files / 2,112 tests pass (new: colour-change engine test, colour-set UI test). Stills before/after on `Odaa_3Obsa_10_Patterns.aquapkg` at 25, 85, 110, 175 s; Beat pad with the Party set screenshotted in the dev app.
+- **Not verified:** colour-changing rows on real DMX fixtures; the new reflections in motion (stills only) and their cost on a slow GPU.
+- **Not done:** per-profile DMX channel layouts (RGBW, 3-channel) in the Art-Net path; light from a lamp falling on neighbouring jets (each jet is lit by its own lamp only).
+
 **2026-12-08: AquaFlow Studio 1.2.101 - Beat pattern: make patterns by watching beats 1 · 2 · 3 · 4**
 
 - **Research (as a user):** seven buttons and three editors make "a pattern"; every time is typed in seconds; music sync is a tick box below the fold; the beat of the bar is never shown; correcting the beat grid is done blind.

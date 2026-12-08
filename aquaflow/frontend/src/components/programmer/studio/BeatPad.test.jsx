@@ -85,4 +85,26 @@ describe('Beat pad in the 3D show timeline', () => {
     fireEvent.change(within(pad).getByLabelText('All water jets rhythm'), { target: { value: 'back' } });
     expect(cells().map(b => (b.getAttribute('aria-pressed') === 'true' ? 1 : 0)).join('')).toBe('0010001000100010');
   });
+  it('a light row takes a colour set: each flash is in the next colour', () => {
+    render(<PreviewShowTimeline height={360} />);
+    fireEvent.click(screen.getByRole('button', { name: '♩ Beat pattern' }));
+    const pad = screen.getByRole('dialog', { name: 'Beat pattern' });
+    const colours = within(pad).getByRole('group', { name: 'All lights colours' });
+    expect(within(colours).getAllByLabelText(/All lights colour \d/)).toHaveLength(1);
+    fireEvent.change(within(colours).getByLabelText('All lights colour set'), { target: { value: 'fire' } });
+    expect(within(colours).getAllByLabelText(/All lights colour \d/).map(x => x.value)).toEqual(['#ff2a1a', '#ff8a00', '#ffd23c']);
+    // The beats show the colour each flash gets: 1 red, 2 orange, 3 yellow, 4 red again.
+    const cells = within(within(pad).getByRole('group', { name: 'All lights beats' })).getAllByRole('button');
+    expect(cells.map(b => b.style.getPropertyValue('--bp-color'))).toEqual(['#ff2a1a', '#ff8a00', '#ffd23c', '#ff2a1a']);
+    fireEvent.click(within(pad).getByRole('button', { name: 'Add to the show' }));
+    const studio = studioNow();
+    const lights = studio.recipes.filter(r => r.pattern.role === 'lights');
+    expect(lights.map(r => r.color)).toEqual(['#ff2a1a', '#ff8a00', '#ffd23c']);
+    expect(compileStudio(studio, inventory(fixtures, [])).issues).toEqual([]);
+    // Removing colours goes back to a one-colour row.
+    fireEvent.click(within(colours).getByRole('button', { name: 'Remove colour 3' }));
+    fireEvent.click(within(colours).getByRole('button', { name: 'Remove colour 2' }));
+    fireEvent.click(within(pad).getByRole('button', { name: 'Update' }));
+    expect(studioNow().recipes.filter(r => r.pattern.role === 'lights').map(r => [r.color, r.cycles])).toEqual([['#ff2a1a', 8]]);
+  });
 });

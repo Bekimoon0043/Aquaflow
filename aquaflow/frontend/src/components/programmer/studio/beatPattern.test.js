@@ -3,7 +3,7 @@ import { compileStudio, envelopeValue, inventory, readStudio } from './showModel
 import { showBlocks, resizeBlock, moveBlock } from './showBlocks';
 import {
   STEP_FULL, STEP_SOFT, barAt, barStart, beatPosition, beatUnit, buildBeatUnit, clipEstimate, loopEnvelope, loopPieces,
-  loopSeconds, newBeatSpec, newRow, reshapeSpec, rhythmSteps, rowLevel, rowNotes,
+  loopSeconds, newBeatSpec, newRow, reshapeSpec, rhythmSteps, rowColors, rowLevel, rowNotes, stepColorIndex,
 } from './beatPattern';
 
 const N = 12;
@@ -85,6 +85,44 @@ describe('beat patterns: a pattern ticked on the beats of the bar', () => {
     const blocks = showBlocks(made.studio);
     expect(blocks).toHaveLength(1);
     expect(blocks[0]).toMatchObject({ type: 'builder', kindLabel: 'Beat pattern', start: 4.5, duration: 32 });
+  });
+
+  it('a light row with several colours changes colour from flash to flash and never dips at a change', () => {
+    const s = newBeatSpec(g);
+    const row = { ...newRow(s, { kind: 'lights', groupId: 'lamps', rhythm: 'every' }), colors: ['#ff0000', '#00ff00', '#0000ff'], low: 20 };
+    const spec = { ...s, rows: [row] };
+    expect(rowColors(row)).toEqual(['#ff0000', '#00ff00', '#0000ff']);
+    expect(rowColors({ ...row, colors: undefined, color: '#abcdef' })).toEqual(['#abcdef']);
+    // 4 flashes a bar, 3 colours: the colours keep turning across the bars.
+    expect([0, 1, 2, 3, 4, 5, 6].map(i => stepColorIndex(row, spec, i))).toEqual([0, 1, 2, 0, 1, 2, 0]);
+    expect([0, 3, 4, 8].map(i => stepColorIndex({ ...row, colorStep: 'bar' }, spec, i))).toEqual([0, 0, 1, 2]);
+    const made = buildBeatUnit(studio0(), { spec, groups, start: 0.5, loops: 16 });
+    // Two 16-second pieces, three colours each; still one block that reopens.
+    expect(made.recipes).toHaveLength(6);
+    expect(showBlocks(made.studio)).toHaveLength(1);
+    expect(beatUnit(made.studio, made.recipeIds[3]).spec.rows[0].colors).toEqual(row.colors);
+    const { clips, issues } = compileStudio(made.studio, items);
+    expect(issues).toEqual([]);
+    expect(clips).toHaveLength(6 * N);
+    expect(clipEstimate(spec, 16, () => N)).toBe(6 * N);
+    const mine = clips.filter(c => c.fixtureId === 'lamp-0');
+    const level = (c, t) => {
+      const x = t - c.startTime, k = c.keys;
+      if (x < 0 || x > c.duration) return 0;
+      for (let i = 2; i < k.length; i += 2) if (x <= k[i] + 1e-9) return k[i - 1] + (k[i + 1] - k[i - 1]) * ((x - k[i - 2]) / (k[i] - k[i - 2] || 1));
+      return k[k.length - 1];
+    };
+    const top = t => mine.map(c => ({ color: c.color, v: level(c, t) })).sort((a, b) => b.v - a.v)[0];
+    const names = ['#ff0000', '#00ff00', '#0000ff'];
+    // Every beat for 32 s (across the piece boundary at 16.5 s): full, in the next colour
+    // (curves are sampled 25 times a second, so look one sample after the beat).
+    for (let beat = 0; beat < 62; beat += 1) {
+      const now = top(0.5 + beat * 0.5 + 0.04);
+      expect(now.v).toBeCloseTo(100, 0);
+      expect(now.color).toBe(names[beat % 3]);
+    }
+    // Between the flashes the light never falls under its low level (no black gap at a colour change).
+    for (let t = 0.6; t < 32.4; t += 0.01) expect(top(t).v).toBeGreaterThanOrEqual(19.5);
   });
 
   it('roll runs the hit across the group within one beat', () => {

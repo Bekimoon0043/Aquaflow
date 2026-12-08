@@ -34,6 +34,42 @@ export const RHYTHMS = [
   { id: 'clear', label: 'Clear', beat: () => 0 },
 ];
 
+/** Ready colour sets for a light row (the first is one colour: the row's own). */
+export const MAX_ROW_COLORS = 4;
+export const COLOR_SETS = [
+  { id: 'fire', label: 'Fire', colors: ['#ff2a1a', '#ff8a00', '#ffd23c'] },
+  { id: 'ocean', label: 'Ocean', colors: ['#1e4bff', '#00c8ff', '#19e6b4'] },
+  { id: 'party', label: 'Party', colors: ['#ff2bd0', '#3d5bff', '#19e68c', '#ffc21a'] },
+  { id: 'flag', label: 'Green · yellow · red', colors: ['#12b24a', '#ffd400', '#e8212b'] },
+  { id: 'ice', label: 'White & blue', colors: ['#ffffff', '#3d7bff'] },
+];
+export const COLOR_STEPS = [
+  { id: 'hit', label: 'every flash' },
+  { id: 'bar', label: 'every bar' },
+];
+
+/** Colours of a row: one for water and plain light rows, up to four for a colour-changing light row. */
+export function rowColors(row) {
+  const list = row.kind === 'lights' && Array.isArray(row.colors) ? row.colors.filter(c => /^#[0-9a-f]{6}$/i.test(c || '')).slice(0, MAX_ROW_COLORS) : [];
+  return list.length > 1 ? list : [list[0] || row.color];
+}
+
+/**
+ * Which of the row's colours step `step` shows, counting from the pattern's first step
+ * (`step` may run past one loop: the colours keep turning from loop to loop).
+ */
+export function stepColorIndex(row, spec, step) {
+  const colors = rowColors(row).length, n = row.steps.length;
+  if (colors < 2 || !n) return 0;
+  if (row.colorStep === 'bar') return Math.floor(step / (spec.beatsPerBar * spec.div)) % colors;
+  // Every flash: the colour moves on with each ticked step (an empty step keeps the last one).
+  const perLoop = row.steps.filter(Boolean).length;
+  const loop = Math.floor(step / n), inLoop = step % n;
+  let rank = -1;
+  for (let i = 0; i <= inLoop; i += 1) if (row.steps[i]) rank += 1;
+  return mod(loop * perLoop + rank, colors);
+}
+
 export const stepCount = spec => spec.bars * spec.beatsPerBar * spec.div;
 export const loopSeconds = spec => spec.bars * spec.beatsPerBar * spec.beatSec;
 export const stepSeconds = spec => spec.beatSec / spec.div;
@@ -100,6 +136,40 @@ export function loopEnvelope(row) {
     .filter((p, i, list) => i === 0 || p.time > list[i - 1].time);
 }
 
+/**
+ * A colour-changing light row over `loops` loops from loop `first`: one envelope per colour over
+ * the whole stretch. The light is always in exactly one colour — the colour of the flash that is
+ * up now (or coming up), and between flashes the colour of the last one — and a colour keeps its
+ * level a moment into the next one, so the highest-wins mix never dips at a change.
+ * Returns [{ color, index, envelope }] for the colours that light up in this stretch.
+ */
+export function colorEnvelopes(row, spec, first, loops) {
+  const colors = rowColors(row), n = row.steps.length, total = n * loops;
+  const count = Math.min(1024, total * 25);
+  const overlap = Math.max(1, Math.ceil((1.5 / SAMPLE_RATE) / ((loops * loopSeconds(spec)) / count)));
+  const colorAt = step => stepColorIndex(row, spec, first * n + step);
+  // Colour before the first step of this stretch: the last ticked step before it (wrapping in the loop).
+  const lastTicked = step => { for (let k = 0; k < n; k += 1) { const j = step - k; if (row.steps[mod(j, n)]) return j; } return step; };
+  const owner = Array.from({ length: count + 1 }, (_, k) => {
+    const x = Math.min(total - 1e-9, (k / count) * total), i = Math.floor(x), f = x - i;
+    const here = row.steps[i % n] || 0, next = row.steps[(i + 1) % n] || 0;
+    if (row.move === 'hold') return here ? colorAt(i) : mod(colorAt(lastTicked(i)), colors.length);
+    const tail = f < 0.4 ? here : f < 0.82 ? here * (1 - (f - 0.4) / 0.42) : 0;
+    const lead = f > 0.88 ? next * ((f - 0.88) / 0.12) : 0;
+    if (lead > tail) return colorAt(i + 1);
+    return here ? colorAt(i) : colorAt(lastTicked(i));
+  });
+  return colors.map((color, index) => {
+    if (!owner.includes(index)) return null;
+    const envelope = owner.map((_, k) => {
+      let mine = false;
+      for (let b = 0; b <= overlap && !mine; b += 1) mine = owner[Math.max(0, k - b)] === index;
+      return { time: r3(k / count), value: mine ? r3(rowLevel(row, (k / count) * loops)) : 0 };
+    }).filter((p, i, list) => i === 0 || p.time > list[i - 1].time);
+    return { color, index, envelope };
+  }).filter(Boolean);
+}
+
 /** How the loops are cut into recipes: whole loops per piece, pieces no longer than PIECE_S. */
 export function loopPieces(spec, loops) {
   const loop = loopSeconds(spec), per = clamp(Math.floor(PIECE_S / loop), 1, 32);
@@ -120,8 +190,24 @@ export function beatRecipes(spec, { start, loops, unitId, name = 'Beat pattern' 
   const recipes = [];
   for (const row of spec.rows) {
     if (!row.groupId || !row.steps.some(Boolean)) continue;
-    const envelope = loopEnvelope(row);
     const lights = row.kind === 'lights';
+    const head = () => (recipes.length ? {} : { beat: { spec, start: r3(start), loops, duration, name } });
+    if (lights && rowColors(row).length > 1) {
+      // Colour-changing lights: each piece is drawn out in full, one recipe per colour.
+      let done = 0;
+      loopPieces(spec, loops).forEach((piece, k) => {
+        for (const layer of colorEnvelopes(row, spec, done, piece.loops)) recipes.push({
+          ...newRecipe(row.groupId, r3(start + piece.offset)), name: `${name} · lights`, effect: 'curve',
+          duration: r3(piece.loops * loop), cycles: 1, intensity: clamp(Math.round(Number(row.high) || 0), 0, 100),
+          spread: row.move === 'roll' ? r3(1 / (row.steps.length * piece.loops)) : 0, order: 'engineering', color: layer.color,
+          envelope: layer.envelope, sampleRate: SAMPLE_RATE,
+          pattern: { preset: BEAT_PRESET, id: unitId, role: 'lights', row: row.id, piece: k, colour: layer.index, ...head() },
+        });
+        done += piece.loops;
+      });
+      continue;
+    }
+    const envelope = loopEnvelope(row);
     loopPieces(spec, loops).forEach((piece, k) => recipes.push({
       ...newRecipe(row.groupId, r3(start + piece.offset)), name: lights ? `${name} · lights` : name, effect: 'curve',
       duration: r3(piece.loops * loop), cycles: piece.loops, intensity: clamp(Math.round(Number(row.high) || 0), 0, 100),
@@ -201,7 +287,8 @@ export function rowNotes(row, spec) {
 /** Timed clips this pattern will add (one per fixture and piece), for the 50,000 limit. */
 export function clipEstimate(spec, loops, memberCount) {
   const pieces = loopPieces(spec, loops).length;
-  return spec.rows.reduce((sum, row) => sum + (row.groupId && row.steps.some(Boolean) ? pieces * (memberCount(row.groupId) || 0) : 0), 0);
+  return spec.rows.reduce((sum, row) => sum + (row.groupId && row.steps.some(Boolean)
+    ? pieces * (memberCount(row.groupId) || 0) * rowColors(row).length : 0), 0);
 }
 
 /** Where the playhead is on a beat grid: bar number (from 1), beat in the bar (from 0). */

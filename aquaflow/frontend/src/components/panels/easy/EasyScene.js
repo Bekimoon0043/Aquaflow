@@ -131,6 +131,17 @@ export const WATER_SHADER = {
     varying vec4 vUv;
     varying vec3 vWorld;
     #include <logdepthbuf_pars_fragment>
+    float wHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float wNoise(vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(wHash(i), wHash(i + vec2(1.0, 0.0)), f.x), mix(wHash(i + vec2(0.0, 1.0)), wHash(i + vec2(1.0, 1.0)), f.x), f.y);
+    }
+    // Wind chop: three octaves of drifting noise, so no two wave facets tilt alike.
+    float wChop(vec2 p, float t) {
+      return wNoise(p + vec2(t * 0.6, t * 0.25)) * 0.55 + wNoise(p * 2.7 - vec2(t * 0.9, -t * 0.5)) * 0.3
+        + wNoise(p * 6.1 + vec2(-t * 1.3, t * 1.1)) * 0.15;
+    }
     void main() {
       #include <logdepthbuf_fragment>
       vec3 w = vWorld / waveScale;
@@ -140,8 +151,21 @@ export const WATER_SHADER = {
       // Gusts: the wave height varies across the lake, so ripples are never a regular pattern.
       float gust = 0.55 + 0.9 * pow(sin(w.x * 0.37 + w.z * 0.53 + time * 0.21) * sin(w.x * 0.11 - w.z * 0.19 + 1.7), 2.0);
       vec4 uv = vUv;
-      uv.xy += rip * uv.w * mix(1.0, gust * 1.6, step(0.0001, streak));
       vec3 refl;
+      float chop = 0.0;
+      if (streak > 0.0) {
+        // A lake at night: the swell only sways a reflection, the wind chop on top of it breaks the
+        // lit column into separate glints. Fine chop fades with distance (it would only shimmer).
+        float near = 1.0 / (1.0 + distance(cameraPosition, vWorld) / 90.0);
+        vec2 cp = vWorld.xz * vec2(1.15, 0.55);
+        chop = wChop(cp, time);
+        vec2 facet = vec2(chop - 0.5, wChop(cp.yx * 1.3 + 11.0, time * 1.1) - 0.5);
+        // Seen from above the same waves bend a reflection far less than at a grazing angle.
+        float graze = 1.0 - clamp(normalize(cameraPosition - vWorld).y, 0.0, 1.0);
+        uv.xy += (rip * 0.45 * gust * 1.6 + facet * vec2(0.03, 0.012) * gust * (0.35 + 0.65 * near) * (0.25 + 0.75 * graze * graze)) * uv.w;
+      } else {
+        uv.xy += rip * uv.w;
+      }
       if (streak > 0.0) {
         // Each wave facet tilts a little toward the camera, so a light's reflection smears into
         // a long vertical streak, broken into bands by the wave crests.
@@ -156,8 +180,10 @@ export const WATER_SHADER = {
           wsum += k;
         }
         refl /= wsum;
+        // Only the facets tilted toward the camera return the light: bright dashes with dark water
+        // between them, not a continuous ribbon.
         float crest = sin(w.z * 2.1 + 1.6 * sin(w.x * 0.7 + time * 0.35) + time * 1.4);
-        refl *= 0.55 + 0.9 * smoothstep(-0.35, 0.9, crest);
+        refl *= (0.55 + 0.9 * smoothstep(-0.35, 0.9, crest)) * (0.3 + 1.5 * smoothstep(0.3, 0.72, chop));
       } else {
         refl = texture2DProj(tDiffuse, uv).rgb;
       }

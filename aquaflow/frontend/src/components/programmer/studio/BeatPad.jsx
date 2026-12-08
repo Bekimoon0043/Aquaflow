@@ -11,7 +11,7 @@ import { useMusicLanes } from './MusicLanes';
 import { DEFAULT_METER, applyMeter } from './musicMeter';
 import { songAnalysis } from './deepMerge';
 import {
-  BEAT_MOVES, RHYTHMS, STEP_FULL, STEP_SOFT, barAt, barStart, beatPosition, beatUnit, buildBeatUnit, clipEstimate,
+  BEAT_MOVES, COLOR_SETS, COLOR_STEPS, MAX_ROW_COLORS, RHYTHMS, STEP_FULL, STEP_SOFT, rowColors, stepColorIndex, barAt, barStart, beatPosition, beatUnit, buildBeatUnit, clipEstimate,
   loopSeconds, loopsFor, newBeatSpec, newRow, reshapeSpec, rhythmSteps, rowLevel, rowNotes, stepCount, stepSeconds,
 } from './beatPattern';
 import './beatPad.css';
@@ -51,6 +51,8 @@ export function TransportBeat({ studio, time }) {
   const { g } = useBeatGrid(studio);
   return g.fromSong ? <BeatCounter g={g} time={time} /> : null;
 }
+
+const NEXT_COLOR = ['#4f8cff', '#ff2bd0', '#19e68c', '#ffc21a'];
 
 export default function BeatPad({ studio, items, time = 0, playing = false, showLength = 30, onChange, onUndo, onSeek, onTogglePlay, onClose, editRecipeId = null }) {
   const { g, song, beats } = useBeatGrid(studio);
@@ -205,11 +207,14 @@ export default function BeatPad({ studio, items, time = 0, playing = false, show
         const label = group?.name || (row.kind === 'lights' ? 'Lights' : 'Water');
         const level = phase == null ? 0 : rowLevel(row, phase) * (Number(row.high) || 0);
         const notes = rowNotes(row, spec);
+        const colors = rowColors(row), lights = row.kind === 'lights';
+        const setColors = list => setRow(row.id, { color: list[0], colors: list.length > 1 ? list : undefined });
         return <div className="bp-row-wrap" key={row.id}>
           <div className={`bp-row bp-${row.kind}`} style={{ '--bp-color': row.color }}>
             <div className="bp-row-head">
               <span className="bp-meter" title="What this row is doing right now"><i style={{ height: `${Math.round(level)}%` }} /></span>
-              <input type="color" aria-label={`${label} colour`} value={row.color} onChange={e => setRow(row.id, { color: e.target.value })} title={row.kind === 'lights' ? 'Light colour' : 'Colour on the timeline'} />
+              {lights ? <span className="bp-chip" aria-hidden="true" style={{ background: colors.length > 1 ? `linear-gradient(90deg, ${colors.join(', ')})` : colors[0] }} />
+                : <input type="color" aria-label={`${label} colour`} value={row.color} onChange={e => setRow(row.id, { color: e.target.value })} title="Colour on the timeline" />}
               <select aria-label={`${row.kind === 'lights' ? 'Light' : 'Water'} group`} value={row.groupId} onChange={e => setRow(row.id, { groupId: e.target.value })}>
                 {!group && <option value="">Choose a group…</option>}
                 {offered(row.kind).map(x => <option key={x.id} value={x.id}>{row.kind === 'lights' ? '☀ ' : '≈ '}{x.name} ({kinds.get(x.id)?.count || 0})</option>)}
@@ -223,6 +228,7 @@ export default function BeatPad({ studio, items, time = 0, playing = false, show
                 const beat = Math.floor(i / spec.div) % spec.beatsPerBar, barNo = Math.floor(i / perBar) + 1;
                 return <button key={i} aria-pressed={!!v} aria-label={`${label}: bar ${barNo} beat ${beat + 1}${i % spec.div ? ' and a half' : ''}${v === STEP_SOFT ? ' (soft)' : ''}`}
                   className={`bp-cell${v === STEP_FULL ? ' full' : v ? ' soft' : ''}${i % perBar === 0 ? ' bar' : ''}${i % spec.div === 0 ? ' beat' : ''}${i === nowStep ? ' now' : ''}`}
+                  style={colors.length > 1 ? { '--bp-color': colors[stepColorIndex(row, spec, i)] } : undefined}
                   onClick={() => tick(row, i)}><i /></button>;
               })}
             </div>
@@ -237,6 +243,22 @@ export default function BeatPad({ studio, items, time = 0, playing = false, show
               <button aria-label={`Remove the ${label} row`} title="Remove this row" onClick={() => setSpec(s => ({ ...s, rows: s.rows.filter(x => x.id !== row.id) }))}>×</button>
             </div>
           </div>
+          {lights && <div className="bp-colors" role="group" aria-label={`${label} colours`}>
+            <span className="bp-label">Colours</span>
+            {colors.map((c, k) => <span className="bp-swatch" key={k}>
+              <input type="color" aria-label={`${label} colour ${k + 1}`} value={c} onChange={e => setColors(colors.map((x, j) => (j === k ? e.target.value : x)))} />
+              {colors.length > 1 && <button aria-label={`Remove colour ${k + 1}`} title="Remove this colour" onClick={() => setColors(colors.filter((_, j) => j !== k))}>×</button>}
+            </span>)}
+            {colors.length < MAX_ROW_COLORS && <button title="The lights change colour from flash to flash" onClick={() => setColors([...colors, NEXT_COLOR[colors.length] || '#ffffff'])}>＋ Colour</button>}
+            <select aria-label={`${label} colour set`} value="" title="Ready colour sets" onChange={e => { const set = COLOR_SETS.find(x => x.id === e.target.value); if (set) setColors(set.colors); }}>
+              <option value="">Colour set…</option>{COLOR_SETS.map(x => <option key={x.id} value={x.id}>{x.label}</option>)}
+            </select>
+            {colors.length > 1 && <label>changes
+              <select aria-label={`${label} colour change`} value={row.colorStep === 'bar' ? 'bar' : 'hit'} onChange={e => setRow(row.id, { colorStep: e.target.value })}>
+                {COLOR_STEPS.map(x => <option key={x.id} value={x.id}>{x.label}</option>)}
+              </select></label>}
+            {colors.length > 1 && <span className="bp-label">The beats above show which colour each flash gets.</span>}
+          </div>}
           {notes.map(n => <p key={n.code} className={`bp-note-row bp-${n.code}`}>{n.code === 'fast' ? '⚠ ' : ''}{n.text}
             {n.fix === 'low' && <button onClick={() => setRow(row.id, { low: Math.min(25, row.high) })}>Keep 25 % between hits</button>}</p>)}
         </div>;

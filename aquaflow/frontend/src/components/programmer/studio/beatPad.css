@@ -67,3 +67,9 @@
 
 /* The counter on the transport bars. */
 .sp-transport .bp-counter { margin:0 4px; flex-shrink:0; }
+.bp-chip { width:28px; height:27px; flex:0 0 28px; border-radius:5px; border:1px solid var(--border-mid); }
+.bp-colors { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:3px 0 2px 46px; font-size:10.5px; color:var(--text-muted); }
+.beat-pad.beat-pad .bp-colors label { display:inline-flex; flex-direction:row; align-items:center; gap:4px; }
+.bp-swatch { display:inline-flex; align-items:center; }
+.beat-pad.beat-pad .bp-swatch button { min-height:27px; padding:0 4px; border-left:0; border-radius:0 5px 5px 0; }
+.beat-pad.beat-pad .bp-swatch input[type=color]:not(:last-child) { border-radius:5px 0 0 5px; }
