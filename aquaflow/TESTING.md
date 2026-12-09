@@ -1,8 +1,8 @@
 # AquaFlow Automated Test Harness (AQ-S1-009)
 
-> **Current numbers (2026-12-09, after ADR 0001):** backend `python -m pytest` → 1,511 passed,
+> **Current numbers (2026-12-09, after ADR 0001):** backend `python -m pytest` → 1,522 passed,
 > 0 skipped (the fix-strategy contract tests now find `EVALUATION_REPORT.md` in
-> `docs/archive/audits/`) · frontend `npx vitest run` → 220 files / 2,120 passed · desktop
+> `docs/archive/audits/`) · frontend `npx vitest run` → 220 files / 2,121 passed · desktop
 > `node --test tests/` → 58 passed. Counts further down this file are point-in-time.
 > Structure rules are enforced by `backend/tests/test_code_structure.py` and
 > `frontend/src/__tests__/codeStructure.test.js` (see docs/STRUCTURE.md).

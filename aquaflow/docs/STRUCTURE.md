@@ -73,8 +73,14 @@ components/        React UI only, grouped by area:
   panels/{ai, designer, engineering, hardware, hardware/ican, hardware/siemens,
           operations, show, product}/
 api/               backend access: apiClient, apiAuth, showProgrammerApi, aiError
+ai/                client-side AI helpers: compose (words → patterns), critic
 project/           project files: persistence, recovery, autosave, zip store, show file
-show/              show logic: frame evaluation, timing, compilers, pattern engines
+show/              show logic: frame evaluation, timing, compilers, the show model
+                   (showModel, showBlocks, compile.worker)
+  generator/       automatic show generator: arc planner → phrase search → plan render,
+                   site capability, light script, look library, metrics, eval corpus
+  patterns/        pattern libraries, presets, motion and wave patterns
+music/             music analysis: beats, meters, FFT, stems (+ analysis workers)
 runtime/           runtime signal schema, event compiler, playback queue, device graph
 hardware/          Siemens / PLC / controller / I-CAN client-side logic
 engineering/ rendering/ export3d/ video/ fx/ environment/ weather/ preflight/
@@ -90,9 +96,8 @@ hooks/  store/  styles/  assets/
   so it can be tested without rendering.
 * Tests live in a `__tests__/` folder next to the code they test, named
   `<subject>.test.js(x)`.
-* Known exception: `components/programmer/studio/` holds both the Show Studio UI and
-  its show-model logic (about 115 files). It is one cohesive feature. Splitting its
-  logic into `show/` is the next structural step (see the ADR).
+* Web workers live next to the logic they run (`music/*.worker.js`,
+  `show/compile.worker.js`) and are loaded with `new URL('./x.worker.js', import.meta.url)`.
 
 ## 4. Desktop (`aquaflow/desktop/`)
 
@@ -106,5 +111,6 @@ Electron main-process modules at the top level (`main.js`, `launcher.js`, `menu.
   module directly in `services/` instead of a domain package, a `*_routes.py` or
   `phase*` module, or an `api.routes` import from `services` / `engine`.
 * `frontend/src/__tests__/codeStructure.test.js` fails on: a `src/utils/` folder, a file
-  directly in `components/panels/`, a test file outside a `__tests__/` folder, or plain
-  `.js` logic inside `components/panels/` (beyond the four documented designer helpers).
+  directly in `components/panels/`, a test file outside a `__tests__/` folder, plain
+  `.js` logic inside `components/panels/` (beyond the four documented designer helpers),
+  or any `.js` module other than `index.js` inside `components/programmer/`.

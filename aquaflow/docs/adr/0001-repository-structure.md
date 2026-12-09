@@ -100,9 +100,14 @@ The convention sources agree on a few points, and those points shaped the decisi
   suite is 1,511 passed / 0 skipped. Frontend 2,116 → 2,120 (4 structure tests), desktop
   58 passed, production build OK. All 44 validators return the same exit codes as
   before, except the one fixed.
-* **Not done (next steps):** `components/programmer/studio/` still mixes the Show
-  Studio UI with about 100 logic modules. Moving its logic into `show/` is the natural
-  next step. Backend `tests/` stays flat (≈130 files named `test_<subject>.py`).
+* **Follow-up done the same day:** the 51 logic modules in
+  `components/programmer/studio/` (an earlier estimate said about 100) moved to
+  `show/`, `show/generator/`, `show/patterns/`, `music/`, `ai/`, `hardware/` and
+  `hooks/`; the folder now holds only components and their CSS, enforced by a structure
+  test. The three backend show generators were merged into
+  `services/ai/show_generator.py` (one engine behind all three endpoints).
+* **Still open:** backend `tests/` stays flat (≈130 files named `test_<subject>.py`);
+  `services/show/programmer.py` defines a router inside the service layer.
 
 [mm]: https://amal-babu-git.github.io/blog/coding-and-development/building-scalable-modular-monoliths-fastapi
 [fb]: https://benavlabs.github.io/FastAPI-boilerplate/user-guide/project-structure/

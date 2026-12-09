@@ -446,3 +446,84 @@ Directory moves in the repository-root table moved every file beneath them.
 | `aquaflow/frontend/src/components/programmer/studio/waveLibrary.test.js` | `aquaflow/frontend/src/components/programmer/studio/__tests__/waveLibrary.test.js` |
 | `aquaflow/frontend/src/components/programmer/studio/wavePatterns.test.jsx` | `aquaflow/frontend/src/components/programmer/studio/__tests__/wavePatterns.test.jsx` |
 | `aquaflow/frontend/src/engineering/siteSurfaces.test.js` | `aquaflow/frontend/src/engineering/__tests__/siteSurfaces.test.js` |
+
+## Follow-up: Show Studio logic and AI show generators (76)
+
+| Old path | New path |
+|---|---|
+| `aquaflow/backend/services/ai/audio_choreography.py` | `aquaflow/backend/services/ai/show_analysis.py (ChoreographyGenerator removed)` |
+| `aquaflow/backend/services/ai/fixture_choreography.py` | `merged into aquaflow/backend/services/ai/show_generator.py` |
+| `aquaflow/backend/services/ai/prompt_show_generator.py` | `merged into aquaflow/backend/services/ai/show_generator.py` |
+| `aquaflow/frontend/src/components/programmer/studio/__tests__/aiCompose.test.js` | `aquaflow/frontend/src/ai/__tests__/aiCompose.test.js` |
+| `aquaflow/frontend/src/components/programmer/studio/__tests__/autoShow.test.js` | `aquaflow/frontend/src/show/generator/__tests__/autoShow.test.js` |
+| `aquaflow/frontend/src/components/programmer/studio/__tests__/beatPattern.test.js` | `aquaflow/frontend/src/music/__tests__/beatPattern.test.js` |
+| `aquaflow/frontend/src/components/programmer/studio/__tests__/beatSync.test.js` | `aquaflow/frontend/src/music/__tests__/beatSync.test.js` |
+| `aquaflow/frontend/src/components/programmer/studio/__tests__/deepAnalysis.test.js` | `aquaflow/frontend/src/music/__tests__/deepAnalysis.test.js` |
+| `aquaflow/frontend/src/components/programmer/studio/__tests__/fountainDesign.test.js` | `aquaflow/frontend/src/show/generator/__tests__/fountainDesign.test.js` |
+| `aquaflow/frontend/src/components/programmer/studio/__tests__/groupAdvisor.test.js` | `aquaflow/frontend/src/show/generator/__tests__/groupAdvisor.test.js` |
+| `aquaflow/frontend/src/components/programmer/studio/__tests__/learning.test.js` | `aquaflow/frontend/src/show/generator/__tests__/learning.test.js` |
+| `aquaflow/frontend/src/components/programmer/studio/__tests__/musicAnalysis.test.js` | `aquaflow/frontend/src/music/__tests__/musicAnalysis.test.js` |
+| `aquaflow/frontend/src/components/programmer/studio/__tests__/musicPatterns.test.js` | `aquaflow/frontend/src/music/__tests__/musicPatterns.test.js` |
+| `aquaflow/frontend/src/components/programmer/studio/__tests__/musicSync.test.jsx` | `aquaflow/frontend/src/music/__tests__/musicSync.test.jsx` |
+| `aquaflow/frontend/src/components/programmer/studio/__tests__/patternPresets.test.js` | `aquaflow/frontend/src/show/patterns/__tests__/patternPresets.test.js` |
+| `aquaflow/frontend/src/components/programmer/studio/__tests__/patternUnit.test.js` | `aquaflow/frontend/src/show/__tests__/patternUnit.test.js` |
+| `aquaflow/frontend/src/components/programmer/studio/__tests__/plcLimits.test.js` | `aquaflow/frontend/src/hardware/__tests__/plcLimits.test.js` |
+| `aquaflow/frontend/src/components/programmer/studio/__tests__/showMetrics.test.js` | `aquaflow/frontend/src/show/generator/__tests__/showMetrics.test.js` |
+| `aquaflow/frontend/src/components/programmer/studio/__tests__/showModel.test.js` | `aquaflow/frontend/src/show/__tests__/showModel.test.js` |
+| `aquaflow/frontend/src/components/programmer/studio/__tests__/stemAnalysis.test.js` | `aquaflow/frontend/src/music/__tests__/stemAnalysis.test.js` |
+| `aquaflow/frontend/src/components/programmer/studio/__tests__/stemBands.test.js` | `aquaflow/frontend/src/music/__tests__/stemBands.test.js` |
+| `aquaflow/frontend/src/components/programmer/studio/__tests__/stemProgram.test.js` | `aquaflow/frontend/src/music/__tests__/stemProgram.test.js` |
+| `aquaflow/frontend/src/components/programmer/studio/__tests__/stemShow.test.js` | `aquaflow/frontend/src/music/__tests__/stemShow.test.js` |
+| `aquaflow/frontend/src/components/programmer/studio/__tests__/stemSplit.test.js` | `aquaflow/frontend/src/music/__tests__/stemSplit.test.js` |
+| `aquaflow/frontend/src/components/programmer/studio/__tests__/waveLibrary.test.js` | `aquaflow/frontend/src/show/patterns/__tests__/waveLibrary.test.js` |
+| `aquaflow/frontend/src/components/programmer/studio/aiCompose.js` | `aquaflow/frontend/src/ai/aiCompose.js` |
+| `aquaflow/frontend/src/components/programmer/studio/aiCritic.js` | `aquaflow/frontend/src/ai/aiCritic.js` |
+| `aquaflow/frontend/src/components/programmer/studio/arcPlanner.js` | `aquaflow/frontend/src/show/generator/arcPlanner.js` |
+| `aquaflow/frontend/src/components/programmer/studio/autoShow.js` | `aquaflow/frontend/src/show/generator/autoShow.js` |
+| `aquaflow/frontend/src/components/programmer/studio/beatPattern.js` | `aquaflow/frontend/src/music/beatPattern.js` |
+| `aquaflow/frontend/src/components/programmer/studio/beatSync.js` | `aquaflow/frontend/src/music/beatSync.js` |
+| `aquaflow/frontend/src/components/programmer/studio/compile.worker.js` | `aquaflow/frontend/src/show/compile.worker.js` |
+| `aquaflow/frontend/src/components/programmer/studio/customPatterns.js` | `aquaflow/frontend/src/show/patterns/customPatterns.js` |
+| `aquaflow/frontend/src/components/programmer/studio/deepAnalysis.js` | `aquaflow/frontend/src/music/deepAnalysis.js` |
+| `aquaflow/frontend/src/components/programmer/studio/deepMerge.js` | `aquaflow/frontend/src/music/deepMerge.js` |
+| `aquaflow/frontend/src/components/programmer/studio/directorPlan.js` | `aquaflow/frontend/src/show/generator/directorPlan.js` |
+| `aquaflow/frontend/src/components/programmer/studio/evalCorpus.js` | `aquaflow/frontend/src/show/generator/evalCorpus.js` |
+| `aquaflow/frontend/src/components/programmer/studio/famousPatterns.js` | `aquaflow/frontend/src/show/patterns/famousPatterns.js` |
+| `aquaflow/frontend/src/components/programmer/studio/fft.js` | `aquaflow/frontend/src/music/fft.js` |
+| `aquaflow/frontend/src/components/programmer/studio/fountainDesign.js` | `aquaflow/frontend/src/show/generator/fountainDesign.js` |
+| `aquaflow/frontend/src/components/programmer/studio/groupAdvisor.js` | `aquaflow/frontend/src/show/generator/groupAdvisor.js` |
+| `aquaflow/frontend/src/components/programmer/studio/hardwareFollow.js` | `aquaflow/frontend/src/hardware/hardwareFollow.js` |
+| `aquaflow/frontend/src/components/programmer/studio/lightScript.js` | `aquaflow/frontend/src/show/generator/lightScript.js` |
+| `aquaflow/frontend/src/components/programmer/studio/lookLibrary.js` | `aquaflow/frontend/src/show/generator/lookLibrary.js` |
+| `aquaflow/frontend/src/components/programmer/studio/motionPatterns.js` | `aquaflow/frontend/src/show/patterns/motionPatterns.js` |
+| `aquaflow/frontend/src/components/programmer/studio/musicAnalysis.js` | `aquaflow/frontend/src/music/musicAnalysis.js` |
+| `aquaflow/frontend/src/components/programmer/studio/musicAnalysis.worker.js` | `aquaflow/frontend/src/music/musicAnalysis.worker.js` |
+| `aquaflow/frontend/src/components/programmer/studio/musicMeter.js` | `aquaflow/frontend/src/music/musicMeter.js` |
+| `aquaflow/frontend/src/components/programmer/studio/musicPatterns.js` | `aquaflow/frontend/src/music/musicPatterns.js` |
+| `aquaflow/frontend/src/components/programmer/studio/musicSync.js` | `aquaflow/frontend/src/music/musicSync.js` |
+| `aquaflow/frontend/src/components/programmer/studio/patternAssets.js` | `aquaflow/frontend/src/show/patterns/patternAssets.js` |
+| `aquaflow/frontend/src/components/programmer/studio/patternLibrary.js` | `aquaflow/frontend/src/show/patterns/patternLibrary.js` |
+| `aquaflow/frontend/src/components/programmer/studio/patternPresets.js` | `aquaflow/frontend/src/show/patterns/patternPresets.js` |
+| `aquaflow/frontend/src/components/programmer/studio/phraseSearch.js` | `aquaflow/frontend/src/show/generator/phraseSearch.js` |
+| `aquaflow/frontend/src/components/programmer/studio/planRender.js` | `aquaflow/frontend/src/show/generator/planRender.js` |
+| `aquaflow/frontend/src/components/programmer/studio/plcLimits.js` | `aquaflow/frontend/src/hardware/plcLimits.js` |
+| `aquaflow/frontend/src/components/programmer/studio/plcSync.js` | `aquaflow/frontend/src/hardware/plcSync.js` |
+| `aquaflow/frontend/src/components/programmer/studio/preferences.js` | `aquaflow/frontend/src/show/generator/preferences.js` |
+| `aquaflow/frontend/src/components/programmer/studio/previewAudio.js` | `aquaflow/frontend/src/music/previewAudio.js` |
+| `aquaflow/frontend/src/components/programmer/studio/showBlocks.js` | `aquaflow/frontend/src/show/showBlocks.js` |
+| `aquaflow/frontend/src/components/programmer/studio/showGenerators.js` | `aquaflow/frontend/src/show/generator/showGenerators.js` |
+| `aquaflow/frontend/src/components/programmer/studio/showMetrics.js` | `aquaflow/frontend/src/show/generator/showMetrics.js` |
+| `aquaflow/frontend/src/components/programmer/studio/showModel.js` | `aquaflow/frontend/src/show/showModel.js` |
+| `aquaflow/frontend/src/components/programmer/studio/siteCapability.js` | `aquaflow/frontend/src/show/generator/siteCapability.js` |
+| `aquaflow/frontend/src/components/programmer/studio/siteSync.js` | `aquaflow/frontend/src/hardware/siteSync.js` |
+| `aquaflow/frontend/src/components/programmer/studio/stemAnalysis.js` | `aquaflow/frontend/src/music/stemAnalysis.js` |
+| `aquaflow/frontend/src/components/programmer/studio/stemAnalysis.worker.js` | `aquaflow/frontend/src/music/stemAnalysis.worker.js` |
+| `aquaflow/frontend/src/components/programmer/studio/stemBands.js` | `aquaflow/frontend/src/music/stemBands.js` |
+| `aquaflow/frontend/src/components/programmer/studio/stemProgram.js` | `aquaflow/frontend/src/music/stemProgram.js` |
+| `aquaflow/frontend/src/components/programmer/studio/stemShow.js` | `aquaflow/frontend/src/music/stemShow.js` |
+| `aquaflow/frontend/src/components/programmer/studio/stemSplit.js` | `aquaflow/frontend/src/music/stemSplit.js` |
+| `aquaflow/frontend/src/components/programmer/studio/stemSplit.worker.js` | `aquaflow/frontend/src/music/stemSplit.worker.js` |
+| `aquaflow/frontend/src/components/programmer/studio/stemSync.js` | `aquaflow/frontend/src/music/stemSync.js` |
+| `aquaflow/frontend/src/components/programmer/studio/useShowDocument.js` | `aquaflow/frontend/src/hooks/useShowDocument.js` |
+| `aquaflow/frontend/src/components/programmer/studio/waveLibrary.js` | `aquaflow/frontend/src/show/patterns/waveLibrary.js` |
+| `aquaflow/frontend/src/components/programmer/studio/wavePatterns.js` | `aquaflow/frontend/src/show/patterns/wavePatterns.js` |

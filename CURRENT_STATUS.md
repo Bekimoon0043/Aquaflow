@@ -1,5 +1,29 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-09 (evening): Show Studio logic out of components/; the three AI show generators merged into one**
+
+- **Show Studio:** `components/programmer/studio/` held 23 React components and 51 logic modules (an earlier note said about 100; it was 51). The logic now lives with its domain:
+  - `show/` (showModel, showBlocks, compile.worker)
+  - `show/generator/` (arc planner → phrase search → plan render, site capability, fountain design reader, light script, metrics, eval corpus)
+  - `show/patterns/` (pattern libraries, presets, motion and wave patterns)
+  - `music/` (beat sync, beat pattern, FFT, music and stem analysis plus their three workers)
+  - `ai/` (compose, critic), `hardware/` (PLC and site sync, hardware follow), `hooks/` (useShowDocument)
+  - The studio folder keeps only components and CSS, and a structure test enforces that. 22 logic tests moved with their modules; 15 UI tests stay with the components.
+- **AI show generators:** `audio_choreography.ChoreographyGenerator` (Phase 1, behind `/api/ai/generate`, used by Show Studio), `prompt_show_generator` (AQ-S3-001, `/api/ai-show/*`) and `fixture_choreography` (AQ-S3-003, `/api/choreography/*`) are now one engine, `backend/services/ai/show_generator.py`:
+  - one prompt interpreter, one section arc, one fixture-aware track builder, revisions, and `generate_show(prompt, fixtures=None, ...)`;
+  - without fixtures it choreographs a generic fountain (pump, lighting and the effects asked for);
+  - all three endpoints keep their response shapes;
+  - visible change: Show Studio's rule-based composer now gets sections that follow the prompt's mood (intro / build / peak / release / rise / finale / outro) instead of a fixed intro / verse / chorus / outro;
+  - also fixed: "no lights" and "no water" now switch those tracks off, and explicit durations under 8 s are honoured.
+  - `audio_choreography.py` became `show_analysis.py` (the analyzer and suggestions only).
+  - The learned-pattern generator (`/api/ai/learned/*`) is a different approach and stays separate.
+- **Verified:**
+  - backend 1,522 passed / 0 skipped (new: the `/api/ai/generate` contract test, which also passed on the old engine before the change, and 7 merged-engine tests). The original tests of both merged generators pass with their assertions unchanged.
+  - `validate_ai_show_generator` and `validate_choreography_engine` pass.
+  - frontend 220 files / 2,121 passed; production build bundles all four workers.
+  - `npm run eval:shows` runs (plan-v1 72.8, 100 % pass).
+- **Not verified:** Show Studio's AI composer in the installed app (it needs a rebuild); the composer's proposals now have up to 7 sections instead of 4, a deliberate change worth a look by eye.
+
 **2026-12-09 (later): Code structure: grouped by domain (ADR 0001); DevTools no longer open at startup**
 
 - **Research:** convention sources for large FastAPI apps (group by domain, not by file type), feature-first React (Bulletproof React), PyPA flat vs src layout, lean repository root plus ADRs. Summary, sources and decision: `aquaflow/docs/adr/0001-repository-structure.md`. Rules for new code: `aquaflow/docs/STRUCTURE.md`. Every moved path (423): `aquaflow/docs/adr/0001-file-moves.md`.

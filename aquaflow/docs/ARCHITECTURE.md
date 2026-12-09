@@ -140,7 +140,9 @@ There is **no database**. State lives in:
 hardware incl. ican/ and siemens/, operations, show, product), `programmer/studio/`
 (Show Studio), `preview/` (3D), `timeline/`, `workspace/`, `layout/`. Logic lives in
 domain folders: `api/` (backend client, auth wrapper), `project/` (persistence,
-recovery, autosave), `show/` (frame evaluation, timing, compilers, pattern engines),
+recovery, autosave), `show/` (frame evaluation, timing, compilers, the show model;
+`show/generator/` the automatic show generator, `show/patterns/` pattern libraries),
+`music/` (beat and stem analysis, with its web workers), `ai/` (compose, critic),
 `runtime/` (signal schema, event compiler, playback queue), `hardware/` (Siemens / PLC
 / I-CAN client logic), `engineering/`, `rendering/`, `export3d/`, `video/`, `telemetry/`.
 State in `store/` (Zustand), hooks in `hooks/`, endpoint selection in `config.js`.
@@ -155,11 +157,11 @@ routers, the `src/utils` grab-bag, and `engine/` importing the HTTP layer.)
    models, storage and compile logic together), `frontend/.../ShowProgrammerPanel.jsx`
    (4 k lines), `PoolGeometryDesigner.jsx` (1.9 k). They are hard to test in isolation and
    should be split along the seams already visible in them.
-2. **Router count and overlapping AI generators.** 60 routers (now consistently named
-   by domain since ADR 0001). Five mount under `/api/ai`. There are three show generators
-   (`services/ai/audio_choreography.py`, `fixture_choreography.py`,
-   `prompt_show_generator.py`), now side by side in one package but not yet consolidated.
-   `services/show/programmer.py` still defines its own router inside the service layer.
+2. **Router count.** 60 routers (consistently named by domain since ADR 0001); five
+   mount under `/api/ai`. `services/show/programmer.py` still defines its own router
+   inside the service layer. (The three overlapping show generators were merged into
+   `services/ai/show_generator.py`; the separate learned-pattern generator in
+   `services/ai/pattern_learning.py` remains a distinct approach.)
 3. **Singletons reached through lazy imports.** This hides the dependency graph and makes
    start-up order matter. A small explicit application container passed to routers
    (FastAPI dependencies) would make it visible.
