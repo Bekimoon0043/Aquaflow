@@ -1,9 +1,11 @@
 # AquaFlow Automated Test Harness (AQ-S1-009)
 
-> **Current numbers (2026-12-09):** backend `python -m pytest` → 1,473 passed, 21 skipped
-> (all skips: `test_fix_strategy_engine.py` needs `EVALUATION_REPORT.md`, which is not in
-> this checkout) · frontend `npx vitest run` → 2,116 passed · desktop
-> `node --test tests/` → 53 passed. Counts further down this file are point-in-time.
+> **Current numbers (2026-12-09, after ADR 0001):** backend `python -m pytest` → 1,511 passed,
+> 0 skipped (the fix-strategy contract tests now find `EVALUATION_REPORT.md` in
+> `docs/archive/audits/`) · frontend `npx vitest run` → 220 files / 2,120 passed · desktop
+> `node --test tests/` → 58 passed. Counts further down this file are point-in-time.
+> Structure rules are enforced by `backend/tests/test_code_structure.py` and
+> `frontend/src/__tests__/codeStructure.test.js` (see docs/STRUCTURE.md).
 >
 > Security and hardware-value suites added by the 2026-12-09 audit:
 >
@@ -76,7 +78,7 @@ Config: [backend/pytest.ini](backend/pytest.ini). Tests live in `backend/tests/`
 | `test_asset_cloud.py` | Global Asset Cloud (AQ-S5-005) — **cloud backups work** (versioned per-asset snapshots with SHA-256 checksums; restore round-trips the exact data, `latest_backup` returns the newest version, a tampered payload fails the checksum on restore, and retention prunes to the newest 10 versions), **multi-company support** (each tenant's backups/diagnostics are isolated — same `asset_id` across companies never collides, and a backup id cannot be restored under another company), and **remote diagnostics** (a site reports operator status → `run_remote_diagnostic` returns health, severity-ranked alerts, reachability with a 300 s timeout, backup freshness and actionable recommendations; unreported sites error and diagnostics are scoped per company). |
 | `test_generative_designer.py` | Generative Fountain Designer (AQ-S5-006) — **generates concepts** (a brief → three distinct concepts across the radial/canal/cluster archetypes, each with a laid-out fixture set, a sized pool, a costed estimate and a narrative; generation is deterministic, style/theme are reflected, a budget cap is respected by trimming the priciest fixtures, and a different brief yields a different design), **produces an engineering package** (`build_engineering_package` reuses the engineering packager → a complete ZIP whose manifest lists every required document and reports PDF + DXF support), and **produces a construction package** (`build_construction_package` → a complete ZIP with civil/structural/MEP/programme docs, a cover PDF and a checksummed manifest; civil concrete/excavation volumes and the electrical connected load are computed from the concept). |
 
-Standalone `validate_*.py` scripts in `backend/` remain as scenario harnesses; pytest is the canonical suite. `validate_hydraulic.py` (AQ-X-015) confirms `geometry_service` now uses the real Hazen-Williams / Darcy-Weisbach solver (head loss cross-checked to the equations by hand) and that the old linear turnover approximation is removed.
+Standalone `validate_*.py` scripts in `backend/scripts/validation/` remain as scenario harnesses (run `python scripts/validation/validate_<x>.py` from `backend/`); pytest is the canonical suite. `validate_hydraulic.py` (AQ-X-015) confirms `geometry_service` now uses the real Hazen-Williams / Darcy-Weisbach solver (head loss cross-checked to the equations by hand) and that the old linear turnover approximation is removed.
 
 ## Frontend — vitest (resolver + projections)
 

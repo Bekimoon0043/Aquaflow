@@ -22,7 +22,7 @@ software safety kernel.
 | `backend/tests/` | pytest suite (unit, contract, simulator and end-to-end tests) |
 | `desktop/` | Electron shell that bundles the backend as `aquaflow-engine.exe` and the built UI |
 | `lux-schema/` | JSON schemas for show packages and runtime messages |
-| `docs/` | Architecture, security, protocol, Siemens and commissioning documents |
+| `docs/` | Architecture, structure rules ([STRUCTURE.md](docs/STRUCTURE.md)), ADRs, security, protocol, Siemens and commissioning documents |
 | `blender/`, `tools/`, `samples/` | Offline render tooling, TIA Openness bridge and capture tools, sample projects |
 
 Start with **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**, then
@@ -88,7 +88,7 @@ Frontend: `VITE_API_BASE_URL`, `VITE_WS_URL`, `VITE_API_TOKEN` (or the `?api=`, 
 ## Test
 
 ```bash
-cd backend  && python -m pytest                 # ~1,480 tests; 21 skip without EVALUATION_REPORT.md
+cd backend  && python -m pytest                 # ~1,510 tests
 cd frontend && npm test                         # vitest, ~2,100 tests
 cd desktop  && node --test tests/               # Electron shell helpers
 cd frontend && npm run build                    # production build

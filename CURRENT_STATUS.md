@@ -1,5 +1,16 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-09 (later): Code structure: grouped by domain (ADR 0001); DevTools no longer open at startup**
+
+- **Research:** convention sources for large FastAPI apps (group by domain, not by file type), feature-first React (Bulletproof React), PyPA flat vs src layout, lean repository root plus ADRs. Summary, sources and decision: `aquaflow/docs/adr/0001-repository-structure.md`. Rules for new code: `aquaflow/docs/STRUCTURE.md`. Every moved path (423): `aquaflow/docs/adr/0001-file-moves.md`.
+- **Repository root:** now only README, CLAUDE.md, CURRENT_STATUS.md, `aquaflow/`, `docs/`. Guides are in `docs/guides/`, design contracts in `docs/design/`, research in `docs/research/`, release notes in `docs/releases/`, and old plans, audits and hand-overs in `docs/archive/` (marked non-authoritative). `install.py` moved to `aquaflow/`; the water-renderer prototype moved to `aquaflow/tools/`.
+- **Backend:** `engine/` split into `ican/`, `siemens/`, `discovery/` and `simulators/`. `services/` split into 11 domain packages. The top-level `ai/` package merged into `services/ai/`. 48 loose scripts moved to `scripts/` (validators in `scripts/validation/`). Routes renamed to `<domain>.py`, so `phase6/7/9_routes` are now `safety_transport`, `compiler_diagnostics` and `geometry`. The engine no longer imports the HTTP layer (I-CAN status provider hook).
+- **Frontend:** `src/utils/` dissolved into `api/`, `project/`, `show/`, `runtime/`, `hardware/`, `telemetry/` and `rendering/`. `components/panels/` grouped into 9 domain folders. All tests are now in `__tests__/`.
+- **Enforced by:** `backend/tests/test_code_structure.py` (17 tests) and `frontend/src/__tests__/codeStructure.test.js` (4 tests), both checked by planting violations.
+- **DevTools fix:** the app opened the Chromium inspector on every launch (`AQUAFLOW_DEVTOOLS !== "0"`). DevTools are now opt-in with `AQUAFLOW_DEVTOOLS=1`, and View → Toggle Developer Tools (Ctrl+Shift+I) opens them on demand. It takes effect in the installed app after the next build.
+- **Verified:** backend 1,511 passed / 0 skipped (was 1,473 / 21 skipped; the fix-strategy tests now find their report). Frontend 220 files / 2,120 passed. Desktop 58 passed. Production build OK. All 44 validators return the same exit codes as before the move, except `validate_step2_contracts`, which now passes. `validate_fountain_run`, `validate_multiuniverse_audio` and `tools/validate_lebu_fountain.mjs` fail before and after the move alike.
+- **Not done:** splitting the Show Studio logic (`components/programmer/studio/`, about 100 modules) into `show/`; consolidating the three AI show generators; moving `services/show/programmer.py`'s router into `api/routes`. All moves are `git mv`, so `git log --follow` keeps each file's history.
+
 **2026-12-09: Engineering audit — network admission control, path safety, hardware-value validation**
 
 - **Report:** `aquaflow/docs/ENGINEERING-AUDIT-2026-12-09.md` (findings F1–F17, changes, test commands, remaining issues, readiness, handoff). New `aquaflow/docs/ARCHITECTURE.md`, `aquaflow/docs/SECURITY.md`, root `README.md`; `aquaflow/README.md` rewritten (the old one marked every module "✅ Complete").
@@ -2184,7 +2195,7 @@ panel is its own 29 kB lazy chunk). Backend pytest unchanged at **437**.
     change; backend pytest unaffected at **437**.
 
 - **EVAL-AQ-003 Implement Fixes — DONE on `main`.** Worked the prioritised queue in
-  [fix_strategy_report.md](fix_strategy_report.md):
+  [fix_strategy_report.md](docs/archive/audits/fix_strategy_report.md):
   - **AQ-FIX-002 (bundle, P2) — DONE.** Route-level code-split: every conditionally-rendered panel is
     now a `lazy()` chunk behind one `<Suspense>` in [App.jsx](aquaflow/frontend/src/App.jsx); three.js /
     react are isolated vendor chunks ([vite.config.js](aquaflow/frontend/vite.config.js) `manualChunks`).
@@ -2229,8 +2240,8 @@ panel is its own 29 kB lazy chunk). Backend pytest unchanged at **437**.
     scores a weighted priority with mandatory safety/blocker overrides, estimates effort (bands +
     person-hours), and generates acceptance criteria, test plan, rollback plan and a safety gate for
     hardware/safety issues. One P0 (physical-hardware commissioning) → BLOCK-release verdict.
-  - Emits [fix_strategy_report.md](fix_strategy_report.md), [fix_strategy_queue.json](fix_strategy_queue.json)
-    and [fix_strategy_acceptance_matrix.csv](fix_strategy_acceptance_matrix.csv).
+  - Emits [fix_strategy_report.md](docs/archive/audits/fix_strategy_report.md), [fix_strategy_queue.json](docs/archive/audits/fix_strategy_queue.json)
+    and [fix_strategy_acceptance_matrix.csv](docs/archive/audits/fix_strategy_acceptance_matrix.csv).
   - Verified: [validate_fix_strategy.py](aquaflow/backend/validate_fix_strategy.py) 88/88 +
     [tests/test_fix_strategy_engine.py](aquaflow/backend/tests/test_fix_strategy_engine.py) 25/25;
     full backend suite **428 passed** (403 baseline + 25 new, no regressions).
@@ -2488,7 +2499,7 @@ panel is its own 29 kB lazy chunk). Backend pytest unchanged at **437**.
   - **One-click installation** — `InstallManager.install(root)` idempotently provisions the directory
     layout (config/data/logs/compiled/cache), writes a default config + an install manifest (install id,
     version, edition, timestamp), and verifies the result in a single call. A cross-platform
-    [install.py](install.py) one-click installer runs provisioning → pip deps → frontend build.
+    [install.py](aquaflow/install.py) one-click installer runs provisioning → pip deps → frontend build.
   - **Auto updates supported** — semantic-version parse/compare, `check_for_update` against an update
     manifest (with mandatory-when-below-min-supported), and `apply_update` / `rollback` that record an
     update history and keep the app config version in sync.

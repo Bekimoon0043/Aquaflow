@@ -54,17 +54,26 @@ main.py                 app wiring: lifespan (start/stop order), CORS + RequestG
                         60 routers, the /ws operator socket, /api/health
 app_state.py            the shared singletons: ShowEngine, ProtocolBus, DeviceManager,
                         FieldIOManager, VFDCommander; show load/apply helpers
-api/routes/*.py         HTTP adapters (≈59 modules, ≈400 endpoints)
-services/*.py           domain logic with no wire I/O: hydraulics, BOM, P&ID, CAD
-                        import/export, compilers, AI helpers, commissioning, preflight
-engine/*.py             runtime + hardware: show engine, protocol bus, S7/Modbus/I-CAN
-                        clients, discovery, Siemens runtime, field I/O, VFD writes
-plc/                    PLC tag engine (Siemens/Modbus/OPC UA/Allen-Bradley drivers)
+api/routes/<domain>.py  HTTP adapters only (≈59 modules, ≈400 endpoints)
+engine/                 real-time core: show engine, frame, protocol bus, runtime
+                        authority/transport, field I/O, VFD writes, Modbus client
+  ican/ siemens/        protocol-specific runtime (I-CAN gateway; S7comm + S7-1200
+                        show-runtime contract and streamer)
+  discovery/            read-only discovery (PROFINET DCP, S7/ENIP identify, scanner)
+  simulators/           in-process fake PLC / gateway for tests and SIMULATED mode
+services/<domain>/      domain logic with no wire I/O: ai, cad, hydraulics, environment,
+                        engineering, siemens (TIA/Openness), show, music, hardware
+                        (commissioning, registries), operations, product
+plc/                    PLC tag engine (S7/Modbus/OPC UA/EtherNet-IP) + read-only verify
 protocols/              Art-Net and sACN packet drivers
 safety/                 SafetyKernel (50 Hz state machine), fail-safe numeric helpers
 security/               request admission (Host/Origin/token) and path safety
-license/, scheduler/, audio/, ai/, schemas/, contracts/
+contracts/ schemas/ license/ scheduler/ audio/
+scripts/                tools run by people (validators, harness), never imported by the server
 ```
+
+The rules for where new code goes, and the tests that enforce them, are in
+[STRUCTURE.md](STRUCTURE.md); the reasoning is in [ADR 0001](adr/0001-repository-structure.md).
 
 Dependencies point downward (routes → services/engine → safety). The exceptions are
 lazy imports inside functions (`from app_state import ...`), which many routes and
@@ -127,23 +136,30 @@ There is **no database**. State lives in:
 
 ## 7. Frontend structure (main folders under `src/`)
 
-`components/` (panels, programmer/studio, preview (3D), timeline, workspace),
-`store/` (Zustand show store), `show/` (frame evaluation, timing), `engineering/`
-(CAD, drafting, hydraulics UI logic), `rendering/`, `export3d/`, `video/`, `runtime/`
-(runtime sync with the backend), `hooks/` (`useWebSocket`, autosave, server sync),
-`utils/` (API client, auth wrapper, compilers, pattern engines), `config.js` (API and WS
-endpoint selection, optional API token).
+`components/` holds React UI only: `panels/<domain>/` (ai, designer, engineering,
+hardware incl. ican/ and siemens/, operations, show, product), `programmer/studio/`
+(Show Studio), `preview/` (3D), `timeline/`, `workspace/`, `layout/`. Logic lives in
+domain folders: `api/` (backend client, auth wrapper), `project/` (persistence,
+recovery, autosave), `show/` (frame evaluation, timing, compilers, pattern engines),
+`runtime/` (signal schema, event compiler, playback queue), `hardware/` (Siemens / PLC
+/ I-CAN client logic), `engineering/`, `rendering/`, `export3d/`, `video/`, `telemetry/`.
+State in `store/` (Zustand), hooks in `hooks/`, endpoint selection in `config.js`.
+See [STRUCTURE.md](STRUCTURE.md).
 
 ## 8. Architectural weaknesses (known, not yet addressed)
+
+(Fixed by ADR 0001, no longer listed: flat `engine/` and `services/` folders, phase-named
+routers, the `src/utils` grab-bag, and `engine/` importing the HTTP layer.)
 
 1. **Oversized modules.** `services/show/programmer.py` (2.1 k lines: routes,
    models, storage and compile logic together), `frontend/.../ShowProgrammerPanel.jsx`
    (4 k lines), `PoolGeometryDesigner.jsx` (1.9 k). They are hard to test in isolation and
    should be split along the seams already visible in them.
-2. **Router sprawl and phase-named modules.** 60 routers. Some are named after project
-   phases (`phase6_routes`, `phase7_routes`, `phase9_routes`) rather than domains. Five
-   modules mount under `/api/ai`. There are two choreography engines
-   (`services/ai/audio_choreography.py` and `services/ai/fixture_choreography.py`).
+2. **Router count and overlapping AI generators.** 60 routers (now consistently named
+   by domain since ADR 0001). Five mount under `/api/ai`. There are three show generators
+   (`services/ai/audio_choreography.py`, `fixture_choreography.py`,
+   `prompt_show_generator.py`), now side by side in one package but not yet consolidated.
+   `services/show/programmer.py` still defines its own router inside the service layer.
 3. **Singletons reached through lazy imports.** This hides the dependency graph and makes
    start-up order matter. A small explicit application container passed to routers
    (FastAPI dependencies) would make it visible.
