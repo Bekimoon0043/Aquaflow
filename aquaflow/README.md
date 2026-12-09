@@ -79,6 +79,7 @@ cd frontend && npm run dev            # http://localhost:3000
 | `AQUAFLOW_DATA_DIR` | `~/.aquaflow` | Data root for Siemens sites, I-CAN patterns and CAD templates |
 | `AQUAFLOW_HARDWARE_COMMISSIONED` | unset | Switches the engine from SIMULATED to REAL_HARDWARE behaviour (fail-closed mapping checks, dev bypass locked out). Set only after physical commissioning. |
 | `AQUAFLOW_DEV` | unset | uvicorn auto-reload (development only) |
+| `AQUAFLOW_DEVTOOLS` | unset (off) | Desktop shell: `1` opens Chromium DevTools at startup. Otherwise use View → Toggle Developer Tools (Ctrl+Shift+I). |
 | `AQUAFLOW_DEV_MODE` + `AQUAFLOW_UNSAFE_DEV` | unset | Development safety bypass. Refused when commissioned. **Never on equipment.** |
 
 Frontend: `VITE_API_BASE_URL`, `VITE_WS_URL`, `VITE_API_TOKEN` (or the `?api=`, `?ws=`,

@@ -55,6 +55,10 @@ Run from `aquaflow/desktop`:
 | `npm run dist` | Full build: web + engine + **NSIS installer** | `desktop/dist/AquaFlowSetup-<version>.exe` (+ `latest.yml`) |
 | `npm start` | Run the shell in dev against a locally-built `web/` + dev engine | — |
 
+Chromium DevTools are **off by default**. To have them open docked at startup, set
+`AQUAFLOW_DEVTOOLS=1` (also `true` / `yes` / `on`) before launching. In any build they can be
+opened on demand with **View → Toggle Developer Tools** (Ctrl+Shift+I).
+
 A complete release build is just:
 
 ```bash

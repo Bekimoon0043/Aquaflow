@@ -26,11 +26,13 @@ const { registerRenderExportIpc, consumeVideoDestination } = require("./render-e
 // page-file / commit check shown as a banner in the UI.
 const crashLog = require("./crash-log");
 const { createMemoryCheck, formatMemoryCheck } = require("./memory-check");
+const { shouldOpenDevToolsAtStartup } = require("./devtools");
 
 const getMainWindow = () => (mainWindow && !mainWindow.isDestroyed() ? mainWindow : null);
 
-// Debug logging to stdout (visible in a terminal-launched run). DevTools also auto-open unless
-// AQUAFLOW_DEVTOOLS=0. Set AQUAFLOW_DEVTOOLS=0 to suppress for a clean production run.
+// Debug logging to stdout (visible in a terminal-launched run). DevTools stay closed unless
+// AQUAFLOW_DEVTOOLS=1 (or true/yes/on) is set; see devtools.js. They can also be opened on
+// demand with View > Toggle Developer Tools (Ctrl+Shift+I).
 // Packaged GUI launches do not own a durable console. Windows can leave stdout
 // attached to a short-lived parent pipe (for example an installer or diagnostic
 // launcher); writing after that parent exits raises EPIPE in Electron's main process.
@@ -78,7 +80,7 @@ function engineLog(chunk) {
   if (stdoutBroken || !process.stdout || !process.stdout.writable) return;
   try { process.stdout.write(`[engine] ${text}`); } catch { stdoutBroken = true; }
 }
-const DEVTOOLS = process.env.AQUAFLOW_DEVTOOLS !== "0";
+const DEVTOOLS = shouldOpenDevToolsAtStartup(process.env);
 
 // LuxuryCon brand.
 const BRAND = { forest: "#0D2A1A", gold: "#C9A227" };

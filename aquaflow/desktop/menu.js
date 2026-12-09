@@ -85,6 +85,9 @@ function buildMenu() {
         { role: "resetZoom" }, { role: "zoomIn" }, { role: "zoomOut" },
         { type: "separator" },
         { role: "togglefullscreen" },
+        { type: "separator" },
+        // DevTools no longer open at startup (devtools.js); this is the on-demand way in.
+        { label: "Toggle Developer Tools", role: "toggleDevTools", accelerator: "CmdOrCtrl+Shift+I" },
       ],
     },
     {

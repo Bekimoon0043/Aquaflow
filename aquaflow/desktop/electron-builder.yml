@@ -25,6 +25,7 @@ files:
   - render-export.js       # AF-3D-VID-002 PNG-sequence folder export
   - crash-log.js           # rotating main-process log + crash records (Help → Open Logs Folder)
   - memory-check.js        # startup page-file / free-commit check (UI banner)
+  - devtools.js            # DevTools-at-startup decision (opt-in via AQUAFLOW_DEVTOOLS=1)
   - splash.html
   - "assets/**/*"           # icon.png, shield.png, splash.png (runtime), *.ico
   - "web/**/*"
