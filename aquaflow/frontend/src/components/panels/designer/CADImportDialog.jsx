@@ -21,7 +21,8 @@ import {
 } from "../../../engineering/cadExchange";
 import { CAD_FRAME_DEFAULTS, cadFrame, planToCad, edgeAlignRotation } from "../../../engineering/geometryContract";
 import { buildUnderlayIndex, drawCadUnderlay, fitPlanView, nearestUnderlaySegment, underlayLayerVisibility } from "../../../engineering/cadUnderlay";
-import { FIXTURE_LIBRARY } from "../../../data/fixtureLibrary";
+import { FIXTURE_LIBRARY, getFixtureLibraryEntry } from "../../../data/fixtureLibrary";
+import { afItemForSymbol } from "../../../engineering/cadLayerStandard";
 import { apiGet } from "../../../api/apiClient";
 
 const field = { background: "#0a1825", border: "1px solid #31536a", color: "#d9edf7", borderRadius: 4, padding: "7px 9px", font: "inherit" };
@@ -496,6 +497,7 @@ export default function CADImportDialog({ currentProject, onApply, onClose, init
                             {[...CAD_CANDIDATE_TYPES, "ignore"].map(t => <option key={t} value={t}>{typeLabel[t]}</option>)}
                           </select>
                         </div>
+                        {c.afItem && !c.overridden && <div style={{ color: "#8bdfc3" }}>AquaFlow item: {getFixtureLibraryEntry(c.afItem)?.label || c.afItem}</div>}
                         {c.reasons?.length > 0 && <div style={{ color: "#91adc0" }}>Why: {c.reasons.join("; ")}</div>}
                         {Object.entries(c.fields || {}).filter(([, v]) => v !== null && v !== undefined && v !== "").map(([k, v]) => <div key={k} style={{ color: "#bcd" }}>
                           {k}: <strong>{String(v)}</strong>{c.field_provenance?.[k] && <span style={{ color: "#91adc0" }}> — from {c.field_provenance[k]}</span>}
@@ -521,7 +523,7 @@ export default function CADImportDialog({ currentProject, onApply, onClose, init
                   <label style={{ fontSize: 12 }}>Floor level (m)<input aria-label="Floor level" type="number" step="0.05" value={floorLevel} placeholder={preview.levels.floorLevel.toFixed(2)} onChange={e => setFloorLevel(e.target.value)} style={{ ...field, width: "100%", boxSizing: "border-box", marginTop: 4 }} />
                     <span style={{ color: "#91adc0" }}>from {preview.levels.provenance.floorLevel}</span></label>
                 </div>}
-                <label style={{ display: "block", marginTop: 8 }}><input type="checkbox" checked={includeLand} onChange={e => setIncludeLand(e.target.checked)} /> Create land surfaces from hatches ({preview.landSurfaces?.length || 0}: {[...new Set((preview.landSurfaces || []).map(s => s.type))].join(", ") || "none"})</label>
+                <label style={{ display: "block", marginTop: 8 }}><input type="checkbox" checked={includeLand} onChange={e => setIncludeLand(e.target.checked)} /> Create land surfaces from hatches and AF-LAND outlines ({preview.landSurfaces?.length || 0}: {[...new Set((preview.landSurfaces || []).map(s => s.type))].join(", ") || "none"})</label>
               </Section>
 
               <Section title="Hydraulic network" defaultOpen={false} badge={hydraulicGroups.length ? `${hydraulicGroups.filter(g => g.confirmed).length}/${hydraulicGroups.length} pump groups confirmed` : `${preview.recognition?.pipes?.length || 0} pipes`}>
@@ -536,8 +538,11 @@ export default function CADImportDialog({ currentProject, onApply, onClose, init
                   <thead><tr><th style={{ padding: 6 }}>CAD layer</th><th style={{ padding: 6 }}>Import as</th></tr></thead>
                   <tbody>{parsed.layers.map(layer => {
                     const role = roles[layer];
-                    const fallback = role === "nozzle" ? "nozzle_geyser" : role === "light" ? "light_rgb" : "pump";
-                    const choices = fixtureChoices(role === "nozzle" ? "nozzle" : role === "light" ? "light" : "equipment");
+                    const afKey = afItemForSymbol({ layer })?.key;
+                    const fallback = afKey || (role === "nozzle" ? "nozzle_geyser" : role === "light" ? "light_rgb" : "pump");
+                    const baseChoices = fixtureChoices(role === "nozzle" ? "nozzle" : role === "light" ? "light" : "equipment");
+                    const choices = afKey && !baseChoices.some(f => f.key === afKey)
+                      ? [{ key: afKey, label: getFixtureLibraryEntry(afKey)?.label || afKey }, ...baseChoices] : baseChoices;
                     return <tr key={layer} style={{ borderTop: "1px solid #244255" }}>
                       <td style={{ padding: 6, wordBreak: "break-word", maxWidth: 140 }}>{layer}</td>
                       <td style={{ padding: 6 }}><select aria-label={`Role for ${layer}`} value={role} onChange={e => { setRoles(r => ({ ...r, [layer]: e.target.value })); setBoundaryId(""); }} style={{ ...small, width: "100%" }}>

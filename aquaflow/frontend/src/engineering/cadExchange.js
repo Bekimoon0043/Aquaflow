@@ -9,6 +9,9 @@ import { cadFrame, cadToPlan, planToCad, cadRotationToPlan } from "./geometryCon
 import { createCadUnderlay, createCadUnderlayFromEntities } from "./cadUnderlay";
 import { LAND_SURFACE_TYPES } from "./siteSurfaces";
 import { apiUrl } from "../api/apiClient";
+import { resolveAfLayer, afItemForSymbol } from "./cadLayerStandard";
+import { ensureEntityIdentities } from "./drafting/entities";
+import { DEFAULT_DEPTH_ZONES } from "./engineeringProject";
 
 /** Client-side (main-thread dxf-parser) fallback cap. */
 export const CAD_MAX_BYTES = 10 * 1024 * 1024;
@@ -35,6 +38,7 @@ const compose = (a, b) => [a[0]*b[0]+a[2]*b[1], a[1]*b[0]+a[3]*b[1], a[0]*b[2]+a
 const near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) < 1e-6;
 const BASE_TYPES = ["pump", "vfd", "valve", "ican_gateway", "nozzle_running", "nozzle_geyser", "light_rgb"];
 const knownTypes = new Set([...FIXTURE_LIBRARY.map(f => f.key), ...BASE_TYPES]);
+const FIXTURE_LABELS = new Map(FIXTURE_LIBRARY.map(f => [f.key, f.label]));
 const textValue = value => String(value ?? "").replace(/[\r\n\x00-\x1f]/g, " ")
   .replace(/[^\x20-\x7e]/g, ch => `\\U+${ch.charCodeAt(0).toString(16).padStart(4, "0").toUpperCase()}`);
 const decodeText = value => String(value ?? "").replace(/\\U\+([a-f\d]{4})/gi, (_, v) => String.fromCharCode(parseInt(v, 16)));
@@ -114,7 +118,20 @@ function attachRawCadHints(dxf, lines) {
   return models;
 }
 
+/** AF- layer standard → the client importer's layer role (cadLayerStandard.js). */
+function afCadRole(af) {
+  if (af.kind === "basin") return "pool";
+  if (af.kind === "island") return "island";
+  if (af.kind === "depth") return "depth";
+  if (af.kind === "pipe") return "pipe";
+  if (af.kind === "measure") return "measurement";
+  if (af.kind === "item") return ({ nozzle: "nozzle", mist: "nozzle", light: "light", laser: "light" })[cadCategoryForFixtureType(af.key)] || "equipment";
+  return "ignore";      // land, guide and text layers: backend import / underlay only
+}
+
 export function defaultCadRole(layer) {
+  const af = resolveAfLayer(layer);
+  if (af) return afCadRole(af);
   const name = String(layer).toUpperCase().replace(/[ -]/g, "_");
   if (/^(POOL_OUTLINE|POOL|BASIN|BOUNDARY)$/.test(name)) return "pool";
   if (/^(POOL_ISLANDS?|ISLANDS?)$/.test(name)) return "island";
@@ -283,6 +300,19 @@ function closedPaths(items, warnings) {
   return paths.filter(e => polygonArea(e.points) > 1e-10);
 }
 
+const afPipe = layer => { const af = resolveAfLayer(layer); return af?.kind === "pipe" ? af : null; };
+const afPipeLabel = layer => { const af = afPipe(layer); return af ? [af.pipeType.replace(/_$/, ""), af.dn ? `DN${af.dn}` : ""].filter(Boolean).join(" ") : ""; };
+
+/** Zone, label, depth and colour of an imported depth zone: XDATA, else its AF-DEPTH-<ZONE> layer, else "medium". */
+function depthZoneFields(meta, layer, options = {}) {
+  const af = resolveAfLayer(layer);
+  const zone = meta?.zone || (af?.kind === "depth" ? af.zone : null) || "medium";
+  const preset = DEFAULT_DEPTH_ZONES.find(z => z.zone === zone);
+  const depth = Number(meta?.depth) || (af?.kind === "depth" ? af.depth : null) || Number(options.depth) || .8;
+  return { zone, label: meta?.label || (af?.kind === "depth" && preset ? preset.label : "Imported depth zone"),
+    depth: Math.max(.05, depth), color: preset?.color || "#0077b6" };
+}
+
 export function previewCadImport(parsed, options = {}) {
   const units = options.units === "auto" || !options.units ? parsed.units : options.units;
   if (!CAD_UNITS[units]) throw new Error("This drawing has no supported unit declaration. Select its actual drawing units before importing.");
@@ -337,7 +367,7 @@ export function previewCadImport(parsed, options = {}) {
       .filter(l => l.dist <= 1).sort((a,b) => a.dist-b.dist)[0]?.l;
     const fallback = e.role === "nozzle" ? "nozzle_geyser" : e.role === "light" ? "light_rgb" : "pump";
     fixtures.push({ id: e.meta?.kind === "fixture" ? String(e.meta.id || "") : `cad-${e.key.replace(/[^a-z\d-]/gi,"-")}`,
-      type: knownTypes.has(e.meta?.type) ? e.meta.type : (options.fixtureTypes?.[e.layer] || fallback),
+      type: knownTypes.has(e.meta?.type) ? e.meta.type : (options.fixtureTypes?.[e.layer] || afItemForSymbol({ layer: e.layer })?.key || fallback),
       label: linkedLabel ? decodeText(linkedLabel.e.text) : e.meta?.label || (label ? decodeText(label.e.text) : e.label) || `${e.layer} ${fixtures.length+1}`,
       ...pos, rotation: cadRotationToPlan(e.rotation*180/Math.PI, frame), cadLayer: e.layer, hasIdentity: e.meta?.kind === "fixture" });
   }
@@ -349,11 +379,11 @@ export function previewCadImport(parsed, options = {}) {
   }
   const pipes = flat.filter(e => e.role === "pipe" && e.points.length >= 2).map(e => ({
     id: e.meta?.kind === "pipe" ? e.meta.id : `cad-pipe-${e.key}`, points: e.points.map(convert),
-    diameterMm: Math.max(1, Number(e.meta?.diameterMm) || 50), pipeType: e.meta?.pipeType || "supply", label: e.meta?.label || "Imported pipe", layer: "pipework",
+    diameterMm: Math.max(1, Number(e.meta?.diameterMm) || afPipe(e.layer)?.dn || 50), pipeType: e.meta?.pipeType || afPipe(e.layer)?.pipeType || "supply",
+    label: e.meta?.label || afPipeLabel(e.layer) || "Imported pipe", layer: "pipework",
   }));
   const depthZones = closedPaths(flat.filter(e => e.role === "depth"), warnings).map(e => ({
-    id: e.meta?.id || `cad-depth-${e.key}`, zone: e.meta?.zone || "medium", label: e.meta?.label || "Imported depth zone",
-    depth: Math.max(.05, Number(e.meta?.depth) || Number(options.depth) || .8), color: "#0077b6", points: e.points.map(convert),
+    id: e.meta?.id || `cad-depth-${e.key}`, ...depthZoneFields(e.meta, e.layer, options), points: e.points.map(convert),
   }));
   const measurements = flat.filter(e => e.role === "measurement" && e.points.length === 2).map(e => {
     const [a,b] = e.points.map(convert);
@@ -463,6 +493,11 @@ export function applyCadImport(current, preview, options = {}) {
     // Re-import replaces only CAD-derived land; hand-drawn surfaces are kept when updating.
     const kept = updateExisting ? (current.site_surfaces || current.siteSurfaces || []).filter(s => !s.cadHandle) : [];
     base.site_surfaces = [...kept, ...structuredClone(preview.landSurfaces)];
+  }
+  if (Array.isArray(preview.guidePaths) && (preview.guidePaths.length || updateExisting)) {
+    // Re-import replaces only CAD guide lines; hand-drawn guides are kept when updating.
+    const kept = updateExisting ? (current.guide_paths || current.guidePaths || []).filter(g => !g.cadHandle) : [];
+    base.guide_paths = [...kept, ...structuredClone(preview.guidePaths)];
   }
   if (preview.underlay) base.cad_underlay = preview.underlay;
   else if (!updateExisting) base.cad_underlay = null;
@@ -917,6 +952,7 @@ function buildPreviewBasins(items, islandRings, warnings) {
     used.add(id);
     return { id, name: b.meta?.kind === "pool" && b.meta.name ? String(b.meta.name) : `Basin ${i + 1}`, handle: b.handle ?? null,
       layer: b.layer || "", geometry: b.candidate.geometry, points: b.candidate.points, islands: [], islandHandles: [], levels: b.levels || null,
+      ...(b.meta?.kind === "pool" && numOrNull(b.meta.depth) > 0 ? { depth: numOrNull(b.meta.depth) } : {}),
       area: polygonArea(b.candidate.points) };
   });
   for (const r of islandRings) {
@@ -1090,7 +1126,9 @@ export function previewCadImportResponse(rawResponse, options = {}) {
     const groupKey = cadGroupKey(c);
     const override = options.candidateTypes?.[c.id] ?? options.groupTypes?.[groupKey];
     const type = override || c.type;
-    return { ...c, groupKey, effectiveType: type, excluded: type === "ignore" || !CAD_CANDIDATE_TYPES.includes(type), overridden: !!override,
+    // AF- layer standard: the exact catalogue item (backend `af_item`, else resolved here).
+    const afItem = knownTypes.has(c.af_item) ? c.af_item : afItemForSymbol({ layer: c.layer, attribs: c.attribs })?.key || null;
+    return { ...c, groupKey, effectiveType: type, afItem, excluded: type === "ignore" || !CAD_CANDIDATE_TYPES.includes(type), overridden: !!override,
       matchedId: c.aquaflow_id && currentIds.has(String(c.aquaflow_id)) ? String(c.aquaflow_id)
         : (c.source_handle && byHandle.has(String(c.source_handle)) ? String(byHandle.get(String(c.source_handle)).id) : null) };
   });
@@ -1107,9 +1145,9 @@ export function previewCadImportResponse(rawResponse, options = {}) {
     const pos = toPlan(c.position);
     const label = c.tag || c.attribs?.ID || c.attribs?.TAG || c.attribs?.NAME
       || texts.map(t => ({ t, d: Math.hypot(t.position[0] - c.position[0], t.position[1] - c.position[1]) })).filter(t => t.d <= 1).sort((a, b) => a.d - b.d)[0]?.t.text
-      || `${c.effectiveType} ${fixtures.length + 1}`;
+      || `${(c.afItem && !c.overridden && FIXTURE_LABELS.get(c.afItem)) || c.effectiveType} ${fixtures.length + 1}`;
     const libraryType = knownTypes.has(c.xdata?.AQUAFLOW?.type) ? c.xdata.AQUAFLOW.type
-      : options.fixtureTypes?.[c.effectiveType] || CAD_CANDIDATE_DEFAULT_FIXTURE[c.effectiveType];
+      : (!c.overridden && c.afItem) || options.fixtureTypes?.[c.effectiveType] || CAD_CANDIDATE_DEFAULT_FIXTURE[c.effectiveType];
     fixtures.push({
       id: c.matchedId || (c.aquaflow_id ? String(c.aquaflow_id) : `cad-${String(c.source_handle || c.id).replace(/[^a-z\d-]/gi, "-")}`),
       type: libraryType, label: String(label), ...pos, rotation: cadRotationToPlan(c.rotation_deg || 0, frame),
@@ -1130,15 +1168,22 @@ export function previewCadImportResponse(rawResponse, options = {}) {
   const pipeSource = Array.isArray(recPipes) && recPipes.length ? recPipes
     : response.entities.filter(e => e.kind === "polyline" && !e.closed && defaultCadRole(e.layer) === "pipe")
       .map(e => ({ source_handle: e.handle, points: e.points, layer: e.layer }));
-  const pipes = pipeSource.filter(p => p.points?.length >= 2).map((p, i) => ({
-    id: `cad-pipe-${p.source_handle || i}`, points: p.points.map(toPlan), diameterMm: Math.max(1, Number(p.dn) || 50),
-    pipeType: "supply", label: [p.material, p.dn ? `DN${p.dn}` : ""].filter(Boolean).join(" ") || "Imported pipe", layer: "pipework",
-    ...(p.source_handle ? { cadHandle: p.source_handle } : {}),
-  }));
+  const PIPE_TYPE_KEYS = ["supply", "return_", "drain", "chemical", "air"];
+  const pipes = pipeSource.filter(p => p.points?.length >= 2).map((p, i) => {
+    const dn = Number(p.dn) || afPipe(p.layer)?.dn || null;
+    const pipeType = [p.pipe_type, afPipe(p.layer)?.pipeType].find(t => PIPE_TYPE_KEYS.includes(t)) || "supply";
+    return { id: `cad-pipe-${p.source_handle || i}`, points: p.points.map(toPlan), diameterMm: Math.max(1, dn || 50), pipeType,
+      label: [p.material, dn ? `DN${dn}` : ""].filter(Boolean).join(" ") || afPipeLabel(p.layer) || "Imported pipe", layer: "pipework",
+      ...(p.source_handle ? { cadHandle: p.source_handle } : {}) };
+  });
   const depthZones = response.entities.filter(e => e.kind === "polyline" && e.closed && defaultCadRole(e.layer) === "depth" && e.points?.length >= 3)
     .map(e => { const x = e.xdata?.AQUAFLOW?.kind === "depth" ? e.xdata.AQUAFLOW : null;
-      return { id: x?.id ? String(x.id) : `cad-depth-${e.handle}`, zone: x?.zone || "medium", label: x?.label || "Imported depth zone",
-        depth: Math.max(.05, Number(x?.depth) || Number(options.depth) || .8), color: "#0077b6", points: e.points.map(toPlan) }; });
+      return { id: x?.id ? String(x.id) : `cad-depth-${e.handle}`, ...depthZoneFields(x, e.layer, options), points: e.points.map(toPlan) }; });
+  // Guide lines (AF-GUIDE) for the designer's array-along-path tools.
+  const guidePaths = ensureEntityIdentities((response.recognition?.guides || []).filter(g => g?.points?.length >= 2).map((g, i) => ({
+    id: `cad-guide-${String(g.source_handle ?? i).replace(/[^a-z\d-]/gi, "-")}`, kind: "guide", label: `CAD guide ${i + 1}`,
+    points: (g.closed ? dropClosingPoint(g.points) : g.points).map(toPlan), closed: !!g.closed, shape: "pline", cadHandle: g.source_handle ?? null,
+  })), "site");
   const measurements = response.entities.filter(e => e.kind === "polyline" && e.points?.length === 2 && defaultCadRole(e.layer) === "measurement")
     .map(e => { const [a, b] = e.points.map(toPlan); return { x1: a.x, y1: a.y, x2: b.x, y2: b.y }; });
 
@@ -1168,7 +1213,7 @@ export function previewCadImportResponse(rawResponse, options = {}) {
   return {
     source: "backend", frame, flipY: frame.flipY, units: CAD_CONTRACT_UNITS[response.units?.name] || response.units?.name || "meters",
     unitless: !!response.units?.unitless, suggestedUnits: CAD_CONTRACT_UNITS[response.units?.suggested] || null,
-    candidates, outlines: candidates, boundary, islands, basins: previewBasins, fixtures, pipes, depthZones, measurements, landSurfaces, levels,
+    candidates, outlines: candidates, boundary, islands, basins: previewBasins, fixtures, pipes, depthZones, measurements, landSurfaces, guidePaths, levels,
     reviewCandidates, groups, underlay, recognition: response.recognition || null, bounds, warnings: [...warnings],
     stats: response.stats || null,
   };

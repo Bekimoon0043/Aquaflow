@@ -77,6 +77,35 @@ For DWG files without an ODA licence, export directly from AutoCAD:
 2. Run the export command it defines. It writes a `.json` file with every block reference (effective name, attributes, world transform, layer) next to the drawing.
 3. In AquaFlow, click **IMPORT AUTOCAD DWG / DXF** and choose that `.json` file. It is read by the AquaFlow CAD service (the engine must be running) and reviewed exactly like a DXF.
 
+## AquaFlow layer standard and AutoCAD plugin (recommended)
+
+Draw on AquaFlow's **AF- layers** and the drawing imports item for item, with no mapping step:
+every catalogue item has its own layer (`AF-NOZ-GEYSER`, `AF-LGT-UW_RGB_36W`, `AF-PMP-SUBMERSIBLE_3KW`, …),
+and so does every site element (`AF-BASIN`, `AF-BASIN-ISLAND`, `AF-DEPTH-DEEP`, `AF-LAND-GRASS`,
+`AF-PIPE-SUPPLY-DN50`, `AF-GUIDE`, `AF-MEASURE`, `AF-TEXT`). The full list is
+[aquaflow/docs/AQUAFLOW-CAD-LAYERS.md](../../aquaflow/docs/AQUAFLOW-CAD-LAYERS.md) (also as CSV in `aquaflow/tools/autocad`).
+
+The AutoCAD plugin (`aquaflow/tools/autocad`, install with `install-autocad-plugin.cmd`) adds
+`AFLAYERS`, `AFITEM` (pick any catalogue item from a list and place it), `AFCHANGE`, `AFBASIN`,
+`AFISLAND`, `AFDEPTH`, `AFLAND`, `AFPIPE`, `AFGUIDE`, `AFMEASURE` and `AFCHECK` (check before import).
+Start from `AquaFlow-Template.dwt` (millimetres).
+
+What the importer does with AF- layers (`backend/services/cad/af_layers.py`, `frontend/src/engineering/cadLayerStandard.js`):
+
+| Drawing | Becomes |
+| --- | --- |
+| Block, circle or point on `AF-<CODE>-<ITEM>` | That exact catalogue item (rotation kept, tag from the `TAG` attribute) |
+| Same on `AF-<CODE>` | The family's default item, or the item in the block's `AF_ITEM` attribute |
+| Closed outline on `AF-BASIN` / `AF-BASIN-ISLAND` | Basin / island (the basin name and depth can come from the plugin's XDATA) |
+| Closed outline on `AF-DEPTH-<ZONE>` | Depth zone of that zone; depth from the plugin's XDATA or the zone default |
+| Closed outline or hatch on `AF-LAND-<SURFACE>` | Land surface, including the laser-safe `AUDIENCE` area |
+| Line / polyline on `AF-PIPE-<TYPE>[-DN<n>]` | Pipe of that type and size |
+| Line / polyline / circle on `AF-GUIDE` | Designer guide line |
+
+Which wins on one symbol: AquaFlow XDATA > exact item layer > `AF_ITEM` attribute > family layer > keywords.
+Outlines on AF- layers other than `AF-BASIN` / `AF-BASIN-ISLAND` are never offered as basins. The old layer
+names below are still read.
+
 ## Drawing conventions
 
 Recognition works on any reasonable drawing (block names, attributes such as `TYPE`/`MODEL`, multilingual layer keywords such as NOZZLE, JET, BOQUILLA, DUESE, PUMP, BOMBA, LED, LUZ, VALVE, and geometry). These layer names are recognised directly and are what AquaFlow exports:

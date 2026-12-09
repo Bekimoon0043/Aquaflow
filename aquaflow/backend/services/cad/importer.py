@@ -743,6 +743,10 @@ def outline_exclusion(layer: str, xdata: Optional[dict]) -> Optional[str]:
     kind = str(aq.get("kind") or "").lower()
     if kind:
         return None if kind in STRUCTURAL_XDATA_KINDS else f"AQUAFLOW XDATA kind={kind}"
+    from services.cad import af_layers
+    af = af_layers.resolve(layer)
+    if af is not None:          # AquaFlow layer standard: only AF-BASIN / AF-BASIN-ISLAND are structure
+        return None if af["kind"] in ("basin", "island") else f"layer {layer} is AquaFlow {af['kind']} (not structural)"
     import unicodedata
     folded = "".join(ch for ch in unicodedata.normalize("NFKD", str(layer or ""))
                      if not unicodedata.combining(ch)).upper()

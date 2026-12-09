@@ -1245,6 +1245,7 @@
   ],
   "candidates": [
    {
+    "af_item": null,
     "aquaflow_id": "cad-3B",
     "attribs": {
      "CHANNEL": "",
@@ -1287,6 +1288,7 @@
     "z": 0.0
    },
    {
+    "af_item": null,
     "aquaflow_id": "cad-3E",
     "attribs": {
      "CHANNEL": "",
@@ -1329,6 +1331,7 @@
     "z": 0.0
    },
    {
+    "af_item": null,
     "aquaflow_id": "cad-41",
     "attribs": {
      "CHANNEL": "",
@@ -1371,6 +1374,7 @@
     "z": 0.0
    },
    {
+    "af_item": null,
     "aquaflow_id": "cad-44",
     "attribs": {
      "CHANNEL": "",
@@ -1413,6 +1417,7 @@
     "z": 0.0
    },
    {
+    "af_item": null,
     "aquaflow_id": "cad-47",
     "attribs": {
      "CHANNEL": "",
@@ -1455,6 +1460,7 @@
     "z": 0.0
    },
    {
+    "af_item": null,
     "aquaflow_id": "cad-4F",
     "attribs": {
      "CHANNEL": "205",
@@ -1499,6 +1505,7 @@
     "z": 0.0
    },
    {
+    "af_item": null,
     "aquaflow_id": "cad-52",
     "attribs": {
      "CHANNEL": "",
@@ -1555,6 +1562,7 @@
     "type": "nozzle"
    }
   ],
+  "guides": [],
   "land": [],
   "pipes": [],
   "template_used": null

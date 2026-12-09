@@ -1,0 +1,1342 @@
+{
+ "closed_outlines": [
+  {
+   "area_m2": 200.0,
+   "block_path": [],
+   "excluded": null,
+   "handle": "42",
+   "hole_handles": [
+    "43"
+   ],
+   "holes": [
+    [
+     [
+      8.0,
+      4.0
+     ],
+     [
+      10.0,
+      4.0
+     ],
+     [
+      10.0,
+      6.0
+     ],
+     [
+      8.0,
+      6.0
+     ]
+    ]
+   ],
+   "layer": "AF-BASIN",
+   "parent_handle": null,
+   "points": [
+    [
+     0.0,
+     0.0
+    ],
+    [
+     20.0,
+     0.0
+    ],
+    [
+     20.0,
+     10.0
+    ],
+    [
+     0.0,
+     10.0
+    ]
+   ],
+   "source": "LWPOLYLINE"
+  },
+  {
+   "area_m2": 4.0,
+   "block_path": [],
+   "excluded": null,
+   "handle": "43",
+   "hole_handles": [],
+   "holes": [],
+   "layer": "AF-BASIN-ISLAND",
+   "parent_handle": "42",
+   "points": [
+    [
+     8.0,
+     4.0
+    ],
+    [
+     10.0,
+     4.0
+    ],
+    [
+     10.0,
+     6.0
+    ],
+    [
+     8.0,
+     6.0
+    ]
+   ],
+   "source": "LWPOLYLINE"
+  },
+  {
+   "area_m2": 25.0,
+   "block_path": [],
+   "excluded": "layer AF-DEPTH-DEEP is AquaFlow depth (not structural)",
+   "handle": "44",
+   "hole_handles": [],
+   "holes": [],
+   "layer": "AF-DEPTH-DEEP",
+   "parent_handle": null,
+   "points": [
+    [
+     1.0,
+     1.0
+    ],
+    [
+     6.0,
+     1.0
+    ],
+    [
+     6.0,
+     6.0
+    ],
+    [
+     1.0,
+     6.0
+    ]
+   ],
+   "source": "LWPOLYLINE"
+  },
+  {
+   "area_m2": 200.0,
+   "block_path": [],
+   "excluded": "layer AF-LAND-GRASS is AquaFlow land (not structural)",
+   "handle": "45",
+   "hole_handles": [],
+   "holes": [],
+   "layer": "AF-LAND-GRASS",
+   "parent_handle": null,
+   "points": [
+    [
+     -10.0,
+     -10.0
+    ],
+    [
+     30.0,
+     -10.0
+    ],
+    [
+     30.0,
+     -5.0
+    ],
+    [
+     -10.0,
+     -5.0
+    ]
+   ],
+   "source": "LWPOLYLINE"
+  },
+  {
+   "area_m2": 200.0,
+   "block_path": [],
+   "excluded": "layer AF-LAND-AUDIENCE is AquaFlow land (not structural)",
+   "handle": "46",
+   "hole_handles": [],
+   "holes": [],
+   "layer": "AF-LAND-AUDIENCE",
+   "parent_handle": null,
+   "points": [
+    [
+     -10.0,
+     12.0
+    ],
+    [
+     30.0,
+     12.0
+    ],
+    [
+     30.0,
+     17.0
+    ],
+    [
+     -10.0,
+     17.0
+    ]
+   ],
+   "source": "LWPOLYLINE"
+  },
+  {
+   "area_m2": 1.125545,
+   "block_path": [],
+   "excluded": "layer AF-PMP-SUBMERSIBLE_3KW is AquaFlow item (not structural)",
+   "handle": "52",
+   "hole_handles": [],
+   "holes": [],
+   "layer": "AF-PMP-SUBMERSIBLE_3KW",
+   "parent_handle": null,
+   "points": [
+    [
+     15.6,
+     5.0
+    ],
+    [
+     15.59137,
+     5.1014
+    ],
+    [
+     15.565726,
+     5.199884
+    ],
+    [
+     15.523808,
+     5.292617
+    ],
+    [
+     15.466821,
+     5.376932
+    ],
+    [
+     15.396405,
+     5.450403
+    ],
+    [
+     15.314584,
+     5.510917
+    ],
+    [
+     15.223714,
+     5.556733
+    ],
+    [
+     15.126408,
+     5.586533
+    ],
+    [
+     15.025465,
+     5.599459
+    ],
+    [
+     14.923789,
+     5.59514
+    ],
+    [
+     14.824306,
+     5.5737
+    ],
+    [
+     14.729878,
+     5.535756
+    ],
+    [
+     14.64322,
+     5.482398
+    ],
+    [
+     14.566826,
+     5.415163
+    ],
+    [
+     14.502894,
+     5.335985
+    ],
+    [
+     14.453263,
+     5.247141
+    ],
+    [
+     14.41936,
+     5.151187
+    ],
+    [
+     14.402162,
+     5.050884
+    ],
+    [
+     14.402162,
+     4.949116
+    ],
+    [
+     14.41936,
+     4.848813
+    ],
+    [
+     14.453263,
+     4.752859
+    ],
+    [
+     14.502894,
+     4.664015
+    ],
+    [
+     14.566826,
+     4.584837
+    ],
+    [
+     14.64322,
+     4.517602
+    ],
+    [
+     14.729878,
+     4.464244
+    ],
+    [
+     14.824306,
+     4.4263
+    ],
+    [
+     14.923789,
+     4.40486
+    ],
+    [
+     15.025465,
+     4.400541
+    ],
+    [
+     15.126408,
+     4.413467
+    ],
+    [
+     15.223714,
+     4.443267
+    ],
+    [
+     15.314584,
+     4.489083
+    ],
+    [
+     15.396405,
+     4.549597
+    ],
+    [
+     15.466821,
+     4.623068
+    ],
+    [
+     15.523808,
+     4.707383
+    ],
+    [
+     15.565726,
+     4.800116
+    ],
+    [
+     15.59137,
+     4.8986
+    ]
+   ],
+   "source": "CIRCLE"
+  }
+ ],
+ "dxf_version": "AC1032",
+ "entities": [
+  {
+   "block_path": [],
+   "closed": true,
+   "color": 7,
+   "handle": "42",
+   "kind": "polyline",
+   "layer": "AF-BASIN",
+   "points": [
+    [
+     0.0,
+     0.0
+    ],
+    [
+     20.0,
+     0.0
+    ],
+    [
+     20.0,
+     10.0
+    ],
+    [
+     0.0,
+     10.0
+    ]
+   ],
+   "source": "LWPOLYLINE",
+   "z": 0.0
+  },
+  {
+   "block_path": [],
+   "closed": true,
+   "color": 7,
+   "handle": "43",
+   "kind": "polyline",
+   "layer": "AF-BASIN-ISLAND",
+   "points": [
+    [
+     8.0,
+     4.0
+    ],
+    [
+     10.0,
+     4.0
+    ],
+    [
+     10.0,
+     6.0
+    ],
+    [
+     8.0,
+     6.0
+    ]
+   ],
+   "source": "LWPOLYLINE",
+   "z": 0.0
+  },
+  {
+   "block_path": [],
+   "closed": true,
+   "color": 7,
+   "handle": "44",
+   "kind": "polyline",
+   "layer": "AF-DEPTH-DEEP",
+   "points": [
+    [
+     1.0,
+     1.0
+    ],
+    [
+     6.0,
+     1.0
+    ],
+    [
+     6.0,
+     6.0
+    ],
+    [
+     1.0,
+     6.0
+    ]
+   ],
+   "source": "LWPOLYLINE",
+   "z": 0.0
+  },
+  {
+   "block_path": [],
+   "closed": true,
+   "color": 7,
+   "handle": "45",
+   "kind": "polyline",
+   "layer": "AF-LAND-GRASS",
+   "points": [
+    [
+     -10.0,
+     -10.0
+    ],
+    [
+     30.0,
+     -10.0
+    ],
+    [
+     30.0,
+     -5.0
+    ],
+    [
+     -10.0,
+     -5.0
+    ]
+   ],
+   "source": "LWPOLYLINE",
+   "z": 0.0
+  },
+  {
+   "block_path": [],
+   "closed": true,
+   "color": 7,
+   "handle": "46",
+   "kind": "polyline",
+   "layer": "AF-LAND-AUDIENCE",
+   "points": [
+    [
+     -10.0,
+     12.0
+    ],
+    [
+     30.0,
+     12.0
+    ],
+    [
+     30.0,
+     17.0
+    ],
+    [
+     -10.0,
+     17.0
+    ]
+   ],
+   "source": "LWPOLYLINE",
+   "z": 0.0
+  },
+  {
+   "block_path": [],
+   "closed": false,
+   "color": 7,
+   "handle": "47",
+   "kind": "polyline",
+   "layer": "AF-PIPE-SUPPLY-DN50",
+   "points": [
+    [
+     0.0,
+     -2.0
+    ],
+    [
+     10.0,
+     -2.0
+    ],
+    [
+     10.0,
+     2.0
+    ]
+   ],
+   "source": "LWPOLYLINE",
+   "z": 0.0
+  },
+  {
+   "block_path": [],
+   "closed": false,
+   "color": 7,
+   "handle": "48",
+   "kind": "polyline",
+   "layer": "AF-PIPE-RETURN",
+   "points": [
+    [
+     0.0,
+     -3.0
+    ],
+    [
+     20.0,
+     -3.0
+    ]
+   ],
+   "source": "LINE",
+   "z": 0.0
+  },
+  {
+   "block_path": [],
+   "closed": false,
+   "color": 7,
+   "handle": "49",
+   "kind": "polyline",
+   "layer": "AF-GUIDE",
+   "points": [
+    [
+     2.0,
+     8.0
+    ],
+    [
+     18.0,
+     8.0
+    ]
+   ],
+   "source": "LWPOLYLINE",
+   "z": 0.0
+  },
+  {
+   "block_path": [],
+   "color": 7,
+   "handle": "4C",
+   "height": 0.1,
+   "kind": "text",
+   "layer": "0",
+   "owner_handle": "4A",
+   "position": [
+    3.073205,
+    3.273205
+   ],
+   "rotation_deg": 30.0,
+   "source": "ATTRIB",
+   "tag": "TAG",
+   "text": "N1",
+   "z": 0.0
+  },
+  {
+   "block_path": [
+    "4A"
+   ],
+   "center": [
+    3.0,
+    3.0
+   ],
+   "color": 7,
+   "handle": "3E",
+   "kind": "circle",
+   "layer": "AF-NOZ-GEYSER",
+   "radius": 0.15,
+   "z": 0.0
+  },
+  {
+   "block_path": [
+    "4A"
+   ],
+   "closed": false,
+   "color": 7,
+   "handle": "3F",
+   "kind": "polyline",
+   "layer": "AF-NOZ-GEYSER",
+   "points": [
+    [
+     3.0,
+     3.0
+    ],
+    [
+     3.216506,
+     3.125
+    ]
+   ],
+   "source": "LINE",
+   "z": 0.0
+  },
+  {
+   "block_path": [],
+   "color": 7,
+   "handle": "50",
+   "height": 0.1,
+   "kind": "text",
+   "layer": "0",
+   "owner_handle": "4E",
+   "position": [
+    5.2,
+    3.2
+   ],
+   "rotation_deg": 0.0,
+   "source": "ATTRIB",
+   "tag": "TAG",
+   "text": "L1",
+   "z": 0.0
+  },
+  {
+   "block_path": [
+    "4E"
+   ],
+   "center": [
+    5.0,
+    3.0
+   ],
+   "color": 7,
+   "handle": "3E",
+   "kind": "circle",
+   "layer": "AF-LGT",
+   "radius": 0.15,
+   "z": 0.0
+  },
+  {
+   "block_path": [
+    "4E"
+   ],
+   "closed": false,
+   "color": 7,
+   "handle": "3F",
+   "kind": "polyline",
+   "layer": "AF-LGT",
+   "points": [
+    [
+     5.0,
+     3.0
+    ],
+    [
+     5.25,
+     3.0
+    ]
+   ],
+   "source": "LINE",
+   "z": 0.0
+  },
+  {
+   "block_path": [],
+   "center": [
+    15.0,
+    5.0
+   ],
+   "color": 7,
+   "handle": "52",
+   "kind": "circle",
+   "layer": "AF-PMP-SUBMERSIBLE_3KW",
+   "radius": 0.6,
+   "z": 0.0
+  },
+  {
+   "block_path": [],
+   "color": 7,
+   "handle": "53",
+   "kind": "point",
+   "layer": "AF-NOZ-STRAIGHT_DN15-RING1",
+   "position": [
+    12.0,
+    2.0
+   ],
+   "z": 0.0
+  },
+  {
+   "block_path": [],
+   "color": 7,
+   "handle": "56",
+   "height": 0.1,
+   "kind": "text",
+   "layer": "0",
+   "owner_handle": "54",
+   "position": [
+    6.2,
+    6.2
+   ],
+   "rotation_deg": 0.0,
+   "source": "ATTRIB",
+   "tag": "TAG",
+   "text": "X1",
+   "z": 0.0
+  },
+  {
+   "block_path": [
+    "54"
+   ],
+   "center": [
+    6.0,
+    6.0
+   ],
+   "color": 7,
+   "handle": "3E",
+   "kind": "circle",
+   "layer": "0",
+   "radius": 0.15,
+   "z": 0.0
+  },
+  {
+   "block_path": [
+    "54"
+   ],
+   "closed": false,
+   "color": 7,
+   "handle": "3F",
+   "kind": "polyline",
+   "layer": "0",
+   "points": [
+    [
+     6.0,
+     6.0
+    ],
+    [
+     6.25,
+     6.0
+    ]
+   ],
+   "source": "LINE",
+   "z": 0.0
+  }
+ ],
+ "extents": {
+  "max": [
+   30.0,
+   17.0
+  ],
+  "min": [
+   -10.0,
+   -10.0
+  ]
+ },
+ "filename": "af.dxf",
+ "inserts": [
+  {
+   "attribs": {
+    "AF_ITEM": "nozzle_geyser",
+    "TAG": "N1"
+   },
+   "block": "AF_FIXTURE",
+   "block_path": [],
+   "color": 7,
+   "depth": 0,
+   "effective_name": "AF_FIXTURE",
+   "handle": "4A",
+   "instance_id": "4A",
+   "layer": "AF-NOZ-GEYSER",
+   "mirrored": false,
+   "parent_handle": null,
+   "position": [
+    3.0,
+    3.0,
+    0.0
+   ],
+   "rotation_deg": 30.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "xdata": {}
+  },
+  {
+   "attribs": {
+    "AF_ITEM": "light_uw_rgbw_72w",
+    "TAG": "L1"
+   },
+   "block": "AF_FIXTURE",
+   "block_path": [],
+   "color": 7,
+   "depth": 0,
+   "effective_name": "AF_FIXTURE",
+   "handle": "4E",
+   "instance_id": "4E",
+   "layer": "AF-LGT",
+   "mirrored": false,
+   "parent_handle": null,
+   "position": [
+    5.0,
+    3.0,
+    0.0
+   ],
+   "rotation_deg": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "xdata": {}
+  },
+  {
+   "attribs": {
+    "AF_ITEM": "AF-FOG-MIST_RING_PRO",
+    "TAG": "X1"
+   },
+   "block": "AF_FIXTURE",
+   "block_path": [],
+   "color": 7,
+   "depth": 0,
+   "effective_name": "AF_FIXTURE",
+   "handle": "54",
+   "instance_id": "54",
+   "layer": "0",
+   "mirrored": false,
+   "parent_handle": null,
+   "position": [
+    6.0,
+    6.0,
+    0.0
+   ],
+   "rotation_deg": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "xdata": {}
+  }
+ ],
+ "layers": [
+  {
+   "color": 7,
+   "entity_count": 6,
+   "frozen": false,
+   "name": "0",
+   "off": false
+  },
+  {
+   "color": 7,
+   "entity_count": 0,
+   "frozen": false,
+   "name": "Defpoints",
+   "off": false
+  },
+  {
+   "color": 7,
+   "entity_count": 1,
+   "frozen": false,
+   "name": "AF-BASIN",
+   "off": false
+  },
+  {
+   "color": 7,
+   "entity_count": 1,
+   "frozen": false,
+   "name": "AF-BASIN-ISLAND",
+   "off": false
+  },
+  {
+   "color": 7,
+   "entity_count": 1,
+   "frozen": false,
+   "name": "AF-DEPTH-DEEP",
+   "off": false
+  },
+  {
+   "color": 7,
+   "entity_count": 1,
+   "frozen": false,
+   "name": "AF-LAND-GRASS",
+   "off": false
+  },
+  {
+   "color": 7,
+   "entity_count": 1,
+   "frozen": false,
+   "name": "AF-LAND-AUDIENCE",
+   "off": false
+  },
+  {
+   "color": 7,
+   "entity_count": 1,
+   "frozen": false,
+   "name": "AF-PIPE-SUPPLY-DN50",
+   "off": false
+  },
+  {
+   "color": 7,
+   "entity_count": 1,
+   "frozen": false,
+   "name": "AF-PIPE-RETURN",
+   "off": false
+  },
+  {
+   "color": 7,
+   "entity_count": 1,
+   "frozen": false,
+   "name": "AF-GUIDE",
+   "off": false
+  },
+  {
+   "color": 7,
+   "entity_count": 3,
+   "frozen": false,
+   "name": "AF-NOZ-GEYSER",
+   "off": false
+  },
+  {
+   "color": 7,
+   "entity_count": 3,
+   "frozen": false,
+   "name": "AF-LGT",
+   "off": false
+  },
+  {
+   "color": 7,
+   "entity_count": 1,
+   "frozen": false,
+   "name": "AF-PMP-SUBMERSIBLE_3KW",
+   "off": false
+  },
+  {
+   "color": 7,
+   "entity_count": 1,
+   "frozen": false,
+   "name": "AF-NOZ-STRAIGHT_DN15-RING1",
+   "off": false
+  }
+ ],
+ "recognition": {
+  "basins": [
+   {
+    "area_m2": 200.0,
+    "confidence": 0.97,
+    "hole_handles": [
+     "43"
+    ],
+    "holes": [
+     [
+      [
+       8.0,
+       4.0
+      ],
+      [
+       10.0,
+       4.0
+      ],
+      [
+       10.0,
+       6.0
+      ],
+      [
+       8.0,
+       6.0
+      ]
+     ]
+    ],
+    "layer": "AF-BASIN",
+    "points": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      20.0,
+      0.0
+     ],
+     [
+      20.0,
+      10.0
+     ],
+     [
+      0.0,
+      10.0
+     ]
+    ],
+    "reasons": [
+     "AquaFlow layer standard: AF-BASIN is a basin outline"
+    ],
+    "role": "basin",
+    "source_handle": "42"
+   },
+   {
+    "area_m2": 4.0,
+    "confidence": 0.85,
+    "hole_handles": [],
+    "holes": [],
+    "layer": "AF-BASIN-ISLAND",
+    "points": [
+     [
+      8.0,
+      4.0
+     ],
+     [
+      10.0,
+      4.0
+     ],
+     [
+      10.0,
+      6.0
+     ],
+     [
+      8.0,
+      6.0
+     ]
+    ],
+    "reasons": [
+     "layer AF-BASIN-ISLAND matches AquaFlow layer AF-BASIN-ISLAND",
+     "closed outline inside basin 42"
+    ],
+    "role": "island",
+    "source_handle": "43"
+   }
+  ],
+  "candidates": [
+   {
+    "af_item": "nozzle_geyser",
+    "aquaflow_id": null,
+    "attribs": {
+     "AF_ITEM": "nozzle_geyser",
+     "TAG": "N1"
+    },
+    "block": "AF_FIXTURE",
+    "confidence": 0.97,
+    "field_provenance": {
+     "tag": "attribute TAG"
+    },
+    "fields": {
+     "dmx_address": null,
+     "flow_lpm": null,
+     "height_m": null,
+     "model": null,
+     "pump_id": null
+    },
+    "group": "block:AF_FIXTURE",
+    "id": "cand_0",
+    "layer": "AF-NOZ-GEYSER",
+    "position": [
+     3.0,
+     3.0
+    ],
+    "reasons": [
+     "AquaFlow layer standard: AF layer AF-NOZ-GEYSER -> nozzle_geyser"
+    ],
+    "rotation_deg": 30.0,
+    "source_handle": "4A",
+    "tag": "N1",
+    "type": "nozzle",
+    "z": 0.0
+   },
+   {
+    "af_item": "light_uw_rgbw_72w",
+    "aquaflow_id": null,
+    "attribs": {
+     "AF_ITEM": "light_uw_rgbw_72w",
+     "TAG": "L1"
+    },
+    "block": "AF_FIXTURE",
+    "confidence": 0.97,
+    "field_provenance": {
+     "tag": "attribute TAG"
+    },
+    "fields": {
+     "dmx_address": null,
+     "flow_lpm": null,
+     "height_m": null,
+     "model": null,
+     "pump_id": null
+    },
+    "group": "block:AF_FIXTURE",
+    "id": "cand_1",
+    "layer": "AF-LGT",
+    "position": [
+     5.0,
+     3.0
+    ],
+    "reasons": [
+     "AquaFlow layer standard: attribute AF_ITEM=light_uw_rgbw_72w -> light_uw_rgbw_72w"
+    ],
+    "rotation_deg": 0.0,
+    "source_handle": "4E",
+    "tag": "L1",
+    "type": "light",
+    "z": 0.0
+   },
+   {
+    "af_item": "fog_mist_ring_pro",
+    "aquaflow_id": null,
+    "attribs": {
+     "AF_ITEM": "AF-FOG-MIST_RING_PRO",
+     "TAG": "X1"
+    },
+    "block": "AF_FIXTURE",
+    "confidence": 0.97,
+    "field_provenance": {
+     "tag": "attribute TAG"
+    },
+    "fields": {
+     "dmx_address": null,
+     "flow_lpm": null,
+     "height_m": null,
+     "model": null,
+     "pump_id": null
+    },
+    "group": "block:AF_FIXTURE",
+    "id": "cand_2",
+    "layer": "0",
+    "position": [
+     6.0,
+     6.0
+    ],
+    "reasons": [
+     "AquaFlow layer standard: attribute AF_ITEM=AF-FOG-MIST_RING_PRO -> fog_mist_ring_pro"
+    ],
+    "rotation_deg": 0.0,
+    "source_handle": "54",
+    "tag": "X1",
+    "type": "mist",
+    "z": 0.0
+   },
+   {
+    "af_item": "pump_submersible_3kw",
+    "aquaflow_id": null,
+    "attribs": {},
+    "block": null,
+    "confidence": 0.97,
+    "field_provenance": {},
+    "fields": {
+     "dmx_address": null,
+     "flow_lpm": null,
+     "height_m": null,
+     "model": null,
+     "pump_id": null,
+     "radius_m": 0.6
+    },
+    "group": "layer:AF-PMP-SUBMERSIBLE_3KW",
+    "id": "cand_3",
+    "layer": "AF-PMP-SUBMERSIBLE_3KW",
+    "position": [
+     15.0,
+     5.0
+    ],
+    "reasons": [
+     "AquaFlow layer standard: AF layer AF-PMP-SUBMERSIBLE_3KW -> pump_submersible_3kw"
+    ],
+    "rotation_deg": 0.0,
+    "source_handle": "52",
+    "tag": null,
+    "type": "pump",
+    "z": 0.0
+   },
+   {
+    "af_item": "nozzle_straight_dn15",
+    "aquaflow_id": null,
+    "attribs": {},
+    "block": null,
+    "confidence": 0.97,
+    "field_provenance": {},
+    "fields": {
+     "dmx_address": null,
+     "flow_lpm": null,
+     "height_m": null,
+     "model": null,
+     "pump_id": null
+    },
+    "group": "layer:AF-NOZ-STRAIGHT_DN15-RING1",
+    "id": "cand_4",
+    "layer": "AF-NOZ-STRAIGHT_DN15-RING1",
+    "position": [
+     12.0,
+     2.0
+    ],
+    "reasons": [
+     "AquaFlow layer standard: AF layer AF-NOZ-STRAIGHT_DN15-RING1 -> nozzle_straight_dn15"
+    ],
+    "rotation_deg": 0.0,
+    "source_handle": "53",
+    "tag": null,
+    "type": "nozzle",
+    "z": 0.0
+   }
+  ],
+  "groups": [
+   {
+    "count": 3,
+    "key": "block:AF_FIXTURE",
+    "mean_confidence": 0.97,
+    "type": "nozzle"
+   },
+   {
+    "count": 1,
+    "key": "layer:AF-NOZ-STRAIGHT_DN15-RING1",
+    "mean_confidence": 0.97,
+    "type": "nozzle"
+   },
+   {
+    "count": 1,
+    "key": "layer:AF-PMP-SUBMERSIBLE_3KW",
+    "mean_confidence": 0.97,
+    "type": "pump"
+   }
+  ],
+  "guides": [
+   {
+    "closed": false,
+    "layer": "AF-GUIDE",
+    "points": [
+     [
+      2.0,
+      8.0
+     ],
+     [
+      18.0,
+      8.0
+     ]
+    ],
+    "source_handle": "49"
+   }
+  ],
+  "land": [
+   {
+    "layer": "AF-LAND-GRASS",
+    "loops": [
+     [
+      [
+       -10.0,
+       -10.0
+      ],
+      [
+       30.0,
+       -10.0
+      ],
+      [
+       30.0,
+       -5.0
+      ],
+      [
+       -10.0,
+       -5.0
+      ]
+     ]
+    ],
+    "material": "grass",
+    "pattern": "",
+    "reason": "AquaFlow layer standard: AF-LAND-GRASS",
+    "source_handle": "45"
+   },
+   {
+    "layer": "AF-LAND-AUDIENCE",
+    "loops": [
+     [
+      [
+       -10.0,
+       12.0
+      ],
+      [
+       30.0,
+       12.0
+      ],
+      [
+       30.0,
+       17.0
+      ],
+      [
+       -10.0,
+       17.0
+      ]
+     ]
+    ],
+    "material": "audience",
+    "pattern": "",
+    "reason": "AquaFlow layer standard: AF-LAND-AUDIENCE",
+    "source_handle": "46"
+   }
+  ],
+  "pipes": [
+   {
+    "closed": false,
+    "dn": 50,
+    "layer": "AF-PIPE-SUPPLY-DN50",
+    "material": null,
+    "pipe_type": "supply",
+    "points": [
+     [
+      0.0,
+      -2.0
+     ],
+     [
+      10.0,
+      -2.0
+     ],
+     [
+      10.0,
+      2.0
+     ]
+    ],
+    "provenance": {
+     "dn": "layer AF-PIPE-SUPPLY-DN50",
+     "pipeType": "layer AF-PIPE-SUPPLY-DN50"
+    },
+    "source_handle": "47"
+   },
+   {
+    "closed": false,
+    "dn": null,
+    "layer": "AF-PIPE-RETURN",
+    "material": null,
+    "pipe_type": "return_",
+    "points": [
+     [
+      0.0,
+      -3.0
+     ],
+     [
+      20.0,
+      -3.0
+     ]
+    ],
+    "provenance": {
+     "pipeType": "layer AF-PIPE-RETURN"
+    },
+    "source_handle": "48"
+   }
+  ],
+  "template_used": null
+ },
+ "stats": {
+  "entities": 19,
+  "inserts": 3,
+  "parse_ms": 0,
+  "skipped": {
+   "ATTDEF": 6
+  },
+  "truncated": false
+ },
+ "tables": [],
+ "units": {
+  "insunits": 6,
+  "name": "m",
+  "suggested": null,
+  "to_m": 1.0,
+  "unitless": false
+ },
+ "version": 1,
+ "warnings": [],
+ "xrefs": []
+}

@@ -1270,6 +1270,7 @@
   ],
   "candidates": [
    {
+    "af_item": null,
     "aquaflow_id": null,
     "attribs": {
      "ID": "N-01",
@@ -1308,6 +1309,7 @@
     "z": 0.0
    },
    {
+    "af_item": null,
     "aquaflow_id": null,
     "attribs": {
      "ID": "N-02",
@@ -1346,6 +1348,7 @@
     "z": 0.0
    },
    {
+    "af_item": null,
     "aquaflow_id": null,
     "attribs": {
      "ID": "N-03",
@@ -1384,6 +1387,7 @@
     "z": 0.0
    },
    {
+    "af_item": null,
     "aquaflow_id": null,
     "attribs": {
      "ID": "N-04",
@@ -1422,6 +1426,7 @@
     "z": 0.0
    },
    {
+    "af_item": null,
     "aquaflow_id": null,
     "attribs": {
      "ID": "N-05",
@@ -1460,6 +1465,7 @@
     "z": 0.0
    },
    {
+    "af_item": null,
     "aquaflow_id": null,
     "attribs": {},
     "block": "JET_RING_HEAD",
@@ -1491,6 +1497,7 @@
     "z": 0.0
    },
    {
+    "af_item": null,
     "aquaflow_id": null,
     "attribs": {},
     "block": "JET_RING_HEAD",
@@ -1522,6 +1529,7 @@
     "z": 0.0
    },
    {
+    "af_item": null,
     "aquaflow_id": null,
     "attribs": {},
     "block": "JET_RING_HEAD",
@@ -1553,6 +1561,7 @@
     "z": 0.0
    },
    {
+    "af_item": null,
     "aquaflow_id": null,
     "attribs": {},
     "block": "JET_RING_HEAD",
@@ -1584,6 +1593,7 @@
     "z": 0.0
    },
    {
+    "af_item": null,
     "aquaflow_id": null,
     "attribs": {},
     "block": "LED_SPOT_RGB",
@@ -1614,6 +1624,7 @@
     "z": 0.0
    },
    {
+    "af_item": null,
     "aquaflow_id": null,
     "attribs": {},
     "block": "LED_SPOT_RGB",
@@ -1644,6 +1655,7 @@
     "z": 0.0
    },
    {
+    "af_item": null,
     "aquaflow_id": null,
     "attribs": {},
     "block": "PUMP_SUBMERSIBLE",
@@ -1673,6 +1685,7 @@
     "z": 0.0
    },
    {
+    "af_item": null,
     "aquaflow_id": null,
     "attribs": {},
     "block": "VALVE_SOLENOID",
@@ -1734,6 +1747,7 @@
     "type": "valve"
    }
   ],
+  "guides": [],
   "land": [
    {
     "layer": "L-LAWN",
@@ -1769,6 +1783,7 @@
     "dn": 50,
     "layer": "F-PIPE PVC DN50",
     "material": "PVC",
+    "pipe_type": null,
     "points": [
      [
       26.0,
@@ -1790,6 +1805,7 @@
     "dn": 50,
     "layer": "F-PIPE PVC DN50",
     "material": "PVC",
+    "pipe_type": null,
     "points": [
      [
       22.0,
@@ -1811,6 +1827,7 @@
     "dn": 50,
     "layer": "F-PIPE PVC DN50",
     "material": "PVC",
+    "pipe_type": null,
     "points": [
      [
       22.0,

@@ -33,6 +33,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any, Optional
 
+from services.cad import af_layers
+
 TYPES = ("nozzle", "light", "pump", "valve", "equipment", "laser", "fire", "mist")
 HARDWARE_FIELDS = {"dmx_address", "channel", "valve_channel", "address", "dmx_universe"}
 
@@ -226,6 +228,8 @@ def _has_negative(name: str) -> bool:
 
 
 def _field_for_header(header: str) -> Optional[str]:
+    if str(header or "").strip().upper() == af_layers.AF_ITEM_ATTRIBUTE:
+        return None             # the AquaFlow item key, read by the layer standard
     toks = _tokens(header)
     compact = "".join(t for t in toks if not t.isdigit())
     if not toks:
@@ -572,6 +576,9 @@ def _fields_from_pairs(pairs: dict, provenance_prefix: str, fields: dict, prov: 
             prov[f] = f"{provenance_prefix} {key}"
 
 
+LAYER_EVIDENCE = {"layer", "af-layer"}
+
+
 def recognize(imp: dict, template: Optional[dict] = None, tag_radius_m: Optional[float] = None) -> dict:
     """Score fountain components in an AF-CAD-010 import result."""
     if isinstance(template, str):
@@ -595,7 +602,8 @@ def recognize(imp: dict, template: Optional[dict] = None, tag_radius_m: Optional
                 "z": z, "rotation_deg": rotation, "block": block, "layer": layer,
                 "attribs": dict(attribs or {}), "tag": None,
                 "fields": {f: None for f in BASE_FIELDS}, "field_provenance": {},
-                "aquaflow_id": None, "_xdata": xdata or {}, "_priority": 99, "_evidence": set()}
+                "aquaflow_id": None, "af_item": None, "_xdata": xdata or {}, "_priority": 99,
+                "_evidence": set()}
 
     def apply(c, ctype, conf, reason, priority, evidence):
         c["_evidence"].add(evidence)
@@ -636,6 +644,15 @@ def recognize(imp: dict, template: Optional[dict] = None, tag_radius_m: Optional
                 apply(c, mapped, 0.99, f"AQUAFLOW XDATA type={atype}", 1, "xdata")
                 c["fields"]["aquaflow_type"] = atype
                 c["field_provenance"]["aquaflow_type"] = "AQUAFLOW XDATA"
+        # 1b. AquaFlow layer standard (AF- layers, AF_ITEM attribute): the exact catalogue item
+        af = af_layers.item_for_symbol(layer, attribs)
+        if af:
+            c["af_item"] = af["key"]
+            exact = not af["source"].startswith("AF family")
+            # A layer (inherited by nested symbols) is container evidence, an attribute is not.
+            evidence = "af-attrib" if af["source"].startswith("attribute") else "af-layer"
+            apply(c, af["type"], 0.97 if exact else 0.92,
+                  f"AquaFlow layer standard: {af['source']} -> {af['key']}", 2, evidence)
         # 2. template
         tm = _template_match(template, block_name, layer, attribs)
         if tm:
@@ -665,7 +682,7 @@ def recognize(imp: dict, template: Optional[dict] = None, tag_radius_m: Optional
             cl = classify_name(block_name)
             if cl:
                 apply(c, cl[0], 0.8, f"block name matches {cl[1]}", 4, "block")
-        if layer:
+        if layer and not af:        # an AF- layer already says exactly what this is
             cl = classify_name(layer)
             if cl:
                 conf = 0.62 if not _has_negative(layer) else 0.35
@@ -740,13 +757,13 @@ def recognize(imp: dict, template: Optional[dict] = None, tag_radius_m: Optional
         if c["source_kind"] != "insert":
             keep.append(c)
             continue
-        if c["_evidence"] <= {"layer"} and c["source_handle"] in has_typed_child:
+        if c["_evidence"] <= LAYER_EVIDENCE and c["source_handle"] in has_typed_child:
             continue
         path = c.get("_block_path", [])
         dup = False
         for k in range(1, len(path) + 1):
             p = by_handle.get("/".join(str(h) for h in path[:k]))
-            if p and p["type"] == c["type"] and not (p["_evidence"] <= {"layer"}):
+            if p and p["type"] == c["type"] and not (p["_evidence"] <= LAYER_EVIDENCE):
                 dup = True
                 break
         if not dup:
@@ -853,8 +870,9 @@ def recognize(imp: dict, template: Optional[dict] = None, tag_radius_m: Optional
     basins = _recognize_basins(outlines, candidates)
     pipes = _recognize_pipes(entities)
     land = _recognize_land(entities)
+    guides = _recognize_guides(entities)
     return {"candidates": candidates, "basins": basins, "pipes": pipes, "land": land,
-            "groups": groups, "template_used": (template or {}).get("name")}
+            "guides": guides, "groups": groups, "template_used": (template or {}).get("name")}
 
 
 def _recognize_basins(outlines: list, candidates: list) -> list:
@@ -871,6 +889,12 @@ def _recognize_basins(outlines: list, candidates: list) -> list:
             continue
         if xkind[o["handle"]] in ("pool", "basin"):
             water[o["handle"]] = (0.99, ["AQUAFLOW XDATA kind=pool"])
+            continue
+        af = af_layers.resolve(o["layer"])
+        if af and af["kind"] == "basin":
+            water[o["handle"]] = (0.97, [f"AquaFlow layer standard: {o['layer']} is a basin outline"])
+            continue
+        if af:                      # AF-BASIN-ISLAND and every other AF- layer
             continue
         if keyword_hits(o["layer"], ISLAND_TABLE):
             continue
@@ -895,7 +919,8 @@ def _recognize_basins(outlines: list, candidates: list) -> list:
             conf, reasons = water[o["handle"]]
             # skip a 'basin' that is itself inside another basin → island candidate handled below
             parent = o.get("parent_handle")
-            if parent in water and xkind[o["handle"]] not in ("pool", "basin")                     and not keyword_hits(o["layer"], WATER_TABLE):
+            if parent in water and xkind[o["handle"]] not in ("pool", "basin") \
+                    and not keyword_hits(o["layer"], WATER_TABLE):
                 continue
             out.append({"source_handle": o["handle"], "role": "basin", "points": o["points"],
                         "holes": o["holes"],
@@ -906,7 +931,12 @@ def _recognize_basins(outlines: list, candidates: list) -> list:
         if o["handle"] in basin_handles:
             continue
         parent = o.get("parent_handle")
+        af = af_layers.resolve(o["layer"])
+        if af and af["kind"] not in ("basin", "island"):
+            continue
         isl = keyword_hits(o["layer"], ISLAND_TABLE)
+        if af and af["kind"] == "island":
+            isl = [("island", "AquaFlow layer AF-BASIN-ISLAND")]
         if xkind[o["handle"]] == "island":
             out.append({"source_handle": o["handle"], "role": "island", "points": o["points"],
                         "holes": o["holes"], "hole_handles": list(o.get("hole_handles", [])),
@@ -959,15 +989,27 @@ def _recognize_pipes(entities: list) -> list:
             continue
         layer = e.get("layer", "")
         aq = ((e.get("xdata") or {}).get("AQUAFLOW") or {})
-        is_pipe = aq.get("kind") == "pipe" or bool(keyword_hits(layer, PIPE_TABLE))
+        af = af_layers.resolve(layer)
+        if af and af["kind"] != "pipe" and aq.get("kind") != "pipe":
+            continue                # AF-GUIDE, AF-LAND-*, … are never pipes
+        is_pipe = aq.get("kind") == "pipe" or bool(af) or bool(keyword_hits(layer, PIPE_TABLE))
         if not is_pipe:
             continue
         dn = None
         material = None
         prov = {}
-        if aq.get("diameterMm"):
-            dn = int(round(float(aq["diameterMm"])))
-            prov["dn"] = "AQUAFLOW XDATA"
+        pipe_type = str(aq.get("pipeType") or "") or (af or {}).get("pipeType")
+        if pipe_type:
+            prov["pipeType"] = "AQUAFLOW XDATA" if aq.get("pipeType") else f"layer {layer}"
+        try:
+            if aq.get("diameterMm"):
+                dn = int(round(float(aq["diameterMm"])))
+                prov["dn"] = "AQUAFLOW XDATA"
+        except (TypeError, ValueError):
+            dn = None
+        if dn is None and af and af.get("dn"):
+            dn = af["dn"]
+            prov["dn"] = f"layer {layer}"
         if dn is None and _dn_from_text(layer):
             dn = _dn_from_text(layer)
             prov["dn"] = f"layer {layer}"
@@ -992,7 +1034,8 @@ def _recognize_pipes(entities: list) -> list:
                     material = _material_from_text(t["text"])
                     prov["material"] = f"text '{t['text']}'"
         out.append({"source_handle": e["handle"], "points": e["points"], "closed": e.get("closed", False),
-                    "dn": dn, "material": material, "layer": layer, "provenance": prov})
+                    "dn": dn, "material": material, "pipe_type": pipe_type or None, "layer": layer,
+                    "provenance": prov})
     return out
 
 
@@ -1008,9 +1051,26 @@ def _seg_dist(p, a, b) -> float:
 def _recognize_land(entities: list) -> list:
     out = []
     for e in entities:
-        if e.get("kind") != "hatch":
-            continue
         layer = e.get("layer", "")
+        af = af_layers.resolve(layer)
+        if af and af["kind"] == "land" and not e.get("block_path"):
+            # AF-LAND-<SURFACE>: a hatch or a closed outline is that surface.
+            if e.get("kind") == "hatch" and e.get("loops"):
+                loops = e["loops"]
+            elif e.get("kind") == "polyline" and e.get("closed") and len(e.get("points") or []) >= 3:
+                loops = [e["points"]]
+            elif e.get("kind") == "circle" and e.get("radius"):
+                cx, cy = e["center"][0], e["center"][1]
+                loops = [[[cx + e["radius"] * math.cos(i * math.pi / 36),
+                           cy + e["radius"] * math.sin(i * math.pi / 36)] for i in range(72)]]
+            else:
+                continue
+            out.append({"source_handle": e["handle"], "material": af["surface"], "loops": loops,
+                        "layer": layer, "pattern": e.get("pattern", ""),
+                        "reason": f"AquaFlow layer standard: {layer}"})
+            continue
+        if e.get("kind") != "hatch" or af:
+            continue
         pattern = e.get("pattern", "")
         if keyword_hits(layer, WATER_TABLE) or keyword_hits(pattern, WATER_PATTERN_TABLE):
             continue
@@ -1032,4 +1092,24 @@ def _recognize_land(entities: list) -> list:
             continue
         out.append({"source_handle": e["handle"], "material": material, "loops": e["loops"],
                     "layer": layer, "pattern": pattern, "reason": why})
+    return out
+
+
+def _recognize_guides(entities: list) -> list:
+    """Lines, polylines, arcs and circles on AF-GUIDE → designer guide lines."""
+    out = []
+    for e in entities:
+        if e.get("block_path"):
+            continue
+        af = af_layers.resolve(e.get("layer", ""))
+        if not af or af["kind"] != "guide":
+            continue
+        if e.get("kind") == "polyline" and len(e.get("points") or []) >= 2:
+            out.append({"source_handle": e["handle"], "points": e["points"],
+                        "closed": bool(e.get("closed")), "layer": e.get("layer", "")})
+        elif e.get("kind") == "circle" and e.get("radius"):
+            cx, cy, r = e["center"][0], e["center"][1], e["radius"]
+            out.append({"source_handle": e["handle"], "closed": True, "layer": e.get("layer", ""),
+                        "points": [[cx + r * math.cos(i * math.pi / 36), cy + r * math.sin(i * math.pi / 36)]
+                                   for i in range(72)]})
     return out

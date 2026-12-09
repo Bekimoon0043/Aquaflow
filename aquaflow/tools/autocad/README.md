@@ -1,77 +1,120 @@
-# AquaFlow AutoCAD export (AF-CAD-019)
+# AquaFlow AutoCAD plugin and layer standard
 
-`aquaflow_export.lsp` adds the **AQFEXPORT** command to AutoCAD. It writes every
-model-space block reference in the open drawing to a small JSON file that AquaFlow
-imports like a DXF.
+Draw a fountain in AutoCAD on AquaFlow's **AF- layers** and AquaFlow imports the DWG
+item for item: every basin, island, depth zone, land surface, pipe, guide line and every
+one of the catalogue items (nozzles, lights, lasers, pumps, valves, fog, flame, pyro …)
+comes in as the exact AquaFlow item, with no mapping step.
 
-## Why this exists: the zero-licence DWG path
+| File | What it is |
+|---|---|
+| `install-autocad-plugin.cmd` | Installs the plugin for the current Windows user (run it once) |
+| `aquaflow_tools.lsp` | The plugin commands (AFLAYERS, AFITEM, AFCHECK, …) |
+| `aquaflow_items.lsp` | The layer table the plugin uses (generated) |
+| `aquaflow_export.lsp` | `AQFEXPORT`, the JSON block export (see the end of this page) |
+| `PackageContents.xml` | AutoCAD Autoloader manifest |
+| `AquaFlow-Template.dwg` / `.dwt` | Start drawing: millimetres, site + family layers, the `AF_FIXTURE` block |
+| `AquaFlow-Template-AllLayers.dwg` | The same with one layer for every catalogue item |
+| `AquaFlow-Example.dwg` / `.dxf` | A small fountain drawn with the plugin, ready to import |
+| `AquaFlow-Layer-Standard.csv` | Every layer name (open in Excel) |
+| `aquaflow-layer-standard.json` | The same, machine-readable |
+| `build_templates.py` | Rebuilds the template and example drawings with AutoCAD's console |
 
-No free, redistributable DWG reader exists, so AquaFlow does not open `.dwg` files
-itself. If you already have AutoCAD, it reads the DWG for you. AQFEXPORT runs inside
-your licensed AutoCAD and hands AquaFlow only the data it needs. You don't need ODA
-tools, a DWG library or a cloud service.
+The full layer list with explanations is in [docs/AQUAFLOW-CAD-LAYERS.md](../../docs/AQUAFLOW-CAD-LAYERS.md).
 
-The DXF route (`SAVEAS` → DXF) still works and also carries loose geometry such as
-basin outlines and pipes. AQFEXPORT is for block-heavy drawings where the blocks
-carry the information: fixture symbols, dynamic blocks and attributes.
+## Install
 
-## Loading
+1. Double-click `install-autocad-plugin.cmd` (or run it from a command prompt).
+   It copies the plugin to `%APPDATA%\Autodesk\ApplicationPlugins\AquaFlow.bundle`.
+   AutoCAD trusts that folder, so there is no Secure Load warning.
+2. Restart AutoCAD and type `AFHELP`.
 
-1. In AutoCAD, run `APPLOAD`.
-2. Browse to `aquaflow/tools/autocad/aquaflow_export.lsp` and click **Load**.
-   To load it in every session, add it to the **Startup Suite** in the same dialog.
-3. The command line confirms:
-   `AquaFlow export loaded. Type AQFEXPORT to write model-space blocks to JSON.`
+Remove it with `install-autocad-plugin.cmd /uninstall`.
 
-You can also load it from the command line or a script:
-`(load "C:/path/to/aquaflow_export.lsp")`.
+Without installing: `APPLOAD` `aquaflow_items.lsp` first, then `aquaflow_tools.lsp`.
 
-If AutoCAD shows a *Secure Load* warning, add the folder to the trusted locations
-(`TRUSTEDPATHS`) or choose **Load once**.
+## Commands
 
-## Usage
+| Command | Does |
+|---|---|
+| `AFLAYERS` | Creates the AquaFlow layers. **Core** = site layers and one layer per item family; **All** adds a layer for every catalogue item. |
+| `AFITEM` | Opens a list of all catalogue items (choose a family, or search). Click positions to place the item; Enter ends. Each item is an `AF_FIXTURE` block on the item's own layer, with an automatic tag (`NOZ-001`, `LGT-001`, …) and the item key in the hidden attribute `AF_ITEM`. Sized for the drawing units. |
+| `-AFITEM` | The same at the command line: type the item key (`nozzle_geyser`) or its layer (`AF-NOZ-GEYSER`). |
+| `AFCHANGE` | Select symbols and pick another item: moves them to its layer and updates `AF_ITEM`. |
+| `AFBASIN` | Draws a basin outline on `AF-BASIN` (closed for you). |
+| `AFISLAND` | Draws an island on `AF-BASIN-ISLAND`. |
+| `AFDEPTH` | Draws a depth zone (Shallow / Medium / Deep / Display) and stores the water depth you type. |
+| `AFLAND` | Draws a land surface (Grass / Paving / Soil / Rock / Sand / Audience). |
+| `AFPIPE` | Draws a pipe; asks the type (Supply / Return / Drain / Chemical / Air) and the DN size, and uses the layer `AF-PIPE-<TYPE>-DN<size>`. |
+| `AFGUIDE` | Draws a guide line (`AF-GUIDE`) for AquaFlow's array tools. |
+| `AFMEASURE` | Draws a measurement line (`AF-MEASURE`). |
+| `AFCHECK` | Checks the drawing before import: counts every item and site element, and lists problems (open outlines, unknown AF- layers, objects AquaFlow will not read, a symbol whose `AF_ITEM` disagrees with its layer, missing units). |
+| `AQFEXPORT` | Writes the drawing's blocks to an AquaFlow `.json` file (see below). |
+
+## Drawing without the plugin
+
+The plugin is a convenience. Any drawing works if it uses the layer names:
+
+- A **block, circle or point** on an item layer is that item, at the insertion point or
+  centre. Block rotation is kept. `AF-NOZ-GEYSER` is the geyser nozzle; `AF-NOZ` alone is
+  the nozzle family's default item.
+- **Closed polylines** (arcs allowed), circles and ellipses on `AF-BASIN` are basins;
+  closed outlines on `AF-BASIN-ISLAND` are islands.
+- Closed outlines on `AF-DEPTH-<ZONE>` are depth zones; closed outlines or hatches on
+  `AF-LAND-<SURFACE>` are land surfaces.
+- Lines, arcs and polylines on `AF-PIPE-<TYPE>[-DN<size>]` are pipes; on `AF-GUIDE`, guide lines.
+- Text belongs on `AF-TEXT` (it shows on the drawing underlay in AquaFlow).
+- Anything after the name separated by `-` is a free note (`AF-NOZ-GEYSER-RING1`), and
+  XREF prefixes (`SITE|AF-NOZ-GEYSER`) are ignored.
+- Set the drawing units (`UNITS`, Insertion scale) to millimetres or metres.
+
+## Import into AquaFlow
+
+In AquaFlow's designer click **IMPORT AUTOCAD DWG / DXF** and pick the `.dwg` (AutoCAD
+on this PC converts it) or a `.dxf`. Each item shows **AquaFlow item: …** in the review;
+press **Import**.
+
+## Regenerating
+
+The layer names come from AquaFlow's catalogue. After the catalogue changes, run in
+`aquaflow/frontend`:
+
+```
+npx vite-node --root . scripts/build-cad-layer-standard.mjs
+```
+
+It rewrites `aquaflow_items.lsp`, the CSV / JSON lists, `docs/AQUAFLOW-CAD-LAYERS.md` and
+the backend table; a test fails while they are out of date. Then run
+`python tools/autocad/build_templates.py` to rebuild the drawings, and
+`install-autocad-plugin.cmd` again.
+
+---
+
+## AQFEXPORT: JSON block export (AF-CAD-019)
+
+`aquaflow_export.lsp` adds the **AQFEXPORT** command. It writes every model-space block
+reference in the open drawing to a small JSON file that AquaFlow imports like a DXF. It
+is useful for block-heavy drawings where the blocks carry the information.
 
 1. Open the drawing and run `AQFEXPORT`.
 2. Choose where to save the file. The default is `<drawing>.aqf.json` next to the DWG.
-3. AutoCAD reports how many block references it wrote.
+3. Import the JSON in AquaFlow like a drawing.
 
 For batch jobs, call `(aqf:export "C:/out/site.aqf.json")`. It returns the number of
 blocks written, or `nil` if the file could not be opened.
 
-Then import the JSON into AquaFlow. The backend function
-`services/cad/lisp_importer.py::import_aqf_json` converts it into the standard CAD import
-response (`docs/design/CAD-IMPORT-CONTRACT.md`): CAD WCS metres, +Y up. Recognition and the
-re-import diff then treat it exactly like a DXF import.
-
-## What is exported
-
 | Field | Source |
 |---|---|
-| `handle` | entity handle (group 5) — stable across saves, used by the re-import diff |
+| `handle` | entity handle (group 5), stable across saves, used by the re-import diff |
 | `name` | block name (group 2), e.g. `*U12` for a dynamic block |
-| `effective_name` | `vla-get-EffectiveName` — the real name behind anonymous dynamic blocks |
+| `effective_name` | `vla-get-EffectiveName`, the real name behind anonymous dynamic blocks |
 | `layer` | layer (group 8) |
 | `insertion` | insertion point converted OCS → WCS with `trans` |
 | `rotation_deg` | rotation (group 50) in degrees |
 | `scale` | X/Y/Z scale (groups 41–43) |
 | `extrusion` | normal (group 210); a value other than `[0,0,1]` means mirrored or tilted |
-| `attribs` | every attached ATTRIB, `TAG → value` |
-| `xdata_aquaflow` | the raw `AQUAFLOW` XDATA strings, so fixtures that AquaFlow exported match back by internal ID |
+| `attribs` | every attached ATTRIB, `TAG → value` (including `AF_ITEM`) |
+| `xdata_aquaflow` | the raw `AQUAFLOW` XDATA strings |
 
-The file header also carries `insunits` (`$INSUNITS`), `drawing` (`DWGNAME`) and
-`acadver`. AquaFlow converts positions to metres from `insunits`. A unitless drawing
-(`0`) is imported as metres, with a warning to choose the real units.
-
-## Limits
-
-- Only top-level model-space block references are exported. Nested blocks, loose
-  geometry and paper space are not. Use DXF when you need those.
-- Constant attributes, which are defined in the block and not stored on the
-  reference, are not exported.
-- `effective_name` needs AutoCAD's COM layer (`vl-load-com`). In the
-  AutoCAD Core Console it falls back to the raw block name.
-- All non-ASCII text is written as `\uXXXX`. On AutoCAD 2021 and later the escapes
-  are exact Unicode. On older, code-page builds, characters outside ASCII may come
-  through as their code-page values.
-- A .NET plug-in (`tools/autocad/AquaFlowExport/`) is planned for exports that need
-  nested blocks and full transforms.
+Limits: only top-level model-space block references are exported (use DWG/DXF import for
+outlines, pipes and nested blocks); constant attributes are not exported; non-ASCII text is
+written as `\uXXXX`.

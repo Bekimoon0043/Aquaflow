@@ -790,6 +790,7 @@
   ],
   "candidates": [
    {
+    "af_item": null,
     "aquaflow_id": null,
     "attribs": {
      "ID": "N-01"
@@ -825,6 +826,7 @@
     "z": 0.0
    },
    {
+    "af_item": null,
     "aquaflow_id": null,
     "attribs": {
      "ID": "N-02"
@@ -860,6 +862,7 @@
     "z": 0.0
    },
    {
+    "af_item": null,
     "aquaflow_id": null,
     "attribs": {
      "ID": "N-03"
@@ -895,6 +898,7 @@
     "z": 0.0
    },
    {
+    "af_item": null,
     "aquaflow_id": null,
     "attribs": {
      "ID": "N-11"
@@ -930,6 +934,7 @@
     "z": 0.0
    },
    {
+    "af_item": null,
     "aquaflow_id": null,
     "attribs": {
      "ID": "N-12"
@@ -965,6 +970,7 @@
     "z": 0.0
    },
    {
+    "af_item": null,
     "aquaflow_id": null,
     "attribs": {
      "ID": "L-01"
@@ -999,6 +1005,7 @@
     "z": 0.0
    },
    {
+    "af_item": null,
     "aquaflow_id": null,
     "attribs": {
      "ID": "L-11"
@@ -1047,6 +1054,7 @@
     "type": "nozzle"
    }
   ],
+  "guides": [],
   "land": [],
   "pipes": [],
   "template_used": null

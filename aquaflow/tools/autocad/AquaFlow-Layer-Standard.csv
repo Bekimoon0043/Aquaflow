@@ -1,0 +1,935 @@
+Layer,Group,Kind,AquaFlow item key,Item name,Draw as,Becomes in AquaFlow,Colour (ACI)
+AF-BASIN,Site and geometry,basin,,,"Closed polyline, circle or ellipse",Basin (pool) outline. Several basins are allowed.,5
+AF-BASIN-ISLAND,Site and geometry,island,,,Closed polyline inside a basin,Island (a hole in the basin),3
+AF-DEPTH-SHALLOW,Site and geometry,depth,,,Closed polyline inside a basin,"Depth zone ""Shallow"" (0.3 m unless the plugin stored another depth)",131
+AF-DEPTH-MEDIUM,Site and geometry,depth,,,Closed polyline inside a basin,"Depth zone ""Medium"" (0.8 m unless the plugin stored another depth)",150
+AF-DEPTH-DEEP,Site and geometry,depth,,,Closed polyline inside a basin,"Depth zone ""Deep"" (1.5 m unless the plugin stored another depth)",170
+AF-DEPTH-DISPLAY,Site and geometry,depth,,,Closed polyline inside a basin,"Depth zone ""Display"" (0.2 m unless the plugin stored another depth)",140
+AF-LAND-GRASS,Site and geometry,land,,,Closed polyline or hatch,Land surface: Grass,82
+AF-LAND-PAVING,Site and geometry,land,,,Closed polyline or hatch,Land surface: Paving,252
+AF-LAND-SOIL,Site and geometry,land,,,Closed polyline or hatch,Land surface: Planting Soil,34
+AF-LAND-ROCK,Site and geometry,land,,,Closed polyline or hatch,Land surface: Rock / Gravel,8
+AF-LAND-SAND,Site and geometry,land,,,Closed polyline or hatch,Land surface: Sand,42
+AF-LAND-AUDIENCE,Site and geometry,land,,,Closed polyline or hatch,Land surface: Audience area (laser-safe zone),202
+AF-PIPE-SUPPLY,Site and geometry,pipe,,,"Polyline, line or arc (add -DN<size> for the size, e.g. AF-PIPE-SUPPLY-DN50)",Supply pipe,5
+AF-PIPE-RETURN,Site and geometry,pipe,,,"Polyline, line or arc (add -DN<size> for the size, e.g. AF-PIPE-RETURN-DN50)",Return / overflow pipe,4
+AF-PIPE-DRAIN,Site and geometry,pipe,,,"Polyline, line or arc (add -DN<size> for the size, e.g. AF-PIPE-DRAIN-DN50)",Drain pipe,34
+AF-PIPE-CHEMICAL,Site and geometry,pipe,,,"Polyline, line or arc (add -DN<size> for the size, e.g. AF-PIPE-CHEMICAL-DN50)",Chemical pipe,6
+AF-PIPE-AIR,Site and geometry,pipe,,,"Polyline, line or arc (add -DN<size> for the size, e.g. AF-PIPE-AIR-DN50)",Compressed air pipe,8
+AF-GUIDE,Site and geometry,guide,,,"Line, polyline, arc or circle",Designer guide line (for arraying fixtures along it),8
+AF-MEASURE,Site and geometry,measure,,,Two-point line,Measurement,7
+AF-TEXT,Site and geometry,text,,,"Text, notes, title block",Shown on the drawing underlay only,7
+AF-NOZ,Item families,family,nozzle_geyser,,"Block, circle or point",Nozzles: the default item (nozzle_geyser) - use an item layer for an exact item,4
+AF-LGT,Item families,family,light_uw_rgb_18w,,"Block, circle or point",Lights: the default item (light_uw_rgb_18w) - use an item layer for an exact item,2
+AF-LSR,Item families,family,laser_rgb_5w,,"Block, circle or point",Laser: the default item (laser_rgb_5w) - use an item layer for an exact item,6
+AF-FIR,Item families,family,effect_flame_single,,"Block, circle or point",Flame: the default item (effect_flame_single) - use an item layer for an exact item,1
+AF-FX,Item families,family,effects_bubble_generator,,"Block, circle or point",Effects: the default item (effects_bubble_generator) - use an item layer for an exact item,30
+AF-FOG,Item families,family,fog_mist_ring_standard,,"Block, circle or point",Fog: the default item (fog_mist_ring_standard) - use an item layer for an exact item,9
+AF-PMP,Item families,family,pump_submersible_3kw,,"Block, circle or point",Pumps: the default item (pump_submersible_3kw) - use an item layer for an exact item,5
+AF-VLV,Item families,family,valve_solenoid_dn25_24v,,"Block, circle or point",Valves: the default item (valve_solenoid_dn25_24v) - use an item layer for an exact item,3
+AF-MOT,Item families,family,motion_nozzle_2d_pan_tilt_motor,,"Block, circle or point",Motion Systems: the default item (motion_nozzle_2d_pan_tilt_motor) - use an item layer for an exact item,140
+AF-AIR,Item families,family,air_compressor_2_2kw,,"Block, circle or point",Air Systems: the default item (air_compressor_2_2kw) - use an item layer for an exact item,151
+AF-SAF,Item families,family,safety_emergency_stop,,"Block, circle or point",Safety: the default item (safety_emergency_stop) - use an item layer for an exact item,10
+AF-CTL,Item families,family,control_plc_main_32io,,"Block, circle or point",Controls: the default item (control_plc_main_32io) - use an item layer for an exact item,50
+AF-PWR,Item families,family,power_supply_24v_20a,,"Block, circle or point",Power: the default item (power_supply_24v_20a) - use an item layer for an exact item,40
+AF-ELE,Item families,family,junction_box_ip68,,"Block, circle or point",Electrical: the default item (junction_box_ip68) - use an item layer for an exact item,42
+AF-SNS,Item families,family,sensor_water_level,,"Block, circle or point",Sensors: the default item (sensor_water_level) - use an item layer for an exact item,92
+AF-FLT,Item families,family,filter_sand_dn650,,"Block, circle or point",Filtration: the default item (filter_sand_dn650) - use an item layer for an exact item,132
+AF-WTR,Item families,family,dosing_chlorine_pump,,"Block, circle or point",Water Treatment: the default item (dosing_chlorine_pump) - use an item layer for an exact item,172
+AF-FLO,Item families,family,floating_fountain_geyser_jet_maxi_oase,,"Block, circle or point",Floating Fountains: the default item (floating_fountain_geyser_jet_maxi_oase) - use an item layer for an exact item,122
+AF-PRJ,Item families,family,projector_water_screen_20k_christie,,"Block, circle or point",Projection: the default item (projector_water_screen_20k_christie) - use an item layer for an exact item,212
+AF-HYD,Item families,family,pipe_flow_stabiliser_g1_saferain,,"Block, circle or point",Hydraulic Accessories: the default item (pipe_flow_stabiliser_g1_saferain) - use an item layer for an exact item,162
+AF-PYR,Item families,family,pyro_shell_50_peony,,"Block, circle or point",Pyro: the default item (pyro_shell_50_peony) - use an item layer for an exact item,240
+AF-NOZ-STRAIGHT_DN15,Nozzles,item,nozzle_straight_dn15,Straight Jet DN15 Ø7mm,"Block (AFITEM), circle or point",Straight Jet DN15 Ø7mm,4
+AF-NOZ-STRAIGHT_DN25,Nozzles,item,nozzle_straight_dn25,Straight Jet DN25 Ø11mm,"Block (AFITEM), circle or point",Straight Jet DN25 Ø11mm,4
+AF-NOZ-STRAIGHT_DN40,Nozzles,item,nozzle_straight_dn40,Straight Jet DN40 Ø17mm,"Block (AFITEM), circle or point",Straight Jet DN40 Ø17mm,4
+AF-NOZ-GEYSER,Nozzles,item,nozzle_geyser,Geyser Jet,"Block (AFITEM), circle or point",Geyser Jet,4
+AF-NOZ-FOAM_DN40,Nozzles,item,nozzle_foam_dn40,Foam Jet DN40 Ø27mm,"Block (AFITEM), circle or point",Foam Jet DN40 Ø27mm,4
+AF-NOZ-LAMINAR,Nozzles,item,nozzle_laminar,Laminar Jet,"Block (AFITEM), circle or point",Laminar Jet,4
+AF-NOZ-LASER_LAMINAR,Nozzles,item,nozzle_laser_laminar,Laser Laminar,"Block (AFITEM), circle or point",Laser Laminar,4
+AF-NOZ-JUMPING_JET,Nozzles,item,nozzle_jumping_jet,Jumping Jet,"Block (AFITEM), circle or point",Jumping Jet,4
+AF-NOZ-FAN_SMALL,Nozzles,item,nozzle_fan_small,Fan Jet Small,"Block (AFITEM), circle or point",Fan Jet Small,4
+AF-NOZ-FAN_MEDIUM,Nozzles,item,nozzle_fan_medium,Fan Jet Medium,"Block (AFITEM), circle or point",Fan Jet Medium,4
+AF-NOZ-FAN_LARGE,Nozzles,item,nozzle_fan_large,Fan Jet Large,"Block (AFITEM), circle or point",Fan Jet Large,4
+AF-NOZ-ARCH_SMALL,Nozzles,item,nozzle_arch_small,Arch Jet Small,"Block (AFITEM), circle or point",Arch Jet Small,4
+AF-NOZ-ARCH_MEDIUM,Nozzles,item,nozzle_arch_medium,Arch Jet Medium,"Block (AFITEM), circle or point",Arch Jet Medium,4
+AF-NOZ-ARCH_LARGE,Nozzles,item,nozzle_arch_large,Arch Jet Large,"Block (AFITEM), circle or point",Arch Jet Large,4
+AF-NOZ-MIST_RING,Nozzles,item,nozzle_mist_ring,Mist Ring,"Block (AFITEM), circle or point",Mist Ring,4
+AF-NOZ-FOG_HIGHPRESSURE,Nozzles,item,nozzle_fog_highpressure,High Pressure Fog,"Block (AFITEM), circle or point",High Pressure Fog,4
+AF-NOZ-WATER_SCREEN,Nozzles,item,nozzle_water_screen,Water Screen,"Block (AFITEM), circle or point",Water Screen,4
+AF-NOZ-CASCADE_WEIR,Nozzles,item,nozzle_cascade_weir,Cascade Weir,"Block (AFITEM), circle or point",Cascade Weir,4
+AF-NOZ-CASCADE_CURTAIN,Nozzles,item,nozzle_cascade_curtain,Curtain Fall,"Block (AFITEM), circle or point",Curtain Fall,4
+AF-NOZ-VOLCANO,Nozzles,item,nozzle_volcano,Volcano Jet,"Block (AFITEM), circle or point",Volcano Jet,4
+AF-LGT-UW_WHITE_18W,Lights,item,light_uw_white_18w,UW White 18W,"Block (AFITEM), circle or point",UW White 18W,2
+AF-LGT-UW_RGB_18W,Lights,item,light_uw_rgb_18w,UW RGB 18W,"Block (AFITEM), circle or point",UW RGB 18W,2
+AF-LGT-UW_RGB_36W,Lights,item,light_uw_rgb_36w,UW RGB 36W,"Block (AFITEM), circle or point",UW RGB 36W,2
+AF-LGT-UW_RGB_54W,Lights,item,light_uw_rgb_54w,UW RGB 54W,"Block (AFITEM), circle or point",UW RGB 54W,2
+AF-LGT-SPOT_50W,Lights,item,light_spot_50w,Spotlight 50W,"Block (AFITEM), circle or point",Spotlight 50W,2
+AF-LGT-SPOT_100W,Lights,item,light_spot_100w,Spotlight 100W,"Block (AFITEM), circle or point",Spotlight 100W,2
+AF-LGT-MOVING_HEAD_150W,Lights,item,light_moving_head_150w,Moving Head 150W,"Block (AFITEM), circle or point",Moving Head 150W,2
+AF-LGT-MOVING_HEAD_350W,Lights,item,light_moving_head_350w,Moving Head 350W,"Block (AFITEM), circle or point",Moving Head 350W,2
+AF-LSR-RGB_5W,Laser,item,laser_rgb_5w,RGB show laser 5 W (indoor IP20),"Block (AFITEM), circle or point",RGB show laser 5 W (indoor IP20),6
+AF-LSR-RGB_20W,Laser,item,laser_rgb_20w,RGB show laser 20 W (outdoor IP65),"Block (AFITEM), circle or point",RGB show laser 20 W (outdoor IP65),6
+AF-FIR-EFFECT_FLAME_SINGLE,Flame,item,effect_flame_single,Single Flame Jet,"Block (AFITEM), circle or point",Single Flame Jet,1
+AF-FIR-EFFECT_FLAME_BURST,Flame,item,effect_flame_burst,Flame Burst Module,"Block (AFITEM), circle or point",Flame Burst Module,1
+AF-FX-AIR_BURST,Effects,item,effect_air_burst,Compressed Air Burst,"Block (AFITEM), circle or point",Compressed Air Burst,30
+AF-FOG-EFFECT_FOG_MACHINE,Fog,item,effect_fog_machine,Fog Machine,"Block (AFITEM), circle or point",Fog Machine,9
+AF-PMP-SUBMERSIBLE_1_5KW,Pumps,item,pump_submersible_1_5kw,Submersible Fountain Pump 1.5kW,"Block (AFITEM), circle or point",Submersible Fountain Pump 1.5kW,5
+AF-PMP-SUBMERSIBLE_3KW,Pumps,item,pump_submersible_3kw,Submersible Fountain Pump 3kW,"Block (AFITEM), circle or point",Submersible Fountain Pump 3kW,5
+AF-PMP-SUBMERSIBLE_5_5KW,Pumps,item,pump_submersible_5_5kw,Submersible Fountain Pump 5.5kW,"Block (AFITEM), circle or point",Submersible Fountain Pump 5.5kW,5
+AF-PMP-DRY_CENTRIFUGAL_7_5KW,Pumps,item,pump_dry_centrifugal_7_5kw,Dry Centrifugal Pump 7.5kW,"Block (AFITEM), circle or point",Dry Centrifugal Pump 7.5kW,5
+AF-PMP-DRY_CENTRIFUGAL_15KW,Pumps,item,pump_dry_centrifugal_15kw,Dry Centrifugal Pump 15kW,"Block (AFITEM), circle or point",Dry Centrifugal Pump 15kW,5
+AF-PMP-HIGH_PRESSURE_MIST_2_2KW,Pumps,item,pump_high_pressure_mist_2_2kw,High Pressure Mist Pump 2.2kW,"Block (AFITEM), circle or point",High Pressure Mist Pump 2.2kW,5
+AF-VLV-SOLENOID_DN15_24V,Valves,item,valve_solenoid_dn15_24v,Solenoid Valve DN15 24VDC,"Block (AFITEM), circle or point",Solenoid Valve DN15 24VDC,3
+AF-VLV-SOLENOID_DN25_24V,Valves,item,valve_solenoid_dn25_24v,Solenoid Valve DN25 24VDC,"Block (AFITEM), circle or point",Solenoid Valve DN25 24VDC,3
+AF-VLV-SOLENOID_DN40_24V,Valves,item,valve_solenoid_dn40_24v,Solenoid Valve DN40 24VDC,"Block (AFITEM), circle or point",Solenoid Valve DN40 24VDC,3
+AF-VLV-MOTORIZED_BUTTERFLY_DN100,Valves,item,valve_motorized_butterfly_dn100,Motorized Butterfly Valve DN100,"Block (AFITEM), circle or point",Motorized Butterfly Valve DN100,3
+AF-VLV-CHECK_DN50,Valves,item,valve_check_dn50,Check Valve DN50 PN16,"Block (AFITEM), circle or point",Check Valve DN50 PN16,3
+AF-VLV-ISOLATION_DN80,Valves,item,valve_isolation_dn80,Isolation Ball Valve DN80,"Block (AFITEM), circle or point",Isolation Ball Valve DN80,3
+AF-VLV-MANIFOLD_SOLENOID_8WAY_DN25,Valves,item,manifold_solenoid_8way_dn25,8-Way Solenoid Manifold DN25,"Block (AFITEM), circle or point",8-Way Solenoid Manifold DN25,3
+AF-MOT-NOZZLE_1D_TILT_MOTOR,Motion Systems,item,motion_nozzle_1d_tilt_motor,1D Moving Nozzle Tilt Motor,"Block (AFITEM), circle or point",1D Moving Nozzle Tilt Motor,140
+AF-MOT-NOZZLE_2D_PAN_TILT_MOTOR,Motion Systems,item,motion_nozzle_2d_pan_tilt_motor,2D Moving Nozzle Pan/Tilt Motor,"Block (AFITEM), circle or point",2D Moving Nozzle Pan/Tilt Motor,140
+AF-MOT-NOZZLE_3D_ROBOTIC_MODULE,Motion Systems,item,motion_nozzle_3d_robotic_module,3D Robotic Nozzle Module,"Block (AFITEM), circle or point",3D Robotic Nozzle Module,140
+AF-LGT-UW_RGBW_72W,Lights,item,light_uw_rgbw_72w,UW RGBW 72W,"Block (AFITEM), circle or point",UW RGBW 72W,2
+AF-LGT-RING_RGB_24W,Lights,item,light_ring_rgb_24w,RGB Ring Light 24W,"Block (AFITEM), circle or point",RGB Ring Light 24W,2
+AF-LGT-LINEAR_RGBW_1M,Lights,item,light_linear_rgbw_1m,Linear RGBW Light 1m,"Block (AFITEM), circle or point",Linear RGBW Light 1m,2
+AF-AIR-COMPRESSOR_2_2KW,Air Systems,item,air_compressor_2_2kw,Air Compressor 2.2kW (1-phase),"Block (AFITEM), circle or point",Air Compressor 2.2kW (1-phase),151
+AF-AIR-COMPRESSOR_7_5KW,Air Systems,item,air_compressor_7_5kw,Air Compressor 7.5kW,"Block (AFITEM), circle or point",Air Compressor 7.5kW,151
+AF-AIR-TANK_300L,Air Systems,item,air_tank_300l,Air Receiver Tank 300L,"Block (AFITEM), circle or point",Air Receiver Tank 300L,151
+AF-FIR-FUEL_LPG_TANK_100KG,Flame,item,fuel_lpg_tank_100kg,LPG Fuel Tank 100kg,"Block (AFITEM), circle or point",LPG Fuel Tank 100kg,1
+AF-FIR-FUEL_LPG_MANIFOLD_4WAY,Flame,item,fuel_lpg_manifold_4way,LPG 4-Way Flame Manifold,"Block (AFITEM), circle or point",LPG 4-Way Flame Manifold,1
+AF-SAF-GAS_DETECTOR,Safety,item,safety_gas_detector,Gas Leak Detector,"Block (AFITEM), circle or point",Gas Leak Detector,10
+AF-SAF-EMERGENCY_STOP,Safety,item,safety_emergency_stop,Emergency Stop Button,"Block (AFITEM), circle or point",Emergency Stop Button,10
+AF-CTL-PLC_MAIN_32IO,Controls,item,control_plc_main_32io,Main PLC Controller 32 I/O,"Block (AFITEM), circle or point",Main PLC Controller 32 I/O,50
+AF-CTL-DMX_DECODER_24CH,Controls,item,control_dmx_decoder_24ch,DMX Decoder 24 Channel,"Block (AFITEM), circle or point",DMX Decoder 24 Channel,50
+AF-CTL-VFD_7_5KW,Controls,item,control_vfd_7_5kw,VFD Drive 7.5kW,"Block (AFITEM), circle or point",VFD Drive 7.5kW,50
+AF-PWR-SUPPLY_24V_20A,Power,item,power_supply_24v_20a,24V DC Power Supply 20A,"Block (AFITEM), circle or point",24V DC Power Supply 20A,40
+AF-ELE-JUNCTION_BOX_IP68,Electrical,item,junction_box_ip68,IP68 Junction Box,"Block (AFITEM), circle or point",IP68 Junction Box,42
+AF-SNS-WATER_LEVEL,Sensors,item,sensor_water_level,Water Level Sensor,"Block (AFITEM), circle or point",Water Level Sensor,92
+AF-SNS-PRESSURE_0_10BAR,Sensors,item,sensor_pressure_0_10bar,Pressure Sensor 0-10 bar,"Block (AFITEM), circle or point",Pressure Sensor 0-10 bar,92
+AF-SNS-FLOW_DN50,Sensors,item,sensor_flow_dn50,Flow Meter DN50,"Block (AFITEM), circle or point",Flow Meter DN50,92
+AF-FLT-SAND_DN650,Filtration,item,filter_sand_dn650,Sand Filter Ø650,"Block (AFITEM), circle or point",Sand Filter Ø650,132
+AF-FLT-SAND_DN900,Filtration,item,filter_sand_dn900,Sand Filter Ø900,"Block (AFITEM), circle or point",Sand Filter Ø900,132
+AF-WTR-DOSING_CHLORINE_PUMP,Water Treatment,item,dosing_chlorine_pump,Chemical Dosing Pump,"Block (AFITEM), circle or point",Chemical Dosing Pump,172
+AF-WTR-UV_STERILIZER_80W,Water Treatment,item,uv_sterilizer_80w,UV Sterilizer 80W,"Block (AFITEM), circle or point",UV Sterilizer 80W,172
+AF-NOZ-STRAIGHT_JET_DN15,Nozzles,item,nozzle_straight_jet_dn15,Straight Jet DN15,"Block (AFITEM), circle or point",Straight Jet DN15,4
+AF-NOZ-STRAIGHT_JET_DN20,Nozzles,item,nozzle_straight_jet_dn20,Straight Jet DN20,"Block (AFITEM), circle or point",Straight Jet DN20,4
+AF-NOZ-STRAIGHT_JET_DN25,Nozzles,item,nozzle_straight_jet_dn25,Straight Jet DN25,"Block (AFITEM), circle or point",Straight Jet DN25,4
+AF-NOZ-STRAIGHT_JET_DN32,Nozzles,item,nozzle_straight_jet_dn32,Straight Jet DN32,"Block (AFITEM), circle or point",Straight Jet DN32,4
+AF-NOZ-STRAIGHT_JET_DN40,Nozzles,item,nozzle_straight_jet_dn40,Straight Jet DN40,"Block (AFITEM), circle or point",Straight Jet DN40,4
+AF-NOZ-STRAIGHT_JET_DN50,Nozzles,item,nozzle_straight_jet_dn50,Straight Jet DN50,"Block (AFITEM), circle or point",Straight Jet DN50,4
+AF-NOZ-STRAIGHT_JET_DN65,Nozzles,item,nozzle_straight_jet_dn65,Straight Jet DN65,"Block (AFITEM), circle or point",Straight Jet DN65,4
+AF-NOZ-STRAIGHT_JET_DN80,Nozzles,item,nozzle_straight_jet_dn80,Straight Jet DN80,"Block (AFITEM), circle or point",Straight Jet DN80,4
+AF-NOZ-AERATED_JET_DN15,Nozzles,item,nozzle_aerated_jet_dn15,Aerated Jet DN15,"Block (AFITEM), circle or point",Aerated Jet DN15,4
+AF-NOZ-AERATED_JET_DN20,Nozzles,item,nozzle_aerated_jet_dn20,Aerated Jet DN20,"Block (AFITEM), circle or point",Aerated Jet DN20,4
+AF-NOZ-AERATED_JET_DN25,Nozzles,item,nozzle_aerated_jet_dn25,Aerated Jet DN25,"Block (AFITEM), circle or point",Aerated Jet DN25,4
+AF-NOZ-AERATED_JET_DN32,Nozzles,item,nozzle_aerated_jet_dn32,Aerated Jet DN32,"Block (AFITEM), circle or point",Aerated Jet DN32,4
+AF-NOZ-AERATED_JET_DN40,Nozzles,item,nozzle_aerated_jet_dn40,Aerated Jet DN40,"Block (AFITEM), circle or point",Aerated Jet DN40,4
+AF-NOZ-AERATED_JET_DN50,Nozzles,item,nozzle_aerated_jet_dn50,Aerated Jet DN50,"Block (AFITEM), circle or point",Aerated Jet DN50,4
+AF-NOZ-AERATED_JET_DN65,Nozzles,item,nozzle_aerated_jet_dn65,Aerated Jet DN65,"Block (AFITEM), circle or point",Aerated Jet DN65,4
+AF-NOZ-AERATED_JET_DN80,Nozzles,item,nozzle_aerated_jet_dn80,Aerated Jet DN80,"Block (AFITEM), circle or point",Aerated Jet DN80,4
+AF-NOZ-FOAM_JET_DN15,Nozzles,item,nozzle_foam_jet_dn15,Foam Jet DN15,"Block (AFITEM), circle or point",Foam Jet DN15,4
+AF-NOZ-FOAM_JET_DN20,Nozzles,item,nozzle_foam_jet_dn20,Foam Jet DN20,"Block (AFITEM), circle or point",Foam Jet DN20,4
+AF-NOZ-FOAM_JET_DN25,Nozzles,item,nozzle_foam_jet_dn25,Foam Jet DN25,"Block (AFITEM), circle or point",Foam Jet DN25,4
+AF-NOZ-FOAM_JET_DN32,Nozzles,item,nozzle_foam_jet_dn32,Foam Jet DN32,"Block (AFITEM), circle or point",Foam Jet DN32,4
+AF-NOZ-FOAM_JET_DN40,Nozzles,item,nozzle_foam_jet_dn40,Foam Jet DN40,"Block (AFITEM), circle or point",Foam Jet DN40,4
+AF-NOZ-FOAM_JET_DN50,Nozzles,item,nozzle_foam_jet_dn50,Foam Jet DN50,"Block (AFITEM), circle or point",Foam Jet DN50,4
+AF-NOZ-FOAM_JET_DN65,Nozzles,item,nozzle_foam_jet_dn65,Foam Jet DN65,"Block (AFITEM), circle or point",Foam Jet DN65,4
+AF-NOZ-FOAM_JET_DN80,Nozzles,item,nozzle_foam_jet_dn80,Foam Jet DN80,"Block (AFITEM), circle or point",Foam Jet DN80,4
+AF-NOZ-CASCADE_JET_DN15,Nozzles,item,nozzle_cascade_jet_dn15,Cascade Jet DN15,"Block (AFITEM), circle or point",Cascade Jet DN15,4
+AF-NOZ-CASCADE_JET_DN20,Nozzles,item,nozzle_cascade_jet_dn20,Cascade Jet DN20,"Block (AFITEM), circle or point",Cascade Jet DN20,4
+AF-NOZ-CASCADE_JET_DN25,Nozzles,item,nozzle_cascade_jet_dn25,Cascade Jet DN25,"Block (AFITEM), circle or point",Cascade Jet DN25,4
+AF-NOZ-CASCADE_JET_DN32,Nozzles,item,nozzle_cascade_jet_dn32,Cascade Jet DN32,"Block (AFITEM), circle or point",Cascade Jet DN32,4
+AF-NOZ-CASCADE_JET_DN40,Nozzles,item,nozzle_cascade_jet_dn40,Cascade Jet DN40,"Block (AFITEM), circle or point",Cascade Jet DN40,4
+AF-NOZ-CASCADE_JET_DN50,Nozzles,item,nozzle_cascade_jet_dn50,Cascade Jet DN50,"Block (AFITEM), circle or point",Cascade Jet DN50,4
+AF-NOZ-CASCADE_JET_DN65,Nozzles,item,nozzle_cascade_jet_dn65,Cascade Jet DN65,"Block (AFITEM), circle or point",Cascade Jet DN65,4
+AF-NOZ-CASCADE_JET_DN80,Nozzles,item,nozzle_cascade_jet_dn80,Cascade Jet DN80,"Block (AFITEM), circle or point",Cascade Jet DN80,4
+AF-NOZ-FAN_SPRAY_DN15,Nozzles,item,nozzle_fan_spray_dn15,Fan Spray DN15,"Block (AFITEM), circle or point",Fan Spray DN15,4
+AF-NOZ-FAN_SPRAY_DN20,Nozzles,item,nozzle_fan_spray_dn20,Fan Spray DN20,"Block (AFITEM), circle or point",Fan Spray DN20,4
+AF-NOZ-FAN_SPRAY_DN25,Nozzles,item,nozzle_fan_spray_dn25,Fan Spray DN25,"Block (AFITEM), circle or point",Fan Spray DN25,4
+AF-NOZ-FAN_SPRAY_DN32,Nozzles,item,nozzle_fan_spray_dn32,Fan Spray DN32,"Block (AFITEM), circle or point",Fan Spray DN32,4
+AF-NOZ-FAN_SPRAY_DN40,Nozzles,item,nozzle_fan_spray_dn40,Fan Spray DN40,"Block (AFITEM), circle or point",Fan Spray DN40,4
+AF-NOZ-FAN_SPRAY_DN50,Nozzles,item,nozzle_fan_spray_dn50,Fan Spray DN50,"Block (AFITEM), circle or point",Fan Spray DN50,4
+AF-NOZ-FAN_SPRAY_DN65,Nozzles,item,nozzle_fan_spray_dn65,Fan Spray DN65,"Block (AFITEM), circle or point",Fan Spray DN65,4
+AF-NOZ-FAN_SPRAY_DN80,Nozzles,item,nozzle_fan_spray_dn80,Fan Spray DN80,"Block (AFITEM), circle or point",Fan Spray DN80,4
+AF-NOZ-RING_JET_DN15,Nozzles,item,nozzle_ring_jet_dn15,Ring Jet DN15,"Block (AFITEM), circle or point",Ring Jet DN15,4
+AF-NOZ-RING_JET_DN20,Nozzles,item,nozzle_ring_jet_dn20,Ring Jet DN20,"Block (AFITEM), circle or point",Ring Jet DN20,4
+AF-NOZ-RING_JET_DN25,Nozzles,item,nozzle_ring_jet_dn25,Ring Jet DN25,"Block (AFITEM), circle or point",Ring Jet DN25,4
+AF-NOZ-RING_JET_DN32,Nozzles,item,nozzle_ring_jet_dn32,Ring Jet DN32,"Block (AFITEM), circle or point",Ring Jet DN32,4
+AF-NOZ-RING_JET_DN40,Nozzles,item,nozzle_ring_jet_dn40,Ring Jet DN40,"Block (AFITEM), circle or point",Ring Jet DN40,4
+AF-NOZ-RING_JET_DN50,Nozzles,item,nozzle_ring_jet_dn50,Ring Jet DN50,"Block (AFITEM), circle or point",Ring Jet DN50,4
+AF-NOZ-RING_JET_DN65,Nozzles,item,nozzle_ring_jet_dn65,Ring Jet DN65,"Block (AFITEM), circle or point",Ring Jet DN65,4
+AF-NOZ-RING_JET_DN80,Nozzles,item,nozzle_ring_jet_dn80,Ring Jet DN80,"Block (AFITEM), circle or point",Ring Jet DN80,4
+AF-NOZ-CROWN_JET_DN15,Nozzles,item,nozzle_crown_jet_dn15,Crown Jet DN15,"Block (AFITEM), circle or point",Crown Jet DN15,4
+AF-NOZ-CROWN_JET_DN20,Nozzles,item,nozzle_crown_jet_dn20,Crown Jet DN20,"Block (AFITEM), circle or point",Crown Jet DN20,4
+AF-NOZ-CROWN_JET_DN25,Nozzles,item,nozzle_crown_jet_dn25,Crown Jet DN25,"Block (AFITEM), circle or point",Crown Jet DN25,4
+AF-NOZ-CROWN_JET_DN32,Nozzles,item,nozzle_crown_jet_dn32,Crown Jet DN32,"Block (AFITEM), circle or point",Crown Jet DN32,4
+AF-NOZ-CROWN_JET_DN40,Nozzles,item,nozzle_crown_jet_dn40,Crown Jet DN40,"Block (AFITEM), circle or point",Crown Jet DN40,4
+AF-NOZ-CROWN_JET_DN50,Nozzles,item,nozzle_crown_jet_dn50,Crown Jet DN50,"Block (AFITEM), circle or point",Crown Jet DN50,4
+AF-NOZ-CROWN_JET_DN65,Nozzles,item,nozzle_crown_jet_dn65,Crown Jet DN65,"Block (AFITEM), circle or point",Crown Jet DN65,4
+AF-NOZ-CROWN_JET_DN80,Nozzles,item,nozzle_crown_jet_dn80,Crown Jet DN80,"Block (AFITEM), circle or point",Crown Jet DN80,4
+AF-NOZ-BELL_JET_DN15,Nozzles,item,nozzle_bell_jet_dn15,Bell Jet DN15,"Block (AFITEM), circle or point",Bell Jet DN15,4
+AF-NOZ-BELL_JET_DN20,Nozzles,item,nozzle_bell_jet_dn20,Bell Jet DN20,"Block (AFITEM), circle or point",Bell Jet DN20,4
+AF-NOZ-BELL_JET_DN25,Nozzles,item,nozzle_bell_jet_dn25,Bell Jet DN25,"Block (AFITEM), circle or point",Bell Jet DN25,4
+AF-NOZ-BELL_JET_DN32,Nozzles,item,nozzle_bell_jet_dn32,Bell Jet DN32,"Block (AFITEM), circle or point",Bell Jet DN32,4
+AF-NOZ-BELL_JET_DN40,Nozzles,item,nozzle_bell_jet_dn40,Bell Jet DN40,"Block (AFITEM), circle or point",Bell Jet DN40,4
+AF-NOZ-BELL_JET_DN50,Nozzles,item,nozzle_bell_jet_dn50,Bell Jet DN50,"Block (AFITEM), circle or point",Bell Jet DN50,4
+AF-NOZ-BELL_JET_DN65,Nozzles,item,nozzle_bell_jet_dn65,Bell Jet DN65,"Block (AFITEM), circle or point",Bell Jet DN65,4
+AF-NOZ-BELL_JET_DN80,Nozzles,item,nozzle_bell_jet_dn80,Bell Jet DN80,"Block (AFITEM), circle or point",Bell Jet DN80,4
+AF-NOZ-TULIP_JET_DN15,Nozzles,item,nozzle_tulip_jet_dn15,Tulip Jet DN15,"Block (AFITEM), circle or point",Tulip Jet DN15,4
+AF-NOZ-TULIP_JET_DN20,Nozzles,item,nozzle_tulip_jet_dn20,Tulip Jet DN20,"Block (AFITEM), circle or point",Tulip Jet DN20,4
+AF-NOZ-TULIP_JET_DN25,Nozzles,item,nozzle_tulip_jet_dn25,Tulip Jet DN25,"Block (AFITEM), circle or point",Tulip Jet DN25,4
+AF-NOZ-TULIP_JET_DN32,Nozzles,item,nozzle_tulip_jet_dn32,Tulip Jet DN32,"Block (AFITEM), circle or point",Tulip Jet DN32,4
+AF-NOZ-TULIP_JET_DN40,Nozzles,item,nozzle_tulip_jet_dn40,Tulip Jet DN40,"Block (AFITEM), circle or point",Tulip Jet DN40,4
+AF-NOZ-TULIP_JET_DN50,Nozzles,item,nozzle_tulip_jet_dn50,Tulip Jet DN50,"Block (AFITEM), circle or point",Tulip Jet DN50,4
+AF-NOZ-TULIP_JET_DN65,Nozzles,item,nozzle_tulip_jet_dn65,Tulip Jet DN65,"Block (AFITEM), circle or point",Tulip Jet DN65,4
+AF-NOZ-TULIP_JET_DN80,Nozzles,item,nozzle_tulip_jet_dn80,Tulip Jet DN80,"Block (AFITEM), circle or point",Tulip Jet DN80,4
+AF-NOZ-FISHTAIL_JET_DN15,Nozzles,item,nozzle_fishtail_jet_dn15,Fishtail Jet DN15,"Block (AFITEM), circle or point",Fishtail Jet DN15,4
+AF-NOZ-FISHTAIL_JET_DN20,Nozzles,item,nozzle_fishtail_jet_dn20,Fishtail Jet DN20,"Block (AFITEM), circle or point",Fishtail Jet DN20,4
+AF-NOZ-FISHTAIL_JET_DN25,Nozzles,item,nozzle_fishtail_jet_dn25,Fishtail Jet DN25,"Block (AFITEM), circle or point",Fishtail Jet DN25,4
+AF-NOZ-FISHTAIL_JET_DN32,Nozzles,item,nozzle_fishtail_jet_dn32,Fishtail Jet DN32,"Block (AFITEM), circle or point",Fishtail Jet DN32,4
+AF-NOZ-FISHTAIL_JET_DN40,Nozzles,item,nozzle_fishtail_jet_dn40,Fishtail Jet DN40,"Block (AFITEM), circle or point",Fishtail Jet DN40,4
+AF-NOZ-FISHTAIL_JET_DN50,Nozzles,item,nozzle_fishtail_jet_dn50,Fishtail Jet DN50,"Block (AFITEM), circle or point",Fishtail Jet DN50,4
+AF-NOZ-FISHTAIL_JET_DN65,Nozzles,item,nozzle_fishtail_jet_dn65,Fishtail Jet DN65,"Block (AFITEM), circle or point",Fishtail Jet DN65,4
+AF-NOZ-FISHTAIL_JET_DN80,Nozzles,item,nozzle_fishtail_jet_dn80,Fishtail Jet DN80,"Block (AFITEM), circle or point",Fishtail Jet DN80,4
+AF-NOZ-DANDELION_DN15,Nozzles,item,nozzle_dandelion_dn15,Dandelion DN15,"Block (AFITEM), circle or point",Dandelion DN15,4
+AF-NOZ-DANDELION_DN20,Nozzles,item,nozzle_dandelion_dn20,Dandelion DN20,"Block (AFITEM), circle or point",Dandelion DN20,4
+AF-NOZ-DANDELION_DN25,Nozzles,item,nozzle_dandelion_dn25,Dandelion DN25,"Block (AFITEM), circle or point",Dandelion DN25,4
+AF-NOZ-DANDELION_DN32,Nozzles,item,nozzle_dandelion_dn32,Dandelion DN32,"Block (AFITEM), circle or point",Dandelion DN32,4
+AF-NOZ-DANDELION_DN40,Nozzles,item,nozzle_dandelion_dn40,Dandelion DN40,"Block (AFITEM), circle or point",Dandelion DN40,4
+AF-NOZ-DANDELION_DN50,Nozzles,item,nozzle_dandelion_dn50,Dandelion DN50,"Block (AFITEM), circle or point",Dandelion DN50,4
+AF-NOZ-DANDELION_DN65,Nozzles,item,nozzle_dandelion_dn65,Dandelion DN65,"Block (AFITEM), circle or point",Dandelion DN65,4
+AF-NOZ-DANDELION_DN80,Nozzles,item,nozzle_dandelion_dn80,Dandelion DN80,"Block (AFITEM), circle or point",Dandelion DN80,4
+AF-NOZ-SPHERE_JET_DN15,Nozzles,item,nozzle_sphere_jet_dn15,Sphere Jet DN15,"Block (AFITEM), circle or point",Sphere Jet DN15,4
+AF-NOZ-SPHERE_JET_DN20,Nozzles,item,nozzle_sphere_jet_dn20,Sphere Jet DN20,"Block (AFITEM), circle or point",Sphere Jet DN20,4
+AF-NOZ-SPHERE_JET_DN25,Nozzles,item,nozzle_sphere_jet_dn25,Sphere Jet DN25,"Block (AFITEM), circle or point",Sphere Jet DN25,4
+AF-NOZ-SPHERE_JET_DN32,Nozzles,item,nozzle_sphere_jet_dn32,Sphere Jet DN32,"Block (AFITEM), circle or point",Sphere Jet DN32,4
+AF-NOZ-SPHERE_JET_DN40,Nozzles,item,nozzle_sphere_jet_dn40,Sphere Jet DN40,"Block (AFITEM), circle or point",Sphere Jet DN40,4
+AF-NOZ-SPHERE_JET_DN50,Nozzles,item,nozzle_sphere_jet_dn50,Sphere Jet DN50,"Block (AFITEM), circle or point",Sphere Jet DN50,4
+AF-NOZ-SPHERE_JET_DN65,Nozzles,item,nozzle_sphere_jet_dn65,Sphere Jet DN65,"Block (AFITEM), circle or point",Sphere Jet DN65,4
+AF-NOZ-SPHERE_JET_DN80,Nozzles,item,nozzle_sphere_jet_dn80,Sphere Jet DN80,"Block (AFITEM), circle or point",Sphere Jet DN80,4
+AF-NOZ-COMET_JET_DN15,Nozzles,item,nozzle_comet_jet_dn15,Comet Jet DN15,"Block (AFITEM), circle or point",Comet Jet DN15,4
+AF-NOZ-COMET_JET_DN20,Nozzles,item,nozzle_comet_jet_dn20,Comet Jet DN20,"Block (AFITEM), circle or point",Comet Jet DN20,4
+AF-NOZ-COMET_JET_DN25,Nozzles,item,nozzle_comet_jet_dn25,Comet Jet DN25,"Block (AFITEM), circle or point",Comet Jet DN25,4
+AF-NOZ-COMET_JET_DN32,Nozzles,item,nozzle_comet_jet_dn32,Comet Jet DN32,"Block (AFITEM), circle or point",Comet Jet DN32,4
+AF-NOZ-COMET_JET_DN40,Nozzles,item,nozzle_comet_jet_dn40,Comet Jet DN40,"Block (AFITEM), circle or point",Comet Jet DN40,4
+AF-NOZ-COMET_JET_DN50,Nozzles,item,nozzle_comet_jet_dn50,Comet Jet DN50,"Block (AFITEM), circle or point",Comet Jet DN50,4
+AF-NOZ-COMET_JET_DN65,Nozzles,item,nozzle_comet_jet_dn65,Comet Jet DN65,"Block (AFITEM), circle or point",Comet Jet DN65,4
+AF-NOZ-COMET_JET_DN80,Nozzles,item,nozzle_comet_jet_dn80,Comet Jet DN80,"Block (AFITEM), circle or point",Comet Jet DN80,4
+AF-NOZ-GEYSER_JET_DN15,Nozzles,item,nozzle_geyser_jet_dn15,Geyser Jet DN15,"Block (AFITEM), circle or point",Geyser Jet DN15,4
+AF-NOZ-GEYSER_JET_DN20,Nozzles,item,nozzle_geyser_jet_dn20,Geyser Jet DN20,"Block (AFITEM), circle or point",Geyser Jet DN20,4
+AF-NOZ-GEYSER_JET_DN25,Nozzles,item,nozzle_geyser_jet_dn25,Geyser Jet DN25,"Block (AFITEM), circle or point",Geyser Jet DN25,4
+AF-NOZ-GEYSER_JET_DN32,Nozzles,item,nozzle_geyser_jet_dn32,Geyser Jet DN32,"Block (AFITEM), circle or point",Geyser Jet DN32,4
+AF-NOZ-GEYSER_JET_DN40,Nozzles,item,nozzle_geyser_jet_dn40,Geyser Jet DN40,"Block (AFITEM), circle or point",Geyser Jet DN40,4
+AF-NOZ-GEYSER_JET_DN50,Nozzles,item,nozzle_geyser_jet_dn50,Geyser Jet DN50,"Block (AFITEM), circle or point",Geyser Jet DN50,4
+AF-NOZ-GEYSER_JET_DN65,Nozzles,item,nozzle_geyser_jet_dn65,Geyser Jet DN65,"Block (AFITEM), circle or point",Geyser Jet DN65,4
+AF-NOZ-GEYSER_JET_DN80,Nozzles,item,nozzle_geyser_jet_dn80,Geyser Jet DN80,"Block (AFITEM), circle or point",Geyser Jet DN80,4
+AF-NOZ-LAMINAR_JET_DN15,Nozzles,item,nozzle_laminar_jet_dn15,Laminar Jet DN15,"Block (AFITEM), circle or point",Laminar Jet DN15,4
+AF-NOZ-LAMINAR_JET_DN20,Nozzles,item,nozzle_laminar_jet_dn20,Laminar Jet DN20,"Block (AFITEM), circle or point",Laminar Jet DN20,4
+AF-NOZ-LAMINAR_JET_DN25,Nozzles,item,nozzle_laminar_jet_dn25,Laminar Jet DN25,"Block (AFITEM), circle or point",Laminar Jet DN25,4
+AF-NOZ-LAMINAR_JET_DN32,Nozzles,item,nozzle_laminar_jet_dn32,Laminar Jet DN32,"Block (AFITEM), circle or point",Laminar Jet DN32,4
+AF-NOZ-LAMINAR_JET_DN40,Nozzles,item,nozzle_laminar_jet_dn40,Laminar Jet DN40,"Block (AFITEM), circle or point",Laminar Jet DN40,4
+AF-NOZ-LAMINAR_JET_DN50,Nozzles,item,nozzle_laminar_jet_dn50,Laminar Jet DN50,"Block (AFITEM), circle or point",Laminar Jet DN50,4
+AF-NOZ-LAMINAR_JET_DN65,Nozzles,item,nozzle_laminar_jet_dn65,Laminar Jet DN65,"Block (AFITEM), circle or point",Laminar Jet DN65,4
+AF-NOZ-LAMINAR_JET_DN80,Nozzles,item,nozzle_laminar_jet_dn80,Laminar Jet DN80,"Block (AFITEM), circle or point",Laminar Jet DN80,4
+AF-NOZ-JUMPING_JET_DN15,Nozzles,item,nozzle_jumping_jet_dn15,Jumping Jet DN15,"Block (AFITEM), circle or point",Jumping Jet DN15,4
+AF-NOZ-JUMPING_JET_DN20,Nozzles,item,nozzle_jumping_jet_dn20,Jumping Jet DN20,"Block (AFITEM), circle or point",Jumping Jet DN20,4
+AF-NOZ-JUMPING_JET_DN25,Nozzles,item,nozzle_jumping_jet_dn25,Jumping Jet DN25,"Block (AFITEM), circle or point",Jumping Jet DN25,4
+AF-NOZ-JUMPING_JET_DN32,Nozzles,item,nozzle_jumping_jet_dn32,Jumping Jet DN32,"Block (AFITEM), circle or point",Jumping Jet DN32,4
+AF-NOZ-JUMPING_JET_DN40,Nozzles,item,nozzle_jumping_jet_dn40,Jumping Jet DN40,"Block (AFITEM), circle or point",Jumping Jet DN40,4
+AF-NOZ-JUMPING_JET_DN50,Nozzles,item,nozzle_jumping_jet_dn50,Jumping Jet DN50,"Block (AFITEM), circle or point",Jumping Jet DN50,4
+AF-NOZ-JUMPING_JET_DN65,Nozzles,item,nozzle_jumping_jet_dn65,Jumping Jet DN65,"Block (AFITEM), circle or point",Jumping Jet DN65,4
+AF-NOZ-JUMPING_JET_DN80,Nozzles,item,nozzle_jumping_jet_dn80,Jumping Jet DN80,"Block (AFITEM), circle or point",Jumping Jet DN80,4
+AF-NOZ-DANCING_JET_DN15,Nozzles,item,nozzle_dancing_jet_dn15,Dancing Jet DN15,"Block (AFITEM), circle or point",Dancing Jet DN15,4
+AF-NOZ-DANCING_JET_DN20,Nozzles,item,nozzle_dancing_jet_dn20,Dancing Jet DN20,"Block (AFITEM), circle or point",Dancing Jet DN20,4
+AF-NOZ-DANCING_JET_DN25,Nozzles,item,nozzle_dancing_jet_dn25,Dancing Jet DN25,"Block (AFITEM), circle or point",Dancing Jet DN25,4
+AF-NOZ-DANCING_JET_DN32,Nozzles,item,nozzle_dancing_jet_dn32,Dancing Jet DN32,"Block (AFITEM), circle or point",Dancing Jet DN32,4
+AF-NOZ-DANCING_JET_DN40,Nozzles,item,nozzle_dancing_jet_dn40,Dancing Jet DN40,"Block (AFITEM), circle or point",Dancing Jet DN40,4
+AF-NOZ-DANCING_JET_DN50,Nozzles,item,nozzle_dancing_jet_dn50,Dancing Jet DN50,"Block (AFITEM), circle or point",Dancing Jet DN50,4
+AF-NOZ-DANCING_JET_DN65,Nozzles,item,nozzle_dancing_jet_dn65,Dancing Jet DN65,"Block (AFITEM), circle or point",Dancing Jet DN65,4
+AF-NOZ-DANCING_JET_DN80,Nozzles,item,nozzle_dancing_jet_dn80,Dancing Jet DN80,"Block (AFITEM), circle or point",Dancing Jet DN80,4
+AF-NOZ-MUSHROOM_DN15,Nozzles,item,nozzle_mushroom_dn15,Mushroom DN15,"Block (AFITEM), circle or point",Mushroom DN15,4
+AF-NOZ-MUSHROOM_DN20,Nozzles,item,nozzle_mushroom_dn20,Mushroom DN20,"Block (AFITEM), circle or point",Mushroom DN20,4
+AF-NOZ-MUSHROOM_DN25,Nozzles,item,nozzle_mushroom_dn25,Mushroom DN25,"Block (AFITEM), circle or point",Mushroom DN25,4
+AF-NOZ-MUSHROOM_DN32,Nozzles,item,nozzle_mushroom_dn32,Mushroom DN32,"Block (AFITEM), circle or point",Mushroom DN32,4
+AF-NOZ-MUSHROOM_DN40,Nozzles,item,nozzle_mushroom_dn40,Mushroom DN40,"Block (AFITEM), circle or point",Mushroom DN40,4
+AF-NOZ-MUSHROOM_DN50,Nozzles,item,nozzle_mushroom_dn50,Mushroom DN50,"Block (AFITEM), circle or point",Mushroom DN50,4
+AF-NOZ-MUSHROOM_DN65,Nozzles,item,nozzle_mushroom_dn65,Mushroom DN65,"Block (AFITEM), circle or point",Mushroom DN65,4
+AF-NOZ-MUSHROOM_DN80,Nozzles,item,nozzle_mushroom_dn80,Mushroom DN80,"Block (AFITEM), circle or point",Mushroom DN80,4
+AF-NOZ-MORNING_GLORY_DN15,Nozzles,item,nozzle_morning_glory_dn15,Morning Glory DN15,"Block (AFITEM), circle or point",Morning Glory DN15,4
+AF-NOZ-MORNING_GLORY_DN20,Nozzles,item,nozzle_morning_glory_dn20,Morning Glory DN20,"Block (AFITEM), circle or point",Morning Glory DN20,4
+AF-NOZ-MORNING_GLORY_DN25,Nozzles,item,nozzle_morning_glory_dn25,Morning Glory DN25,"Block (AFITEM), circle or point",Morning Glory DN25,4
+AF-NOZ-MORNING_GLORY_DN32,Nozzles,item,nozzle_morning_glory_dn32,Morning Glory DN32,"Block (AFITEM), circle or point",Morning Glory DN32,4
+AF-NOZ-MORNING_GLORY_DN40,Nozzles,item,nozzle_morning_glory_dn40,Morning Glory DN40,"Block (AFITEM), circle or point",Morning Glory DN40,4
+AF-NOZ-MORNING_GLORY_DN50,Nozzles,item,nozzle_morning_glory_dn50,Morning Glory DN50,"Block (AFITEM), circle or point",Morning Glory DN50,4
+AF-NOZ-MORNING_GLORY_DN65,Nozzles,item,nozzle_morning_glory_dn65,Morning Glory DN65,"Block (AFITEM), circle or point",Morning Glory DN65,4
+AF-NOZ-MORNING_GLORY_DN80,Nozzles,item,nozzle_morning_glory_dn80,Morning Glory DN80,"Block (AFITEM), circle or point",Morning Glory DN80,4
+AF-NOZ-TRUMPET_JET_DN15,Nozzles,item,nozzle_trumpet_jet_dn15,Trumpet Jet DN15,"Block (AFITEM), circle or point",Trumpet Jet DN15,4
+AF-NOZ-TRUMPET_JET_DN20,Nozzles,item,nozzle_trumpet_jet_dn20,Trumpet Jet DN20,"Block (AFITEM), circle or point",Trumpet Jet DN20,4
+AF-NOZ-TRUMPET_JET_DN25,Nozzles,item,nozzle_trumpet_jet_dn25,Trumpet Jet DN25,"Block (AFITEM), circle or point",Trumpet Jet DN25,4
+AF-NOZ-TRUMPET_JET_DN32,Nozzles,item,nozzle_trumpet_jet_dn32,Trumpet Jet DN32,"Block (AFITEM), circle or point",Trumpet Jet DN32,4
+AF-NOZ-TRUMPET_JET_DN40,Nozzles,item,nozzle_trumpet_jet_dn40,Trumpet Jet DN40,"Block (AFITEM), circle or point",Trumpet Jet DN40,4
+AF-NOZ-TRUMPET_JET_DN50,Nozzles,item,nozzle_trumpet_jet_dn50,Trumpet Jet DN50,"Block (AFITEM), circle or point",Trumpet Jet DN50,4
+AF-NOZ-TRUMPET_JET_DN65,Nozzles,item,nozzle_trumpet_jet_dn65,Trumpet Jet DN65,"Block (AFITEM), circle or point",Trumpet Jet DN65,4
+AF-NOZ-TRUMPET_JET_DN80,Nozzles,item,nozzle_trumpet_jet_dn80,Trumpet Jet DN80,"Block (AFITEM), circle or point",Trumpet Jet DN80,4
+AF-NOZ-PEACOCK_JET_DN15,Nozzles,item,nozzle_peacock_jet_dn15,Peacock Jet DN15,"Block (AFITEM), circle or point",Peacock Jet DN15,4
+AF-NOZ-PEACOCK_JET_DN20,Nozzles,item,nozzle_peacock_jet_dn20,Peacock Jet DN20,"Block (AFITEM), circle or point",Peacock Jet DN20,4
+AF-NOZ-PEACOCK_JET_DN25,Nozzles,item,nozzle_peacock_jet_dn25,Peacock Jet DN25,"Block (AFITEM), circle or point",Peacock Jet DN25,4
+AF-NOZ-PEACOCK_JET_DN32,Nozzles,item,nozzle_peacock_jet_dn32,Peacock Jet DN32,"Block (AFITEM), circle or point",Peacock Jet DN32,4
+AF-NOZ-PEACOCK_JET_DN40,Nozzles,item,nozzle_peacock_jet_dn40,Peacock Jet DN40,"Block (AFITEM), circle or point",Peacock Jet DN40,4
+AF-NOZ-PEACOCK_JET_DN50,Nozzles,item,nozzle_peacock_jet_dn50,Peacock Jet DN50,"Block (AFITEM), circle or point",Peacock Jet DN50,4
+AF-NOZ-PEACOCK_JET_DN65,Nozzles,item,nozzle_peacock_jet_dn65,Peacock Jet DN65,"Block (AFITEM), circle or point",Peacock Jet DN65,4
+AF-NOZ-PEACOCK_JET_DN80,Nozzles,item,nozzle_peacock_jet_dn80,Peacock Jet DN80,"Block (AFITEM), circle or point",Peacock Jet DN80,4
+AF-NOZ-VOLCANO_JET_DN15,Nozzles,item,nozzle_volcano_jet_dn15,Volcano Jet DN15,"Block (AFITEM), circle or point",Volcano Jet DN15,4
+AF-NOZ-VOLCANO_JET_DN20,Nozzles,item,nozzle_volcano_jet_dn20,Volcano Jet DN20,"Block (AFITEM), circle or point",Volcano Jet DN20,4
+AF-NOZ-VOLCANO_JET_DN25,Nozzles,item,nozzle_volcano_jet_dn25,Volcano Jet DN25,"Block (AFITEM), circle or point",Volcano Jet DN25,4
+AF-NOZ-VOLCANO_JET_DN32,Nozzles,item,nozzle_volcano_jet_dn32,Volcano Jet DN32,"Block (AFITEM), circle or point",Volcano Jet DN32,4
+AF-NOZ-VOLCANO_JET_DN40,Nozzles,item,nozzle_volcano_jet_dn40,Volcano Jet DN40,"Block (AFITEM), circle or point",Volcano Jet DN40,4
+AF-NOZ-VOLCANO_JET_DN50,Nozzles,item,nozzle_volcano_jet_dn50,Volcano Jet DN50,"Block (AFITEM), circle or point",Volcano Jet DN50,4
+AF-NOZ-VOLCANO_JET_DN65,Nozzles,item,nozzle_volcano_jet_dn65,Volcano Jet DN65,"Block (AFITEM), circle or point",Volcano Jet DN65,4
+AF-NOZ-VOLCANO_JET_DN80,Nozzles,item,nozzle_volcano_jet_dn80,Volcano Jet DN80,"Block (AFITEM), circle or point",Volcano Jet DN80,4
+AF-NOZ-SPRAY_JET_DN15,Nozzles,item,nozzle_spray_jet_dn15,Spray Jet DN15,"Block (AFITEM), circle or point",Spray Jet DN15,4
+AF-NOZ-SPRAY_JET_DN20,Nozzles,item,nozzle_spray_jet_dn20,Spray Jet DN20,"Block (AFITEM), circle or point",Spray Jet DN20,4
+AF-NOZ-SPRAY_JET_DN25,Nozzles,item,nozzle_spray_jet_dn25,Spray Jet DN25,"Block (AFITEM), circle or point",Spray Jet DN25,4
+AF-NOZ-SPRAY_JET_DN32,Nozzles,item,nozzle_spray_jet_dn32,Spray Jet DN32,"Block (AFITEM), circle or point",Spray Jet DN32,4
+AF-NOZ-SPRAY_JET_DN40,Nozzles,item,nozzle_spray_jet_dn40,Spray Jet DN40,"Block (AFITEM), circle or point",Spray Jet DN40,4
+AF-NOZ-SPRAY_JET_DN50,Nozzles,item,nozzle_spray_jet_dn50,Spray Jet DN50,"Block (AFITEM), circle or point",Spray Jet DN50,4
+AF-NOZ-SPRAY_JET_DN65,Nozzles,item,nozzle_spray_jet_dn65,Spray Jet DN65,"Block (AFITEM), circle or point",Spray Jet DN65,4
+AF-NOZ-SPRAY_JET_DN80,Nozzles,item,nozzle_spray_jet_dn80,Spray Jet DN80,"Block (AFITEM), circle or point",Spray Jet DN80,4
+AF-NOZ-MIST_JET_DN15,Nozzles,item,nozzle_mist_jet_dn15,Mist Jet DN15,"Block (AFITEM), circle or point",Mist Jet DN15,4
+AF-NOZ-MIST_JET_DN20,Nozzles,item,nozzle_mist_jet_dn20,Mist Jet DN20,"Block (AFITEM), circle or point",Mist Jet DN20,4
+AF-NOZ-MIST_JET_DN25,Nozzles,item,nozzle_mist_jet_dn25,Mist Jet DN25,"Block (AFITEM), circle or point",Mist Jet DN25,4
+AF-NOZ-MIST_JET_DN32,Nozzles,item,nozzle_mist_jet_dn32,Mist Jet DN32,"Block (AFITEM), circle or point",Mist Jet DN32,4
+AF-NOZ-MIST_JET_DN40,Nozzles,item,nozzle_mist_jet_dn40,Mist Jet DN40,"Block (AFITEM), circle or point",Mist Jet DN40,4
+AF-NOZ-MIST_JET_DN50,Nozzles,item,nozzle_mist_jet_dn50,Mist Jet DN50,"Block (AFITEM), circle or point",Mist Jet DN50,4
+AF-NOZ-MIST_JET_DN65,Nozzles,item,nozzle_mist_jet_dn65,Mist Jet DN65,"Block (AFITEM), circle or point",Mist Jet DN65,4
+AF-NOZ-MIST_JET_DN80,Nozzles,item,nozzle_mist_jet_dn80,Mist Jet DN80,"Block (AFITEM), circle or point",Mist Jet DN80,4
+AF-LGT-UNDERWATER_PAR_RGB_9W,Lights,item,light_underwater_par_rgb_9w,Underwater PAR RGB 9W,"Block (AFITEM), circle or point",Underwater PAR RGB 9W,2
+AF-LGT-UNDERWATER_PAR_RGBW_9W,Lights,item,light_underwater_par_rgbw_9w,Underwater PAR RGBW 9W,"Block (AFITEM), circle or point",Underwater PAR RGBW 9W,2
+AF-LGT-UNDERWATER_PAR_RGB_18W,Lights,item,light_underwater_par_rgb_18w,Underwater PAR RGB 18W,"Block (AFITEM), circle or point",Underwater PAR RGB 18W,2
+AF-LGT-UNDERWATER_PAR_RGBW_18W,Lights,item,light_underwater_par_rgbw_18w,Underwater PAR RGBW 18W,"Block (AFITEM), circle or point",Underwater PAR RGBW 18W,2
+AF-LGT-UNDERWATER_PAR_RGB_24W,Lights,item,light_underwater_par_rgb_24w,Underwater PAR RGB 24W,"Block (AFITEM), circle or point",Underwater PAR RGB 24W,2
+AF-LGT-UNDERWATER_PAR_RGBW_24W,Lights,item,light_underwater_par_rgbw_24w,Underwater PAR RGBW 24W,"Block (AFITEM), circle or point",Underwater PAR RGBW 24W,2
+AF-LGT-UNDERWATER_PAR_RGB_36W,Lights,item,light_underwater_par_rgb_36w,Underwater PAR RGB 36W,"Block (AFITEM), circle or point",Underwater PAR RGB 36W,2
+AF-LGT-UNDERWATER_PAR_RGBW_36W,Lights,item,light_underwater_par_rgbw_36w,Underwater PAR RGBW 36W,"Block (AFITEM), circle or point",Underwater PAR RGBW 36W,2
+AF-LGT-UNDERWATER_PAR_RGB_54W,Lights,item,light_underwater_par_rgb_54w,Underwater PAR RGB 54W,"Block (AFITEM), circle or point",Underwater PAR RGB 54W,2
+AF-LGT-UNDERWATER_PAR_RGBW_54W,Lights,item,light_underwater_par_rgbw_54w,Underwater PAR RGBW 54W,"Block (AFITEM), circle or point",Underwater PAR RGBW 54W,2
+AF-LGT-UNDERWATER_PAR_RGB_72W,Lights,item,light_underwater_par_rgb_72w,Underwater PAR RGB 72W,"Block (AFITEM), circle or point",Underwater PAR RGB 72W,2
+AF-LGT-UNDERWATER_PAR_RGBW_72W,Lights,item,light_underwater_par_rgbw_72w,Underwater PAR RGBW 72W,"Block (AFITEM), circle or point",Underwater PAR RGBW 72W,2
+AF-LGT-UNDERWATER_PAR_RGB_100W,Lights,item,light_underwater_par_rgb_100w,Underwater PAR RGB 100W,"Block (AFITEM), circle or point",Underwater PAR RGB 100W,2
+AF-LGT-UNDERWATER_PAR_RGBW_100W,Lights,item,light_underwater_par_rgbw_100w,Underwater PAR RGBW 100W,"Block (AFITEM), circle or point",Underwater PAR RGBW 100W,2
+AF-LGT-UNDERWATER_PAR_RGB_144W,Lights,item,light_underwater_par_rgb_144w,Underwater PAR RGB 144W,"Block (AFITEM), circle or point",Underwater PAR RGB 144W,2
+AF-LGT-UNDERWATER_PAR_RGBW_144W,Lights,item,light_underwater_par_rgbw_144w,Underwater PAR RGBW 144W,"Block (AFITEM), circle or point",Underwater PAR RGBW 144W,2
+AF-LGT-RING_LIGHT_RGB_9W,Lights,item,light_ring_light_rgb_9w,Ring Light RGB 9W,"Block (AFITEM), circle or point",Ring Light RGB 9W,2
+AF-LGT-RING_LIGHT_RGBW_9W,Lights,item,light_ring_light_rgbw_9w,Ring Light RGBW 9W,"Block (AFITEM), circle or point",Ring Light RGBW 9W,2
+AF-LGT-RING_LIGHT_RGB_18W,Lights,item,light_ring_light_rgb_18w,Ring Light RGB 18W,"Block (AFITEM), circle or point",Ring Light RGB 18W,2
+AF-LGT-RING_LIGHT_RGBW_18W,Lights,item,light_ring_light_rgbw_18w,Ring Light RGBW 18W,"Block (AFITEM), circle or point",Ring Light RGBW 18W,2
+AF-LGT-RING_LIGHT_RGB_24W,Lights,item,light_ring_light_rgb_24w,Ring Light RGB 24W,"Block (AFITEM), circle or point",Ring Light RGB 24W,2
+AF-LGT-RING_LIGHT_RGBW_24W,Lights,item,light_ring_light_rgbw_24w,Ring Light RGBW 24W,"Block (AFITEM), circle or point",Ring Light RGBW 24W,2
+AF-LGT-RING_LIGHT_RGB_36W,Lights,item,light_ring_light_rgb_36w,Ring Light RGB 36W,"Block (AFITEM), circle or point",Ring Light RGB 36W,2
+AF-LGT-RING_LIGHT_RGBW_36W,Lights,item,light_ring_light_rgbw_36w,Ring Light RGBW 36W,"Block (AFITEM), circle or point",Ring Light RGBW 36W,2
+AF-LGT-RING_LIGHT_RGB_54W,Lights,item,light_ring_light_rgb_54w,Ring Light RGB 54W,"Block (AFITEM), circle or point",Ring Light RGB 54W,2
+AF-LGT-RING_LIGHT_RGBW_54W,Lights,item,light_ring_light_rgbw_54w,Ring Light RGBW 54W,"Block (AFITEM), circle or point",Ring Light RGBW 54W,2
+AF-LGT-RING_LIGHT_RGB_72W,Lights,item,light_ring_light_rgb_72w,Ring Light RGB 72W,"Block (AFITEM), circle or point",Ring Light RGB 72W,2
+AF-LGT-RING_LIGHT_RGBW_72W,Lights,item,light_ring_light_rgbw_72w,Ring Light RGBW 72W,"Block (AFITEM), circle or point",Ring Light RGBW 72W,2
+AF-LGT-RING_LIGHT_RGB_100W,Lights,item,light_ring_light_rgb_100w,Ring Light RGB 100W,"Block (AFITEM), circle or point",Ring Light RGB 100W,2
+AF-LGT-RING_LIGHT_RGBW_100W,Lights,item,light_ring_light_rgbw_100w,Ring Light RGBW 100W,"Block (AFITEM), circle or point",Ring Light RGBW 100W,2
+AF-LGT-RING_LIGHT_RGB_144W,Lights,item,light_ring_light_rgb_144w,Ring Light RGB 144W,"Block (AFITEM), circle or point",Ring Light RGB 144W,2
+AF-LGT-RING_LIGHT_RGBW_144W,Lights,item,light_ring_light_rgbw_144w,Ring Light RGBW 144W,"Block (AFITEM), circle or point",Ring Light RGBW 144W,2
+AF-LGT-LINEAR_BAR_RGB_9W,Lights,item,light_linear_bar_rgb_9w,Linear Bar RGB 9W,"Block (AFITEM), circle or point",Linear Bar RGB 9W,2
+AF-LGT-LINEAR_BAR_RGBW_9W,Lights,item,light_linear_bar_rgbw_9w,Linear Bar RGBW 9W,"Block (AFITEM), circle or point",Linear Bar RGBW 9W,2
+AF-LGT-LINEAR_BAR_RGB_18W,Lights,item,light_linear_bar_rgb_18w,Linear Bar RGB 18W,"Block (AFITEM), circle or point",Linear Bar RGB 18W,2
+AF-LGT-LINEAR_BAR_RGBW_18W,Lights,item,light_linear_bar_rgbw_18w,Linear Bar RGBW 18W,"Block (AFITEM), circle or point",Linear Bar RGBW 18W,2
+AF-LGT-LINEAR_BAR_RGB_24W,Lights,item,light_linear_bar_rgb_24w,Linear Bar RGB 24W,"Block (AFITEM), circle or point",Linear Bar RGB 24W,2
+AF-LGT-LINEAR_BAR_RGBW_24W,Lights,item,light_linear_bar_rgbw_24w,Linear Bar RGBW 24W,"Block (AFITEM), circle or point",Linear Bar RGBW 24W,2
+AF-LGT-LINEAR_BAR_RGB_36W,Lights,item,light_linear_bar_rgb_36w,Linear Bar RGB 36W,"Block (AFITEM), circle or point",Linear Bar RGB 36W,2
+AF-LGT-LINEAR_BAR_RGBW_36W,Lights,item,light_linear_bar_rgbw_36w,Linear Bar RGBW 36W,"Block (AFITEM), circle or point",Linear Bar RGBW 36W,2
+AF-LGT-LINEAR_BAR_RGB_54W,Lights,item,light_linear_bar_rgb_54w,Linear Bar RGB 54W,"Block (AFITEM), circle or point",Linear Bar RGB 54W,2
+AF-LGT-LINEAR_BAR_RGBW_54W,Lights,item,light_linear_bar_rgbw_54w,Linear Bar RGBW 54W,"Block (AFITEM), circle or point",Linear Bar RGBW 54W,2
+AF-LGT-LINEAR_BAR_RGB_72W,Lights,item,light_linear_bar_rgb_72w,Linear Bar RGB 72W,"Block (AFITEM), circle or point",Linear Bar RGB 72W,2
+AF-LGT-LINEAR_BAR_RGBW_72W,Lights,item,light_linear_bar_rgbw_72w,Linear Bar RGBW 72W,"Block (AFITEM), circle or point",Linear Bar RGBW 72W,2
+AF-LGT-LINEAR_BAR_RGB_100W,Lights,item,light_linear_bar_rgb_100w,Linear Bar RGB 100W,"Block (AFITEM), circle or point",Linear Bar RGB 100W,2
+AF-LGT-LINEAR_BAR_RGBW_100W,Lights,item,light_linear_bar_rgbw_100w,Linear Bar RGBW 100W,"Block (AFITEM), circle or point",Linear Bar RGBW 100W,2
+AF-LGT-LINEAR_BAR_RGB_144W,Lights,item,light_linear_bar_rgb_144w,Linear Bar RGB 144W,"Block (AFITEM), circle or point",Linear Bar RGB 144W,2
+AF-LGT-LINEAR_BAR_RGBW_144W,Lights,item,light_linear_bar_rgbw_144w,Linear Bar RGBW 144W,"Block (AFITEM), circle or point",Linear Bar RGBW 144W,2
+AF-LGT-SPOTLIGHT_RGB_9W,Lights,item,light_spotlight_rgb_9w,Spotlight RGB 9W,"Block (AFITEM), circle or point",Spotlight RGB 9W,2
+AF-LGT-SPOTLIGHT_RGBW_9W,Lights,item,light_spotlight_rgbw_9w,Spotlight RGBW 9W,"Block (AFITEM), circle or point",Spotlight RGBW 9W,2
+AF-LGT-SPOTLIGHT_RGB_18W,Lights,item,light_spotlight_rgb_18w,Spotlight RGB 18W,"Block (AFITEM), circle or point",Spotlight RGB 18W,2
+AF-LGT-SPOTLIGHT_RGBW_18W,Lights,item,light_spotlight_rgbw_18w,Spotlight RGBW 18W,"Block (AFITEM), circle or point",Spotlight RGBW 18W,2
+AF-LGT-SPOTLIGHT_RGB_24W,Lights,item,light_spotlight_rgb_24w,Spotlight RGB 24W,"Block (AFITEM), circle or point",Spotlight RGB 24W,2
+AF-LGT-SPOTLIGHT_RGBW_24W,Lights,item,light_spotlight_rgbw_24w,Spotlight RGBW 24W,"Block (AFITEM), circle or point",Spotlight RGBW 24W,2
+AF-LGT-SPOTLIGHT_RGB_36W,Lights,item,light_spotlight_rgb_36w,Spotlight RGB 36W,"Block (AFITEM), circle or point",Spotlight RGB 36W,2
+AF-LGT-SPOTLIGHT_RGBW_36W,Lights,item,light_spotlight_rgbw_36w,Spotlight RGBW 36W,"Block (AFITEM), circle or point",Spotlight RGBW 36W,2
+AF-LGT-SPOTLIGHT_RGB_54W,Lights,item,light_spotlight_rgb_54w,Spotlight RGB 54W,"Block (AFITEM), circle or point",Spotlight RGB 54W,2
+AF-LGT-SPOTLIGHT_RGBW_54W,Lights,item,light_spotlight_rgbw_54w,Spotlight RGBW 54W,"Block (AFITEM), circle or point",Spotlight RGBW 54W,2
+AF-LGT-SPOTLIGHT_RGB_72W,Lights,item,light_spotlight_rgb_72w,Spotlight RGB 72W,"Block (AFITEM), circle or point",Spotlight RGB 72W,2
+AF-LGT-SPOTLIGHT_RGBW_72W,Lights,item,light_spotlight_rgbw_72w,Spotlight RGBW 72W,"Block (AFITEM), circle or point",Spotlight RGBW 72W,2
+AF-LGT-SPOTLIGHT_RGB_100W,Lights,item,light_spotlight_rgb_100w,Spotlight RGB 100W,"Block (AFITEM), circle or point",Spotlight RGB 100W,2
+AF-LGT-SPOTLIGHT_RGBW_100W,Lights,item,light_spotlight_rgbw_100w,Spotlight RGBW 100W,"Block (AFITEM), circle or point",Spotlight RGBW 100W,2
+AF-LGT-SPOTLIGHT_RGB_144W,Lights,item,light_spotlight_rgb_144w,Spotlight RGB 144W,"Block (AFITEM), circle or point",Spotlight RGB 144W,2
+AF-LGT-SPOTLIGHT_RGBW_144W,Lights,item,light_spotlight_rgbw_144w,Spotlight RGBW 144W,"Block (AFITEM), circle or point",Spotlight RGBW 144W,2
+AF-LGT-WASH_LIGHT_RGB_9W,Lights,item,light_wash_light_rgb_9w,Wash Light RGB 9W,"Block (AFITEM), circle or point",Wash Light RGB 9W,2
+AF-LGT-WASH_LIGHT_RGBW_9W,Lights,item,light_wash_light_rgbw_9w,Wash Light RGBW 9W,"Block (AFITEM), circle or point",Wash Light RGBW 9W,2
+AF-LGT-WASH_LIGHT_RGB_18W,Lights,item,light_wash_light_rgb_18w,Wash Light RGB 18W,"Block (AFITEM), circle or point",Wash Light RGB 18W,2
+AF-LGT-WASH_LIGHT_RGBW_18W,Lights,item,light_wash_light_rgbw_18w,Wash Light RGBW 18W,"Block (AFITEM), circle or point",Wash Light RGBW 18W,2
+AF-LGT-WASH_LIGHT_RGB_24W,Lights,item,light_wash_light_rgb_24w,Wash Light RGB 24W,"Block (AFITEM), circle or point",Wash Light RGB 24W,2
+AF-LGT-WASH_LIGHT_RGBW_24W,Lights,item,light_wash_light_rgbw_24w,Wash Light RGBW 24W,"Block (AFITEM), circle or point",Wash Light RGBW 24W,2
+AF-LGT-WASH_LIGHT_RGB_36W,Lights,item,light_wash_light_rgb_36w,Wash Light RGB 36W,"Block (AFITEM), circle or point",Wash Light RGB 36W,2
+AF-LGT-WASH_LIGHT_RGBW_36W,Lights,item,light_wash_light_rgbw_36w,Wash Light RGBW 36W,"Block (AFITEM), circle or point",Wash Light RGBW 36W,2
+AF-LGT-WASH_LIGHT_RGB_54W,Lights,item,light_wash_light_rgb_54w,Wash Light RGB 54W,"Block (AFITEM), circle or point",Wash Light RGB 54W,2
+AF-LGT-WASH_LIGHT_RGBW_54W,Lights,item,light_wash_light_rgbw_54w,Wash Light RGBW 54W,"Block (AFITEM), circle or point",Wash Light RGBW 54W,2
+AF-LGT-WASH_LIGHT_RGB_72W,Lights,item,light_wash_light_rgb_72w,Wash Light RGB 72W,"Block (AFITEM), circle or point",Wash Light RGB 72W,2
+AF-LGT-WASH_LIGHT_RGBW_72W,Lights,item,light_wash_light_rgbw_72w,Wash Light RGBW 72W,"Block (AFITEM), circle or point",Wash Light RGBW 72W,2
+AF-LGT-WASH_LIGHT_RGB_100W,Lights,item,light_wash_light_rgb_100w,Wash Light RGB 100W,"Block (AFITEM), circle or point",Wash Light RGB 100W,2
+AF-LGT-WASH_LIGHT_RGBW_100W,Lights,item,light_wash_light_rgbw_100w,Wash Light RGBW 100W,"Block (AFITEM), circle or point",Wash Light RGBW 100W,2
+AF-LGT-WASH_LIGHT_RGB_144W,Lights,item,light_wash_light_rgb_144w,Wash Light RGB 144W,"Block (AFITEM), circle or point",Wash Light RGB 144W,2
+AF-LGT-WASH_LIGHT_RGBW_144W,Lights,item,light_wash_light_rgbw_144w,Wash Light RGBW 144W,"Block (AFITEM), circle or point",Wash Light RGBW 144W,2
+AF-LGT-PIXEL_DOT_RGB_9W,Lights,item,light_pixel_dot_rgb_9w,Pixel Dot RGB 9W,"Block (AFITEM), circle or point",Pixel Dot RGB 9W,2
+AF-LGT-PIXEL_DOT_RGBW_9W,Lights,item,light_pixel_dot_rgbw_9w,Pixel Dot RGBW 9W,"Block (AFITEM), circle or point",Pixel Dot RGBW 9W,2
+AF-LGT-PIXEL_DOT_RGB_18W,Lights,item,light_pixel_dot_rgb_18w,Pixel Dot RGB 18W,"Block (AFITEM), circle or point",Pixel Dot RGB 18W,2
+AF-LGT-PIXEL_DOT_RGBW_18W,Lights,item,light_pixel_dot_rgbw_18w,Pixel Dot RGBW 18W,"Block (AFITEM), circle or point",Pixel Dot RGBW 18W,2
+AF-LGT-PIXEL_DOT_RGB_24W,Lights,item,light_pixel_dot_rgb_24w,Pixel Dot RGB 24W,"Block (AFITEM), circle or point",Pixel Dot RGB 24W,2
+AF-LGT-PIXEL_DOT_RGBW_24W,Lights,item,light_pixel_dot_rgbw_24w,Pixel Dot RGBW 24W,"Block (AFITEM), circle or point",Pixel Dot RGBW 24W,2
+AF-LGT-PIXEL_DOT_RGB_36W,Lights,item,light_pixel_dot_rgb_36w,Pixel Dot RGB 36W,"Block (AFITEM), circle or point",Pixel Dot RGB 36W,2
+AF-LGT-PIXEL_DOT_RGBW_36W,Lights,item,light_pixel_dot_rgbw_36w,Pixel Dot RGBW 36W,"Block (AFITEM), circle or point",Pixel Dot RGBW 36W,2
+AF-LGT-PIXEL_DOT_RGB_54W,Lights,item,light_pixel_dot_rgb_54w,Pixel Dot RGB 54W,"Block (AFITEM), circle or point",Pixel Dot RGB 54W,2
+AF-LGT-PIXEL_DOT_RGBW_54W,Lights,item,light_pixel_dot_rgbw_54w,Pixel Dot RGBW 54W,"Block (AFITEM), circle or point",Pixel Dot RGBW 54W,2
+AF-LGT-PIXEL_DOT_RGB_72W,Lights,item,light_pixel_dot_rgb_72w,Pixel Dot RGB 72W,"Block (AFITEM), circle or point",Pixel Dot RGB 72W,2
+AF-LGT-PIXEL_DOT_RGBW_72W,Lights,item,light_pixel_dot_rgbw_72w,Pixel Dot RGBW 72W,"Block (AFITEM), circle or point",Pixel Dot RGBW 72W,2
+AF-LGT-PIXEL_DOT_RGB_100W,Lights,item,light_pixel_dot_rgb_100w,Pixel Dot RGB 100W,"Block (AFITEM), circle or point",Pixel Dot RGB 100W,2
+AF-LGT-PIXEL_DOT_RGBW_100W,Lights,item,light_pixel_dot_rgbw_100w,Pixel Dot RGBW 100W,"Block (AFITEM), circle or point",Pixel Dot RGBW 100W,2
+AF-LGT-PIXEL_DOT_RGB_144W,Lights,item,light_pixel_dot_rgb_144w,Pixel Dot RGB 144W,"Block (AFITEM), circle or point",Pixel Dot RGB 144W,2
+AF-LGT-PIXEL_DOT_RGBW_144W,Lights,item,light_pixel_dot_rgbw_144w,Pixel Dot RGBW 144W,"Block (AFITEM), circle or point",Pixel Dot RGBW 144W,2
+AF-LGT-FLOOD_LIGHT_RGB_9W,Lights,item,light_flood_light_rgb_9w,Flood Light RGB 9W,"Block (AFITEM), circle or point",Flood Light RGB 9W,2
+AF-LGT-FLOOD_LIGHT_RGBW_9W,Lights,item,light_flood_light_rgbw_9w,Flood Light RGBW 9W,"Block (AFITEM), circle or point",Flood Light RGBW 9W,2
+AF-LGT-FLOOD_LIGHT_RGB_18W,Lights,item,light_flood_light_rgb_18w,Flood Light RGB 18W,"Block (AFITEM), circle or point",Flood Light RGB 18W,2
+AF-LGT-FLOOD_LIGHT_RGBW_18W,Lights,item,light_flood_light_rgbw_18w,Flood Light RGBW 18W,"Block (AFITEM), circle or point",Flood Light RGBW 18W,2
+AF-LGT-FLOOD_LIGHT_RGB_24W,Lights,item,light_flood_light_rgb_24w,Flood Light RGB 24W,"Block (AFITEM), circle or point",Flood Light RGB 24W,2
+AF-LGT-FLOOD_LIGHT_RGBW_24W,Lights,item,light_flood_light_rgbw_24w,Flood Light RGBW 24W,"Block (AFITEM), circle or point",Flood Light RGBW 24W,2
+AF-LGT-FLOOD_LIGHT_RGB_36W,Lights,item,light_flood_light_rgb_36w,Flood Light RGB 36W,"Block (AFITEM), circle or point",Flood Light RGB 36W,2
+AF-LGT-FLOOD_LIGHT_RGBW_36W,Lights,item,light_flood_light_rgbw_36w,Flood Light RGBW 36W,"Block (AFITEM), circle or point",Flood Light RGBW 36W,2
+AF-LGT-FLOOD_LIGHT_RGB_54W,Lights,item,light_flood_light_rgb_54w,Flood Light RGB 54W,"Block (AFITEM), circle or point",Flood Light RGB 54W,2
+AF-LGT-FLOOD_LIGHT_RGBW_54W,Lights,item,light_flood_light_rgbw_54w,Flood Light RGBW 54W,"Block (AFITEM), circle or point",Flood Light RGBW 54W,2
+AF-LGT-FLOOD_LIGHT_RGB_72W,Lights,item,light_flood_light_rgb_72w,Flood Light RGB 72W,"Block (AFITEM), circle or point",Flood Light RGB 72W,2
+AF-LGT-FLOOD_LIGHT_RGBW_72W,Lights,item,light_flood_light_rgbw_72w,Flood Light RGBW 72W,"Block (AFITEM), circle or point",Flood Light RGBW 72W,2
+AF-LGT-FLOOD_LIGHT_RGB_100W,Lights,item,light_flood_light_rgb_100w,Flood Light RGB 100W,"Block (AFITEM), circle or point",Flood Light RGB 100W,2
+AF-LGT-FLOOD_LIGHT_RGBW_100W,Lights,item,light_flood_light_rgbw_100w,Flood Light RGBW 100W,"Block (AFITEM), circle or point",Flood Light RGBW 100W,2
+AF-LGT-FLOOD_LIGHT_RGB_144W,Lights,item,light_flood_light_rgb_144w,Flood Light RGB 144W,"Block (AFITEM), circle or point",Flood Light RGB 144W,2
+AF-LGT-FLOOD_LIGHT_RGBW_144W,Lights,item,light_flood_light_rgbw_144w,Flood Light RGBW 144W,"Block (AFITEM), circle or point",Flood Light RGBW 144W,2
+AF-LGT-WALL_WASHER_RGB_9W,Lights,item,light_wall_washer_rgb_9w,Wall Washer RGB 9W,"Block (AFITEM), circle or point",Wall Washer RGB 9W,2
+AF-LGT-WALL_WASHER_RGBW_9W,Lights,item,light_wall_washer_rgbw_9w,Wall Washer RGBW 9W,"Block (AFITEM), circle or point",Wall Washer RGBW 9W,2
+AF-LGT-WALL_WASHER_RGB_18W,Lights,item,light_wall_washer_rgb_18w,Wall Washer RGB 18W,"Block (AFITEM), circle or point",Wall Washer RGB 18W,2
+AF-LGT-WALL_WASHER_RGBW_18W,Lights,item,light_wall_washer_rgbw_18w,Wall Washer RGBW 18W,"Block (AFITEM), circle or point",Wall Washer RGBW 18W,2
+AF-LGT-WALL_WASHER_RGB_24W,Lights,item,light_wall_washer_rgb_24w,Wall Washer RGB 24W,"Block (AFITEM), circle or point",Wall Washer RGB 24W,2
+AF-LGT-WALL_WASHER_RGBW_24W,Lights,item,light_wall_washer_rgbw_24w,Wall Washer RGBW 24W,"Block (AFITEM), circle or point",Wall Washer RGBW 24W,2
+AF-LGT-WALL_WASHER_RGB_36W,Lights,item,light_wall_washer_rgb_36w,Wall Washer RGB 36W,"Block (AFITEM), circle or point",Wall Washer RGB 36W,2
+AF-LGT-WALL_WASHER_RGBW_36W,Lights,item,light_wall_washer_rgbw_36w,Wall Washer RGBW 36W,"Block (AFITEM), circle or point",Wall Washer RGBW 36W,2
+AF-LGT-WALL_WASHER_RGB_54W,Lights,item,light_wall_washer_rgb_54w,Wall Washer RGB 54W,"Block (AFITEM), circle or point",Wall Washer RGB 54W,2
+AF-LGT-WALL_WASHER_RGBW_54W,Lights,item,light_wall_washer_rgbw_54w,Wall Washer RGBW 54W,"Block (AFITEM), circle or point",Wall Washer RGBW 54W,2
+AF-LGT-WALL_WASHER_RGB_72W,Lights,item,light_wall_washer_rgb_72w,Wall Washer RGB 72W,"Block (AFITEM), circle or point",Wall Washer RGB 72W,2
+AF-LGT-WALL_WASHER_RGBW_72W,Lights,item,light_wall_washer_rgbw_72w,Wall Washer RGBW 72W,"Block (AFITEM), circle or point",Wall Washer RGBW 72W,2
+AF-LGT-WALL_WASHER_RGB_100W,Lights,item,light_wall_washer_rgb_100w,Wall Washer RGB 100W,"Block (AFITEM), circle or point",Wall Washer RGB 100W,2
+AF-LGT-WALL_WASHER_RGBW_100W,Lights,item,light_wall_washer_rgbw_100w,Wall Washer RGBW 100W,"Block (AFITEM), circle or point",Wall Washer RGBW 100W,2
+AF-LGT-WALL_WASHER_RGB_144W,Lights,item,light_wall_washer_rgb_144w,Wall Washer RGB 144W,"Block (AFITEM), circle or point",Wall Washer RGB 144W,2
+AF-LGT-WALL_WASHER_RGBW_144W,Lights,item,light_wall_washer_rgbw_144w,Wall Washer RGBW 144W,"Block (AFITEM), circle or point",Wall Washer RGBW 144W,2
+AF-PMP-INLINE_VFD_PUMP_0_75KW,Pumps,item,pump_inline_vfd_pump_0_75kw,Inline VFD Pump 0.75 kW,"Block (AFITEM), circle or point",Inline VFD Pump 0.75 kW,5
+AF-PMP-INLINE_VFD_PUMP_1_1KW,Pumps,item,pump_inline_vfd_pump_1_1kw,Inline VFD Pump 1.1 kW,"Block (AFITEM), circle or point",Inline VFD Pump 1.1 kW,5
+AF-PMP-INLINE_VFD_PUMP_1_5KW,Pumps,item,pump_inline_vfd_pump_1_5kw,Inline VFD Pump 1.5 kW,"Block (AFITEM), circle or point",Inline VFD Pump 1.5 kW,5
+AF-PMP-INLINE_VFD_PUMP_2_2KW,Pumps,item,pump_inline_vfd_pump_2_2kw,Inline VFD Pump 2.2 kW,"Block (AFITEM), circle or point",Inline VFD Pump 2.2 kW,5
+AF-PMP-INLINE_VFD_PUMP_3_0KW,Pumps,item,pump_inline_vfd_pump_3_0kw,Inline VFD Pump 3.0 kW,"Block (AFITEM), circle or point",Inline VFD Pump 3.0 kW,5
+AF-PMP-INLINE_VFD_PUMP_4_0KW,Pumps,item,pump_inline_vfd_pump_4_0kw,Inline VFD Pump 4.0 kW,"Block (AFITEM), circle or point",Inline VFD Pump 4.0 kW,5
+AF-PMP-INLINE_VFD_PUMP_5_5KW,Pumps,item,pump_inline_vfd_pump_5_5kw,Inline VFD Pump 5.5 kW,"Block (AFITEM), circle or point",Inline VFD Pump 5.5 kW,5
+AF-PMP-INLINE_VFD_PUMP_7_5KW,Pumps,item,pump_inline_vfd_pump_7_5kw,Inline VFD Pump 7.5 kW,"Block (AFITEM), circle or point",Inline VFD Pump 7.5 kW,5
+AF-PMP-INLINE_VFD_PUMP_11KW,Pumps,item,pump_inline_vfd_pump_11kw,Inline VFD Pump 11 kW,"Block (AFITEM), circle or point",Inline VFD Pump 11 kW,5
+AF-PMP-INLINE_VFD_PUMP_15KW,Pumps,item,pump_inline_vfd_pump_15kw,Inline VFD Pump 15 kW,"Block (AFITEM), circle or point",Inline VFD Pump 15 kW,5
+AF-PMP-INLINE_VFD_PUMP_18_5KW,Pumps,item,pump_inline_vfd_pump_18_5kw,Inline VFD Pump 18.5 kW,"Block (AFITEM), circle or point",Inline VFD Pump 18.5 kW,5
+AF-PMP-INLINE_VFD_PUMP_22KW,Pumps,item,pump_inline_vfd_pump_22kw,Inline VFD Pump 22 kW,"Block (AFITEM), circle or point",Inline VFD Pump 22 kW,5
+AF-PMP-INLINE_VFD_PUMP_30KW,Pumps,item,pump_inline_vfd_pump_30kw,Inline VFD Pump 30 kW,"Block (AFITEM), circle or point",Inline VFD Pump 30 kW,5
+AF-PMP-INLINE_VFD_PUMP_37KW,Pumps,item,pump_inline_vfd_pump_37kw,Inline VFD Pump 37 kW,"Block (AFITEM), circle or point",Inline VFD Pump 37 kW,5
+AF-PMP-INLINE_VFD_PUMP_45KW,Pumps,item,pump_inline_vfd_pump_45kw,Inline VFD Pump 45 kW,"Block (AFITEM), circle or point",Inline VFD Pump 45 kW,5
+AF-PMP-SUBMERSIBLE_VFD_PUMP_0_75KW,Pumps,item,pump_submersible_vfd_pump_0_75kw,Submersible VFD Pump 0.75 kW,"Block (AFITEM), circle or point",Submersible VFD Pump 0.75 kW,5
+AF-PMP-SUBMERSIBLE_VFD_PUMP_1_1KW,Pumps,item,pump_submersible_vfd_pump_1_1kw,Submersible VFD Pump 1.1 kW,"Block (AFITEM), circle or point",Submersible VFD Pump 1.1 kW,5
+AF-PMP-SUBMERSIBLE_VFD_PUMP_1_5KW,Pumps,item,pump_submersible_vfd_pump_1_5kw,Submersible VFD Pump 1.5 kW,"Block (AFITEM), circle or point",Submersible VFD Pump 1.5 kW,5
+AF-PMP-SUBMERSIBLE_VFD_PUMP_2_2KW,Pumps,item,pump_submersible_vfd_pump_2_2kw,Submersible VFD Pump 2.2 kW,"Block (AFITEM), circle or point",Submersible VFD Pump 2.2 kW,5
+AF-PMP-SUBMERSIBLE_VFD_PUMP_3_0KW,Pumps,item,pump_submersible_vfd_pump_3_0kw,Submersible VFD Pump 3.0 kW,"Block (AFITEM), circle or point",Submersible VFD Pump 3.0 kW,5
+AF-PMP-SUBMERSIBLE_VFD_PUMP_4_0KW,Pumps,item,pump_submersible_vfd_pump_4_0kw,Submersible VFD Pump 4.0 kW,"Block (AFITEM), circle or point",Submersible VFD Pump 4.0 kW,5
+AF-PMP-SUBMERSIBLE_VFD_PUMP_5_5KW,Pumps,item,pump_submersible_vfd_pump_5_5kw,Submersible VFD Pump 5.5 kW,"Block (AFITEM), circle or point",Submersible VFD Pump 5.5 kW,5
+AF-PMP-SUBMERSIBLE_VFD_PUMP_7_5KW,Pumps,item,pump_submersible_vfd_pump_7_5kw,Submersible VFD Pump 7.5 kW,"Block (AFITEM), circle or point",Submersible VFD Pump 7.5 kW,5
+AF-PMP-SUBMERSIBLE_VFD_PUMP_11KW,Pumps,item,pump_submersible_vfd_pump_11kw,Submersible VFD Pump 11 kW,"Block (AFITEM), circle or point",Submersible VFD Pump 11 kW,5
+AF-PMP-SUBMERSIBLE_VFD_PUMP_15KW,Pumps,item,pump_submersible_vfd_pump_15kw,Submersible VFD Pump 15 kW,"Block (AFITEM), circle or point",Submersible VFD Pump 15 kW,5
+AF-PMP-SUBMERSIBLE_VFD_PUMP_18_5KW,Pumps,item,pump_submersible_vfd_pump_18_5kw,Submersible VFD Pump 18.5 kW,"Block (AFITEM), circle or point",Submersible VFD Pump 18.5 kW,5
+AF-PMP-SUBMERSIBLE_VFD_PUMP_22KW,Pumps,item,pump_submersible_vfd_pump_22kw,Submersible VFD Pump 22 kW,"Block (AFITEM), circle or point",Submersible VFD Pump 22 kW,5
+AF-PMP-SUBMERSIBLE_VFD_PUMP_30KW,Pumps,item,pump_submersible_vfd_pump_30kw,Submersible VFD Pump 30 kW,"Block (AFITEM), circle or point",Submersible VFD Pump 30 kW,5
+AF-PMP-SUBMERSIBLE_VFD_PUMP_37KW,Pumps,item,pump_submersible_vfd_pump_37kw,Submersible VFD Pump 37 kW,"Block (AFITEM), circle or point",Submersible VFD Pump 37 kW,5
+AF-PMP-SUBMERSIBLE_VFD_PUMP_45KW,Pumps,item,pump_submersible_vfd_pump_45kw,Submersible VFD Pump 45 kW,"Block (AFITEM), circle or point",Submersible VFD Pump 45 kW,5
+AF-PMP-END_SUCTION_PUMP_0_75KW,Pumps,item,pump_end_suction_pump_0_75kw,End-Suction Pump 0.75 kW,"Block (AFITEM), circle or point",End-Suction Pump 0.75 kW,5
+AF-PMP-END_SUCTION_PUMP_1_1KW,Pumps,item,pump_end_suction_pump_1_1kw,End-Suction Pump 1.1 kW,"Block (AFITEM), circle or point",End-Suction Pump 1.1 kW,5
+AF-PMP-END_SUCTION_PUMP_1_5KW,Pumps,item,pump_end_suction_pump_1_5kw,End-Suction Pump 1.5 kW,"Block (AFITEM), circle or point",End-Suction Pump 1.5 kW,5
+AF-PMP-END_SUCTION_PUMP_2_2KW,Pumps,item,pump_end_suction_pump_2_2kw,End-Suction Pump 2.2 kW,"Block (AFITEM), circle or point",End-Suction Pump 2.2 kW,5
+AF-PMP-END_SUCTION_PUMP_3_0KW,Pumps,item,pump_end_suction_pump_3_0kw,End-Suction Pump 3.0 kW,"Block (AFITEM), circle or point",End-Suction Pump 3.0 kW,5
+AF-PMP-END_SUCTION_PUMP_4_0KW,Pumps,item,pump_end_suction_pump_4_0kw,End-Suction Pump 4.0 kW,"Block (AFITEM), circle or point",End-Suction Pump 4.0 kW,5
+AF-PMP-END_SUCTION_PUMP_5_5KW,Pumps,item,pump_end_suction_pump_5_5kw,End-Suction Pump 5.5 kW,"Block (AFITEM), circle or point",End-Suction Pump 5.5 kW,5
+AF-PMP-END_SUCTION_PUMP_7_5KW,Pumps,item,pump_end_suction_pump_7_5kw,End-Suction Pump 7.5 kW,"Block (AFITEM), circle or point",End-Suction Pump 7.5 kW,5
+AF-PMP-END_SUCTION_PUMP_11KW,Pumps,item,pump_end_suction_pump_11kw,End-Suction Pump 11 kW,"Block (AFITEM), circle or point",End-Suction Pump 11 kW,5
+AF-PMP-END_SUCTION_PUMP_15KW,Pumps,item,pump_end_suction_pump_15kw,End-Suction Pump 15 kW,"Block (AFITEM), circle or point",End-Suction Pump 15 kW,5
+AF-PMP-END_SUCTION_PUMP_18_5KW,Pumps,item,pump_end_suction_pump_18_5kw,End-Suction Pump 18.5 kW,"Block (AFITEM), circle or point",End-Suction Pump 18.5 kW,5
+AF-PMP-END_SUCTION_PUMP_22KW,Pumps,item,pump_end_suction_pump_22kw,End-Suction Pump 22 kW,"Block (AFITEM), circle or point",End-Suction Pump 22 kW,5
+AF-PMP-END_SUCTION_PUMP_30KW,Pumps,item,pump_end_suction_pump_30kw,End-Suction Pump 30 kW,"Block (AFITEM), circle or point",End-Suction Pump 30 kW,5
+AF-PMP-END_SUCTION_PUMP_37KW,Pumps,item,pump_end_suction_pump_37kw,End-Suction Pump 37 kW,"Block (AFITEM), circle or point",End-Suction Pump 37 kW,5
+AF-PMP-END_SUCTION_PUMP_45KW,Pumps,item,pump_end_suction_pump_45kw,End-Suction Pump 45 kW,"Block (AFITEM), circle or point",End-Suction Pump 45 kW,5
+AF-VLV-GATE_VALVE_DN15,Valves,item,valve_gate_valve_dn15,Gate Valve DN15,"Block (AFITEM), circle or point",Gate Valve DN15,3
+AF-VLV-GATE_VALVE_DN25,Valves,item,valve_gate_valve_dn25,Gate Valve DN25,"Block (AFITEM), circle or point",Gate Valve DN25,3
+AF-VLV-GATE_VALVE_DN40,Valves,item,valve_gate_valve_dn40,Gate Valve DN40,"Block (AFITEM), circle or point",Gate Valve DN40,3
+AF-VLV-GATE_VALVE_DN50,Valves,item,valve_gate_valve_dn50,Gate Valve DN50,"Block (AFITEM), circle or point",Gate Valve DN50,3
+AF-VLV-GATE_VALVE_DN80,Valves,item,valve_gate_valve_dn80,Gate Valve DN80,"Block (AFITEM), circle or point",Gate Valve DN80,3
+AF-VLV-GATE_VALVE_DN100,Valves,item,valve_gate_valve_dn100,Gate Valve DN100,"Block (AFITEM), circle or point",Gate Valve DN100,3
+AF-VLV-GATE_VALVE_DN150,Valves,item,valve_gate_valve_dn150,Gate Valve DN150,"Block (AFITEM), circle or point",Gate Valve DN150,3
+AF-VLV-GATE_VALVE_DN200,Valves,item,valve_gate_valve_dn200,Gate Valve DN200,"Block (AFITEM), circle or point",Gate Valve DN200,3
+AF-VLV-BALL_VALVE_DN15,Valves,item,valve_ball_valve_dn15,Ball Valve DN15,"Block (AFITEM), circle or point",Ball Valve DN15,3
+AF-VLV-BALL_VALVE_DN25,Valves,item,valve_ball_valve_dn25,Ball Valve DN25,"Block (AFITEM), circle or point",Ball Valve DN25,3
+AF-VLV-BALL_VALVE_DN40,Valves,item,valve_ball_valve_dn40,Ball Valve DN40,"Block (AFITEM), circle or point",Ball Valve DN40,3
+AF-VLV-BALL_VALVE_DN50,Valves,item,valve_ball_valve_dn50,Ball Valve DN50,"Block (AFITEM), circle or point",Ball Valve DN50,3
+AF-VLV-BALL_VALVE_DN80,Valves,item,valve_ball_valve_dn80,Ball Valve DN80,"Block (AFITEM), circle or point",Ball Valve DN80,3
+AF-VLV-BALL_VALVE_DN100,Valves,item,valve_ball_valve_dn100,Ball Valve DN100,"Block (AFITEM), circle or point",Ball Valve DN100,3
+AF-VLV-BALL_VALVE_DN150,Valves,item,valve_ball_valve_dn150,Ball Valve DN150,"Block (AFITEM), circle or point",Ball Valve DN150,3
+AF-VLV-BALL_VALVE_DN200,Valves,item,valve_ball_valve_dn200,Ball Valve DN200,"Block (AFITEM), circle or point",Ball Valve DN200,3
+AF-VLV-BUTTERFLY_VALVE_DN15,Valves,item,valve_butterfly_valve_dn15,Butterfly Valve DN15,"Block (AFITEM), circle or point",Butterfly Valve DN15,3
+AF-VLV-BUTTERFLY_VALVE_DN25,Valves,item,valve_butterfly_valve_dn25,Butterfly Valve DN25,"Block (AFITEM), circle or point",Butterfly Valve DN25,3
+AF-VLV-BUTTERFLY_VALVE_DN40,Valves,item,valve_butterfly_valve_dn40,Butterfly Valve DN40,"Block (AFITEM), circle or point",Butterfly Valve DN40,3
+AF-VLV-BUTTERFLY_VALVE_DN50,Valves,item,valve_butterfly_valve_dn50,Butterfly Valve DN50,"Block (AFITEM), circle or point",Butterfly Valve DN50,3
+AF-VLV-BUTTERFLY_VALVE_DN80,Valves,item,valve_butterfly_valve_dn80,Butterfly Valve DN80,"Block (AFITEM), circle or point",Butterfly Valve DN80,3
+AF-VLV-BUTTERFLY_VALVE_DN100,Valves,item,valve_butterfly_valve_dn100,Butterfly Valve DN100,"Block (AFITEM), circle or point",Butterfly Valve DN100,3
+AF-VLV-BUTTERFLY_VALVE_DN150,Valves,item,valve_butterfly_valve_dn150,Butterfly Valve DN150,"Block (AFITEM), circle or point",Butterfly Valve DN150,3
+AF-VLV-BUTTERFLY_VALVE_DN200,Valves,item,valve_butterfly_valve_dn200,Butterfly Valve DN200,"Block (AFITEM), circle or point",Butterfly Valve DN200,3
+AF-VLV-SOLENOID_VALVE_DN15,Valves,item,valve_solenoid_valve_dn15,Solenoid Valve DN15,"Block (AFITEM), circle or point",Solenoid Valve DN15,3
+AF-VLV-SOLENOID_VALVE_DN25,Valves,item,valve_solenoid_valve_dn25,Solenoid Valve DN25,"Block (AFITEM), circle or point",Solenoid Valve DN25,3
+AF-VLV-SOLENOID_VALVE_DN40,Valves,item,valve_solenoid_valve_dn40,Solenoid Valve DN40,"Block (AFITEM), circle or point",Solenoid Valve DN40,3
+AF-VLV-SOLENOID_VALVE_DN50,Valves,item,valve_solenoid_valve_dn50,Solenoid Valve DN50,"Block (AFITEM), circle or point",Solenoid Valve DN50,3
+AF-VLV-SOLENOID_VALVE_DN80,Valves,item,valve_solenoid_valve_dn80,Solenoid Valve DN80,"Block (AFITEM), circle or point",Solenoid Valve DN80,3
+AF-VLV-SOLENOID_VALVE_DN100,Valves,item,valve_solenoid_valve_dn100,Solenoid Valve DN100,"Block (AFITEM), circle or point",Solenoid Valve DN100,3
+AF-VLV-SOLENOID_VALVE_DN150,Valves,item,valve_solenoid_valve_dn150,Solenoid Valve DN150,"Block (AFITEM), circle or point",Solenoid Valve DN150,3
+AF-VLV-SOLENOID_VALVE_DN200,Valves,item,valve_solenoid_valve_dn200,Solenoid Valve DN200,"Block (AFITEM), circle or point",Solenoid Valve DN200,3
+AF-VLV-CONTROL_VALVE_DN15,Valves,item,valve_control_valve_dn15,Control Valve DN15,"Block (AFITEM), circle or point",Control Valve DN15,3
+AF-VLV-CONTROL_VALVE_DN25,Valves,item,valve_control_valve_dn25,Control Valve DN25,"Block (AFITEM), circle or point",Control Valve DN25,3
+AF-VLV-CONTROL_VALVE_DN40,Valves,item,valve_control_valve_dn40,Control Valve DN40,"Block (AFITEM), circle or point",Control Valve DN40,3
+AF-VLV-CONTROL_VALVE_DN50,Valves,item,valve_control_valve_dn50,Control Valve DN50,"Block (AFITEM), circle or point",Control Valve DN50,3
+AF-VLV-CONTROL_VALVE_DN80,Valves,item,valve_control_valve_dn80,Control Valve DN80,"Block (AFITEM), circle or point",Control Valve DN80,3
+AF-VLV-CONTROL_VALVE_DN100,Valves,item,valve_control_valve_dn100,Control Valve DN100,"Block (AFITEM), circle or point",Control Valve DN100,3
+AF-VLV-CONTROL_VALVE_DN150,Valves,item,valve_control_valve_dn150,Control Valve DN150,"Block (AFITEM), circle or point",Control Valve DN150,3
+AF-VLV-CONTROL_VALVE_DN200,Valves,item,valve_control_valve_dn200,Control Valve DN200,"Block (AFITEM), circle or point",Control Valve DN200,3
+AF-VLV-CHECK_VALVE_DN15,Valves,item,valve_check_valve_dn15,Check Valve DN15,"Block (AFITEM), circle or point",Check Valve DN15,3
+AF-VLV-CHECK_VALVE_DN25,Valves,item,valve_check_valve_dn25,Check Valve DN25,"Block (AFITEM), circle or point",Check Valve DN25,3
+AF-VLV-CHECK_VALVE_DN40,Valves,item,valve_check_valve_dn40,Check Valve DN40,"Block (AFITEM), circle or point",Check Valve DN40,3
+AF-VLV-CHECK_VALVE_DN50,Valves,item,valve_check_valve_dn50,Check Valve DN50,"Block (AFITEM), circle or point",Check Valve DN50,3
+AF-VLV-CHECK_VALVE_DN80,Valves,item,valve_check_valve_dn80,Check Valve DN80,"Block (AFITEM), circle or point",Check Valve DN80,3
+AF-VLV-CHECK_VALVE_DN100,Valves,item,valve_check_valve_dn100,Check Valve DN100,"Block (AFITEM), circle or point",Check Valve DN100,3
+AF-VLV-CHECK_VALVE_DN150,Valves,item,valve_check_valve_dn150,Check Valve DN150,"Block (AFITEM), circle or point",Check Valve DN150,3
+AF-VLV-CHECK_VALVE_DN200,Valves,item,valve_check_valve_dn200,Check Valve DN200,"Block (AFITEM), circle or point",Check Valve DN200,3
+AF-VLV-NEEDLE_VALVE_DN15,Valves,item,valve_needle_valve_dn15,Needle Valve DN15,"Block (AFITEM), circle or point",Needle Valve DN15,3
+AF-VLV-NEEDLE_VALVE_DN25,Valves,item,valve_needle_valve_dn25,Needle Valve DN25,"Block (AFITEM), circle or point",Needle Valve DN25,3
+AF-VLV-NEEDLE_VALVE_DN40,Valves,item,valve_needle_valve_dn40,Needle Valve DN40,"Block (AFITEM), circle or point",Needle Valve DN40,3
+AF-VLV-NEEDLE_VALVE_DN50,Valves,item,valve_needle_valve_dn50,Needle Valve DN50,"Block (AFITEM), circle or point",Needle Valve DN50,3
+AF-VLV-NEEDLE_VALVE_DN80,Valves,item,valve_needle_valve_dn80,Needle Valve DN80,"Block (AFITEM), circle or point",Needle Valve DN80,3
+AF-VLV-NEEDLE_VALVE_DN100,Valves,item,valve_needle_valve_dn100,Needle Valve DN100,"Block (AFITEM), circle or point",Needle Valve DN100,3
+AF-VLV-NEEDLE_VALVE_DN150,Valves,item,valve_needle_valve_dn150,Needle Valve DN150,"Block (AFITEM), circle or point",Needle Valve DN150,3
+AF-VLV-NEEDLE_VALVE_DN200,Valves,item,valve_needle_valve_dn200,Needle Valve DN200,"Block (AFITEM), circle or point",Needle Valve DN200,3
+AF-VLV-KNIFE_GATE_VALVE_DN15,Valves,item,valve_knife_gate_valve_dn15,Knife Gate Valve DN15,"Block (AFITEM), circle or point",Knife Gate Valve DN15,3
+AF-VLV-KNIFE_GATE_VALVE_DN25,Valves,item,valve_knife_gate_valve_dn25,Knife Gate Valve DN25,"Block (AFITEM), circle or point",Knife Gate Valve DN25,3
+AF-VLV-KNIFE_GATE_VALVE_DN40,Valves,item,valve_knife_gate_valve_dn40,Knife Gate Valve DN40,"Block (AFITEM), circle or point",Knife Gate Valve DN40,3
+AF-VLV-KNIFE_GATE_VALVE_DN50,Valves,item,valve_knife_gate_valve_dn50,Knife Gate Valve DN50,"Block (AFITEM), circle or point",Knife Gate Valve DN50,3
+AF-VLV-KNIFE_GATE_VALVE_DN80,Valves,item,valve_knife_gate_valve_dn80,Knife Gate Valve DN80,"Block (AFITEM), circle or point",Knife Gate Valve DN80,3
+AF-VLV-KNIFE_GATE_VALVE_DN100,Valves,item,valve_knife_gate_valve_dn100,Knife Gate Valve DN100,"Block (AFITEM), circle or point",Knife Gate Valve DN100,3
+AF-VLV-KNIFE_GATE_VALVE_DN150,Valves,item,valve_knife_gate_valve_dn150,Knife Gate Valve DN150,"Block (AFITEM), circle or point",Knife Gate Valve DN150,3
+AF-VLV-KNIFE_GATE_VALVE_DN200,Valves,item,valve_knife_gate_valve_dn200,Knife Gate Valve DN200,"Block (AFITEM), circle or point",Knife Gate Valve DN200,3
+AF-FIR-LINE_BURNER_S,Flame,item,flame_line_burner_s,Line Burner S,"Block (AFITEM), circle or point",Line Burner S,1
+AF-FIR-LINE_BURNER_M,Flame,item,flame_line_burner_m,Line Burner M,"Block (AFITEM), circle or point",Line Burner M,1
+AF-FIR-LINE_BURNER_L,Flame,item,flame_line_burner_l,Line Burner L,"Block (AFITEM), circle or point",Line Burner L,1
+AF-FIR-LINE_BURNER_XL,Flame,item,flame_line_burner_xl,Line Burner XL,"Block (AFITEM), circle or point",Line Burner XL,1
+AF-FIR-RING_BURNER_S,Flame,item,flame_ring_burner_s,Ring Burner S,"Block (AFITEM), circle or point",Ring Burner S,1
+AF-FIR-RING_BURNER_M,Flame,item,flame_ring_burner_m,Ring Burner M,"Block (AFITEM), circle or point",Ring Burner M,1
+AF-FIR-RING_BURNER_L,Flame,item,flame_ring_burner_l,Ring Burner L,"Block (AFITEM), circle or point",Ring Burner L,1
+AF-FIR-RING_BURNER_XL,Flame,item,flame_ring_burner_xl,Ring Burner XL,"Block (AFITEM), circle or point",Ring Burner XL,1
+AF-FIR-JET_BURNER_S,Flame,item,flame_jet_burner_s,Jet Burner S,"Block (AFITEM), circle or point",Jet Burner S,1
+AF-FIR-JET_BURNER_M,Flame,item,flame_jet_burner_m,Jet Burner M,"Block (AFITEM), circle or point",Jet Burner M,1
+AF-FIR-JET_BURNER_L,Flame,item,flame_jet_burner_l,Jet Burner L,"Block (AFITEM), circle or point",Jet Burner L,1
+AF-FIR-JET_BURNER_XL,Flame,item,flame_jet_burner_xl,Jet Burner XL,"Block (AFITEM), circle or point",Jet Burner XL,1
+AF-FIR-FIREBALL_BURNER_S,Flame,item,flame_fireball_burner_s,Fireball Burner S,"Block (AFITEM), circle or point",Fireball Burner S,1
+AF-FIR-FIREBALL_BURNER_M,Flame,item,flame_fireball_burner_m,Fireball Burner M,"Block (AFITEM), circle or point",Fireball Burner M,1
+AF-FIR-FIREBALL_BURNER_L,Flame,item,flame_fireball_burner_l,Fireball Burner L,"Block (AFITEM), circle or point",Fireball Burner L,1
+AF-FIR-FIREBALL_BURNER_XL,Flame,item,flame_fireball_burner_xl,Fireball Burner XL,"Block (AFITEM), circle or point",Fireball Burner XL,1
+AF-FOG-MIST_RING_COMPACT,Fog,item,fog_mist_ring_compact,Mist Ring Compact,"Block (AFITEM), circle or point",Mist Ring Compact,9
+AF-FOG-MIST_RING_STANDARD,Fog,item,fog_mist_ring_standard,Mist Ring Standard,"Block (AFITEM), circle or point",Mist Ring Standard,9
+AF-FOG-MIST_RING_PRO,Fog,item,fog_mist_ring_pro,Mist Ring Pro,"Block (AFITEM), circle or point",Mist Ring Pro,9
+AF-FOG-MIST_RING_STADIUM,Fog,item,fog_mist_ring_stadium,Mist Ring Stadium,"Block (AFITEM), circle or point",Mist Ring Stadium,9
+AF-FOG-FOG_JET_COMPACT,Fog,item,fog_fog_jet_compact,Fog Jet Compact,"Block (AFITEM), circle or point",Fog Jet Compact,9
+AF-FOG-FOG_JET_STANDARD,Fog,item,fog_fog_jet_standard,Fog Jet Standard,"Block (AFITEM), circle or point",Fog Jet Standard,9
+AF-FOG-FOG_JET_PRO,Fog,item,fog_fog_jet_pro,Fog Jet Pro,"Block (AFITEM), circle or point",Fog Jet Pro,9
+AF-FOG-FOG_JET_STADIUM,Fog,item,fog_fog_jet_stadium,Fog Jet Stadium,"Block (AFITEM), circle or point",Fog Jet Stadium,9
+AF-FOG-LOW_FOG_GENERATOR_COMPACT,Fog,item,fog_low_fog_generator_compact,Low Fog Generator Compact,"Block (AFITEM), circle or point",Low Fog Generator Compact,9
+AF-FOG-LOW_FOG_GENERATOR_STANDARD,Fog,item,fog_low_fog_generator_standard,Low Fog Generator Standard,"Block (AFITEM), circle or point",Low Fog Generator Standard,9
+AF-FOG-LOW_FOG_GENERATOR_PRO,Fog,item,fog_low_fog_generator_pro,Low Fog Generator Pro,"Block (AFITEM), circle or point",Low Fog Generator Pro,9
+AF-FOG-LOW_FOG_GENERATOR_STADIUM,Fog,item,fog_low_fog_generator_stadium,Low Fog Generator Stadium,"Block (AFITEM), circle or point",Low Fog Generator Stadium,9
+AF-FOG-HAZE_MACHINE_COMPACT,Fog,item,fog_haze_machine_compact,Haze Machine Compact,"Block (AFITEM), circle or point",Haze Machine Compact,9
+AF-FOG-HAZE_MACHINE_STANDARD,Fog,item,fog_haze_machine_standard,Haze Machine Standard,"Block (AFITEM), circle or point",Haze Machine Standard,9
+AF-FOG-HAZE_MACHINE_PRO,Fog,item,fog_haze_machine_pro,Haze Machine Pro,"Block (AFITEM), circle or point",Haze Machine Pro,9
+AF-FOG-HAZE_MACHINE_STADIUM,Fog,item,fog_haze_machine_stadium,Haze Machine Stadium,"Block (AFITEM), circle or point",Haze Machine Stadium,9
+AF-LSR-RGB_LASER_1W,Laser,item,laser_rgb_laser_1w,RGB Laser 1W,"Block (AFITEM), circle or point",RGB Laser 1W,6
+AF-LSR-RGB_LASER_3W,Laser,item,laser_rgb_laser_3w,RGB Laser 3W,"Block (AFITEM), circle or point",RGB Laser 3W,6
+AF-LSR-RGB_LASER_5W,Laser,item,laser_rgb_laser_5w,RGB Laser 5W,"Block (AFITEM), circle or point",RGB Laser 5W,6
+AF-LSR-RGB_LASER_10W,Laser,item,laser_rgb_laser_10w,RGB Laser 10W,"Block (AFITEM), circle or point",RGB Laser 10W,6
+AF-LSR-GREEN_LASER_1W,Laser,item,laser_green_laser_1w,Green Laser 1W,"Block (AFITEM), circle or point",Green Laser 1W,6
+AF-LSR-GREEN_LASER_3W,Laser,item,laser_green_laser_3w,Green Laser 3W,"Block (AFITEM), circle or point",Green Laser 3W,6
+AF-LSR-GREEN_LASER_5W,Laser,item,laser_green_laser_5w,Green Laser 5W,"Block (AFITEM), circle or point",Green Laser 5W,6
+AF-LSR-GREEN_LASER_10W,Laser,item,laser_green_laser_10w,Green Laser 10W,"Block (AFITEM), circle or point",Green Laser 10W,6
+AF-LSR-BEAM_LASER_1W,Laser,item,laser_beam_laser_1w,Beam Laser 1W,"Block (AFITEM), circle or point",Beam Laser 1W,6
+AF-LSR-BEAM_LASER_3W,Laser,item,laser_beam_laser_3w,Beam Laser 3W,"Block (AFITEM), circle or point",Beam Laser 3W,6
+AF-LSR-BEAM_LASER_5W,Laser,item,laser_beam_laser_5w,Beam Laser 5W,"Block (AFITEM), circle or point",Beam Laser 5W,6
+AF-LSR-BEAM_LASER_10W,Laser,item,laser_beam_laser_10w,Beam Laser 10W,"Block (AFITEM), circle or point",Beam Laser 10W,6
+AF-SNS-LEVEL_SENSOR,Sensors,item,sensor_level_sensor,Level Sensor,"Block (AFITEM), circle or point",Level Sensor,92
+AF-SNS-PRESSURE_TRANSMITTER,Sensors,item,sensor_pressure_transmitter,Pressure Transmitter,"Block (AFITEM), circle or point",Pressure Transmitter,92
+AF-SNS-FLOW_METER,Sensors,item,sensor_flow_meter,Flow Meter,"Block (AFITEM), circle or point",Flow Meter,92
+AF-SNS-TEMPERATURE_SENSOR,Sensors,item,sensor_temperature_sensor,Temperature Sensor,"Block (AFITEM), circle or point",Temperature Sensor,92
+AF-SNS-PH_SENSOR,Sensors,item,sensor_ph_sensor,pH Sensor,"Block (AFITEM), circle or point",pH Sensor,92
+AF-SNS-TURBIDITY_SENSOR,Sensors,item,sensor_turbidity_sensor,Turbidity Sensor,"Block (AFITEM), circle or point",Turbidity Sensor,92
+AF-SNS-LEAK_DETECTOR,Sensors,item,sensor_leak_detector,Leak Detector,"Block (AFITEM), circle or point",Leak Detector,92
+AF-SNS-WIND_SENSOR,Sensors,item,sensor_wind_sensor,Wind Sensor,"Block (AFITEM), circle or point",Wind Sensor,92
+AF-SNS-CONDUCTIVITY_SENSOR,Sensors,item,sensor_conductivity_sensor,Conductivity Sensor,"Block (AFITEM), circle or point",Conductivity Sensor,92
+AF-SNS-CHLORINE_ANALYZER,Sensors,item,sensor_chlorine_analyzer,Chlorine Analyzer,"Block (AFITEM), circle or point",Chlorine Analyzer,92
+AF-CTL-COMPACT_PLC,Controls,item,controls_compact_plc,Compact PLC,"Block (AFITEM), circle or point",Compact PLC,50
+AF-CTL-MODULAR_PLC,Controls,item,controls_modular_plc,Modular PLC,"Block (AFITEM), circle or point",Modular PLC,50
+AF-CTL-SAFETY_PLC,Controls,item,controls_safety_plc,Safety PLC,"Block (AFITEM), circle or point",Safety PLC,50
+AF-CTL-DMX_NODE_4_UNIVERSE,Controls,item,controls_dmx_node_4_universe,DMX Node 4-Universe,"Block (AFITEM), circle or point",DMX Node 4-Universe,50
+AF-CTL-DMX_NODE_16_UNIVERSE,Controls,item,controls_dmx_node_16_universe,DMX Node 16-Universe,"Block (AFITEM), circle or point",DMX Node 16-Universe,50
+AF-CTL-HMI_PANEL_10IN,Controls,item,controls_hmi_panel_10in,HMI Panel 10in,"Block (AFITEM), circle or point",HMI Panel 10in,50
+AF-CTL-HMI_PANEL_15IN,Controls,item,controls_hmi_panel_15in,HMI Panel 15in,"Block (AFITEM), circle or point",HMI Panel 15in,50
+AF-PWR-PSU_24V_480W,Power,item,power_psu_24v_480w,PSU 24V 480W,"Block (AFITEM), circle or point",PSU 24V 480W,40
+AF-PWR-PSU_24V_960W,Power,item,power_psu_24v_960w,PSU 24V 960W,"Block (AFITEM), circle or point",PSU 24V 960W,40
+AF-PWR-PSU_48V_1500W,Power,item,power_psu_48v_1500w,PSU 48V 1500W,"Block (AFITEM), circle or point",PSU 48V 1500W,40
+AF-PWR-DISTRIBUTION_PANEL_63A,Power,item,power_distribution_panel_63a,Distribution Panel 63A,"Block (AFITEM), circle or point",Distribution Panel 63A,40
+AF-PWR-DISTRIBUTION_PANEL_125A,Power,item,power_distribution_panel_125a,Distribution Panel 125A,"Block (AFITEM), circle or point",Distribution Panel 125A,40
+AF-FLT-SAND_FILTER_DN200,Filtration,item,filtration_sand_filter_dn200,Sand Filter DN200,"Block (AFITEM), circle or point",Sand Filter DN200,132
+AF-FLT-CARTRIDGE_FILTER_DN100,Filtration,item,filtration_cartridge_filter_dn100,Cartridge Filter DN100,"Block (AFITEM), circle or point",Cartridge Filter DN100,132
+AF-FLT-BAG_FILTER_DN150,Filtration,item,filtration_bag_filter_dn150,Bag Filter DN150,"Block (AFITEM), circle or point",Bag Filter DN150,132
+AF-FLT-SELF_CLEANING_FILTER_DN200,Filtration,item,filtration_self_cleaning_filter_dn200,Self-Cleaning Filter DN200,"Block (AFITEM), circle or point",Self-Cleaning Filter DN200,132
+AF-FLT-UV_STERILIZER,Filtration,item,filtration_uv_sterilizer,UV Sterilizer,"Block (AFITEM), circle or point",UV Sterilizer,132
+AF-AIR-AIR_COMPRESSOR_2_2KW,Air Systems,item,air_systems_air_compressor_2_2kw,Air Compressor 2.2kW (3-phase),"Block (AFITEM), circle or point",Air Compressor 2.2kW (3-phase),151
+AF-AIR-AIR_SHOOTER_VALVE,Air Systems,item,air_systems_air_shooter_valve,Air Shooter Valve,"Block (AFITEM), circle or point",Air Shooter Valve,151
+AF-AIR-AIR_BLOWER_1_5KW,Air Systems,item,air_systems_air_blower_1_5kw,Air Blower 1.5kW,"Block (AFITEM), circle or point",Air Blower 1.5kW,151
+AF-AIR-AIR_MANIFOLD_8_WAY,Air Systems,item,air_systems_air_manifold_8_way,Air Manifold 8-way,"Block (AFITEM), circle or point",Air Manifold 8-way,151
+AF-WTR-CHLORINE_DOSING_PUMP,Water Treatment,item,water_treatment_chlorine_dosing_pump,Chlorine Dosing Pump,"Block (AFITEM), circle or point",Chlorine Dosing Pump,172
+AF-WTR-PH_DOSING_PUMP,Water Treatment,item,water_treatment_ph_dosing_pump,pH Dosing Pump,"Block (AFITEM), circle or point",pH Dosing Pump,172
+AF-WTR-OZONE_GENERATOR,Water Treatment,item,water_treatment_ozone_generator,Ozone Generator,"Block (AFITEM), circle or point",Ozone Generator,172
+AF-WTR-FLOCCULANT_DOSER,Water Treatment,item,water_treatment_flocculant_doser,Flocculant Doser,"Block (AFITEM), circle or point",Flocculant Doser,172
+AF-FX-BUBBLE_GENERATOR,Effects,item,effects_bubble_generator,Bubble Generator,"Block (AFITEM), circle or point",Bubble Generator,30
+AF-FX-SNOW_MACHINE,Effects,item,effects_snow_machine,Snow Machine,"Block (AFITEM), circle or point",Snow Machine,30
+AF-FX-CONFETTI_CANNON,Effects,item,effects_confetti_cannon,Confetti Cannon,"Block (AFITEM), circle or point",Confetti Cannon,30
+AF-FX-CRYO_JET_CO2,Effects,item,effects_cryo_jet_co2,Cryo Jet CO2,"Block (AFITEM), circle or point",Cryo Jet CO2,30
+AF-FX-SPARK_MACHINE,Effects,item,effects_spark_machine,Spark Machine,"Block (AFITEM), circle or point",Spark Machine,30
+AF-FX-SCENT_DIFFUSER,Effects,item,effects_scent_diffuser,Scent Diffuser,"Block (AFITEM), circle or point",Scent Diffuser,30
+AF-FX-WIND_FX_FAN,Effects,item,effects_wind_fx_fan,Wind FX Fan,"Block (AFITEM), circle or point",Wind FX Fan,30
+AF-MOT-1D_LINEAR_ACTUATOR,Motion Systems,item,motion_systems_1d_linear_actuator,1D Linear Actuator,"Block (AFITEM), circle or point",1D Linear Actuator,140
+AF-MOT-2D_PAN_TILT_HEAD,Motion Systems,item,motion_systems_2d_pan_tilt_head,2D Pan-Tilt Head,"Block (AFITEM), circle or point",2D Pan-Tilt Head,140
+AF-MOT-3D_MOTION_PLATFORM,Motion Systems,item,motion_systems_3d_motion_platform,3D Motion Platform,"Block (AFITEM), circle or point",3D Motion Platform,140
+AF-MOT-ROTATING_NOZZLE_DRIVE,Motion Systems,item,motion_systems_rotating_nozzle_drive,Rotating Nozzle Drive,"Block (AFITEM), circle or point",Rotating Nozzle Drive,140
+AF-MOT-SERVO_JET_POSITIONER,Motion Systems,item,motion_systems_servo_jet_positioner,Servo Jet Positioner,"Block (AFITEM), circle or point",Servo Jet Positioner,140
+AF-SAF-EMERGENCY_STOP_STATION,Safety,item,safety_emergency_stop_station,Emergency Stop Station,"Block (AFITEM), circle or point",Emergency Stop Station,10
+AF-SAF-LIGHT_CURTAIN,Safety,item,safety_light_curtain,Light Curtain,"Block (AFITEM), circle or point",Light Curtain,10
+AF-SAF-GFCI_MODULE,Safety,item,safety_gfci_module,GFCI Module,"Block (AFITEM), circle or point",GFCI Module,10
+AF-SAF-WATER_LEVEL_CUTOFF,Safety,item,safety_water_level_cutoff,Water Level Cutoff,"Block (AFITEM), circle or point",Water Level Cutoff,10
+AF-NOZ-SMOOTH_BORE_JET_12MM,Nozzles,item,nozzle_smooth_bore_jet_12mm,"Smooth-bore jet 12 mm, no straightener (generic)","Block (AFITEM), circle or point","Smooth-bore jet 12 mm, no straightener (generic)",4
+AF-NOZ-COMET_3_6T_OASE,Nozzles,item,nozzle_comet_3_6t_oase,OASE Comet 3-6T clear jet,"Block (AFITEM), circle or point",OASE Comet 3-6T clear jet,4
+AF-NOZ-COMET_10_12T_OASE,Nozzles,item,nozzle_comet_10_12t_oase,OASE Comet 10-12T clear jet,"Block (AFITEM), circle or point",OASE Comet 10-12T clear jet,4
+AF-NOZ-COMET_15_20T_OASE,Nozzles,item,nozzle_comet_15_20t_oase,OASE Comet 15-20T clear jet,"Block (AFITEM), circle or point",OASE Comet 15-20T clear jet,4
+AF-NOZ-CLUSTER_ECO_15_38_OASE,Nozzles,item,nozzle_cluster_eco_15_38_oase,OASE Cluster Eco 15-38 multi-jet column,"Block (AFITEM), circle or point",OASE Cluster Eco 15-38 multi-jet column,4
+AF-NOZ-LANCE_JET_I_D4_SAFERAIN,Nozzles,item,nozzle_lance_jet_i_d4_saferain,Safe-Rain Lance Jet I Ø4,"Block (AFITEM), circle or point",Safe-Rain Lance Jet I Ø4,4
+AF-NOZ-LANCE_JET_I_D14_SAFERAIN,Nozzles,item,nozzle_lance_jet_i_d14_saferain,Safe-Rain Lance Jet I Ø14,"Block (AFITEM), circle or point",Safe-Rain Lance Jet I Ø14,4
+AF-NOZ-LANCE_JET_II_D29_SAFERAIN,Nozzles,item,nozzle_lance_jet_ii_d29_saferain,Safe-Rain Lance Jet II Ø29 (20 m),"Block (AFITEM), circle or point",Safe-Rain Lance Jet II Ø29 (20 m),4
+AF-NOZ-HOLLOW_JET_D48_SAFERAIN,Nozzles,item,nozzle_hollow_jet_d48_saferain,Safe-Rain Hollow Jet Ø48 (10 m),"Block (AFITEM), circle or point",Safe-Rain Hollow Jet Ø48 (10 m),4
+AF-NOZ-HOLLOW_JET_D70_SAFERAIN,Nozzles,item,nozzle_hollow_jet_d70_saferain,Safe-Rain Hollow Jet Ø70 (15 m),"Block (AFITEM), circle or point",Safe-Rain Hollow Jet Ø70 (15 m),4
+AF-NOZ-DIRECTIONAL_FNDJ10_ATLANTIC,Nozzles,item,nozzle_directional_fndj10_atlantic,Atlantic FNDJ10 directional jet,"Block (AFITEM), circle or point",Atlantic FNDJ10 directional jet,4
+AF-NOZ-SCHAUMSPRUDLER_35_10E_OASE,Nozzles,item,nozzle_schaumsprudler_35_10e_oase,OASE Schaumsprudler 35-10 E foam jet,"Block (AFITEM), circle or point",OASE Schaumsprudler 35-10 E foam jet,4
+AF-NOZ-SCHAUMSPRUDLER_55_15E_OASE,Nozzles,item,nozzle_schaumsprudler_55_15e_oase,OASE Schaumsprudler 55-15 E foam jet,"Block (AFITEM), circle or point",OASE Schaumsprudler 55-15 E foam jet,4
+AF-NOZ-SCHAUMSPRUDLER_75_20T_OASE,Nozzles,item,nozzle_schaumsprudler_75_20t_oase,OASE Schaumsprudler 75-20 T foam jet,"Block (AFITEM), circle or point",OASE Schaumsprudler 75-20 T foam jet,4
+AF-NOZ-SNOWY_JET_G1_2_SAFERAIN,Nozzles,item,nozzle_snowy_jet_g1_2_saferain,Safe-Rain Snowy Jet G1/2,"Block (AFITEM), circle or point",Safe-Rain Snowy Jet G1/2,4
+AF-NOZ-SNOWY_JET_G2_SAFERAIN,Nozzles,item,nozzle_snowy_jet_g2_saferain,Safe-Rain Snowy Jet G2,"Block (AFITEM), circle or point",Safe-Rain Snowy Jet G2,4
+AF-NOZ-FROTHY_COLUMN_G2_SAFERAIN,Nozzles,item,nozzle_frothy_column_g2_saferain,Safe-Rain Cascade Jet G2 (frothy column),"Block (AFITEM), circle or point",Safe-Rain Cascade Jet G2 (frothy column),4
+AF-NOZ-FROTHY_COLUMN_G3_SAFERAIN,Nozzles,item,nozzle_frothy_column_g3_saferain,Safe-Rain Cascade Jet G3 (frothy column),"Block (AFITEM), circle or point",Safe-Rain Cascade Jet G3 (frothy column),4
+AF-NOZ-ICE_TOWER_DN40_LONGXIN,Nozzles,item,nozzle_ice_tower_dn40_longxin,Longxin Ice Tower DN40 (cedar column),"Block (AFITEM), circle or point",Longxin Ice Tower DN40 (cedar column),4
+AF-NOZ-ICE_TOWER_DN80_LONGXIN,Nozzles,item,nozzle_ice_tower_dn80_longxin,Longxin Ice Tower DN80 (cedar column),"Block (AFITEM), circle or point",Longxin Ice Tower DN80 (cedar column),4
+AF-NOZ-GRAND_VULCAN_30_OASE,Nozzles,item,nozzle_grand_vulcan_30_oase,OASE Grand Vulcan 30 multi-jet,"Block (AFITEM), circle or point",OASE Grand Vulcan 30 multi-jet,4
+AF-NOZ-LAVA_45_10E_BELL_OASE,Nozzles,item,nozzle_lava_45_10e_bell_oase,OASE Lava 45-10 E water bell,"Block (AFITEM), circle or point",OASE Lava 45-10 E water bell,4
+AF-NOZ-MUSHROOM_G2_SAFERAIN,Nozzles,item,nozzle_mushroom_g2_saferain,Safe-Rain Mushroom Jet G2,"Block (AFITEM), circle or point",Safe-Rain Mushroom Jet G2,4
+AF-NOZ-MUSHROOM_DN50_LONGXIN,Nozzles,item,nozzle_mushroom_dn50_longxin,Longxin Mushroom DN50,"Block (AFITEM), circle or point",Longxin Mushroom DN50,4
+AF-NOZ-MORNING_GLORY_DN50_LONGXIN,Nozzles,item,nozzle_morning_glory_dn50_longxin,Longxin Morning Glory DN50,"Block (AFITEM), circle or point",Longxin Morning Glory DN50,4
+AF-NOZ-ARUM_LILY_G3_SAFERAIN,Nozzles,item,nozzle_arum_lily_g3_saferain,Safe-Rain Arum Lily G3,"Block (AFITEM), circle or point",Safe-Rain Arum Lily G3,4
+AF-NOZ-DANDELION_2IN_LONGXIN,Nozzles,item,nozzle_dandelion_2in_longxin,"Longxin Dandelion 2""","Block (AFITEM), circle or point","Longxin Dandelion 2""",4
+AF-NOZ-DANDELION_3IN_LONGXIN,Nozzles,item,nozzle_dandelion_3in_longxin,"Longxin Dandelion 3""","Block (AFITEM), circle or point","Longxin Dandelion 3""",4
+AF-NOZ-WATER_SPHERE_90_SAFERAIN,Nozzles,item,nozzle_water_sphere_90_saferain,Safe-Rain Water Sphere Ø90,"Block (AFITEM), circle or point",Safe-Rain Water Sphere Ø90,4
+AF-NOZ-WATER_SPHERE_300_SAFERAIN,Nozzles,item,nozzle_water_sphere_300_saferain,Safe-Rain Water Sphere Ø300,"Block (AFITEM), circle or point",Safe-Rain Water Sphere Ø300,4
+AF-NOZ-WATER_HEMISPHERE_60_SAFERAIN,Nozzles,item,nozzle_water_hemisphere_60_saferain,Safe-Rain Water Hemisphere Ø60,"Block (AFITEM), circle or point",Safe-Rain Water Hemisphere Ø60,4
+AF-NOZ-WATER_HEMISPHERE_300_SAFERAIN,Nozzles,item,nozzle_water_hemisphere_300_saferain,Safe-Rain Water Hemisphere Ø300,"Block (AFITEM), circle or point",Safe-Rain Water Hemisphere Ø300,4
+AF-NOZ-CROWN_OF_JETS_G3_4_SAFERAIN,Nozzles,item,nozzle_crown_of_jets_g3_4_saferain,Safe-Rain Crown of Jets G3/4,"Block (AFITEM), circle or point",Safe-Rain Crown of Jets G3/4,4
+AF-NOZ-CROWN_OF_JETS_G1_SAFERAIN,Nozzles,item,nozzle_crown_of_jets_g1_saferain,Safe-Rain Crown of Jets G1,"Block (AFITEM), circle or point",Safe-Rain Crown of Jets G1,4
+AF-NOZ-FAN_OF_JETS_21_SAFERAIN,Nozzles,item,nozzle_fan_of_jets_21_saferain,Safe-Rain Fan of Jets (21 lances),"Block (AFITEM), circle or point",Safe-Rain Fan of Jets (21 lances),4
+AF-NOZ-LAMINAR_FLAT_FAN_G1_1_2_SAFERAIN,Nozzles,item,nozzle_laminar_flat_fan_g1_1_2_saferain,Safe-Rain Laminar Flat Fan G1½,"Block (AFITEM), circle or point",Safe-Rain Laminar Flat Fan G1½,4
+AF-NOZ-WILLOW_G3_SAFERAIN,Nozzles,item,nozzle_willow_g3_saferain,Safe-Rain Willow Jet G3 (59 jets),"Block (AFITEM), circle or point",Safe-Rain Willow Jet G3 (59 jets),4
+AF-NOZ-PEACOCK_TAIL_6_MOUTH,Nozzles,item,nozzle_peacock_tail_6_mouth,"Peacock Tail 6-mouth 1½""","Block (AFITEM), circle or point","Peacock Tail 6-mouth 1½""",4
+AF-NOZ-SPRAY_CLOUD_G1_SAFERAIN,Nozzles,item,nozzle_spray_cloud_g1_saferain,Safe-Rain Spraying Clouds G1,"Block (AFITEM), circle or point",Safe-Rain Spraying Clouds G1,4
+AF-NOZ-LAMINAR_14MM_DN40_HUAXIN,Nozzles,item,nozzle_laminar_14mm_dn40_huaxin,Huaxin Laminar Jet 14 mm DN40,"Block (AFITEM), circle or point",Huaxin Laminar Jet 14 mm DN40,4
+AF-NOZ-LAMINAR_18MM_DN40_HUAXIN,Nozzles,item,nozzle_laminar_18mm_dn40_huaxin,Huaxin Laminar Jet 18 mm DN40,"Block (AFITEM), circle or point",Huaxin Laminar Jet 18 mm DN40,4
+AF-NOZ-DECK_JET_WMD100_CRYSTAL,Nozzles,item,nozzle_deck_jet_wmd100_crystal,Crystal Fountains WMD-100 deck jet,"Block (AFITEM), circle or point",Crystal Fountains WMD-100 deck jet,4
+AF-NOZ-INTERACTIVE_CROWN_LSI,Nozzles,item,nozzle_interactive_crown_lsi,LSI Aquatix interactive crown jet,"Block (AFITEM), circle or point",LSI Aquatix interactive crown jet,4
+AF-NOZ-DANCING_ROTARY_G1_1_2_SAFERAIN,Nozzles,item,nozzle_dancing_rotary_g1_1_2_saferain,Safe-Rain Dancing rotary G1½ (16+1),"Block (AFITEM), circle or point",Safe-Rain Dancing rotary G1½ (16+1),4
+AF-NOZ-DANCING_ROTARY_G2_SAFERAIN,Nozzles,item,nozzle_dancing_rotary_g2_saferain,Safe-Rain Dancing rotary G2 (24+1),"Block (AFITEM), circle or point",Safe-Rain Dancing rotary G2 (24+1),4
+AF-NOZ-TWISTER_G3_SAFERAIN,Nozzles,item,nozzle_twister_g3_saferain,Safe-Rain Twister G3 (12 jets),"Block (AFITEM), circle or point",Safe-Rain Twister G3 (12 jets),4
+AF-NOZ-CYCLONE_G3_SAFERAIN,Nozzles,item,nozzle_cyclone_g3_saferain,Safe-Rain Cyclone G3 (5 lances),"Block (AFITEM), circle or point",Safe-Rain Cyclone G3 (5 lances),4
+AF-NOZ-DOUBLE_BIG_FAN_ROTARY_SAFERAIN,Nozzles,item,nozzle_double_big_fan_rotary_saferain,Safe-Rain Double Big Fan rotary (22 jets),"Block (AFITEM), circle or point",Safe-Rain Double Big Fan rotary (22 jets),4
+AF-NOZ-HIBISCUS_ROTARY_G1_1_2_SAFERAIN,Nozzles,item,nozzle_hibiscus_rotary_g1_1_2_saferain,Safe-Rain Hibiscus rotary G1½,"Block (AFITEM), circle or point",Safe-Rain Hibiscus rotary G1½,4
+AF-NOZ-WATER_SCREEN_S_OASE,Nozzles,item,nozzle_water_screen_s_oase,OASE WaterScreenNozzle S,"Block (AFITEM), circle or point",OASE WaterScreenNozzle S,4
+AF-NOZ-WATER_SCREEN_XL_OASE,Nozzles,item,nozzle_water_screen_xl_oase,OASE WaterScreenNozzle XL,"Block (AFITEM), circle or point",OASE WaterScreenNozzle XL,4
+AF-NOZ-WATER_SCREEN_12M_HUAXIN,Nozzles,item,nozzle_water_screen_12m_huaxin,Huaxin Water Screen Generator 12 m,"Block (AFITEM), circle or point",Huaxin Water Screen Generator 12 m,4
+AF-NOZ-WATER_SCREEN_30M_HUAXIN,Nozzles,item,nozzle_water_screen_30m_huaxin,Huaxin Water Screen Generator 30 m,"Block (AFITEM), circle or point",Huaxin Water Screen Generator 30 m,4
+AF-NOZ-DIGITAL_CASCADE_CURTAIN_2M_SAFERAIN,Nozzles,item,nozzle_digital_cascade_curtain_2m_saferain,Safe-Rain Digital Water Curtain 2 m module,"Block (AFITEM), circle or point",Safe-Rain Digital Water Curtain 2 m module,4
+AF-MOT-NOZZLE_1D_SWIVEL_S_OASE,Motion Systems,item,motion_nozzle_1d_swivel_s_oase,OASE Swivel S 1D swing drive,"Block (AFITEM), circle or point",OASE Swivel S 1D swing drive,140
+AF-MOT-NOZZLE_2D_MDD_S_OASE,Motion Systems,item,motion_nozzle_2d_mdd_s_oase,OASE Multi Directional Drive S 2D,"Block (AFITEM), circle or point",OASE Multi Directional Drive S 2D,140
+AF-MOT-NOZZLE_2D_MDD_L_OASE,Motion Systems,item,motion_nozzle_2d_mdd_l_oase,OASE Multi Directional Drive L 2D,"Block (AFITEM), circle or point",OASE Multi Directional Drive L 2D,140
+AF-MOT-NOZZLE_2D_MDD_XL_OASE,Motion Systems,item,motion_nozzle_2d_mdd_xl_oase,OASE Multi Directional Drive XL 2D,"Block (AFITEM), circle or point",OASE Multi Directional Drive XL 2D,140
+AF-MOT-NOZZLE_3D_MDD_XL_OASE,Motion Systems,item,motion_nozzle_3d_mdd_xl_oase,OASE Multi Directional Drive XL 3D,"Block (AFITEM), circle or point",OASE Multi Directional Drive XL 3D,140
+AF-MOT-NOZZLE_1D_SWING_DN50_HUAXIN,Motion Systems,item,motion_nozzle_1d_swing_dn50_huaxin,Huaxin 1D Swing Nozzle DN50,"Block (AFITEM), circle or point",Huaxin 1D Swing Nozzle DN50,140
+AF-MOT-NOZZLE_2D_SWING_HUAXIN,Motion Systems,item,motion_nozzle_2d_swing_huaxin,Huaxin 2D Swing Nozzle,"Block (AFITEM), circle or point",Huaxin 2D Swing Nozzle,140
+AF-MOT-NOZZLE_2D_SLIPRING_360_HUAXIN,Motion Systems,item,motion_nozzle_2d_slipring_360_huaxin,Huaxin 2D Swing 360° slip ring,"Block (AFITEM), circle or point",Huaxin 2D Swing 360° slip ring,140
+AF-MOT-NOZZLE_2D_LXPQ_LONGXIN,Motion Systems,item,motion_nozzle_2d_lxpq_longxin,Longxin LXPQ 2D Swing Nozzle,"Block (AFITEM), circle or point",Longxin LXPQ 2D Swing Nozzle,140
+AF-MOT-NOZZLE_3D_LXPQ2_50_LONGXIN,Motion Systems,item,motion_nozzle_3d_lxpq2_50_longxin,Longxin LXPQ2-50 3D Swing Nozzle,"Block (AFITEM), circle or point",Longxin LXPQ2-50 3D Swing Nozzle,140
+AF-MOT-NOZZLE_1D_TELESCOPIC_DN50_HUAXIN,Motion Systems,item,motion_nozzle_1d_telescopic_dn50_huaxin,Huaxin Telescopic Variable Nozzle DN50,"Block (AFITEM), circle or point",Huaxin Telescopic Variable Nozzle DN50,140
+AF-FX-NOZZLE_AIR_SHOOTER_24E_30M_OASE,Effects,item,nozzle_air_shooter_24e_30m_oase,OASE AirNozzle 24 E-30 m,"Block (AFITEM), circle or point",OASE AirNozzle 24 E-30 m,30
+AF-FX-NOZZLE_AIR_SHOOTER_50E_50M_OASE,Effects,item,nozzle_air_shooter_50e_50m_oase,OASE AirNozzle 50 E-50 m,"Block (AFITEM), circle or point",OASE AirNozzle 50 E-50 m,30
+AF-FX-NOZZLE_AIR_EXPLOSION_30M_HUAXIN,Effects,item,nozzle_air_explosion_30m_huaxin,Huaxin Air Explosion Fountain 30 m,"Block (AFITEM), circle or point",Huaxin Air Explosion Fountain 30 m,30
+AF-FX-NOZZLE_AIR_EXPLOSION_70M_HUAXIN,Effects,item,nozzle_air_explosion_70m_huaxin,Huaxin Air Explosion Fountain 70 m,"Block (AFITEM), circle or point",Huaxin Air Explosion Fountain 70 m,30
+AF-FIR-FIREBALL_HUAXIN,Flame,item,flame_fireball_huaxin,Huaxin Flaming Fountain (fireball),"Block (AFITEM), circle or point",Huaxin Flaming Fountain (fireball),1
+AF-FIR-WATER_MIXING_HUAXIN,Flame,item,flame_water_mixing_huaxin,Huaxin Fire & Water Mixing Fountain,"Block (AFITEM), circle or point",Huaxin Fire & Water Mixing Fountain,1
+AF-FLO-GEYSER_JET_MAXI_OASE,Floating Fountains,item,floating_fountain_geyser_jet_maxi_oase,OASE Geyser Jet Maxi II floating fountain,"Block (AFITEM), circle or point",OASE Geyser Jet Maxi II floating fountain,122
+AF-FLO-SPRUCE_2HP_KASCO,Floating Fountains,item,floating_fountain_spruce_2hp_kasco,Kasco J-Series 2 HP Spruce floating fountain,"Block (AFITEM), circle or point",Kasco J-Series 2 HP Spruce floating fountain,122
+AF-FOG-MIST_SYSTEM_OASE,Fog,item,fog_mist_system_oase,OASE Mist System (mist + fog),"Block (AFITEM), circle or point",OASE Mist System (mist + fog),9
+AF-FOG-HP_SYSTEM_70BAR_TECPRO,Fog,item,fog_hp_system_70bar_tecpro,Tecpro Fog 70 high-pressure fog system,"Block (AFITEM), circle or point",Tecpro Fog 70 high-pressure fog system,9
+AF-LSR-RGB_20W_KVANT_COMET,Laser,item,laser_rgb_20w_kvant_comet,Kvant Comet 20000 RGB laser 20 W,"Block (AFITEM), circle or point",Kvant Comet 20000 RGB laser 20 W,6
+AF-LSR-RGB_10W_KVANT_RAW10,Laser,item,laser_rgb_10w_kvant_raw10,Kvant RAW 10 RGB laser 10 W,"Block (AFITEM), circle or point",Kvant RAW 10 RGB laser 10 W,6
+AF-PRJ-WATER_SCREEN_20K_CHRISTIE,Projection,item,projector_water_screen_20k_christie,Christie D20WU-HS water-screen projector,"Block (AFITEM), circle or point",Christie D20WU-HS water-screen projector,212
+AF-LGT-PROFILUX_XL_RGBW_50W_OASE,Lights,item,light_profilux_xl_rgbw_50w_oase,OASE ProfiLux LED XL RGBW spot 50W,"Block (AFITEM), circle or point",OASE ProfiLux LED XL RGBW spot 50W,2
+AF-LGT-PROFILUX_L_RGBW_28W_OASE,Lights,item,light_profilux_l_rgbw_28w_oase,OASE ProfiLux LED L RGBW spot 28W,"Block (AFITEM), circle or point",OASE ProfiLux LED L RGBW spot 28W,2
+AF-LGT-OCEAN_250_RGB_20W_SAFERAIN,Lights,item,light_ocean_250_rgb_20w_saferain,Safe-Rain Ocean 250 RGB 20W,"Block (AFITEM), circle or point",Safe-Rain Ocean 250 RGB 20W,2
+AF-LGT-OCEAN_750_RGBW_36W_SAFERAIN,Lights,item,light_ocean_750_rgbw_36w_saferain,Safe-Rain Ocean 750 RGBW 36W,"Block (AFITEM), circle or point",Safe-Rain Ocean 750 RGBW 36W,2
+AF-LGT-OCEAN_500_WHITE_36W_SAFERAIN,Lights,item,light_ocean_500_white_36w_saferain,Safe-Rain Ocean 500 White 36W,"Block (AFITEM), circle or point",Safe-Rain Ocean 500 White 36W,2
+AF-LGT-LAKE_RGB_13W_SAFERAIN,Lights,item,light_lake_rgb_13w_saferain,Safe-Rain Lake RGB 13.2W,"Block (AFITEM), circle or point",Safe-Rain Lake RGB 13.2W,2
+AF-LGT-RING_SEA_RGB_18W_SAFERAIN,Lights,item,light_ring_sea_rgb_18w_saferain,Safe-Rain SEA nozzle ring RGB 18W,"Block (AFITEM), circle or point",Safe-Rain SEA nozzle ring RGB 18W,2
+AF-LGT-RING_215G_RGB_90W_LONGXIN,Lights,item,light_ring_215g_rgb_90w_longxin,Longxin 215G DMX ring RGB 90W,"Block (AFITEM), circle or point",Longxin 215G DMX ring RGB 90W,2
+AF-LGT-RING_TRILED_RGB_18W_PROLED,Lights,item,light_ring_triled_rgb_18w_proled,PROLED Fountain Ring 9×2W TRILED RGB,"Block (AFITEM), circle or point",PROLED Fountain Ring 9×2W TRILED RGB,2
+AF-LGT-NOZZLE_HOLE_RGBW_36W_ASPECTLED,Lights,item,light_nozzle_hole_rgbw_36w_aspectled,aspectLED RGBW nozzle-hole light 36W,"Block (AFITEM), circle or point",aspectLED RGBW nozzle-hole light 36W,2
+AF-LGT-RING_316L_RGB_12W_BIRMATE,Lights,item,light_ring_316l_rgb_12w_birmate,Birmate 316L DMX ring RGB 12W,"Block (AFITEM), circle or point",Birmate 316L DMX ring RGB 12W,2
+AF-LGT-STRIP_RIVER_RGB_12W_SAFERAIN,Lights,item,light_strip_river_rgb_12w_saferain,Safe-Rain River LED strip RGB 12W/m,"Block (AFITEM), circle or point",Safe-Rain River LED strip RGB 12W/m,2
+AF-LGT-PROJECTOR_FRAMING_5200LM,Lights,item,light_projector_framing_5200lm,"Framing projector 5,200 lm (generic)","Block (AFITEM), circle or point","Framing projector 5,200 lm (generic)",2
+AF-PMP-AQUARIUS_ECO_EXPERT_44000_OASE,Pumps,item,pump_aquarius_eco_expert_44000_oase,OASE Aquarius Eco Expert 44000,"Block (AFITEM), circle or point",OASE Aquarius Eco Expert 44000,5
+AF-PMP-VARIONAUT_400_OASE,Pumps,item,pump_varionaut_400_oase,OASE Varionaut 400 DMX pump,"Block (AFITEM), circle or point",OASE Varionaut 400 DMX pump,5
+AF-PMP-VARIONAUT_150_OASE,Pumps,item,pump_varionaut_150_oase,OASE Varionaut 150 DMX pump,"Block (AFITEM), circle or point",OASE Varionaut 150 DMX pump,5
+AF-PMP-PROFESSIONAL_450W_SAFERAIN,Pumps,item,pump_professional_450w_saferain,Safe-Rain Professional submersible 450W,"Block (AFITEM), circle or point",Safe-Rain Professional submersible 450W,5
+AF-PMP-4DP8_750W_LONGXIN,Pumps,item,pump_4dp8_750w_longxin,Longxin 4DP8 low-head multistage 750W,"Block (AFITEM), circle or point",Longxin 4DP8 low-head multistage 750W,5
+AF-VLV-SPLASHCORE_VENTURI_G1_OASE,Valves,item,valve_splashcore_venturi_g1_oase,OASE SplashCore DMX water switch G1,"Block (AFITEM), circle or point",OASE SplashCore DMX water switch G1,3
+AF-VLV-VARIOSWITCH_015A_G2_OASE,Valves,item,valve_varioswitch_015a_g2_oase,OASE VarioSwitch 015a 3/2 water switch G2,"Block (AFITEM), circle or point",OASE VarioSwitch 015a 3/2 water switch G2,3
+AF-VLV-UNDERWATER_SOLENOID_G1_SAFERAIN,Valves,item,valve_underwater_solenoid_g1_saferain,Safe-Rain underwater solenoid G1 (50 ms),"Block (AFITEM), circle or point",Safe-Rain underwater solenoid G1 (50 ms),3
+AF-VLV-UNDERWATER_SOLENOID_G1_1_2_SAFERAIN,Valves,item,valve_underwater_solenoid_g1_1_2_saferain,Safe-Rain underwater solenoid G1½ (50 ms),"Block (AFITEM), circle or point",Safe-Rain underwater solenoid G1½ (50 ms),3
+AF-VLV-SERVO_SOLENOID_DN20_BURKERT,Valves,item,valve_servo_solenoid_dn20_burkert,Bürkert 6213 servo solenoid DN20,"Block (AFITEM), circle or point",Bürkert 6213 servo solenoid DN20,3
+AF-VLV-LEVEL_FILL_SOLENOID_1IN_OASE,Valves,item,valve_level_fill_solenoid_1in_oase,"OASE level-control fill solenoid 1""","Block (AFITEM), circle or point","OASE level-control fill solenoid 1""",3
+AF-CTL-UNDERWATER_SWITCH_4CH_OASE,Controls,item,control_underwater_switch_4ch_oase,OASE Underwater Switch 24V Compact (4 out),"Block (AFITEM), circle or point",OASE Underwater Switch 24V Compact (4 out),50
+AF-CTL-WECS_II_2048_OASE,Controls,item,control_wecs_ii_2048_oase,OASE WECS II 2048 show controller,"Block (AFITEM), circle or point",OASE WECS II 2048 show controller,50
+AF-CTL-DECODER_RGBW_4X5A_SAFERAIN,Controls,item,control_decoder_rgbw_4x5a_saferain,Safe-Rain RGBW DMX decoder 4×5A,"Block (AFITEM), circle or point",Safe-Rain RGBW DMX decoder 4×5A,50
+AF-CTL-WIND_3K_ANEMOMETER_OASE,Controls,item,control_wind_3k_anemometer_oase,OASE Wind-dependent control 3K + anemometer,"Block (AFITEM), circle or point",OASE Wind-dependent control 3K + anemometer,50
+AF-CTL-LEVEL_EWR2_OASE,Controls,item,control_level_ewr2_oase,OASE EWR 2 water-level control,"Block (AFITEM), circle or point",OASE EWR 2 water-level control,50
+AF-SNS-ANEMOMETER_SAFERAIN,Sensors,item,sensor_anemometer_saferain,Safe-Rain anemometer module,"Block (AFITEM), circle or point",Safe-Rain anemometer module,92
+AF-SNS-LEVEL_TRANSDUCER_SAFERAIN,Sensors,item,sensor_level_transducer_saferain,Safe-Rain level control (pressure transducer),"Block (AFITEM), circle or point",Safe-Rain level control (pressure transducer),92
+AF-ELE-JUNCTION_BOX_8_M20_OASE,Electrical,item,junction_box_8_m20_oase,OASE JunctionBox 8/M20 underwater,"Block (AFITEM), circle or point",OASE JunctionBox 8/M20 underwater,42
+AF-ELE-CABLE_CONNECTOR_T3_OASE,Electrical,item,cable_connector_t3_oase,OASE underwater cable connector T 3,"Block (AFITEM), circle or point",OASE underwater cable connector T 3,42
+AF-HYD-PIPE_FLOW_STABILISER_G1_SAFERAIN,Hydraulic Accessories,item,pipe_flow_stabiliser_g1_saferain,Safe-Rain flow stabiliser G1,"Block (AFITEM), circle or point",Safe-Rain flow stabiliser G1,162
+AF-FLT-SUCTION_STRAINER_2MM,Filtration,item,filter_suction_strainer_2mm,Suction strainer 2 mm (nozzle protection),"Block (AFITEM), circle or point",Suction strainer 2 mm (nozzle protection),132
+AF-NOZ-SOLENOID_VARIODROP_OASE,Nozzles,item,nozzle_solenoid_variodrop_oase,OASE VarioDrop solenoid jet,"Block (AFITEM), circle or point",OASE VarioDrop solenoid jet,4
+AF-NOZ-SOLENOID_POP_JET_PJ100_FONTANA,Nozzles,item,nozzle_solenoid_pop_jet_pj100_fontana,Fontana POP Jet PJ100 (water ball),"Block (AFITEM), circle or point",Fontana POP Jet PJ100 (water ball),4
+AF-NOZ-SOLENOID_YSWITCH_SMA150_FONTANA,Nozzles,item,nozzle_solenoid_yswitch_sma150_fontana,Fontana YSwitch SMA 150 solenoid jet,"Block (AFITEM), circle or point",Fontana YSwitch SMA 150 solenoid jet,4
+AF-NOZ-SOLENOID_YSWITCH_SMA200_FONTANA,Nozzles,item,nozzle_solenoid_yswitch_sma200_fontana,Fontana YSwitch SMA 200 solenoid jet,"Block (AFITEM), circle or point",Fontana YSwitch SMA 200 solenoid jet,4
+AF-NOZ-SOLENOID_CHASING_JET_DN25_HIMALAYA,Nozzles,item,nozzle_solenoid_chasing_jet_dn25_himalaya,Himalaya Chasing Jet DN25 (digital solenoid),"Block (AFITEM), circle or point",Himalaya Chasing Jet DN25 (digital solenoid),4
+AF-NOZ-JUMPING_MXP3000_FONTANA,Nozzles,item,nozzle_jumping_mxp3000_fontana,Fontana MXP 3000 jumping jet (Ø14),"Block (AFITEM), circle or point",Fontana MXP 3000 jumping jet (Ø14),4
+AF-NOZ-JUMPING_MXP_MINI_FONTANA,Nozzles,item,nozzle_jumping_mxp_mini_fontana,Fontana MXP mini jumping jet (Ø10),"Block (AFITEM), circle or point",Fontana MXP mini jumping jet (Ø10),4
+AF-NOZ-JUMPING_XL_HIMALAYA,Nozzles,item,nozzle_jumping_xl_himalaya,Himalaya Jumping Jet XL (bullet jet),"Block (AFITEM), circle or point",Himalaya Jumping Jet XL (bullet jet),4
+AF-FX-NOZZLE_AIR_SHOOTER_GAS_HIMALAYA,Effects,item,nozzle_air_shooter_gas_himalaya,Himalaya Gas Nozzle (air-blast shooter),"Block (AFITEM), circle or point",Himalaya Gas Nozzle (air-blast shooter),30
+AF-VLV-SOLENOID_SLDF_DN25_AIRKERT,Valves,item,valve_solenoid_sldf_dn25_airkert,Airkert SLDF-25 underwater solenoid DN25,"Block (AFITEM), circle or point",Airkert SLDF-25 underwater solenoid DN25,3
+AF-VLV-SOLENOID_DZF_DN25_PUDISC,Valves,item,valve_solenoid_dzf_dn25_pudisc,Pudisc DZF-DN25 music-fountain solenoid,"Block (AFITEM), circle or point",Pudisc DZF-DN25 music-fountain solenoid,3
+AF-VLV-DIVERTER_SPLASHVALVE_SPLASHBOTIX,Valves,item,valve_diverter_splashvalve_splashbotix,SplashBotix SplashValve DMX diverter,"Block (AFITEM), circle or point",SplashBotix SplashValve DMX diverter,3
+AF-MOT-NOZZLE_1D_SWIVEL_L_OASE,Motion Systems,item,motion_nozzle_1d_swivel_l_oase,OASE Swivel L 1D swing drive,"Block (AFITEM), circle or point",OASE Swivel L 1D swing drive,140
+AF-MOT-NOZZLE_1D_ROBOT_360_PUDISC,Motion Systems,item,motion_nozzle_1d_robot_360_pudisc,Pudisc Dancing Robot 1D swing nozzle,"Block (AFITEM), circle or point",Pudisc Dancing Robot 1D swing nozzle,140
+AF-MOT-NOZZLE_2D_RBX_FONTANA,Motion Systems,item,motion_nozzle_2d_rbx_fontana,Fontana RBX Robotic Jet 2D,"Block (AFITEM), circle or point",Fontana RBX Robotic Jet 2D,140
+AF-MOT-NOZZLE_2D_XY_ICONVINA,Motion Systems,item,motion_nozzle_2d_xy_iconvina,ICONVINA 2D-XY Robotic Nozzle,"Block (AFITEM), circle or point",ICONVINA 2D-XY Robotic Nozzle,140
+AF-MOT-NOZZLE_3D_ROBOTIC_ICONVINA,Motion Systems,item,motion_nozzle_3d_robotic_iconvina,ICONVINA 3D Robotic Nozzle,"Block (AFITEM), circle or point",ICONVINA 3D Robotic Nozzle,140
+AF-MOT-NOZZLE_2D_AQUA_ROBO_TNC,Motion Systems,item,motion_nozzle_2d_aqua_robo_tnc,TNC Aqua ROBO 2D dancing nozzle,"Block (AFITEM), circle or point",TNC Aqua ROBO 2D dancing nozzle,140
+AF-MOT-NOZZLE_2D_CNC_SWING_HIMALAYA,Motion Systems,item,motion_nozzle_2d_cnc_swing_himalaya,Himalaya CNC Digital Swing Nozzle 2D,"Block (AFITEM), circle or point",Himalaya CNC Digital Swing Nozzle 2D,140
+AF-MOT-NOZZLE_3D_CNC_SWING_HIMALAYA,Motion Systems,item,motion_nozzle_3d_cnc_swing_himalaya,Himalaya CNC Digital Swing Nozzle 3D,"Block (AFITEM), circle or point",Himalaya CNC Digital Swing Nozzle 3D,140
+AF-MOT-NOZZLE_3D_DIGITAL_SYMPHONY,Motion Systems,item,motion_nozzle_3d_digital_symphony,Symphony 3D Digital Nozzle,"Block (AFITEM), circle or point",Symphony 3D Digital Nozzle,140
+AF-LSR-RGB_1W,Laser,item,laser_rgb_1w,RGB show laser 1 W (indoor IP20),"Block (AFITEM), circle or point",RGB show laser 1 W (indoor IP20),6
+AF-LSR-RGB_1W_IP65,Laser,item,laser_rgb_1w_ip65,RGB show laser 1 W (outdoor IP65),"Block (AFITEM), circle or point",RGB show laser 1 W (outdoor IP65),6
+AF-LSR-RGB_3W,Laser,item,laser_rgb_3w,RGB show laser 3 W (indoor IP20),"Block (AFITEM), circle or point",RGB show laser 3 W (indoor IP20),6
+AF-LSR-RGB_3W_IP65,Laser,item,laser_rgb_3w_ip65,RGB show laser 3 W (outdoor IP65),"Block (AFITEM), circle or point",RGB show laser 3 W (outdoor IP65),6
+AF-LSR-RGB_5W_IP65,Laser,item,laser_rgb_5w_ip65,RGB show laser 5 W (outdoor IP65),"Block (AFITEM), circle or point",RGB show laser 5 W (outdoor IP65),6
+AF-LSR-RGB_10W,Laser,item,laser_rgb_10w,RGB show laser 10 W (indoor IP20),"Block (AFITEM), circle or point",RGB show laser 10 W (indoor IP20),6
+AF-LSR-RGB_10W_IP65,Laser,item,laser_rgb_10w_ip65,RGB show laser 10 W (outdoor IP65),"Block (AFITEM), circle or point",RGB show laser 10 W (outdoor IP65),6
+AF-LSR-RGB_30W_IP65,Laser,item,laser_rgb_30w_ip65,RGB show laser 30 W (outdoor IP65),"Block (AFITEM), circle or point",RGB show laser 30 W (outdoor IP65),6
+AF-LSR-RGB_60W_IP65,Laser,item,laser_rgb_60w_ip65,RGB show laser 60 W (outdoor IP65),"Block (AFITEM), circle or point",RGB show laser 60 W (outdoor IP65),6
+AF-LSR-GREEN_532_5W,Laser,item,laser_green_532_5w,Green beam laser 532 nm 5 W (IP65),"Block (AFITEM), circle or point",Green beam laser 532 nm 5 W (IP65),6
+AF-LSR-BLUE_445_10W,Laser,item,laser_blue_445_10w,Blue beam laser 445 nm 10 W (IP65),"Block (AFITEM), circle or point",Blue beam laser 445 nm 10 W (IP65),6
+AF-LSR-RED_638_3W,Laser,item,laser_red_638_3w,Red beam laser 638 nm 3 W (IP65),"Block (AFITEM), circle or point",Red beam laser 638 nm 3 W (IP65),6
+AF-LSR-GRAPHICS_WATERSCREEN_10W,Laser,item,laser_graphics_waterscreen_10w,Water-screen graphics laser RGB 10 W (FB4),"Block (AFITEM), circle or point",Water-screen graphics laser RGB 10 W (FB4),6
+AF-LSR-GRAPHICS_WATERSCREEN_30W,Laser,item,laser_graphics_waterscreen_30w,Water-screen graphics laser RGB 30 W (FB4),"Block (AFITEM), circle or point",Water-screen graphics laser RGB 30 W (FB4),6
+AF-LSR-FAN_SHEET_GREEN_5W,Laser,item,laser_fan_sheet_green_5w,Fan / sheet effect laser green 5 W (line generator),"Block (AFITEM), circle or point",Fan / sheet effect laser green 5 W (line generator),6
+AF-LSR-LIQUID_SKY_RGB_10W,Laser,item,laser_liquid_sky_rgb_10w,Liquid-sky laser RGB 10 W (low-fog layer),"Block (AFITEM), circle or point",Liquid-sky laser RGB 10 W (low-fog layer),6
+AF-LSR-SKY_GREEN_10W,Laser,item,laser_sky_green_10w,Sky beam laser green 532 nm 10 W,"Block (AFITEM), circle or point",Sky beam laser green 532 nm 10 W,6
+AF-LSR-SKY_RGB_30W,Laser,item,laser_sky_rgb_30w,Sky searchlight laser RGB 30 W,"Block (AFITEM), circle or point",Sky searchlight laser RGB 30 W,6
+AF-LSR-FIREFLY_GR_300MW,Laser,item,laser_firefly_gr_300mw,Firefly twinkle laser green-red 300 mW (IP65),"Block (AFITEM), circle or point",Firefly twinkle laser green-red 300 mW (IP65),6
+AF-LSR-STARFIELD_RGB_2W,Laser,item,laser_starfield_rgb_2w,Star-field laser RGB 2 W (gobo grating),"Block (AFITEM), circle or point",Star-field laser RGB 2 W (gobo grating),6
+AF-LSR-MOVING_HEAD_RGB_3W,Laser,item,laser_moving_head_rgb_3w,Moving-head beam laser RGB 3 W,"Block (AFITEM), circle or point",Moving-head beam laser RGB 3 W,6
+AF-LSR-MAPPING_RGB_30W,Laser,item,laser_mapping_rgb_30w,Façade mapping laser RGB 30 W (FB4),"Block (AFITEM), circle or point",Façade mapping laser RGB 30 W (FB4),6
+AF-PYR-SHELL_50_PEONY,Pyro,item,pyro_shell_50_peony,50 mm Peony shell,"Block (AFITEM), circle or point",50 mm Peony shell,240
+AF-PYR-SHELL_50_CHRYSANTHEMUM,Pyro,item,pyro_shell_50_chrysanthemum,50 mm Chrysanthemum shell,"Block (AFITEM), circle or point",50 mm Chrysanthemum shell,240
+AF-PYR-SHELL_50_DAHLIA,Pyro,item,pyro_shell_50_dahlia,50 mm Dahlia shell,"Block (AFITEM), circle or point",50 mm Dahlia shell,240
+AF-PYR-SHELL_50_WILLOW,Pyro,item,pyro_shell_50_willow,50 mm Willow shell,"Block (AFITEM), circle or point",50 mm Willow shell,240
+AF-PYR-SHELL_50_KAMURO,Pyro,item,pyro_shell_50_kamuro,50 mm Kamuro (gold brocade) shell,"Block (AFITEM), circle or point",50 mm Kamuro (gold brocade) shell,240
+AF-PYR-SHELL_50_PALM,Pyro,item,pyro_shell_50_palm,50 mm Palm shell,"Block (AFITEM), circle or point",50 mm Palm shell,240
+AF-PYR-SHELL_50_CROSSETTE,Pyro,item,pyro_shell_50_crossette,50 mm Crossette shell,"Block (AFITEM), circle or point",50 mm Crossette shell,240
+AF-PYR-SHELL_50_STROBE,Pyro,item,pyro_shell_50_strobe,50 mm Strobe / glitter shell,"Block (AFITEM), circle or point",50 mm Strobe / glitter shell,240
+AF-PYR-SHELL_50_RING,Pyro,item,pyro_shell_50_ring,50 mm Ring shell,"Block (AFITEM), circle or point",50 mm Ring shell,240
+AF-PYR-SHELL_50_HEART,Pyro,item,pyro_shell_50_heart,50 mm Heart pattern shell,"Block (AFITEM), circle or point",50 mm Heart pattern shell,240
+AF-PYR-SHELL_50_STAR,Pyro,item,pyro_shell_50_star,50 mm Star pattern shell,"Block (AFITEM), circle or point",50 mm Star pattern shell,240
+AF-PYR-SHELL_50_SMILEY,Pyro,item,pyro_shell_50_smiley,50 mm Smiley pattern shell,"Block (AFITEM), circle or point",50 mm Smiley pattern shell,240
+AF-PYR-SHELL_50_HORSETAIL,Pyro,item,pyro_shell_50_horsetail,50 mm Horsetail shell,"Block (AFITEM), circle or point",50 mm Horsetail shell,240
+AF-PYR-SHELL_50_CRACKLING,Pyro,item,pyro_shell_50_crackling,50 mm Crackling (dragon eggs) shell,"Block (AFITEM), circle or point",50 mm Crackling (dragon eggs) shell,240
+AF-PYR-SHELL_50_SALUTE,Pyro,item,pyro_shell_50_salute,50 mm Salute (report) shell,"Block (AFITEM), circle or point",50 mm Salute (report) shell,240
+AF-PYR-SHELL_50_MULTIBREAK,Pyro,item,pyro_shell_50_multibreak,50 mm Multi-break (3 breaks) shell,"Block (AFITEM), circle or point",50 mm Multi-break (3 breaks) shell,240
+AF-PYR-SHELL_50_COLORCHANGE,Pyro,item,pyro_shell_50_colorchange,50 mm Colour-changing shell,"Block (AFITEM), circle or point",50 mm Colour-changing shell,240
+AF-PYR-SHELL_50_COMETTAIL,Pyro,item,pyro_shell_50_comettail,50 mm Comet-tail (rising tail) shell,"Block (AFITEM), circle or point",50 mm Comet-tail (rising tail) shell,240
+AF-PYR-SHELL_75_PEONY,Pyro,item,pyro_shell_75_peony,75 mm Peony shell,"Block (AFITEM), circle or point",75 mm Peony shell,240
+AF-PYR-SHELL_75_CHRYSANTHEMUM,Pyro,item,pyro_shell_75_chrysanthemum,75 mm Chrysanthemum shell,"Block (AFITEM), circle or point",75 mm Chrysanthemum shell,240
+AF-PYR-SHELL_75_DAHLIA,Pyro,item,pyro_shell_75_dahlia,75 mm Dahlia shell,"Block (AFITEM), circle or point",75 mm Dahlia shell,240
+AF-PYR-SHELL_75_WILLOW,Pyro,item,pyro_shell_75_willow,75 mm Willow shell,"Block (AFITEM), circle or point",75 mm Willow shell,240
+AF-PYR-SHELL_75_KAMURO,Pyro,item,pyro_shell_75_kamuro,75 mm Kamuro (gold brocade) shell,"Block (AFITEM), circle or point",75 mm Kamuro (gold brocade) shell,240
+AF-PYR-SHELL_75_PALM,Pyro,item,pyro_shell_75_palm,75 mm Palm shell,"Block (AFITEM), circle or point",75 mm Palm shell,240
+AF-PYR-SHELL_75_CROSSETTE,Pyro,item,pyro_shell_75_crossette,75 mm Crossette shell,"Block (AFITEM), circle or point",75 mm Crossette shell,240
+AF-PYR-SHELL_75_STROBE,Pyro,item,pyro_shell_75_strobe,75 mm Strobe / glitter shell,"Block (AFITEM), circle or point",75 mm Strobe / glitter shell,240
+AF-PYR-SHELL_75_RING,Pyro,item,pyro_shell_75_ring,75 mm Ring shell,"Block (AFITEM), circle or point",75 mm Ring shell,240
+AF-PYR-SHELL_75_HEART,Pyro,item,pyro_shell_75_heart,75 mm Heart pattern shell,"Block (AFITEM), circle or point",75 mm Heart pattern shell,240
+AF-PYR-SHELL_75_STAR,Pyro,item,pyro_shell_75_star,75 mm Star pattern shell,"Block (AFITEM), circle or point",75 mm Star pattern shell,240
+AF-PYR-SHELL_75_SMILEY,Pyro,item,pyro_shell_75_smiley,75 mm Smiley pattern shell,"Block (AFITEM), circle or point",75 mm Smiley pattern shell,240
+AF-PYR-SHELL_75_HORSETAIL,Pyro,item,pyro_shell_75_horsetail,75 mm Horsetail shell,"Block (AFITEM), circle or point",75 mm Horsetail shell,240
+AF-PYR-SHELL_75_CRACKLING,Pyro,item,pyro_shell_75_crackling,75 mm Crackling (dragon eggs) shell,"Block (AFITEM), circle or point",75 mm Crackling (dragon eggs) shell,240
+AF-PYR-SHELL_75_SALUTE,Pyro,item,pyro_shell_75_salute,75 mm Salute (report) shell,"Block (AFITEM), circle or point",75 mm Salute (report) shell,240
+AF-PYR-SHELL_75_MULTIBREAK,Pyro,item,pyro_shell_75_multibreak,75 mm Multi-break (3 breaks) shell,"Block (AFITEM), circle or point",75 mm Multi-break (3 breaks) shell,240
+AF-PYR-SHELL_75_COLORCHANGE,Pyro,item,pyro_shell_75_colorchange,75 mm Colour-changing shell,"Block (AFITEM), circle or point",75 mm Colour-changing shell,240
+AF-PYR-SHELL_75_COMETTAIL,Pyro,item,pyro_shell_75_comettail,75 mm Comet-tail (rising tail) shell,"Block (AFITEM), circle or point",75 mm Comet-tail (rising tail) shell,240
+AF-PYR-SHELL_100_PEONY,Pyro,item,pyro_shell_100_peony,100 mm Peony shell,"Block (AFITEM), circle or point",100 mm Peony shell,240
+AF-PYR-SHELL_100_CHRYSANTHEMUM,Pyro,item,pyro_shell_100_chrysanthemum,100 mm Chrysanthemum shell,"Block (AFITEM), circle or point",100 mm Chrysanthemum shell,240
+AF-PYR-SHELL_100_DAHLIA,Pyro,item,pyro_shell_100_dahlia,100 mm Dahlia shell,"Block (AFITEM), circle or point",100 mm Dahlia shell,240
+AF-PYR-SHELL_100_WILLOW,Pyro,item,pyro_shell_100_willow,100 mm Willow shell,"Block (AFITEM), circle or point",100 mm Willow shell,240
+AF-PYR-SHELL_100_KAMURO,Pyro,item,pyro_shell_100_kamuro,100 mm Kamuro (gold brocade) shell,"Block (AFITEM), circle or point",100 mm Kamuro (gold brocade) shell,240
+AF-PYR-SHELL_100_PALM,Pyro,item,pyro_shell_100_palm,100 mm Palm shell,"Block (AFITEM), circle or point",100 mm Palm shell,240
+AF-PYR-SHELL_100_CROSSETTE,Pyro,item,pyro_shell_100_crossette,100 mm Crossette shell,"Block (AFITEM), circle or point",100 mm Crossette shell,240
+AF-PYR-SHELL_100_STROBE,Pyro,item,pyro_shell_100_strobe,100 mm Strobe / glitter shell,"Block (AFITEM), circle or point",100 mm Strobe / glitter shell,240
+AF-PYR-SHELL_100_RING,Pyro,item,pyro_shell_100_ring,100 mm Ring shell,"Block (AFITEM), circle or point",100 mm Ring shell,240
+AF-PYR-SHELL_100_HEART,Pyro,item,pyro_shell_100_heart,100 mm Heart pattern shell,"Block (AFITEM), circle or point",100 mm Heart pattern shell,240
+AF-PYR-SHELL_100_STAR,Pyro,item,pyro_shell_100_star,100 mm Star pattern shell,"Block (AFITEM), circle or point",100 mm Star pattern shell,240
+AF-PYR-SHELL_100_SMILEY,Pyro,item,pyro_shell_100_smiley,100 mm Smiley pattern shell,"Block (AFITEM), circle or point",100 mm Smiley pattern shell,240
+AF-PYR-SHELL_100_HORSETAIL,Pyro,item,pyro_shell_100_horsetail,100 mm Horsetail shell,"Block (AFITEM), circle or point",100 mm Horsetail shell,240
+AF-PYR-SHELL_100_CRACKLING,Pyro,item,pyro_shell_100_crackling,100 mm Crackling (dragon eggs) shell,"Block (AFITEM), circle or point",100 mm Crackling (dragon eggs) shell,240
+AF-PYR-SHELL_100_SALUTE,Pyro,item,pyro_shell_100_salute,100 mm Salute (report) shell,"Block (AFITEM), circle or point",100 mm Salute (report) shell,240
+AF-PYR-SHELL_100_MULTIBREAK,Pyro,item,pyro_shell_100_multibreak,100 mm Multi-break (3 breaks) shell,"Block (AFITEM), circle or point",100 mm Multi-break (3 breaks) shell,240
+AF-PYR-SHELL_100_COLORCHANGE,Pyro,item,pyro_shell_100_colorchange,100 mm Colour-changing shell,"Block (AFITEM), circle or point",100 mm Colour-changing shell,240
+AF-PYR-SHELL_100_COMETTAIL,Pyro,item,pyro_shell_100_comettail,100 mm Comet-tail (rising tail) shell,"Block (AFITEM), circle or point",100 mm Comet-tail (rising tail) shell,240
+AF-PYR-SHELL_125_PEONY,Pyro,item,pyro_shell_125_peony,125 mm Peony shell,"Block (AFITEM), circle or point",125 mm Peony shell,240
+AF-PYR-SHELL_125_CHRYSANTHEMUM,Pyro,item,pyro_shell_125_chrysanthemum,125 mm Chrysanthemum shell,"Block (AFITEM), circle or point",125 mm Chrysanthemum shell,240
+AF-PYR-SHELL_125_DAHLIA,Pyro,item,pyro_shell_125_dahlia,125 mm Dahlia shell,"Block (AFITEM), circle or point",125 mm Dahlia shell,240
+AF-PYR-SHELL_125_WILLOW,Pyro,item,pyro_shell_125_willow,125 mm Willow shell,"Block (AFITEM), circle or point",125 mm Willow shell,240
+AF-PYR-SHELL_125_KAMURO,Pyro,item,pyro_shell_125_kamuro,125 mm Kamuro (gold brocade) shell,"Block (AFITEM), circle or point",125 mm Kamuro (gold brocade) shell,240
+AF-PYR-SHELL_125_PALM,Pyro,item,pyro_shell_125_palm,125 mm Palm shell,"Block (AFITEM), circle or point",125 mm Palm shell,240
+AF-PYR-SHELL_125_CROSSETTE,Pyro,item,pyro_shell_125_crossette,125 mm Crossette shell,"Block (AFITEM), circle or point",125 mm Crossette shell,240
+AF-PYR-SHELL_125_STROBE,Pyro,item,pyro_shell_125_strobe,125 mm Strobe / glitter shell,"Block (AFITEM), circle or point",125 mm Strobe / glitter shell,240
+AF-PYR-SHELL_125_RING,Pyro,item,pyro_shell_125_ring,125 mm Ring shell,"Block (AFITEM), circle or point",125 mm Ring shell,240
+AF-PYR-SHELL_125_HEART,Pyro,item,pyro_shell_125_heart,125 mm Heart pattern shell,"Block (AFITEM), circle or point",125 mm Heart pattern shell,240
+AF-PYR-SHELL_125_STAR,Pyro,item,pyro_shell_125_star,125 mm Star pattern shell,"Block (AFITEM), circle or point",125 mm Star pattern shell,240
+AF-PYR-SHELL_125_SMILEY,Pyro,item,pyro_shell_125_smiley,125 mm Smiley pattern shell,"Block (AFITEM), circle or point",125 mm Smiley pattern shell,240
+AF-PYR-SHELL_125_HORSETAIL,Pyro,item,pyro_shell_125_horsetail,125 mm Horsetail shell,"Block (AFITEM), circle or point",125 mm Horsetail shell,240
+AF-PYR-SHELL_125_CRACKLING,Pyro,item,pyro_shell_125_crackling,125 mm Crackling (dragon eggs) shell,"Block (AFITEM), circle or point",125 mm Crackling (dragon eggs) shell,240
+AF-PYR-SHELL_125_SALUTE,Pyro,item,pyro_shell_125_salute,125 mm Salute (report) shell,"Block (AFITEM), circle or point",125 mm Salute (report) shell,240
+AF-PYR-SHELL_125_MULTIBREAK,Pyro,item,pyro_shell_125_multibreak,125 mm Multi-break (3 breaks) shell,"Block (AFITEM), circle or point",125 mm Multi-break (3 breaks) shell,240
+AF-PYR-SHELL_125_COLORCHANGE,Pyro,item,pyro_shell_125_colorchange,125 mm Colour-changing shell,"Block (AFITEM), circle or point",125 mm Colour-changing shell,240
+AF-PYR-SHELL_125_COMETTAIL,Pyro,item,pyro_shell_125_comettail,125 mm Comet-tail (rising tail) shell,"Block (AFITEM), circle or point",125 mm Comet-tail (rising tail) shell,240
+AF-PYR-SHELL_150_PEONY,Pyro,item,pyro_shell_150_peony,150 mm Peony shell,"Block (AFITEM), circle or point",150 mm Peony shell,240
+AF-PYR-SHELL_150_CHRYSANTHEMUM,Pyro,item,pyro_shell_150_chrysanthemum,150 mm Chrysanthemum shell,"Block (AFITEM), circle or point",150 mm Chrysanthemum shell,240
+AF-PYR-SHELL_150_DAHLIA,Pyro,item,pyro_shell_150_dahlia,150 mm Dahlia shell,"Block (AFITEM), circle or point",150 mm Dahlia shell,240
+AF-PYR-SHELL_150_WILLOW,Pyro,item,pyro_shell_150_willow,150 mm Willow shell,"Block (AFITEM), circle or point",150 mm Willow shell,240
+AF-PYR-SHELL_150_KAMURO,Pyro,item,pyro_shell_150_kamuro,150 mm Kamuro (gold brocade) shell,"Block (AFITEM), circle or point",150 mm Kamuro (gold brocade) shell,240
+AF-PYR-SHELL_150_PALM,Pyro,item,pyro_shell_150_palm,150 mm Palm shell,"Block (AFITEM), circle or point",150 mm Palm shell,240
+AF-PYR-SHELL_150_CROSSETTE,Pyro,item,pyro_shell_150_crossette,150 mm Crossette shell,"Block (AFITEM), circle or point",150 mm Crossette shell,240
+AF-PYR-SHELL_150_STROBE,Pyro,item,pyro_shell_150_strobe,150 mm Strobe / glitter shell,"Block (AFITEM), circle or point",150 mm Strobe / glitter shell,240
+AF-PYR-SHELL_150_RING,Pyro,item,pyro_shell_150_ring,150 mm Ring shell,"Block (AFITEM), circle or point",150 mm Ring shell,240
+AF-PYR-SHELL_150_HEART,Pyro,item,pyro_shell_150_heart,150 mm Heart pattern shell,"Block (AFITEM), circle or point",150 mm Heart pattern shell,240
+AF-PYR-SHELL_150_STAR,Pyro,item,pyro_shell_150_star,150 mm Star pattern shell,"Block (AFITEM), circle or point",150 mm Star pattern shell,240
+AF-PYR-SHELL_150_SMILEY,Pyro,item,pyro_shell_150_smiley,150 mm Smiley pattern shell,"Block (AFITEM), circle or point",150 mm Smiley pattern shell,240
+AF-PYR-SHELL_150_HORSETAIL,Pyro,item,pyro_shell_150_horsetail,150 mm Horsetail shell,"Block (AFITEM), circle or point",150 mm Horsetail shell,240
+AF-PYR-SHELL_150_CRACKLING,Pyro,item,pyro_shell_150_crackling,150 mm Crackling (dragon eggs) shell,"Block (AFITEM), circle or point",150 mm Crackling (dragon eggs) shell,240
+AF-PYR-SHELL_150_SALUTE,Pyro,item,pyro_shell_150_salute,150 mm Salute (report) shell,"Block (AFITEM), circle or point",150 mm Salute (report) shell,240
+AF-PYR-SHELL_150_MULTIBREAK,Pyro,item,pyro_shell_150_multibreak,150 mm Multi-break (3 breaks) shell,"Block (AFITEM), circle or point",150 mm Multi-break (3 breaks) shell,240
+AF-PYR-SHELL_150_COLORCHANGE,Pyro,item,pyro_shell_150_colorchange,150 mm Colour-changing shell,"Block (AFITEM), circle or point",150 mm Colour-changing shell,240
+AF-PYR-SHELL_150_COMETTAIL,Pyro,item,pyro_shell_150_comettail,150 mm Comet-tail (rising tail) shell,"Block (AFITEM), circle or point",150 mm Comet-tail (rising tail) shell,240
+AF-PYR-CAKE_25_30MM,Pyro,item,pyro_cake_25_30mm,25-shot straight cake (30 mm),"Block (AFITEM), circle or point",25-shot straight cake (30 mm),240
+AF-PYR-CAKE_49_30MM_FAN,Pyro,item,pyro_cake_49_30mm_fan,49-shot fan cake (30 mm),"Block (AFITEM), circle or point",49-shot fan cake (30 mm),240
+AF-PYR-CAKE_36_30MM_V,Pyro,item,pyro_cake_36_30mm_v,36-shot V-fan cake (30 mm),"Block (AFITEM), circle or point",36-shot V-fan cake (30 mm),240
+AF-PYR-CAKE_36_30MM_W,Pyro,item,pyro_cake_36_30mm_w,36-shot W-fan cake (30 mm),"Block (AFITEM), circle or point",36-shot W-fan cake (30 mm),240
+AF-PYR-CAKE_100_20MM_ZIPPER,Pyro,item,pyro_cake_100_20mm_zipper,100-shot Z / zipper cake (20 mm),"Block (AFITEM), circle or point",100-shot Z / zipper cake (20 mm),240
+AF-PYR-CAKE_100_20MM,Pyro,item,pyro_cake_100_20mm,100-shot straight cake (20 mm),"Block (AFITEM), circle or point",100-shot straight cake (20 mm),240
+AF-PYR-CAKE_200_25MM_FINALE,Pyro,item,pyro_cake_200_25mm_finale,200-shot finale cake (25 mm),"Block (AFITEM), circle or point",200-shot finale cake (25 mm),240
+AF-PYR-CAKE_500_20MM_FINALE,Pyro,item,pyro_cake_500_20mm_finale,500-shot finale cake (20 mm),"Block (AFITEM), circle or point",500-shot finale cake (20 mm),240
+AF-PYR-CAKE_25_50MM_KAMURO,Pyro,item,pyro_cake_25_50mm_kamuro,25-shot kamuro cake (50 mm),"Block (AFITEM), circle or point",25-shot kamuro cake (50 mm),240
+AF-PYR-CAKE_30_30MM_WILLOW,Pyro,item,pyro_cake_30_30mm_willow,30-shot willow fan cake (30 mm),"Block (AFITEM), circle or point",30-shot willow fan cake (30 mm),240
+AF-PYR-COMET_30MM,Pyro,item,pyro_comet_30mm,30 mm comet (gold tail),"Block (AFITEM), circle or point",30 mm comet (gold tail),240
+AF-PYR-COMET_50MM_SILVER,Pyro,item,pyro_comet_50mm_silver,50 mm comet (silver tail),"Block (AFITEM), circle or point",50 mm comet (silver tail),240
+AF-PYR-COMET_50MM_CROSSETTE,Pyro,item,pyro_comet_50mm_crossette,50 mm crossette comet,"Block (AFITEM), circle or point",50 mm crossette comet,240
+AF-PYR-CANDLE_8BALL_25MM,Pyro,item,pyro_candle_8ball_25mm,8-ball roman candle (25 mm),"Block (AFITEM), circle or point",8-ball roman candle (25 mm),240
+AF-PYR-CANDLE_10BALL_30MM_COMET,Pyro,item,pyro_candle_10ball_30mm_comet,10-ball comet candle (30 mm),"Block (AFITEM), circle or point",10-ball comet candle (30 mm),240
+AF-PYR-SINGLE_SHOT_30MM,Pyro,item,pyro_single_shot_30mm,"Single shot (30 mm, peony)","Block (AFITEM), circle or point","Single shot (30 mm, peony)",240
+AF-PYR-MINE_75MM,Pyro,item,pyro_mine_75mm,75 mm ground mine,"Block (AFITEM), circle or point",75 mm ground mine,240
+AF-PYR-MINE_50MM_CRACKLING,Pyro,item,pyro_mine_50mm_crackling,50 mm crackling mine,"Block (AFITEM), circle or point",50 mm crackling mine,240
+AF-PYR-MINE_100MM_AERIAL,Pyro,item,pyro_mine_100mm_aerial,100 mm aerial mine (bursts at 40 m),"Block (AFITEM), circle or point",100 mm aerial mine (bursts at 40 m),240
+AF-PYR-GERB_1M_10S,Pyro,item,pyro_gerb_1m_10s,Gerb 1 m × 10 s (silver),"Block (AFITEM), circle or point",Gerb 1 m × 10 s (silver),240
+AF-PYR-GERB_3M_15S,Pyro,item,pyro_gerb_3m_15s,Gerb 3 m × 15 s (gold),"Block (AFITEM), circle or point",Gerb 3 m × 15 s (gold),240
+AF-PYR-GERB_6M_10S,Pyro,item,pyro_gerb_6m_10s,Gerb 6 m × 10 s (silver),"Block (AFITEM), circle or point",Gerb 6 m × 10 s (silver),240
+AF-PYR-GERB_8M_30S,Pyro,item,pyro_gerb_8m_30s,Gerb 8 m × 30 s (gold crackle),"Block (AFITEM), circle or point",Gerb 8 m × 30 s (gold crackle),240
+AF-PYR-WATERFALL_10M,Pyro,item,pyro_waterfall_10m,Waterfall / Niagara 10 m wide × 30 s,"Block (AFITEM), circle or point",Waterfall / Niagara 10 m wide × 30 s,240
+AF-PYR-WATERFALL_30M,Pyro,item,pyro_waterfall_30m,Waterfall / Niagara 30 m wide × 45 s,"Block (AFITEM), circle or point",Waterfall / Niagara 30 m wide × 45 s,240
+AF-PYR-WHEEL_1_5M,Pyro,item,pyro_wheel_1_5m,Catherine wheel 1.5 m × 30 s,"Block (AFITEM), circle or point",Catherine wheel 1.5 m × 30 s,240
+AF-PYR-WHEEL_3M,Pyro,item,pyro_wheel_3m,Spinner wheel 3 m × 40 s,"Block (AFITEM), circle or point",Spinner wheel 3 m × 40 s,240
+AF-PYR-LANCEWORK_SET_PIECE,Pyro,item,pyro_lancework_set_piece,Lancework set piece (logo / text outline) × 40 s,"Block (AFITEM), circle or point",Lancework set piece (logo / text outline) × 40 s,240
+AF-PYR-FLASH_POT,Pyro,item,pyro_flash_pot,"Flash pot (white flash, 3 m)","Block (AFITEM), circle or point","Flash pot (white flash, 3 m)",240
+AF-PYR-CONCUSSION_MORTAR,Pyro,item,pyro_concussion_mortar,Concussion mortar (bang + flash),"Block (AFITEM), circle or point",Concussion mortar (bang + flash),240
+AF-PYR-AIRBURST_5M,Pyro,item,pyro_airburst_5m,Airburst 5 m (silver),"Block (AFITEM), circle or point",Airburst 5 m (silver),240
+AF-PYR-AIRBURST_10M_RED,Pyro,item,pyro_airburst_10m_red,Airburst 10 m (red),"Block (AFITEM), circle or point",Airburst 10 m (red),240
+AF-PYR-STAGE_GERB_3M_3S,Pyro,item,pyro_stage_gerb_3m_3s,Stage gerb 3 m × 3 s,"Block (AFITEM), circle or point",Stage gerb 3 m × 3 s,240
+AF-PYR-STAGE_GERB_5M_5S,Pyro,item,pyro_stage_gerb_5m_5s,Stage gerb 5 m × 5 s (gold),"Block (AFITEM), circle or point",Stage gerb 5 m × 5 s (gold),240
+AF-PYR-WATER_SHELL_75MM,Pyro,item,pyro_water_shell_75mm,75 mm water shell (half-sphere on the water),"Block (AFITEM), circle or point",75 mm water shell (half-sphere on the water),240
+AF-PYR-WATER_SHELL_100MM,Pyro,item,pyro_water_shell_100mm,100 mm water shell (gold),"Block (AFITEM), circle or point",100 mm water shell (gold),240
+AF-PYR-WATER_MINE_50MM,Pyro,item,pyro_water_mine_50mm,50 mm water mine,"Block (AFITEM), circle or point",50 mm water mine,240
+AF-PYR-WATER_GERB_4M_15S,Pyro,item,pyro_water_gerb_4m_15s,Floating gerb 4 m × 15 s,"Block (AFITEM), circle or point",Floating gerb 4 m × 15 s,240
+AF-PYR-WATER_COMET_SWIMMER,Pyro,item,pyro_water_comet_swimmer,Water comet / swimmer (skims 40 m),"Block (AFITEM), circle or point",Water comet / swimmer (skims 40 m),240
+AF-PYR-WATER_FISH_SWARM,Pyro,item,pyro_water_fish_swarm,Water fish swarm (20 skimmers),"Block (AFITEM), circle or point",Water fish swarm (20 skimmers),240
+AF-PYR-SFX_COLD_SPARK_3M,Pyro,item,sfx_cold_spark_3m,Cold spark machine 1–3 m,"Block (AFITEM), circle or point",Cold spark machine 1–3 m,240
+AF-PYR-SFX_COLD_SPARK_5M,Pyro,item,sfx_cold_spark_5m,Cold spark machine 1–5 m (outdoor),"Block (AFITEM), circle or point",Cold spark machine 1–5 m (outdoor),240
+AF-PYR-SFX_COLD_SPARK_WATERFALL,Pyro,item,sfx_cold_spark_waterfall,"Cold spark waterfall (hung, 4 m drop)","Block (AFITEM), circle or point","Cold spark waterfall (hung, 4 m drop)",240
+AF-PYR-SFX_FLAME_PROJECTOR_8M,Pyro,item,sfx_flame_projector_8m,Flame projector 8 m (as Single Flame Jet),"Block (AFITEM), circle or point",Flame projector 8 m (as Single Flame Jet),240
+AF-PYR-SFX_FLAME_BURST_10M,Pyro,item,sfx_flame_burst_10m,Flame burst 10 m (as Flame Burst Module),"Block (AFITEM), circle or point",Flame burst 10 m (as Flame Burst Module),240
+AF-PYR-SFX_CO2_JET_8M,Pyro,item,sfx_co2_jet_8m,CO2 jet 8 m (vertical plume),"Block (AFITEM), circle or point",CO2 jet 8 m (vertical plume),240
+AF-PYR-SFX_CRYO_CANNON_12M,Pyro,item,sfx_cryo_cannon_12m,Cryo cannon 12 m,"Block (AFITEM), circle or point",Cryo cannon 12 m,240
+AF-PYR-SFX_CONFETTI_CANNON,Pyro,item,sfx_confetti_cannon,Confetti cannon (15 m throw),"Block (AFITEM), circle or point",Confetti cannon (15 m throw),240
+AF-PYR-SFX_STREAMER_CANNON,Pyro,item,sfx_streamer_cannon,"Streamer cannon (gold, 20 m)","Block (AFITEM), circle or point","Streamer cannon (gold, 20 m)",240
+AF-PYR-SFX_SMOKE_LOW_FOG,Pyro,item,sfx_smoke_low_fog,Low fog / smoke machine,"Block (AFITEM), circle or point",Low fog / smoke machine,240
+AF-PYR-SFX_HAZE_MACHINE,Pyro,item,sfx_haze_machine,Haze machine (for laser and light beams),"Block (AFITEM), circle or point",Haze machine (for laser and light beams),240
