@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { inventory } from '../showModel';
-import { readFountainDesign } from '../generator/fountainDesign';
-import { measureShow, showGates } from '../generator/showMetrics';
-import { makeSong, SONGS, SITES } from '../generator/evalCorpus';
-import { runCase, siteContext } from '../generator/showGenerators';
+import { inventory } from '../../showModel';
+import { readFountainDesign } from '../fountainDesign';
+import { measureShow, showGates } from '../showMetrics';
+import { makeSong, SONGS, SITES } from '../evalCorpus';
+import { runCase, siteContext } from '../showGenerators';
 
 const fixtures = SITES.line().fixtures;
 const items = inventory(fixtures);

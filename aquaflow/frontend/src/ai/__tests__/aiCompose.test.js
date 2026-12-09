@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-import { makeSong, SONGS, SITES } from '../evalCorpus';
-import { siteContext } from '../showGenerators';
-import { compileStudio } from '../../showModel';
-import { composeContext, composeProposal, describeForCompose, fitLook, requestCompose, setLevels, validatePlacements } from '../../../ai/aiCompose';
+import { makeSong, SONGS, SITES } from '../../show/generator/evalCorpus';
+import { siteContext } from '../../show/generator/showGenerators';
+import { compileStudio } from '../../show/showModel';
+import { composeContext, composeProposal, describeForCompose, fitLook, requestCompose, setLevels, validatePlacements } from '../aiCompose';
 
 const site = siteContext(SITES.ring().fixtures);
 const pop = makeSong(SONGS.pop);

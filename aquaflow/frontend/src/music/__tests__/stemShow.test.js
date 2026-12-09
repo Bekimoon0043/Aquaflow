@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { makeSong, SONGS, SITES } from '../evalCorpus';
-import { siteContext } from '../showGenerators';
-import { readStudio, compileStudio } from '../../showModel';
-import { availableSources, songStem } from '../../../music/stemProgram';
-import { lookById } from '../lookLibrary';
-import { canPerform } from '../phraseSearch';
-import { musicGain } from '../../patterns/wavePatterns';
-import { measureShow } from '../showMetrics';
-import { STEM_LOOK_FAMILIES, nameRows, stemShow } from '../../../music/stemShow';
+import { makeSong, SONGS, SITES } from '../../show/generator/evalCorpus';
+import { siteContext } from '../../show/generator/showGenerators';
+import { readStudio, compileStudio } from '../../show/showModel';
+import { availableSources, songStem } from '../stemProgram';
+import { lookById } from '../../show/generator/lookLibrary';
+import { canPerform } from '../../show/generator/phraseSearch';
+import { musicGain } from '../../show/patterns/wavePatterns';
+import { measureShow } from '../../show/generator/showMetrics';
+import { STEM_LOOK_FAMILIES, nameRows, stemShow } from '../stemShow';
 
 const song = makeSong(SONGS.pop);
 const fixtures = SITES.ring().fixtures;

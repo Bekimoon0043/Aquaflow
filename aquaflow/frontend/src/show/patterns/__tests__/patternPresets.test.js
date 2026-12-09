@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { compileStudio, envelopeValue, inventory, orderMembers, readStudio } from '../showModel';
+import { compileStudio, envelopeValue, inventory, orderMembers, readStudio } from '../../showModel';
 import {
   applyMatchingLights, applyPattern, ensureGroup, mirrorHalves, patternEnvelope, quickGroups, raiseJetsPatch,
   recipeLevelRange, showVisibility, snapCycles, visibilityCheck,
-} from '../patterns/patternPresets';
+} from '../patternPresets';
 
 // Eight perimeter jets on a circle plus four lights.
 const ring = (prefix, n, radius, extra) => Array.from({ length: n }, (_, i) => ({

@@ -1,14 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { analyzeSamples, clickTrack } from '../musicAnalysis';
-import { analyzeStem, drumTrack, toneTrack } from '../stemAnalysis';
-import { compileStudio, inventory, readStudio } from '../../show/showModel';
-import { builderGroups } from '../../show/patterns/patternPresets';
-import { designGroups, nozzleKind, readFountainDesign } from '../../show/generator/fountainDesign';
-import { followHardware, pumpCurve, valveSpans } from '../../hardware/hardwareFollow';
-import { FAMOUS_PATTERNS, famousFor } from '../../show/patterns/famousPatterns';
-import { designRows, fitToControl, patternsFromMusic } from '../musicPatterns';
-import { sourceById } from '../stemProgram';
-import { checkPlcLimits, clipsForPlc, nozzleLinks } from '../../hardware/plcLimits';
+import { analyzeSamples, clickTrack } from '../../../music/musicAnalysis';
+import { analyzeStem, drumTrack, toneTrack } from '../../../music/stemAnalysis';
+import { compileStudio, inventory, readStudio } from '../../showModel';
+import { builderGroups } from '../../patterns/patternPresets';
+import { designGroups, nozzleKind, readFountainDesign } from '../fountainDesign';
+import { followHardware, pumpCurve, valveSpans } from '../../../hardware/hardwareFollow';
+import { FAMOUS_PATTERNS, famousFor } from '../../patterns/famousPatterns';
+import { designRows, fitToControl, patternsFromMusic } from '../../../music/musicPatterns';
+import { sourceById } from '../../../music/stemProgram';
+import { checkPlcLimits, clipsForPlc, nozzleLinks } from '../../../hardware/plcLimits';
 
 // A ring of 16 straight jets, each with its own solenoid and light; pump A feeds jets 0–7,
 // pump B jets 8–15 and two rotating baskets in the middle that have no valves.

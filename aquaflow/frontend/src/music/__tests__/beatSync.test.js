@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { compileStudio, envelopeValue, inventory, readStudio, resolveMembers } from '../showModel';
-import { MIN_OFF_S, MIN_ON_S, buildPatternUnit, quickGroups, snapCycles } from '../patterns/patternPresets';
-import { fillSong, grid, nearestBar, snapRangeToBars, syncPatternOptions, wholeBeatLap } from '../../music/beatSync';
-import { analyzeSamples, clickTrack } from '../../music/musicAnalysis';
+import { compileStudio, envelopeValue, inventory, readStudio, resolveMembers } from '../../show/showModel';
+import { MIN_OFF_S, MIN_ON_S, buildPatternUnit, quickGroups, snapCycles } from '../../show/patterns/patternPresets';
+import { fillSong, grid, nearestBar, snapRangeToBars, syncPatternOptions, wholeBeatLap } from '../beatSync';
+import { analyzeSamples, clickTrack } from '../musicAnalysis';
 
 const ring = (prefix, n, radius, extra) => Array.from({ length: n }, (_, i) => ({
   id: `${prefix}-${i + 1}`, label: `${prefix} ${i + 1}`,

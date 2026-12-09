@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { compileStudio, envelopeValue, inventory, readStudio } from '../showModel';
-import { showBlocks, resizeBlock, moveBlock } from '../showBlocks';
+import { compileStudio, envelopeValue, inventory, readStudio } from '../../show/showModel';
+import { showBlocks, resizeBlock, moveBlock } from '../../show/showBlocks';
 import {
   STEP_FULL, STEP_SOFT, barAt, barStart, beatPosition, beatUnit, buildBeatUnit, clipEstimate, loopEnvelope, loopPieces,
   loopSeconds, newBeatSpec, newRow, reshapeSpec, rhythmSteps, rowColors, rowLevel, rowNotes, stepColorIndex,
-} from '../../music/beatPattern';
+} from '../beatPattern';
 
 const N = 12;
 const fixtures = [
