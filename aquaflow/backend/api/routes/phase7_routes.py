@@ -92,7 +92,7 @@ async def load_bundle(bundle_id: str):
     from engine.runtime_transport import get_transport
     from services.diagnostics import get_diagnostics
 
-    bundle_path = Path("compiled") / f"{bundle_id}.luxshow"
+    bundle_path = _bundle_file(bundle_id)
     if not bundle_path.exists():
         raise HTTPException(404, f"Bundle {bundle_id} not found")
     try:
@@ -108,10 +108,20 @@ async def load_bundle(bundle_id: str):
         raise HTTPException(500, detail=str(e))
 
 
+def _bundle_file(bundle_id: str):
+    """compiled/<id>.luxshow for an id from the URL; ids with path separators
+    (incl. the Windows backslash), '..' or a drive colon are rejected — the delete
+    route could otherwise unlink any *.luxshow file on the machine."""
+    from pathlib import Path
+    from security.paths import is_safe_identifier
+    if not is_safe_identifier(bundle_id):
+        raise HTTPException(400, f"Invalid bundle id {bundle_id!r}")
+    return Path("compiled") / f"{bundle_id}.luxshow"
+
+
 @phase7_router.delete("/compiler/bundles/{bundle_id}")
 async def delete_bundle(bundle_id: str):
-    from pathlib import Path
-    bundle_path = Path("compiled") / f"{bundle_id}.luxshow"
+    bundle_path = _bundle_file(bundle_id)
     if bundle_path.exists():
         bundle_path.unlink()
     return {"ok": True, "deleted": bundle_id}

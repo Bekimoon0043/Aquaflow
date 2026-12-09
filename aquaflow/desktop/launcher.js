@@ -107,10 +107,11 @@ function detectPortFromLog(text) {
 function startEngine({ port, licenseSecret, corsOrigins = [], extraEnv = {}, onLog = () => {}, portTimeoutMs = 8000, _engine = null }) {
   const { command, args, cwd, mode } = _engine || resolveEngine();
   // CORS origins the engine must allow, read by get_allowed_origins() at startup (works on
-  // the already-built engine, no rebuild): "null" covers a file:// fallback; callers add the
-  // loopback UI-server origin. (The backend regex already allows any 127.0.0.1 port — this is
+  // the already-built engine, no rebuild); callers add the loopback UI-server origin. (The backend regex already allows any 127.0.0.1 port — this is
   // belt-and-braces.) Merge with any pre-set value rather than clobbering it.
-  const corsList = [process.env.AQUAFLOW_CORS_ORIGINS, "null"].concat(corsOrigins).filter(Boolean).join(",");
+  // "null" is intentionally NOT added: the renderer is served over http://127.0.0.1, and
+  // "null" is the Origin of sandboxed iframes / data: URLs on any web site (CSRF risk).
+  const corsList = [process.env.AQUAFLOW_CORS_ORIGINS].concat(corsOrigins).filter(Boolean).join(",");
   const env = {
     ...process.env,
     AQUAFLOW_HOST: "127.0.0.1",

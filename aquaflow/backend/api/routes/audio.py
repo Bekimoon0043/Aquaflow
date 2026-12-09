@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import APIRouter, UploadFile, File, HTTPException, BackgroundTasks
-import uuid
+from security.paths import resolve_within, safe_filename
 from fastapi.responses import JSONResponse
 
 router = APIRouter()
@@ -364,7 +364,10 @@ async def upload_audio(background_tasks: BackgroundTasks, file: UploadFile = Fil
         raise HTTPException(413, f"File too large ({size_mb:.1f} MB). Maximum is {MAX_FILE_SIZE_MB} MB.")
 
     job_id   = str(uuid.uuid4())[:8]
-    filename = f"{job_id}_{file.filename}"
+    # The client's file name is display metadata only. The stored name is reduced to a
+    # bare base name: "..\..\x.mp3" used to write outside AUDIO_DIR (and the delete
+    # endpoint would later unlink whatever that path pointed at).
+    filename = f"{job_id}_{safe_filename(file.filename, default='audio' + suffix)}"
     file_path = AUDIO_DIR / filename
 
     file_path.write_bytes(content)
@@ -465,7 +468,8 @@ async def sync_to_show(body: dict):
         }
         pump_clips.append({
             "id":        f"pump_{start_ms}",
-            "end": round(end_ms / 1000, 3),
+            # was "end" twice — pump clips carried no start time at all
+            "start": round(start_ms / 1000, 3),
             "end": round(end_ms / 1000, 3),
             "label":     label_map.get(section["label"], "Pump"),
             "value":     min(1.0, round(energy, 2)),
@@ -559,8 +563,11 @@ async def delete_audio(job_id: str):
     job = _jobs.get(job_id)
     if not job:
         raise HTTPException(404, f"Job '{job_id}' not found")
-    file_path = AUDIO_DIR / job.get("stored_name", "")
-    if file_path.exists():
+    try:
+        file_path = resolve_within(AUDIO_DIR, job.get("stored_name") or "")
+    except ValueError:
+        file_path = None  # a job record must never point outside AUDIO_DIR
+    if file_path is not None and file_path.is_file():
         file_path.unlink()
     del _jobs[job_id]
     _save_jobs()

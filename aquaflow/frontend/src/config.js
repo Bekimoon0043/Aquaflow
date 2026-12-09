@@ -43,5 +43,20 @@ const fallbackWsUrl = `${rawOrigin.replace(/^http/, "ws")}/ws`;
 
 export const API_BASE_URL = rawApiBase;
 export const BACKEND_ORIGIN = trimTrailingSlash(rawOrigin);
-export const WS_URL = trimTrailingSlash(queryWsUrl || (queryApiBase ? "" : envWsUrl) || storedWsUrl || fallbackWsUrl);
+
+// Optional API token. Only needed when the backend is started with AQUAFLOW_API_TOKEN
+// (i.e. served to other machines); the desktop app's loopback engine does not use one.
+// Sources, first wins: ?token=… → localStorage "aquaflow.apiToken" → VITE_API_TOKEN.
+export const API_TOKEN =
+  readBrowserOverride("token") || readStorageOverride("aquaflow.apiToken") ||
+  import.meta.env.VITE_API_TOKEN || "";
+
+/** Append the API token as a query parameter (browsers cannot set WebSocket headers). */
+export function withTokenQuery(url, token = API_TOKEN) {
+  if (!token || !url) return url;
+  return `${url}${url.includes("?") ? "&" : "?"}token=${encodeURIComponent(token)}`;
+}
+
+export const WS_URL = withTokenQuery(
+  trimTrailingSlash(queryWsUrl || (queryApiBase ? "" : envWsUrl) || storedWsUrl || fallbackWsUrl));
 export const HEALTH_URL = `${BACKEND_ORIGIN}/api/health`;

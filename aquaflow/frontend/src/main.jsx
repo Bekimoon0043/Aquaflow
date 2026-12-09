@@ -4,6 +4,10 @@ import App from './App.jsx'
 import AppLicenseGate from './components/AppLicenseGate.jsx'
 import { installGlobalCrashHandler } from './utils/crashReporter'
 import { trackEvent } from './utils/analytics'
+import { installApiAuth } from './utils/apiAuth'
+
+// Attach the optional API token to every backend request (no-op when none is set).
+installApiAuth()
 
 // AQ-S4-002: auto-capture uncaught UI errors + rejections and upload them.
 installGlobalCrashHandler()

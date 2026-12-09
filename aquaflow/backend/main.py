@@ -6,6 +6,8 @@ Phase 6 wired: safety kernel, runtime transport, phase6 routes
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 import asyncio
+import logging
+import math
 import os
 import sys
 import uvicorn
@@ -82,7 +84,24 @@ from safety.safety_kernel import get_safety_kernel
 from engine.runtime_transport import get_transport
 from license.license_routes import router as license_router
 
-APP_VERSION = "0.1.0"
+def _resolve_app_version() -> str:
+    """The product version reported by /api/health. The desktop launcher passes the
+    Electron app version; a source checkout reads desktop/package.json (the single
+    place the product version is bumped). Never a hardcoded literal — it used to be
+    "0.1.0" regardless of the shipped release."""
+    env_version = os.getenv("AQUAFLOW_APP_VERSION", "").strip()
+    if env_version:
+        return env_version
+    try:
+        import json
+        from pathlib import Path
+        pkg = Path(__file__).resolve().parent.parent / "desktop" / "package.json"
+        return str(json.loads(pkg.read_text(encoding="utf-8"))["version"])
+    except Exception:
+        return "unknown"
+
+
+APP_VERSION = _resolve_app_version()
 DEFAULT_CORS_ORIGINS = [
     "http://localhost:3000",
     "http://localhost:3001",
@@ -96,11 +115,10 @@ DEFAULT_CORS_ORIGINS = [
     "http://127.0.0.1:3003",
     "http://127.0.0.1:4173",
     "http://127.0.0.1:5173",
-    # Packaged desktop app (AF-PKG): the frontend is loaded from file://, whose Origin header
-    # is the literal string "null". Allow it so the Electron renderer can reach the loopback
-    # engine. (The Electron launcher also injects this via AQUAFLOW_CORS_ORIGINS for already-
-    # built engines; keeping it in the defaults covers future rebuilds too.)
-    "null",
+    # NOTE: the literal origin "null" is deliberately NOT allowed. The packaged desktop app
+    # loads the UI from a loopback HTTP server (http://127.0.0.1:<port>, matched by the
+    # regex below), never from file://. "null" is also the Origin of sandboxed iframes and
+    # data: URLs on ANY web site, so allowing it let foreign pages drive the API.
 ]
 
 
@@ -412,6 +430,20 @@ app = FastAPI(
 
 ALLOWED_ORIGINS = get_allowed_origins()
 
+# Network admission control (Host / Origin / optional API token) — see
+# security/request_guard.py for the threat model. Added BEFORE CORSMiddleware so CORS
+# is the outer layer: preflights are answered by CORS, and a 401 from the guard still
+# carries CORS headers the UI can read.
+from security.request_guard import (
+    RequestGuardMiddleware, configured_api_token, configured_extra_hosts,
+)
+app.add_middleware(
+    RequestGuardMiddleware,
+    allowed_origins=ALLOWED_ORIGINS,
+    api_token=configured_api_token(),
+    extra_hosts=configured_extra_hosts(),
+)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
@@ -518,19 +550,65 @@ _last_telemetry_state = {}
 
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
+    """One operator connection. A malformed frame or a failing command is reported
+    back to that client and the connection stays open; the socket is always removed
+    from the broadcast list when the loop ends, however it ends (previously any
+    exception other than WebSocketDisconnect left a dead socket registered)."""
     await ws_manager.connect(websocket)
-    await websocket.send_json({
-        "type": "init",
-        "devices": device_manager.get_all_devices(),
-        "playback": show_engine.get_state(),
-        "show_snapshot": show_engine.get_snapshot(),
-    })
     try:
+        await websocket.send_json({
+            "type": "init",
+            "devices": device_manager.get_all_devices(),
+            "playback": show_engine.get_state(),
+            "show_snapshot": show_engine.get_snapshot(),
+        })
         while True:
-            data = await websocket.receive_json()
-            await handle_ws_message(data, websocket)
+            try:
+                data = await websocket.receive_json()
+            except (ValueError, TypeError, KeyError):
+                await websocket.send_json({
+                    "type": "error",
+                    "message": "Malformed WebSocket message (expected a JSON object)",
+                })
+                continue
+            msg_type = data.get("type") if isinstance(data, dict) else None
+            try:
+                await handle_ws_message(data, websocket)
+            except WebSocketDisconnect:
+                raise
+            except WsCommandError as exc:
+                await websocket.send_json({"type": "error", "message": str(exc)})
+            except Exception as exc:
+                _ws_log.exception("WebSocket command %r failed", msg_type)
+                await websocket.send_json({
+                    "type": "error",
+                    "message": f"Command '{msg_type}' failed: {exc}",
+                })
     except WebSocketDisconnect:
+        pass
+    except Exception as exc:  # send on a half-closed socket, etc.
+        _ws_log.debug("WebSocket closed with %r", exc)
+    finally:
         ws_manager.disconnect(websocket)
+
+
+class WsCommandError(ValueError):
+    """A WebSocket command was rejected because its arguments are invalid."""
+
+
+_ws_log = logging.getLogger("aquaflow.ws")
+
+
+def _finite_number(data: dict, key: str, default: float, lo: float, hi: float) -> float:
+    """A finite float from a WS message, bounded to [lo, hi] — or WsCommandError."""
+    raw = data.get(key, default)
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        raise WsCommandError(f"'{key}' must be a number, got {raw!r}") from None
+    if not math.isfinite(value) or not (lo <= value <= hi):
+        raise WsCommandError(f"'{key}' must be between {lo:g} and {hi:g}, got {raw!r}")
+    return value
 
 
 async def handle_ws_message(data: dict, ws: WebSocket):
@@ -587,11 +665,13 @@ async def handle_ws_message(data: dict, ws: WebSocket):
         elif action == "record":
             await show_engine.start_recording()
         elif action == "seek":
-            await show_engine.seek(data.get("position", 0))
+            # Out-of-range positions are clamped by the engine (as before); only
+            # non-numbers and NaN/inf are rejected.
+            await show_engine.seek(_finite_number(data, "position", 0.0, -1e9, 1e9))
         await broadcast_playback_state()
 
     elif msg_type == "set_bpm":
-        show_engine.set_bpm(float(data.get("bpm", 128)))
+        show_engine.set_bpm(_finite_number(data, "bpm", 128.0, 1.0, 999.0))
         await broadcast_playback_state()
         await broadcast_show_snapshot()
 
@@ -711,8 +791,6 @@ async def runtime_health_endpoint():
 
 
 if __name__ == "__main__":
-    import os
-
     # AF-HUB-000B — Production startup mode.
     #
     # Production default: NO reload, NO dev file watchers. uvicorn's reload=True spawns
@@ -723,11 +801,18 @@ if __name__ == "__main__":
     #   Production (default):   python main.py
     #   Development (opt-in):    AQUAFLOW_DEV=1 python main.py   (auto-reload + watchers)
     #
-    # Host/port are overridable via AQUAFLOW_HOST / AQUAFLOW_PORT.
+    # Host/port are overridable via AQUAFLOW_HOST / AQUAFLOW_PORT. The default bind is
+    # loopback: the API has no user accounts, so exposing it to a network requires
+    # AQUAFLOW_API_TOKEN (enforced by check_bind_exposure; see security/request_guard.py).
+    from security.request_guard import check_bind_exposure
     _truthy = ("1", "true", "yes", "on")
     dev_mode = os.getenv("AQUAFLOW_DEV", "").strip().lower() in _truthy
-    host = os.getenv("AQUAFLOW_HOST", "0.0.0.0")
+    host = os.getenv("AQUAFLOW_HOST", "127.0.0.1")
     port = int(os.getenv("AQUAFLOW_PORT", "8000"))
+    refusal = check_bind_exposure(host)
+    if refusal:
+        print(f"[startup] FATAL: {refusal}", file=sys.stderr, flush=True)
+        raise SystemExit(2)
 
     if dev_mode:
         # Developer convenience ONLY — file watchers + auto-reload. Never use this in a

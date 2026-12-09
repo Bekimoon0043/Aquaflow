@@ -3,6 +3,7 @@ geometry_service.py — AquaFlow Phase 9
 Pool geometry persistence and export service.
 Stores pool geometry projects and exports them for the hydraulic solver.
 """
+from security.paths import is_safe_identifier
 import json
 import hashlib
 import math
@@ -45,12 +46,16 @@ class GeometryService:
         return projects
 
     def load_project(self, project_id: str) -> Optional[dict]:
+        if not is_safe_identifier(project_id):   # URL id must not leave GEOMETRY_DIR
+            return None
         path = GEOMETRY_DIR / f"{project_id}.json"
         if not path.exists():
             return None
         return migrate_project(json.loads(path.read_text()))
 
     def delete_project(self, project_id: str) -> bool:
+        if not is_safe_identifier(project_id):
+            return False
         path = GEOMETRY_DIR / f"{project_id}.json"
         if path.exists():
             path.unlink()

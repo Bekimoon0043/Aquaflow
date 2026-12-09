@@ -47,9 +47,14 @@ def main() -> None:
 
     import uvicorn
     from main import app  # imports and wires the full app exactly as dev does
+    from security.request_guard import check_bind_exposure
 
     host = os.getenv("AQUAFLOW_HOST", "127.0.0.1")
     port = int(os.getenv("AQUAFLOW_PORT", "8000"))
+    refusal = check_bind_exposure(host)
+    if refusal:
+        print(f"[engine] FATAL: {refusal}", file=sys.stderr, flush=True)
+        raise SystemExit(2)
     print(f"[engine] AquaFlow engine (bundled) — PRODUCTION, serving on {host}:{port}",
           flush=True)
     uvicorn.run(app, host=host, port=port, reload=False, log_level="info")

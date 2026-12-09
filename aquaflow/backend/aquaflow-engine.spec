@@ -34,6 +34,7 @@ hiddenimports += collect_submodules("api.routes")
 hiddenimports += collect_submodules("services")
 hiddenimports += collect_submodules("engine")
 hiddenimports += collect_submodules("safety")
+hiddenimports += collect_submodules("security")   # request guard + path safety
 # PLC integration libraries (1.2.5): python-snap7 (pure Python), asyncua (+ its
 # crypto stack), pycomm3. All three are imported lazily inside driver methods,
 # which PyInstaller's static analysis does not follow.

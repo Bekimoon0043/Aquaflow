@@ -494,7 +494,7 @@ async function boot() {
       // Belt-and-braces: the backend regex already allows any 127.0.0.1 port, but list the
       // UI server's exact origin too so CORS holds even if the regex ever changes.
       corsOrigins: ui ? [`http://127.0.0.1:${ui.port}`] : [],
-      extraEnv: directorKeyEnv(),
+      extraEnv: { ...directorKeyEnv(), AQUAFLOW_APP_VERSION: app.getVersion() },
       onLog: (line) => engineLog(line),
     });
 

@@ -15,6 +15,7 @@ import uuid
 import asyncio
 from datetime import datetime
 from pathlib import Path
+from security.paths import is_safe_identifier, safe_filename
 from schemas.autosave_schemas import (
     AutosaveData, AutosaveMetadata, AutosaveCreateRequest,
     AutosaveRecoveryResponse, AutosaveValidationResult
@@ -34,6 +35,15 @@ PROGRAMS_DIR.mkdir(parents=True, exist_ok=True)
 # Add autosave directory
 AUTOSAVE_DIR = Path("data/autosaves")
 AUTOSAVE_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def _program_path(program_id) -> Path:
+    """PROGRAMS_DIR/<id>.json for an id from a URL or request body. Ids that could
+    leave the directory (path separators incl. the Windows backslash, '..', a drive
+    colon) are refused with 400 — delete_program could otherwise unlink any *.json."""
+    if not is_safe_identifier(program_id):
+        raise HTTPException(400, f"Invalid program id {program_id!r}")
+    return PROGRAMS_DIR / f"{program_id}.json"
 MAX_AUTOSAVES = 10
 
 # ─── Data Models ──────────────────────────────────────────────────────
@@ -130,18 +140,8 @@ class CompileRequest(BaseModel):
     dryRun: bool = False
 
 
-class CompiledShowResponse(BaseModel):
-    id: str
-    duration: float
-    fps: int
-    frameCount: int
-    fixtureCommands: List[Dict[str, Any]]
-    cuePoints: List[Dict[str, Any]]
-    metadata: Dict[str, Any]
-
 # ─── In-Memory Storage (replace with DB in production) ───────────────
 _show_cache: Dict[str, Dict] = {}
-_audio_cache: Dict[str, bytes] = {}
 
 # ============================================================
 # PROGRAM PERSISTENCE ENDPOINTS (NEW)
@@ -179,7 +179,7 @@ async def save_program(request: SaveProgramRequest):
             raise HTTPException(400, f"Missing required field: {field}")
     
     # Save to JSON file
-    file_path = PROGRAMS_DIR / f"{program_id}.json"
+    file_path = _program_path(program_id)
     try:
         with open(file_path, 'w', encoding='utf-8') as f:
             json.dump(program_data, f, indent=2, ensure_ascii=False)
@@ -246,7 +246,7 @@ async def load_program(program_id: str):
     Returns full program data ready for timeline restoration
     Includes corruption detection and recovery
     """
-    file_path = PROGRAMS_DIR / f"{program_id}.json"
+    file_path = _program_path(program_id)
     
     # Check if file exists
     if not file_path.exists():
@@ -321,7 +321,7 @@ async def delete_program(program_id: str):
     """
     Delete a saved program by ID
     """
-    file_path = PROGRAMS_DIR / f"{program_id}.json"
+    file_path = _program_path(program_id)
     
     if not file_path.exists():
         raise HTTPException(404, "Program not found")
@@ -341,21 +341,22 @@ async def delete_program(program_id: str):
 # AUDIO ANALYSIS ENDPOINTS (Existing - keep as is)
 # ============================================================
 
-@show_programmer_router.post("/analyze-audio")
+@show_programmer_router.post("/analyze-audio", deprecated=True)
 async def analyze_audio(file: UploadFile = File(...)):
-    """Upload and analyze audio file to extract BPM, key, and energy."""
+    """PLACEHOLDER — returns FIXED values (bpm 128, key "C minor", energy 0.7) and a
+    duration guessed from the byte count. No caller in the UI or tests; the real
+    analysis is POST /api/audio/upload. Kept only so existing clients do not break;
+    the response says ``"placeholder": true`` so nobody mistakes it for analysis."""
     if not file.content_type or not file.content_type.startswith("audio/"):
         raise HTTPException(400, "File must be an audio file")
     
     show_id = str(uuid.uuid4())
-    file_path = UPLOAD_DIR / f"{show_id}_{file.filename}"
+    file_path = UPLOAD_DIR / f"{show_id}_{safe_filename(file.filename, default='audio')}"
     
     # Save uploaded file
     content = await file.read()
     with open(file_path, "wb") as f:
         f.write(content)
-    
-    _audio_cache[show_id] = content
     
     # Simulate audio analysis
     try:
@@ -380,6 +381,8 @@ async def analyze_audio(file: UploadFile = File(...)):
         return {
             "show_id": show_id,
             "features": features.model_dump(),
+            "placeholder": True,
+            "note": "Fixed placeholder values — use POST /api/audio/upload for real analysis.",
         }
     except Exception as e:
         raise HTTPException(500, f"Audio analysis failed: {str(e)}")
@@ -434,7 +437,7 @@ async def compile_show_endpoint(request: CompileRequest):
     
     # Handle program_id mode
     if program_id and not clips:
-        file_path = PROGRAMS_DIR / f"{program_id}.json"
+        file_path = _program_path(program_id)
         if not file_path.exists():
             raise HTTPException(404, f"Program '{program_id}' not found")
         
@@ -535,7 +538,7 @@ async def validate_only_endpoint(
     """
     # Handle program_id mode
     if program_id and not clips:
-        file_path = PROGRAMS_DIR / f"{program_id}.json"
+        file_path = _program_path(program_id)
         if not file_path.exists():
             raise HTTPException(404, f"Program '{program_id}' not found")
         
@@ -1659,7 +1662,7 @@ async def export_afshow(program_id: str):
     Returns the complete show file with schema validation and checksum.
     """
     # Load program from storage
-    file_path = PROGRAMS_DIR / f"{program_id}.json"
+    file_path = _program_path(program_id)
     if not file_path.exists():
         raise HTTPException(404, f"Program '{program_id}' not found")
     
@@ -1769,7 +1772,9 @@ async def export_afshow(program_id: str):
     show.header.fileSize = len(final_show_json.encode('utf-8'))
     
     # Save to file
-    export_filename = f"{program_data.get('name', 'show')}_{program_id}{AFSHOW_FILE_EXTENSION}"
+    # The program name is user-entered text; it must not be able to steer the path.
+    export_filename = (f"{safe_filename(program_data.get('name'), default='show')}_"
+                       f"{safe_filename(program_id, default='program')}{AFSHOW_FILE_EXTENSION}")
     export_path = UPLOAD_DIR / export_filename
     
     with open(export_path, 'w', encoding='utf-8') as f:
@@ -1855,7 +1860,7 @@ async def import_afshow(
         }
         
         # Save to programs directory
-        save_path = PROGRAMS_DIR / f"{program_id}.json"
+        save_path = _program_path(program_id)
         with open(save_path, 'w', encoding='utf-8') as f:
             json.dump(program_data, f, indent=2, ensure_ascii=False)
         
@@ -1925,6 +1930,8 @@ def _safe_write_autosave(autosave_data: Dict) -> tuple:
     temp_path = None
     try:
         autosave_id = autosave_data['metadata']['autosaveId']
+        if not is_safe_identifier(autosave_id):
+            return False, f"Invalid autosave id {autosave_id!r}"
         autosave_path = AUTOSAVE_DIR / f"{autosave_id}.json"
         temp_path = AUTOSAVE_DIR / f"{autosave_id}.tmp"
         
