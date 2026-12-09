@@ -1,6 +1,6 @@
 """
 Contract tests for the backend ezdxf import service (AF-CAD-010, AF-CAD-016 schedules,
-AF-CAD-017 diff) and the /api/cad/import route. Contract: docs/CAD-IMPORT-CONTRACT.md.
+AF-CAD-017 diff) and the /api/cad/import route. Contract: docs/design/CAD-IMPORT-CONTRACT.md.
 
 All fixture drawings are generated with ezdxf in tests/cad_fixtures.py.
 """

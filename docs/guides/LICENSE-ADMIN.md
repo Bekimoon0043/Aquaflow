@@ -7,7 +7,7 @@ How LuxuryCon issues and manages AquaFlow Studio licenses **without calling an e
 > (`AQUAFLOW_LICENSE_SECRET`). It is **not** Ed25519 — older docs said Ed25519 in error and
 > have been corrected. Ed25519 (asymmetric) signing is a **planned Tier B upgrade**; until
 > then the signing secret must stay on LuxuryCon machines only (see Security below).
-> Code: [`license_engine.py`](aquaflow/backend/license/license_engine.py) `_sign()`.
+> Code: [`license_engine.py`](../../aquaflow/backend/license/license_engine.py) `_sign()`.
 
 ---
 
@@ -158,8 +158,8 @@ record of which fingerprint maps to which machine/client (the `licenses/` folder
 Verified behaviour so the bundled app matches dev:
 
 - The engine **fails loud** at startup if `AQUAFLOW_LICENSE_SECRET` is missing
-  ([`engine_entry.py`](aquaflow/backend/engine_entry.py)) — the desktop shell provisions it
-  before spawning (see [`app-config.js`](aquaflow/desktop/app-config.js)).
+  ([`engine_entry.py`](../../aquaflow/backend/engine_entry.py)) — the desktop shell provisions it
+  before spawning (see [`app-config.js`](../../aquaflow/desktop/app-config.js)).
 - The license **file** must live in a **user-writable** location, not inside the installed
   program folder. Use `%USERPROFILE%\.aquaflow\license.json` (the app also checks
   `C:\AquaFlow\license.json`). The in-bundle `active_license.json` path is read-only in a

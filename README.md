@@ -1,20 +1,36 @@
-# AquaFlow Studio — repository root
+# AquaFlow Studio
 
-The application lives in **[`aquaflow/`](aquaflow/README.md)**. Start there.
+Fountain design, show programming, 3D preview and equipment control (LuxuryCon).
+The application source lives in **[`aquaflow/`](aquaflow/README.md)**. Start there.
 
-| Path | Contents |
-|------|----------|
-| `aquaflow/` | Source: `frontend/` (React), `backend/` (FastAPI), `desktop/` (Electron), docs, tools |
-| `aquaflow/docs/ARCHITECTURE.md` | Current system architecture and hardware capability status |
-| `aquaflow/docs/SECURITY.md` | Network security model and configuration |
-| `aquaflow/docs/ENGINEERING-AUDIT-2026-12-09.md` | Latest engineering audit: findings, changes, remaining risks, readiness |
-| `CURRENT_STATUS.md` | Dated change log (newest first) |
-| `docs/` | Evidence and design notes (CAD import contract, colour pipeline, timing, preview realism) |
-| `LICENSE-ADMIN.md`, `INSTALL-AND-LICENSE-GUIDE.md`, `FIRST-BUILD-GUIDE.md` | License administration and build guides |
-| `HARDWARE_COMMISSIONING_CHECKLIST.md` | Checklist before connecting equipment |
+```
+.
+├── aquaflow/            the product: frontend (React), backend (FastAPI), desktop (Electron)
+│   ├── backend/         Python service: show engine, hardware I/O, safety kernel, engineering
+│   ├── frontend/        React + Vite UI
+│   ├── desktop/         Electron shell and installer build
+│   ├── docs/            engineering docs: architecture, security, protocols, Siemens, ADRs
+│   ├── lux-schema/      JSON schemas for show packages and runtime messages
+│   ├── blender/ tools/ samples/
+│   └── README.md        install, run, test, build
+├── docs/                repository-level documents
+│   ├── guides/          license administration, install, first build, commissioning checklist
+│   ├── design/          design contracts (CAD import, colour pipeline, fixture provenance, timing)
+│   ├── research/        research reports and notes
+│   ├── evidence/        dated verification evidence
+│   ├── preview-realism/ 3D preview comparison captures
+│   ├── releases/        release notes and checksums
+│   └── archive/         superseded plans, audits and hand-overs (historical, not authoritative)
+├── CURRENT_STATUS.md    dated change log, newest first
+└── CLAUDE.md            instructions for AI coding sessions
+```
 
-The other Markdown, CSV and JSON files at this level (`AF-*`, `AQUAFLOW_*`,
-`SIEMENS-*`, `fix_strategy_*`, `HANDOVER.md`, …) are **historical** plans, audits and
-hand-overs from earlier phases. They are kept for traceability and because other
-documents link to them. Where they disagree with the code or with the documents
-listed above, the code and those documents are authoritative.
+| If you want to… | Read |
+|---|---|
+| Run, test or build the app | [aquaflow/README.md](aquaflow/README.md) |
+| Understand the system | [aquaflow/docs/ARCHITECTURE.md](aquaflow/docs/ARCHITECTURE.md) |
+| Find where code belongs | [aquaflow/docs/STRUCTURE.md](aquaflow/docs/STRUCTURE.md) |
+| Know the security model | [aquaflow/docs/SECURITY.md](aquaflow/docs/SECURITY.md) |
+| See the latest audit and risks | [aquaflow/docs/ENGINEERING-AUDIT-2026-12-09.md](aquaflow/docs/ENGINEERING-AUDIT-2026-12-09.md) |
+| Administer licenses or build an installer | [docs/guides/](docs/README.md#guides) |
+| Connect real equipment | [docs/guides/HARDWARE_COMMISSIONING_CHECKLIST.md](docs/guides/HARDWARE_COMMISSIONING_CHECKLIST.md) |

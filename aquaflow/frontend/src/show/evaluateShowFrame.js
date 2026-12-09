@@ -39,7 +39,7 @@
 // map) are accepted as alternative timing fields. Legacy `.aqua` data is untouched:
 // this module only reads clips, it never rewrites them.
 //
-// Policies (documented in docs/AF-NEXT-005-timing.md)
+// Policies (documented in docs/design/AF-NEXT-005-timing.md)
 // ---------------------------------------------------
 // * Activity window is half-open: start <= t < end, end = start + duration.
 // * Fade: factor = shape(min(1, (t-start)/fadeIn, (end-t)/fadeOut)), one shape for both

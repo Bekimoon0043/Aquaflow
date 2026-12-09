@@ -35,7 +35,7 @@ The latest engineering audit (findings, changes, remaining risks) is
 * Windows 10/11 (the backend also runs on Linux for development. PROFINET discovery needs Npcap on Windows.)
 * Python 3.12, Node.js 20+
 * `AQUAFLOW_LICENSE_SECRET` set in the environment. The backend refuses to start
-  without it (see `../LICENSE-ADMIN.md`). The test suite supplies its own test-only value.
+  without it (see `../docs/guides/LICENSE-ADMIN.md`). The test suite supplies its own test-only value.
 
 ## Install
 
@@ -112,7 +112,7 @@ installer needs a provisioned `resources/app-config.json` (license secret, updat
 ## Safety before connecting equipment
 
 1. Read [docs/commissioning_checklist.md](docs/commissioning_checklist.md) and
-   `../HARDWARE_COMMISSIONING_CHECKLIST.md`.
+   `../docs/guides/HARDWARE_COMMISSIONING_CHECKLIST.md`.
 2. A hardwired E-stop chain must exist **independently** of this software. The software
    safety kernel is a second layer, not a safety-rated function (no SIL/PL rating).
 3. Siemens: the PLC must run the program generated from the AquaFlow DB contract.

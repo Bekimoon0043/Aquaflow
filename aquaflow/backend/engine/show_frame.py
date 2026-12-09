@@ -6,7 +6,7 @@ equivalent to the JavaScript module; the golden parity tests
 (frontend/src/show/__tests__/golden/golden-show.json, tests/test_show_frame.py) fail
 when the two drift.
 
-Policies (see docs/AF-NEXT-005-timing.md):
+Policies (see docs/design/AF-NEXT-005-timing.md):
 * active window is half-open: start <= t < end, end = start + duration;
 * fade factor = shape(min(1, (t-start)/fadeIn, (end-t)/fadeOut)) with shapes
   linear / ease-in / ease-out / ease-in-out / step;

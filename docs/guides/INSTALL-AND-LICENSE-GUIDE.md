@@ -79,7 +79,7 @@ secret, security notes): **[LICENSE-ADMIN.md](LICENSE-ADMIN.md)**.
 ## AutoCAD drawings (DXF / DWG) — optional components and licensing
 
 AquaFlow imports AutoCAD drawings in **Engineering Design → IMPORT AUTOCAD DWG / DXF**
-(full workflow: [AUTOCAD-DESIGN-EXCHANGE.md](AUTOCAD-DESIGN-EXCHANGE.md)). Nothing extra is
+(full workflow: [AUTOCAD-DESIGN-EXCHANGE.md](../research/AUTOCAD-DESIGN-EXCHANGE.md)). Nothing extra is
 needed for **DXF** (ASCII or binary, up to 100 MB): the bundled AquaFlow engine reads it.
 
 For **DWG** files, AquaFlow does **not** ship a DWG reader. Use one of:

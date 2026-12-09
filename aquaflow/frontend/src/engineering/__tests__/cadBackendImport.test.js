@@ -228,7 +228,7 @@ describe("levels, land and diff helpers", () => {
     expect(previous[0]).toMatchObject({ id: "noz_1", position: [3, 2], aquaflow_id: "noz_1" });
     const d = diffCadCandidates(previous, importResponse().recognition.candidates);
     expect(d.unchanged.map(u => u.id)).toEqual(["noz_1"]);
-    // Same entry shape as the backend diff (candidate_id / match), see docs/CAD-IMPORT-CONTRACT.md.
+    // Same entry shape as the backend diff (candidate_id / match), see docs/design/CAD-IMPORT-CONTRACT.md.
     expect(d.moved).toEqual([expect.objectContaining({ id: "jet-7", candidate_id: "cand_1", match: "source_handle" })]);
     expect(d.warnings).toEqual([]);
     expect(d.moved[0].distance_m).toBeCloseTo(0.01, 6);

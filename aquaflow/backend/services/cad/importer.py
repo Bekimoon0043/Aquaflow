@@ -2,7 +2,7 @@
 cad_import.py — AquaFlow AF-CAD-010 (+ AF-CAD-016 schedules, AF-CAD-017 diff)
 
 Backend ezdxf normalisation service. Reads an ASCII or binary DXF (model space
-only) and returns the JSON described in `docs/CAD-IMPORT-CONTRACT.md`:
+only) and returns the JSON described in `docs/design/CAD-IMPORT-CONTRACT.md`:
 
   * units from $INSUNITS (unitless drawings get a suggested unit from extents),
   * every coordinate in metres, CAD WCS, +Y up — never centred or flipped,

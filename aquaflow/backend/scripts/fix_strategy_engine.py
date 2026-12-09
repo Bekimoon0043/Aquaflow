@@ -1089,13 +1089,20 @@ def _escalations(issues: List[Issue]) -> List[dict]:
 #  Paths + CLI
 # ═══════════════════════════════════════════════════════════════════════════════
 
+# Where the archived evaluation artefacts live, relative to the repository root.
+EVALUATION_ARCHIVE = os.path.join("docs", "archive", "audits")
+
+
 def find_repo_root(start: Optional[str] = None) -> str:
-    """Walk upward from `start` (or this file) until EVALUATION_REPORT.md is found."""
+    """The directory holding EVALUATION_REPORT.md: walk upward from `start` (or this
+    file), checking each directory and its docs/archive/audits/ (where the report and
+    this engine's outputs are archived since the 2026-12 repository restructure)."""
     here = os.path.abspath(start or os.path.dirname(__file__))
     cur = here
     for _ in range(8):
-        if os.path.exists(os.path.join(cur, "EVALUATION_REPORT.md")):
-            return cur
+        for candidate in (cur, os.path.join(cur, EVALUATION_ARCHIVE)):
+            if os.path.exists(os.path.join(candidate, "EVALUATION_REPORT.md")):
+                return candidate
         parent = os.path.dirname(cur)
         if parent == cur:
             break

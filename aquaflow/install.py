@@ -26,7 +26,7 @@ try:                                    # ASCII-safe on Windows cp1252 consoles
 except Exception:
     pass
 
-REPO = Path(__file__).resolve().parent
+REPO = Path(__file__).resolve().parent.parent   # repository root (this file lives in aquaflow/)
 BACKEND = REPO / "aquaflow" / "backend"
 FRONTEND = REPO / "aquaflow" / "frontend"
 

@@ -1,7 +1,7 @@
 """
 Contract tests for fountain-component recognition (AF-CAD-012), the tag ↔ schedule
 join (AF-CAD-016), mapping templates and the /api/cad/recognize + /templates routes.
-Contract: docs/CAD-IMPORT-CONTRACT.md. Fixtures: tests/cad_fixtures.py.
+Contract: docs/design/CAD-IMPORT-CONTRACT.md. Fixtures: tests/cad_fixtures.py.
 """
 import math
 

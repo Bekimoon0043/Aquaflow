@@ -8,7 +8,7 @@ handle, effective (dynamic-block) name, layer, WCS insertion point, rotation, sc
 attributes and AQUAFLOW XDATA, plus ``$INSUNITS``.
 
 :func:`import_aqf_json` returns the import-response shape of
-``docs/CAD-IMPORT-CONTRACT.md`` (``POST /api/cad/import``): CAD WCS metres, +Y up,
+``docs/design/CAD-IMPORT-CONTRACT.md`` (``POST /api/cad/import``): CAD WCS metres, +Y up,
 ``inserts[]`` with ``xdata.AQUAFLOW`` decoded exactly as from a DXF, so recognition
 and re-import diff treat both paths identically. Only block references are carried
 (the LISP does not export loose geometry), so ``entities`` is empty.

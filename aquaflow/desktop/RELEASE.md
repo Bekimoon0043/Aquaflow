@@ -33,7 +33,7 @@ no free option for code-signing certificates). This is an accepted, documented d
 - **Windows SmartScreen** will show an **"Unknown publisher"** / "Windows protected your PC"
   warning on first install. This is expected for internal use. Users click
   **"More info" → "Run anyway"**. Document this in the install instructions given to each
-  operator (also in FIRST-BUILD-GUIDE.md and the installer README).
+  operator (also in docs/guides/FIRST-BUILD-GUIDE.md and the installer README).
 - Integrity in the meantime rests on **HTTPS transport + the SHA-256/sha512 checksum** in
   `latest.yml` (verified automatically by electron-updater on download). Publish the SHA-256
   of each installer alongside it so a manual install can be checked too.

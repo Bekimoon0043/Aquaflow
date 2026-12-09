@@ -2,7 +2,7 @@
 cad_recognition.py — AquaFlow AF-CAD-012 (+ AF-CAD-016 tag ↔ schedule join)
 
 Deterministic, scored fountain-component recognition over the AF-CAD-010 import
-JSON (`docs/CAD-IMPORT-CONTRACT.md`). Every candidate carries
+JSON (`docs/design/CAD-IMPORT-CONTRACT.md`). Every candidate carries
 `{source_handle, type, confidence, reasons[]}` for the human review step.
 
 Signal priority (highest first):

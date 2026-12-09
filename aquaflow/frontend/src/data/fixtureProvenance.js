@@ -2,7 +2,7 @@
 //
 // Frontend mirror of backend/services/hardware/equipment_provenance.py. One provenance
 // schema for every fixture-library item, verified model, BOM line and engineering
-// result (see docs/FIXTURE-DATA-PROVENANCE.md):
+// result (see docs/design/FIXTURE-DATA-PROVENANCE.md):
 //
 //   { source: "manufacturer_datasheet" | "user_measured" | "generic_estimate",
 //     manufacturer, model, document: { title, url, file }, revision, date,

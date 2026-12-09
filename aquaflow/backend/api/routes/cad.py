@@ -7,7 +7,7 @@ CAD layout generator API — export a fountain design as a CAD-compatible DXF dr
   POST /api/cad/layout.dxf → download the DXF file directly
 
 AF-CAD-010 / 012 / 016 / 017 — DXF import, recognition, templates and re-import diff
-(contract: docs/CAD-IMPORT-CONTRACT.md). Import never sends hardware commands.
+(contract: docs/design/CAD-IMPORT-CONTRACT.md). Import never sends hardware commands.
 
   POST   /api/cad/import            → multipart DXF (ASCII/binary) → normalised JSON (metres)
   POST   /api/cad/recognize         → {"import", "template"} → recognition result

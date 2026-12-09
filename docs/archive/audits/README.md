@@ -3,7 +3,7 @@
 These three documents are **archived for history** and are **no longer the source
 of truth**. They contradicted each other on AquaFlow's status.
 
-The single canonical status is now **[`AQUAFLOW_STATUS_CANONICAL.md`](../AQUAFLOW_STATUS_CANONICAL.md)**
+The single canonical status is now **[`AQUAFLOW_STATUS_CANONICAL.md`](../reports/AQUAFLOW_STATUS_CANONICAL.md)**
 (Tier A readiness ≈ 55%, overall maturity 7.7/10, active plan = the AF-HUB sequence).
 
 | File | Superseded because |

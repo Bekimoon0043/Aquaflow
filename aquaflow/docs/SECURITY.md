@@ -49,7 +49,7 @@ sensitive when a token is in use.
 | `AQUAFLOW_ALLOW_UNAUTHENTICATED_LAN` | unset | `1` permits a non-loopback bind without a token. Use only on an isolated network. |
 | `AQUAFLOW_ALLOWED_HOSTS` | unset | Extra Host-header names to accept, comma-separated (e.g. `fountain-pc`). |
 | `AQUAFLOW_CORS_ORIGINS` | unset | Extra allowed browser origins, comma-separated. |
-| `AQUAFLOW_LICENSE_SECRET` | required | License HMAC secret (see `LICENSE-ADMIN.md`). |
+| `AQUAFLOW_LICENSE_SECRET` | required | License HMAC secret (see `docs/guides/LICENSE-ADMIN.md`). |
 
 ## Known limitations (not fixed)
 

@@ -5,7 +5,7 @@ import { srgbToLinear, linearToSrgb, hexToLinear, acesFilmic, agx, neutral, chro
 import { toneCurveGrey } from "../sceneModes";
 import { srgbToLinear as showFrameSrgbToLinear } from "../../show/evaluateShowFrame";
 
-describe("colour pipeline mirrors (docs/COLOR-PIPELINE.md)", () => {
+describe("colour pipeline mirrors (docs/design/COLOR-PIPELINE.md)", () => {
   it("sRGB transfer matches evaluateShowFrame and three.js ColorManagement", () => {
     for (const v of [0, 0.02, 0.04045, 0.2, 0.5, 0.8, 1]) {
       expect(srgbToLinear(v)).toBeCloseTo(showFrameSrgbToLinear(v), 12);

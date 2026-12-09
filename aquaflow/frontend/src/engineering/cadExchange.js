@@ -650,7 +650,7 @@ export async function requestCadExportDxf(project, { dimensions = true, signal, 
 }
 
 /* ══════════════════════════════════════════════════════════════════════════════
- * Backend importer (AF-CAD-010 / 012 / 014 / 017) — docs/CAD-IMPORT-CONTRACT.md
+ * Backend importer (AF-CAD-010 / 012 / 014 / 017) — docs/design/CAD-IMPORT-CONTRACT.md
  * ══════════════════════════════════════════════════════════════════════════════
  * The backend returns CAD WCS metres (+Y up). Everything below converts through the
  * geometryContract chain (cadToPlan with the user's frame). CAD import is design data

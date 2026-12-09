@@ -3,7 +3,7 @@ equipment_provenance.py — AF-NEXT-012 (Fixture data trust)
 
 One provenance schema shared by every piece of equipment data AquaFlow computes
 with: nozzles, pumps (curve sets), valves, lights and the frontend fixture library.
-The same contract is documented in docs/FIXTURE-DATA-PROVENANCE.md and mirrored in
+The same contract is documented in docs/design/FIXTURE-DATA-PROVENANCE.md and mirrored in
 frontend/src/data/fixtureProvenance.js.
 
     {

@@ -36,7 +36,7 @@ convention; 3D world ``z`` == plan ``y``). The CAD frame is the conventional
 
 which is exactly what ``exportCadDxf`` does (it writes ``-y``) and what the browser
 importer undoes (``flipY``, on by default). The backend import contract
-(``docs/CAD-IMPORT-CONTRACT.md``) reports CAD-frame coordinates, so re-reading a file
+(``docs/design/CAD-IMPORT-CONTRACT.md``) reports CAD-frame coordinates, so re-reading a file
 written here yields ``(x, -y)`` of the design — the frontend's single CAD→plan
 transform flips it back. Nothing here centres the design.
 """

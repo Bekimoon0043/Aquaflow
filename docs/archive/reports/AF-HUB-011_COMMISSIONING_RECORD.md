@@ -10,7 +10,7 @@
 > `SIMULATED` / `deployment_ready: false`.
 >
 > An on-site engineer completes and signs this record using
-> [HARDWARE_COMMISSIONING_CHECKLIST.md](HARDWARE_COMMISSIONING_CHECKLIST.md) and
+> [HARDWARE_COMMISSIONING_CHECKLIST.md](../../guides/HARDWARE_COMMISSIONING_CHECKLIST.md) and
 > `aquaflow/backend/hardware_verification_harness.py`. Only then is the flag set, and this
 > record + the harness JSON outputs feed the AF-HUB-012 acceptance pack.
 

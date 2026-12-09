@@ -72,7 +72,7 @@ This includes simulated Siemens acceptance/watchdog/Stop behavior, PLCSIM networ
 
 ## Physical work still required
 
-An approved site operator must execute [HARDWARE_COMMISSIONING_CHECKLIST.md](../../HARDWARE_COMMISSIONING_CHECKLIST.md) and complete [AF-HUB-011_COMMISSIONING_RECORD.md](../../AF-HUB-011_COMMISSIONING_RECORD.md) for each exact target. Record make/model, firmware, wiring, IP/addressing, latency, output map, blackout/E-stop, watchdog, network loss, restart behavior, and witnessed fixture response. Only a signed record can promote an exact installation to `site commissioned`.
+An approved site operator must execute [HARDWARE_COMMISSIONING_CHECKLIST.md](../guides/HARDWARE_COMMISSIONING_CHECKLIST.md) and complete [AF-HUB-011_COMMISSIONING_RECORD.md](../archive/reports/AF-HUB-011_COMMISSIONING_RECORD.md) for each exact target. Record make/model, firmware, wiring, IP/addressing, latency, output map, blackout/E-stop, watchdog, network loss, restart behavior, and witnessed fixture response. Only a signed record can promote an exact installation to `site commissioned`.
 
 ## Files changed
 

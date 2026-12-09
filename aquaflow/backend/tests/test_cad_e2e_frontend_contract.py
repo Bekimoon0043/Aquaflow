@@ -5,7 +5,7 @@ Builds a realistic third-party fountain drawing with ezdxf (millimetres, project
 layer names, attributed blocks, a nested ring block, a pump → valve → nozzle pipe run,
 an island, a depth-zone outline that must stay reference-only, a lawn hatch and a tag
 schedule), runs it through the real routes with TestClient and checks the response
-against docs/CAD-IMPORT-CONTRACT.md.
+against docs/design/CAD-IMPORT-CONTRACT.md.
 
 The responses are saved under
 ``frontend/src/engineering/__tests__/fixtures/`` so the frontend vitest

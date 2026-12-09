@@ -100,7 +100,7 @@ export const ARTICLES = [
     "prove the program on the PLCSIM test PLC (Siemens Setup → Connect: 'Test PLC: PLCSIM on this PC', " +
     "then Verify and Test there) — test fixtures and any software or PLCSIM result are NOT evidence " +
     "that an installation is commissioned; (3) on site, the approved commissioning engineer follows " +
-    "HARDWARE_COMMISSIONING_CHECKLIST.md in the AquaFlow repository: pre-flight with the hardware " +
+    "docs/guides/HARDWARE_COMMISSIONING_CHECKLIST.md in the AquaFlow repository: pre-flight with the hardware " +
     "E-stop tested cold, the simulated host output self-test, real per-protocol transmission, the " +
     "per-fixture address and channel map, safety verification on real hardware (all must pass), " +
     "output timing on the wire and a full-show dress run; (4) the results are recorded in " +

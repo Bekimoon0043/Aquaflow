@@ -40,7 +40,7 @@ Modelling assumptions (all reported in ``assumptions``)
 * Only network components that contain a pump are sent to the solver; the rest are
   listed in ``unsolved_components``.
 
-Coordinates are CAD-frame metres (``docs/CAD-IMPORT-CONTRACT.md``).
+Coordinates are CAD-frame metres (``docs/design/CAD-IMPORT-CONTRACT.md``).
 """
 from __future__ import annotations
 

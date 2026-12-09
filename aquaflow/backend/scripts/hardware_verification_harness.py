@@ -11,7 +11,7 @@ Honesty contract (mirrors AF-HUB-000C / 007):
     that is SIMULATED evidence, never "hardware verified".
   * Real-target mode confirms frames were TRANSMITTED from this host to the node IP. It
     canNOT confirm the physical fixture responded — that requires human visual
-    confirmation, recorded in HARDWARE_COMMISSIONING_CHECKLIST.md.
+    confirmation, recorded in docs/guides/HARDWARE_COMMISSIONING_CHECKLIST.md.
   * `deployment_ready` / `real_hardware_verified` are only ever True once the separate
     commissioning flag is set (AF-HUB-011), which a signed checklist authorizes.
 
@@ -93,7 +93,7 @@ def emit_to_real_target(host: str, protocol: str, universe: int, channels: dict,
         return {"transmitted": True, "protocol": protocol, "target": host, "port": used_port,
                 "universe": universe, "channels": channels, "frames_sent": frames,
                 "operator_must_confirm": "Visually confirm the physical fixture responded, "
-                                         "then record the result in HARDWARE_COMMISSIONING_CHECKLIST.md."}
+                                         "then record the result in docs/guides/HARDWARE_COMMISSIONING_CHECKLIST.md."}
     except Exception as exc:
         return {"transmitted": False, "protocol": protocol, "target": host,
                 "error": str(exc)}
@@ -124,7 +124,7 @@ def build_harness_report(mode: str, result: dict) -> dict:
         "result": result,
         "note": ("This harness confirms transmission and the loopback output path. It does "
                  "NOT certify hardware. Physical fixture response must be visually confirmed "
-                 "and signed off in HARDWARE_COMMISSIONING_CHECKLIST.md before the "
+                 "and signed off in docs/guides/HARDWARE_COMMISSIONING_CHECKLIST.md before the "
                  "commissioning flag (AQUAFLOW_HARDWARE_COMMISSIONED) is set in AF-HUB-011."),
     }
     return report

@@ -139,7 +139,7 @@ export function worldToEngineering(point, center = { cx: 0, cy: 0 }) {
  *   1. CAD WCS   (X, Y[, Z])  metres, +Y up (north), +Z toward the viewer. This is the
  *                frame the backend importer (POST /api/cad/import) returns after unit
  *                conversion and block-matrix composition; the backend never centres or
- *                flips (docs/CAD-IMPORT-CONTRACT.md).
+ *                flips (docs/design/CAD-IMPORT-CONTRACT.md).
  *   2. Placement p' = R(rotationDeg) · (p − origin)
  *                origin = the user's pick-point origin (CAD coordinates), rotationDeg is
  *                counter-clockwise in the CAD frame (edge-align sets it so a chosen edge

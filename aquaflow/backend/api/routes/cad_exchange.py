@@ -7,7 +7,7 @@ CAD exchange API (mounted at /api/cad, beside cad_routes):
   POST /api/cad/topology        → pipe network + pump/valve/nozzle groups + solver_input
   POST /api/cad/import/aqf-json → ingest AQFEXPORT JSON from the AutoCAD LISP tool
 
-Shapes are defined in docs/CAD-IMPORT-CONTRACT.md.
+Shapes are defined in docs/design/CAD-IMPORT-CONTRACT.md.
 """
 from typing import Optional
 

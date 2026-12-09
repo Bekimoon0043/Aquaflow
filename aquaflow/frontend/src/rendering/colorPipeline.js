@@ -1,6 +1,6 @@
 // colorPipeline.js — AF-NEXT-013: JS mirrors of the preview's colour path.
 //
-// The 3D preview's colour pipeline is documented in docs/COLOR-PIPELINE.md. These
+// The 3D preview's colour pipeline is documented in docs/design/COLOR-PIPELINE.md. These
 // mirrors let tests check it without a GPU: sRGB transfer functions (IEC 61966-2-1,
 // identical to three.js ColorManagement and to evaluateShowFrame's srgbToLinear) and
 // three r165's tone-mapping operators line for line (tonemapping_pars_fragment.glsl.js).

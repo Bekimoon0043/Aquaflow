@@ -16,7 +16,7 @@ AquaFlow is a desktop-first control platform with three runtime layers:
 
 The platform controls real fountain hardware over **Art-Net**, **Modbus TCP**, and **I-CAN** (LuxuryCon's internal CAN-style protocol). All physical output paths are gated by a **Safety Kernel** and coordinated through a single **Runtime Authority** so that any E-stop / blackout / fault path halts every output subsystem.
 
-Current canonical status is tracked in `AQUAFLOW_STATUS_CANONICAL.md` and `CURRENT_STATUS.md`. The authoritative test numbers (as of the latest dated entries) are: backend pytest **532 passed / 21 skipped / 0 errors**, backend line coverage **59%**, frontend Vitest **231 passed (20 files)**, and `npm run build` green.
+Current canonical status is tracked in `docs/archive/reports/AQUAFLOW_STATUS_CANONICAL.md` and `CURRENT_STATUS.md`. The authoritative test numbers (as of the latest dated entries) are: backend pytest **532 passed / 21 skipped / 0 errors**, backend line coverage **59%**, frontend Vitest **231 passed (20 files)**, and `npm run build` green.
 
 ---
 
@@ -43,10 +43,10 @@ There is **no `pyproject.toml`, `setup.py`, or `package-lock.json` committed at 
 ```
 .
 ├── AGENTS.md                         # this file
-├── AQUAFLOW_STATUS_CANONICAL.md      # single source of project status
+├── docs/archive/reports/AQUAFLOW_STATUS_CANONICAL.md      # single source of project status
 ├── CURRENT_STATUS.md                 # dated progress log
-├── FIRST-BUILD-GUIDE.md              # CEO-facing build guide
-├── INSTALL-AND-LICENSE-GUIDE.md      # end-user install + license guide
+├── docs/guides/FIRST-BUILD-GUIDE.md              # CEO-facing build guide
+├── docs/guides/INSTALL-AND-LICENSE-GUIDE.md      # end-user install + license guide
 ├── aquaflow/                         # main application
 │   ├── README.md                     # project structure summary
 │   ├── frontend/                     # React + Vite SPA
@@ -93,7 +93,7 @@ There is **no `pyproject.toml`, `setup.py`, or `package-lock.json` committed at 
 │   ├── shows/                        # saved show files (.aqua)
 │   ├── data/                         # runtime / training data
 │   └── audio/                        # audio assets
-├── audits_archive/                   # superseded audit reports (kept for history)
+├── docs/archive/audits/                   # superseded audit reports (kept for history)
 ├── data/                             # runtime data at repo level
 ├── release/                          # release packages / ZIPs
 ├── backend/data/                     # backend runtime data
@@ -363,10 +363,10 @@ And post in chat:
 
 ## 12. Useful references
 
-- `AQUAFLOW_STATUS_CANONICAL.md` — current project status and AF-HUB task list.
+- `docs/archive/reports/AQUAFLOW_STATUS_CANONICAL.md` — current project status and AF-HUB task list.
 - `CURRENT_STATUS.md` — dated progress log.
-- `FIRST-BUILD-GUIDE.md` — CEO-facing Windows installer build guide.
-- `INSTALL-AND-LICENSE-GUIDE.md` — how end users install and activate.
+- `docs/guides/FIRST-BUILD-GUIDE.md` — CEO-facing Windows installer build guide.
+- `docs/guides/INSTALL-AND-LICENSE-GUIDE.md` — how end users install and activate.
 - `aquaflow/desktop/BUILD.md` — developer desktop build reference.
 - `aquaflow/backend/pytest.ini` — pytest configuration.
 - `aquaflow/frontend/vite.config.js` — Vite build and proxy configuration.

@@ -239,7 +239,7 @@ export function colorFromSignalColor(scene, value, fallback = "#ffffff") {
   }
 
   if (value && typeof value === "object") {
-    // AF-NEXT-013 (docs/COLOR-PIPELINE.md): signal colours are sRGB-ENCODED 0..1 — the
+    // AF-NEXT-013 (docs/design/COLOR-PIPELINE.md): signal colours are sRGB-ENCODED 0..1 — the
     // same numbers the HUD shows as R/G/B x 255 and the drivers send as DMX/PLC bytes.
     // new THREE.Color(r, g, b) would take them as linear and wash every mid-tone out;
     // decode explicitly so {r,g,b} and the equivalent "#rrggbb" give the same colour.
