@@ -26,6 +26,7 @@ whether a speed command left the machine.
 """
 from __future__ import annotations
 
+import math
 import logging
 import time
 from typing import Optional
@@ -115,9 +116,15 @@ class VFDCommander:
             self._note("set_speed", False, err, user)
             return {"ok": False, "refused": err}
         try:
-            frac = max(0.0, min(1.0, float(fraction)))
+            value = float(fraction)
         except (TypeError, ValueError):
             return {"ok": False, "refused": f"not a number: {fraction!r}"}
+        if not math.isfinite(value):
+            # max(0, min(1, NaN)) evaluates to 1.0 — a NaN (which Python's JSON parser
+            # accepts) used to command FULL speed. Refuse it explicitly.
+            self._note("set_speed", False, f"non-finite speed {fraction!r}", user)
+            return {"ok": False, "refused": f"not a finite number: {fraction!r}"}
+        frac = max(0.0, min(1.0, value))
         raw = round(p.raw_min + frac * (p.raw_max - p.raw_min))
         try:
             await self._write_point(p, raw)

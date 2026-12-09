@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Optional
 
 from engine import ican_protocol as proto
+from safety.numeric import fail_safe_fraction
 
 logger = logging.getLogger("ican.mapping")
 
@@ -78,7 +79,7 @@ class ChannelMap:
         if device_type is not None:
             cur.device_type = device_type
         if safety_max is not None:
-            cur.safety_max = max(0.0, min(1.0, float(safety_max)))
+            cur.safety_max = fail_safe_fraction(safety_max)
         if notes is not None:
             cur.notes = notes
         if detected is not None:

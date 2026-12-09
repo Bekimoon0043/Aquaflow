@@ -10,6 +10,7 @@ every output tick.
 import asyncio
 import time
 import logging
+from collections import deque
 from enum import Enum, auto
 from dataclasses import dataclass, field
 from typing import Dict, Optional, Callable, List
@@ -100,6 +101,8 @@ class SafetyKernel:
     reads before every output frame.
     """
     LOOP_HZ = 50
+    FAULT_LOG_CAP = 500       # active-fault window; trimmed oldest-first
+    FAULT_HISTORY_CAP = 1000  # audit trail; survives reset_faults()
     WATCHDOG_TIMEOUT = 2.0    # seconds before watchdog fault
     PLC_HEARTBEAT_TIMEOUT = 3.0
 
@@ -107,7 +110,11 @@ class SafetyKernel:
         self.state = SafetyState.BOOT
         self.inputs = SafetyInputs()
         self.outputs = SafetyOutputs()
+        # fault_log = faults since the last successful reset (drives active_faults);
+        # fault_history = bounded audit trail that a reset does NOT erase. Both are
+        # capped: the log used to grow without limit on a long-running controller.
         self.fault_log: List[FaultEvent] = []
+        self.fault_history: deque = deque(maxlen=self.FAULT_HISTORY_CAP)
         self.latched_faults: List[FaultCode] = []
         self._last_watchdog_kick = time.time()
         self._last_plc_heartbeat = time.time()
@@ -432,6 +439,9 @@ class SafetyKernel:
     def _add_fault(self, code: FaultCode, message: str, latched: bool = False):
         ev = FaultEvent(code=code, message=message, latched=latched)
         self.fault_log.append(ev)
+        if len(self.fault_log) > self.FAULT_LOG_CAP:
+            del self.fault_log[:-self.FAULT_LOG_CAP]
+        self.fault_history.append(ev)
         if latched and code not in self.latched_faults:
             self.latched_faults.append(code)
             log.error(f"LATCHED FAULT [{code}]: {message}")
@@ -484,6 +494,13 @@ class SafetyKernel:
             "latched_faults": self.latched_faults,
             "active_faults": self.outputs.active_faults,
             "fault_message": self.outputs.fault_message,
+            # Last 20 faults including ones already cleared by a reset — what happened
+            # before the operator pressed "recover" must stay visible.
+            "recent_faults": [
+                {"code": getattr(f.code, "value", str(f.code)), "message": f.message,
+                 "timestamp": f.timestamp, "latched": f.latched}
+                for f in list(self.fault_history)[-20:]
+            ],
             "tick_count": self._tick_count,
             # AF-IO-004 — the input side must be visible: whether the dev bypass is
             # scrubbing faults, and which sensors the permit currently trusts/lacks.

@@ -37,11 +37,13 @@ class RuntimeAuthority:
         self._hardware_output = None
         self._device_manager = None
         self._siemens_sites = None
+        self._vfd = None
         self._last_trip: dict | None = None
         self._last_recovery: dict | None = None
 
     def register(self, *, safety=None, show_engine=None, protocol_bus=None,
-                 hardware_output=None, device_manager=None, siemens_sites=None) -> "RuntimeAuthority":
+                 hardware_output=None, device_manager=None, siemens_sites=None,
+                 vfd=None) -> "RuntimeAuthority":
         """Register output actors. Idempotent; only non-None args overwrite."""
         if safety is not None:
             self._safety = safety
@@ -55,9 +57,12 @@ class RuntimeAuthority:
             self._device_manager = device_manager
         if siemens_sites is not None:
             self._siemens_sites = siemens_sites
+        if vfd is not None:
+            self._vfd = vfd
         return self
 
-    async def _invoke(self, results: dict, name: str, target, method: str, *args) -> None:
+    async def _invoke(self, results: dict, name: str, target, method: str, *args,
+                      **kwargs) -> None:
         """Call one subsystem's safe-state method, tolerating absence/failure so the
         remaining subsystems still get stopped."""
         if target is None:
@@ -68,7 +73,7 @@ class RuntimeAuthority:
             results[name] = f"skipped (no {method})"
             return
         try:
-            r = fn(*args)
+            r = fn(*args, **kwargs)
             if inspect.isawaitable(r):
                 await r
             results[name] = "ok"
@@ -90,6 +95,11 @@ class RuntimeAuthority:
         # 5. best-effort device-manager safe stop (no-op if it exposes no E-stop —
         #    this is what previously crashed the WS handler with AttributeError)
         await self._invoke(results, "device_manager", self._device_manager, "emergency_stop")
+        # 6. VFD speed reference to zero + enable cleared, awaited here as part of the
+        #    trip. (Before, this only ran from a fire-and-forget safety-state callback,
+        #    so the trip could report complete before the VFD stop was even attempted.)
+        if self._vfd is not None:
+            await self._invoke(results, "vfd", self._vfd, "stop", user=f"estop:{source}")
         # Preserve existing actors' stop latency if the new PLC is unreachable.
         if self._siemens_sites is not None:
             await self._invoke(results, "siemens_sites", self._siemens_sites, "emergency_stop")
@@ -154,6 +164,8 @@ class RuntimeAuthority:
                 "protocol_bus": self._protocol_bus is not None,
                 "hardware_output": self._hardware_output is not None,
                 "device_manager": self._device_manager is not None,
+                "siemens_sites": self._siemens_sites is not None,
+                "vfd": self._vfd is not None,
             },
             "last_trip": self._last_trip,
             "last_recovery": self._last_recovery,

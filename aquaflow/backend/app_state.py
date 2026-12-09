@@ -2,6 +2,7 @@
 Shared backend singletons and show-loading helpers.
 Keeps the API routes, scheduler, and websocket runtime aligned.
 """
+from safety.numeric import fail_safe_fraction
 import json
 from pathlib import Path
 
@@ -38,6 +39,7 @@ runtime_authority.register(
     show_engine=show_engine,
     protocol_bus=protocol_bus,
     device_manager=device_manager,
+    vfd=vfd_commander,
 )
 try:
     from engine.network_scanner import hardware_output as _hardware_output
@@ -75,11 +77,25 @@ def get_show_path(show_id: str) -> Path:
     return SHOWS_DIR / f"{sanitize_show_id(show_id)}.aqua"
 
 
+def read_show_text(path: Path) -> str:
+    """Show files are written as UTF-8. Files saved by builds before that fix used the
+    Windows ANSI code page, so fall back to cp1252 rather than refusing to open them."""
+    raw = path.read_bytes()
+    try:
+        return raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return raw.decode("cp1252", errors="replace")
+
+
+def write_show_text(path: Path, text: str) -> None:
+    path.write_text(text, encoding="utf-8")
+
+
 def load_saved_show(show_id: str) -> dict | None:
     path = get_show_path(show_id)
     if not path.exists():
         return None
-    return json.loads(path.read_text())
+    return json.loads(read_show_text(path))
 
 
 def apply_show_payload(payload: dict) -> dict:
@@ -121,7 +137,7 @@ def apply_show_payload(payload: dict) -> dict:
                 # Accept either a 0..1 fraction or a 0..100 percentage.
                 if cap > 1.0:
                     cap = cap / 100.0
-                limits[str(fid)] = max(0.0, min(1.0, cap))
+                limits[str(fid)] = fail_safe_fraction(cap)
             if limits:
                 protocol_bus.set_fixture_limits(limits)
     except Exception as exc:  # pragma: no cover - defensive

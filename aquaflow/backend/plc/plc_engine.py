@@ -8,8 +8,10 @@ Supports:
 - Generic tag-based abstraction layer
 """
 import asyncio
+import math
 import struct
 import logging
+import time
 from dataclasses import dataclass, field, fields
 from typing import Optional, Any
 from enum import Enum
@@ -127,6 +129,62 @@ class PLCWriteRefused(Exception):
         self.reason = reason
 
 
+_BOOL_WORDS = {"1": True, "true": True, "on": True, "0": False, "false": False, "off": False}
+_INTEGER_TAG_TYPES = {"int", "dint", "word", "dword"}
+
+
+def validate_tag_write(tag_dict: dict, value: Any) -> Any:
+    """Check and coerce a value about to be written to a PLC tag.
+
+    Returns the coerced value or raises PLCWriteRefused(400). Rules:
+      * BOOL takes True/False, 0/1 or "true"/"false"/"on"/"off".
+      * Numeric tags take a finite number; integer tags take integral numbers only
+        (the old path silently truncated 12.7 to 12, and the transport wrapped
+        out-of-range values modulo 2^16).
+      * When the stored tag declares BOTH ``min_value`` and ``max_value`` (raw
+        units, as the PLC panel presents them) the value must lie inside them.
+        Tags without explicit limits are not range-checked here (the transport
+        still refuses values that do not fit the data type).
+      * A stop value (0 / False) is never refused for being out of range: stopping
+        must always be possible.
+    """
+    raw_type = tag_dict.get("tag_type", "")
+    tag_type = str(getattr(raw_type, "value", raw_type)).lower()
+    name = f"tag '{tag_dict.get('id')}' ({tag_dict.get('address')})"
+    if tag_type == "bool":
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, (int, float)) and value in (0, 1):
+            return bool(value)
+        if isinstance(value, str) and value.strip().lower() in _BOOL_WORDS:
+            return _BOOL_WORDS[value.strip().lower()]
+        raise PLCWriteRefused(400, f"{name} is BOOL — value {value!r} is not true/false/0/1")
+    if tag_type == "string":
+        return value
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        raise PLCWriteRefused(400, f"{name} needs a number, got {value!r}") from None
+    if not math.isfinite(number):
+        raise PLCWriteRefused(400, f"{name} refuses non-finite value {value!r}")
+    # A raw integer tag (no scaling) must get a whole number; a scaled tag takes an
+    # engineering value (e.g. 50.5 %) that the driver converts to raw counts.
+    try:
+        unscaled = (float(tag_dict.get("scale_factor", 1.0) or 1.0) == 1.0
+                    and float(tag_dict.get("offset", 0.0) or 0.0) == 0.0)
+    except (TypeError, ValueError):
+        unscaled = True
+    if tag_type in _INTEGER_TAG_TYPES and unscaled and number != int(number):
+        raise PLCWriteRefused(400, f"{name} is an integer tag — {value!r} is not a whole number")
+    if (not is_stop_value(value) and "min_value" in tag_dict and "max_value" in tag_dict
+            and tag_dict["min_value"] is not None and tag_dict["max_value"] is not None):
+        lo, hi = float(tag_dict["min_value"]), float(tag_dict["max_value"])
+        if not (lo <= number <= hi):
+            raise PLCWriteRefused(
+                400, f"{name}: value {value!r} outside its limits [{lo:g}, {hi:g}]")
+    return int(number) if tag_type in _INTEGER_TAG_TYPES and unscaled else number
+
+
 def _safety_write_gate() -> Optional[str]:
     """None = permitted; otherwise the refusal reason. Mirrors VFDCommander._gate:
     a non-zero write needs permit AND pump_enable; fail closed if unreadable."""
@@ -239,7 +297,10 @@ class SiemensS7Driver(PLCDriver):
         never checked what came back)."""
         from engine.s7_client import S7Client
         if self._raw_client is None:
-            self._raw_client = S7Client(self.config.ip, self.S7COMM_PORT,
+            # Honour the configured port (PLCSIM via NetToPLCsim, port-forwarded rigs),
+            # exactly like the snap7 path; the raw path used to hardcode 102.
+            port = int(self.config.port or self.S7COMM_PORT)
+            self._raw_client = S7Client(self.config.ip, port,
                                         self.config.rack, self.config.slot)
         ok = await self._raw_client.connect()
         self._connected = ok
@@ -249,53 +310,57 @@ class SiemensS7Driver(PLCDriver):
             self.config.last_error = self._raw_client.last_error
         return ok
 
+    def _snap7_alive(self) -> bool:
+        try:
+            return bool(self._snap7 is not None and self._snap7.get_connected())
+        except Exception:
+            return False
+
     async def read_tag(self, tag: PLCTag) -> Any:
-        """Read a tag value from the PLC"""
+        """Read a tag value from the PLC. None = no value (not connected, refused
+        item, or transport failure — the latter also marks the driver down)."""
         if not self._connected:
             return None
         try:
             if self._has_snap7 and self._snap7:
                 return await self._read_snap7(tag)
             return await self._read_raw_db(tag)
+        except ValueError as e:              # malformed address — a config error
+            logger.warning("S7 tag %s: %s", tag.id, e)
+            return None
         except Exception as e:
             logger.debug(f"S7 read error {tag.address}: {e}")
+            if self._snap7 is not None and not self._snap7_alive():
+                self._connected = False      # let the manager see the link drop
             return None
 
     async def _read_snap7(self, tag: PLCTag) -> Any:
-        import snap7
         import snap7.util as util
-        loop = asyncio.get_event_loop()
+        from engine.s7_client import parse_s7_address
+        loop = asyncio.get_running_loop()
+        # One strict parser for both transports — a malformed address raises
+        # ValueError instead of being half-parsed into some other location.
+        db_num, kind, offset, bit = parse_s7_address(tag.address)
 
-        # Parse address like "DB1.DBW0" or "DB1.DBD4"
-        parts = tag.address.upper().split(".")
-        if len(parts) < 2:
-            return None
-        db_num = int(parts[0].replace("DB", ""))
-        area = parts[1][:3]  # DBW, DBD, DBX, DBB
-
-        if "DBW" in area:
-            offset = int(parts[1].replace("DBW", ""))
+        if kind == "W":
             data = await loop.run_in_executor(None, lambda: self._snap7.db_read(db_num, offset, 2))
+            if tag.tag_type == TagType.WORD:
+                return util.get_word(data, 0)
             return util.get_int(data, 0)
-        elif "DBD" in area:
-            offset = int(parts[1].replace("DBD", ""))
+        if kind == "D":
             data = await loop.run_in_executor(None, lambda: self._snap7.db_read(db_num, offset, 4))
             # AF-IO-005 — a REAL tag must come back as a float, not its raw dword
             # bit pattern (get_dword on a REAL produced meaningless huge ints).
             if tag.tag_type == TagType.REAL:
                 return util.get_real(data, 0)
+            if tag.tag_type == TagType.DINT:
+                return util.get_dint(data, 0)
             return util.get_dword(data, 0)
-        elif "DBX" in area:
-            # "DB1.DBX8.3" splits on '.' into ["DB1", "DBX8", "3"] — the bit is parts[2].
-            # (The old code re-split parts[1] and raised IndexError on every bit read.)
-            offset, bit = int(parts[1][3:]), int(parts[2])
+        if kind == "X":
             data = await loop.run_in_executor(None, lambda: self._snap7.db_read(db_num, offset, 1))
             return util.get_bool(data, 0, bit)
-        elif "DBB" in area:
-            offset = int(parts[1][3:])
-            data = await loop.run_in_executor(None, lambda: self._snap7.db_read(db_num, offset, 1))
-            return int(data[0])
-        return None
+        data = await loop.run_in_executor(None, lambda: self._snap7.db_read(db_num, offset, 1))
+        return int(data[0])
 
     async def _read_raw_db(self, tag: PLCTag) -> Any:
         """Read a DB address via the validated raw client (AF-IO-005). The old
@@ -305,7 +370,17 @@ class SiemensS7Driver(PLCDriver):
             return None
         try:
             raw_type = "real" if tag.tag_type == TagType.REAL else "uint16"
-            return await self._raw_client.read_address(tag.address.upper(), raw_type)
+            value = await self._raw_client.read_address(tag.address.upper(), raw_type)
+            # read_address returns WORD/DWORD unsigned; INT/DINT tags are signed — the
+            # same answer the snap7 path gives for the same bytes.
+            if tag.tag_type == TagType.INT and isinstance(value, int) and 0x8000 <= value <= 0xFFFF:
+                value -= 0x10000
+            elif tag.tag_type == TagType.DINT and isinstance(value, int) and value >= 0x80000000:
+                value -= 0x100000000
+            return value
+        except ValueError as e:
+            logger.warning("S7 tag %s: %s", tag.id, e)
+            return None
         except Exception as e:
             logger.debug(f"Raw DB read error {tag.address}: {e}")
             self._connected = self._raw_client.is_connected
@@ -316,31 +391,25 @@ class SiemensS7Driver(PLCDriver):
             return False
         try:
             if self._has_snap7 and self._snap7:
-                import snap7, snap7.util as util
-                loop = asyncio.get_event_loop()
-                parts = tag.address.upper().split(".")
-                db_num = int(parts[0].replace("DB", ""))
-                area = parts[1][:3]
-                if area == "DBX":
-                    # bit write = read-modify-write of the containing byte
-                    offset, bit = int(parts[1][3:]), int(parts[2])
-                    cur = await loop.run_in_executor(None, lambda: self._snap7.db_read(db_num, offset, 1))
-                    data = bytearray(cur)
-                    util.set_bool(data, 0, bit, bool(value))
-                elif area == "DBD":
-                    offset = int(parts[1][3:])
+                import snap7.util as util
+                from snap7.type import Area, WordLen
+                from engine.s7_client import checked_real, encode_s7_int, parse_s7_address
+                loop = asyncio.get_running_loop()
+                db_num, kind, offset, bit = parse_s7_address(tag.address)
+                if kind == "X":
+                    # A true single-bit write (S7 transport BIT). The old code did a
+                    # read-modify-write of the whole byte, which could silently undo a
+                    # neighbouring bit the PLC program changed between the two calls.
+                    payload = bytearray([1 if value else 0])
+                    await loop.run_in_executor(None, lambda: self._snap7.write_area(
+                        Area.DB, db_num, offset * 8 + bit, payload, WordLen.Bit))
+                    return True
+                if kind == "D" and tag.tag_type == TagType.REAL:
                     data = bytearray(4)
-                    if tag.tag_type == TagType.REAL:
-                        util.set_real(data, 0, float(value))
-                    else:
-                        util.set_dword(data, 0, int(value) & 0xFFFFFFFF)
-                elif area == "DBB":
-                    offset = int(parts[1][3:])
-                    data = bytearray([int(value) & 0xFF])
-                else:                                        # DBW
-                    offset = int(parts[1][3:])
-                    data = bytearray(2)
-                    util.set_int(data, 0, int(value))
+                    util.set_real(data, 0, checked_real(value))
+                else:
+                    # Range-checked like the raw client: no silent modulo wrap.
+                    data = bytearray(encode_s7_int(kind, value))
                 await loop.run_in_executor(None, lambda: self._snap7.db_write(db_num, offset, data))
                 return True
             # AF-IO-005 — the raw path can now WRITE too (DBX/DBB/DBW/DBD; the old
@@ -354,17 +423,25 @@ class SiemensS7Driver(PLCDriver):
                 return await self._raw_client.write_address(
                     tag.address.upper(),
                     value if tag.tag_type == TagType.REAL else int(value), raw_type)
+        except ValueError as e:              # malformed address / value out of type range
+            logger.warning("S7 write to %s refused: %s", tag.address, e)
+            return False
         except Exception as e:
-            logger.debug(f"S7 write error: {e}")
+            logger.warning("S7 write error %s: %s", tag.address, e)
             if self._raw_client is not None:
                 self._connected = self._raw_client.is_connected
+            elif self._snap7 is not None and not self._snap7_alive():
+                self._connected = False
         return False
 
     async def disconnect(self):
         self._connected = False
         if self._snap7:
-            try: self._snap7.disconnect()
-            except: pass
+            try:
+                self._snap7.disconnect()
+            except Exception:
+                pass
+            self._snap7 = None
         if self._raw_client is not None:
             await self._raw_client.close()
 
@@ -795,8 +872,12 @@ class PLCManager:
         self._running = False
         for task in self._poll_tasks.values():
             task.cancel()
+        self._poll_tasks.clear()
         for driver in self._drivers.values():
-            await driver.disconnect()
+            try:
+                await driver.disconnect()
+            except Exception as e:  # one bad driver must not block the rest
+                logger.warning("PLC driver disconnect failed: %s", e)
 
     def _create_driver(self, config: PLCConnection) -> PLCDriver:
         """AF-IO-006 — only REAL types get a driver. No silent substitution: the old
@@ -827,6 +908,9 @@ class PLCManager:
         except ValueError as e:
             logger.warning("add_plc refused: %s", e)
             return {"connected": False, "error": str(e), "refused": True}
+        if config.id in self._connections or config.id in self._drivers:
+            # Re-adding an id used to orphan the old driver socket and its poll task.
+            await self.remove_plc(config.id)
         self._connections[config.id] = config
         self._drivers[config.id] = driver
 
@@ -845,12 +929,23 @@ class PLCManager:
         return {"connected": connected, "error": config.last_error if not connected else ""}
 
     async def remove_plc(self, plc_id: str):
-        if plc_id in self._poll_tasks:
-            self._poll_tasks[plc_id].cancel()
-        if plc_id in self._drivers:
-            await self._drivers[plc_id].disconnect()
-            del self._drivers[plc_id]
+        task = self._poll_tasks.pop(plc_id, None)
+        if task is not None:
+            task.cancel()
+        driver = self._drivers.pop(plc_id, None)
+        if driver is not None:
+            try:
+                await driver.disconnect()
+            except Exception as e:
+                logger.warning("PLC %s disconnect failed: %s", plc_id, e)
         self._connections.pop(plc_id, None)
+        self._drop_values(plc_id)
+
+    def _drop_values(self, plc_id: str) -> None:
+        """Forget a PLC's cached readings, so a dead link is never shown as live data."""
+        prefix = f"{plc_id}."
+        for key in [k for k in self._tag_values if k.startswith(prefix)]:
+            del self._tag_values[key]
 
     async def write_tag(self, plc_id: str, tag_id: str, value: Any) -> bool:
         driver = self._drivers.get(plc_id)
@@ -863,39 +958,83 @@ class PLCManager:
             raise PLCWriteRefused(
                 400, f"tag '{tag_id}' ({tag_obj.address}) is read-only — "
                      f"AquaFlow never writes PLC status/feedback fields")
+        # Type / range validation first: a malformed value is refused (400) whether or
+        # not the safety permit is granted, and never reaches the wire.
+        value = validate_tag_write(tag, value)
         if not is_stop_value(value):
             reason = _safety_write_gate()
             if reason:
                 raise PLCWriteRefused(
                     403, f"write to '{tag_id}' ({tag_obj.address}) refused: {reason}. "
                          f"Writing 0/False (stop) is always allowed.")
-        return await driver.write_tag(tag_obj, value)
+        ok = await driver.write_tag(tag_obj, value)
+        logger.info("PLC write %s.%s (%s) = %r → %s", plc_id, tag_id, tag_obj.address,
+                    value, "ok" if ok else "FAILED")
+        return ok
 
-    async def write_device_output(self, plc_id: str, device_id: str, param: str, value: float):
-        """Write to all tags mapped to a specific device/param"""
+    async def write_device_output(self, plc_id: str, device_id: str, param: str,
+                                  value: float) -> dict:
+        """Write to all tags mapped to a specific device/param.
+
+        Goes through write_tag, so the read-only check, value validation and the
+        safety gate all apply (it used to call driver.write_tag directly, bypassing
+        every one of them). Returns {tag_id: True/False/"refused: …"}."""
         config = self._connections.get(plc_id)
-        driver = self._drivers.get(plc_id)
-        if not config or not driver: return
-
+        if not config or plc_id not in self._drivers:
+            return {}
+        results: dict = {}
         for tag_data in config.tags:
             if tag_data.get("mapped_device") == device_id and tag_data.get("mapped_param") == param:
-                tag = PLCTag.from_dict(tag_data)
-                await driver.write_tag(tag, value)
+                try:
+                    results[tag_data["id"]] = await self.write_tag(plc_id, tag_data["id"], value)
+                except PLCWriteRefused as e:
+                    results[tag_data["id"]] = f"refused: {e.reason}"
+        return results
+
+    RECONNECT_MAX_BACKOFF_S = 30.0
 
     async def _poll_loop(self, plc_id: str):
-        """Continuous polling loop for a PLC"""
+        """Continuous polling loop for a PLC.
+
+        Keeps ``config.connected`` truthful: when the driver reports the link down,
+        the PLC's cached values are dropped (no stale reading is served as live) and
+        reconnection is attempted with exponential backoff (1 s → 30 s). Previously a
+        dropped link left ``connected: True`` and the last values on screen forever."""
         config = self._connections.get(plc_id)
         driver = self._drivers.get(plc_id)
-        if not config or not driver: return
-
-        while self._running and plc_id in self._drivers:
+        if not config or not driver:
+            return
+        backoff = 1.0
+        while self._running and self._drivers.get(plc_id) is driver:
             try:
+                if not driver.is_connected:
+                    if config.connected:
+                        logger.warning("PLC %s (%s) link lost — reconnecting", config.name, config.ip)
+                        config.connected = False
+                        self._drop_values(plc_id)
+                    await asyncio.sleep(backoff)
+                    try:
+                        await driver.disconnect()
+                    except Exception:
+                        pass
+                    if await driver.connect():
+                        config.connected = True
+                        config.last_error = ""
+                        backoff = 1.0
+                        logger.info("PLC %s (%s) reconnected", config.name, config.ip)
+                    else:
+                        backoff = min(backoff * 2, self.RECONNECT_MAX_BACKOFF_S)
+                    continue
                 tags = [PLCTag.from_dict(t) for t in config.tags]
                 if tags:
                     values = await driver.read_all_tags(tags)
+                    now = time.time()
                     for tag_id, value in values.items():
                         self._tag_values[f"{plc_id}.{tag_id}"] = value
-                await asyncio.sleep(config.scan_rate_ms / 1000.0)
+                    for t in config.tags:
+                        if t.get("id") in values:
+                            t["last_updated"] = now
+                await asyncio.sleep(max(config.scan_rate_ms, 10) / 1000.0)
             except asyncio.CancelledError:
                 break
             except Exception as e:

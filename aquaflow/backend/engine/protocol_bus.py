@@ -9,6 +9,7 @@ AF-HUB-014 — HONEST support (see PROTOCOL_SUPPORT below):
 (REAL = the protocol driver genuinely works; whether real fixtures are verified is a
 separate concern governed by the hardware-commissioning flag — see AF-HUB-000C.)
 """
+from safety.numeric import fail_safe_fraction
 import asyncio
 import struct
 import socket
@@ -349,7 +350,8 @@ class ProtocolBus:
 
     def set_fixture_limit(self, device_id: str, max_intensity: float) -> None:
         """Set a per-fixture max intensity ceiling (0..1)."""
-        self._fixture_limits[str(device_id)] = max(0.0, min(1.0, float(max_intensity)))
+        # NaN/inf/garbage closes the ceiling (0.0) instead of opening it to 1.0.
+        self._fixture_limits[str(device_id)] = fail_safe_fraction(max_intensity)
 
     def set_fixture_limits(self, limits: dict) -> None:
         for k, v in (limits or {}).items():
@@ -359,7 +361,7 @@ class ProtocolBus:
                 continue
 
     def set_global_intensity_cap(self, cap: float) -> None:
-        self._global_intensity_cap = max(0.0, min(1.0, float(cap)))
+        self._global_intensity_cap = fail_safe_fraction(cap)
 
     def configure_flame_limit(self, max_duration_s: float) -> None:
         self._flame_max_duration = max(0.0, float(max_duration_s))
@@ -374,11 +376,9 @@ class ProtocolBus:
           2. honours the safety kernel master permit + per-subsystem enables,
           3. enforces the flame hardware-level maximum on-time.
         """
-        try:
-            eff = float(intensity)
-        except (TypeError, ValueError):
-            eff = 0.0
-        eff = max(0.0, min(1.0, eff))
+        # NaN / inf / non-numeric → 0.0 (off). A plain max(0, min(1, x)) turned a NaN
+        # intensity into FULL output here, at the very gate meant to prevent it.
+        eff = fail_safe_fraction(intensity)
 
         # 1) Per-fixture and global intensity ceilings.
         cap = self._fixture_limits.get(str(device_id), 1.0)
@@ -731,7 +731,7 @@ class ProtocolBus:
             fx = self._fixture_registers.get(device_id)
             if fx:
                 driver = await self._ensure_modbus_driver(fx["host"], fx.get("port", 502))
-                value = int(max(0.0, min(1.0, intensity)) * 10000)
+                value = int(fail_safe_fraction(intensity) * 10000)
                 await driver.send({"register": fx.get("register", 0x0001), "value": value})
                 logger.debug(
                     f"Modbus(fixture) → {device_id} host={fx['host']} "
@@ -789,7 +789,7 @@ class ProtocolBus:
 
             # Build channel map — RGB fixture: ch0=master, ch1=R, ch2=G, ch3=B
             # `intensity` has already passed the output-path safety gate.
-            scale = max(0.0, min(1.0, intensity))
+            scale = fail_safe_fraction(intensity)
             val = int(scale * 255)
 
             color = cmd.get("color") or cmd.get("lightingColor") or {}

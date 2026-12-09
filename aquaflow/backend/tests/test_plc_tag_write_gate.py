@@ -126,7 +126,10 @@ def test_zero_write_allowed_without_permit(monkeypatch, value):
     mgr, drv = _manager_with_profile()
     wr = _tag_ids("write")[0]
     assert asyncio.run(mgr.write_tag("s7", wr, value)) is True
-    assert drv.writes == [(wr, value)]
+    # Every stop spelling reaches the driver as the tag's typed zero (writes are now
+    # validated and coerced — a string "0" no longer travels to the transport as text).
+    assert drv.writes == [(wr, 0)]
+    assert not isinstance(drv.writes[0][1], str)
 
 
 def test_nonzero_write_allowed_with_permit(monkeypatch):

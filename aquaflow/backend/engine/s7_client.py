@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 import re
 import struct
 import time
@@ -72,6 +73,37 @@ class S7ItemError(S7Error):
         self.code = code
         self.name = ITEM_ERRORS.get(code, f"ITEM_ERROR_{code:#04x}")
         super().__init__(f"S7 item error: {self.name} (code {code:#04x})")
+
+
+# Accepted integer range per item size: signed OR unsigned interpretation of the same
+# width (INT -32768 and WORD 65535 are both valid 16-bit writes); anything wider is
+# refused instead of being wrapped modulo 2^n into an unrelated value.
+_INT_RANGES = {"B": (-0x80, 0xFF, 1), "W": (-0x8000, 0xFFFF, 2),
+               "D": (-0x80000000, 0xFFFFFFFF, 4)}
+
+
+def encode_s7_int(kind: str, value) -> bytes:
+    """Big-endian bytes for an integer written to a B/W/D item. Raises ValueError for
+    non-integral, non-finite or out-of-range values (the old code masked with
+    ``& 0xFFFF``: writing 70000 stored 4464, writing -1 to a BYTE stored 255)."""
+    lo, hi, size = _INT_RANGES[kind.upper()]
+    if isinstance(value, bool):
+        value = int(value)
+    if isinstance(value, float):
+        if not math.isfinite(value) or value != int(value):
+            raise ValueError(f"S7 {kind} write needs a whole number, got {value!r}")
+    number = int(value)
+    if not lo <= number <= hi:
+        raise ValueError(f"S7 {kind} write value {value!r} outside [{lo}, {hi}]")
+    return (number & ((1 << (8 * size)) - 1)).to_bytes(size, "big")
+
+
+def checked_real(value) -> float:
+    """A finite float for a REAL write; NaN/inf are refused."""
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError(f"S7 REAL write refuses non-finite value {value!r}")
+    return number
 
 
 def parse_s7_address(address: str):
@@ -338,11 +370,10 @@ class S7Client:
         return True
 
     async def write_word(self, db: int, offset: int, value: int) -> bool:
-        return await self.write_bytes(db, offset,
-                                      struct.pack(">H", int(value) & 0xFFFF))
+        return await self.write_bytes(db, offset, encode_s7_int("W", value))
 
     async def write_real(self, db: int, offset: int, value: float) -> bool:
-        return await self.write_bytes(db, offset, struct.pack(">f", float(value)))
+        return await self.write_bytes(db, offset, struct.pack(">f", checked_real(value)))
 
     # ── address-string convenience (the FieldPoint dialect) ──────────────────
     async def read_address(self, address: str, raw_type: str = "uint16"):
@@ -363,10 +394,9 @@ class S7Client:
         if kind == "X":
             return await self.write_bit(db, offset, bit, bool(value))
         if kind == "B":
-            return await self.write_bytes(db, offset, bytes([int(value) & 0xFF]))
+            return await self.write_bytes(db, offset, encode_s7_int("B", value))
         if kind == "W":
-            return await self.write_word(db, offset, int(value))
+            return await self.write_word(db, offset, value)
         if raw_type == "real":
-            return await self.write_real(db, offset, float(value))
-        return await self.write_bytes(db, offset,
-                                      struct.pack(">I", int(value) & 0xFFFFFFFF))
+            return await self.write_real(db, offset, value)
+        return await self.write_bytes(db, offset, encode_s7_int("D", value))

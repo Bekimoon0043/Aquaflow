@@ -187,11 +187,12 @@ def test_plc_engine_raw_driver_reads_and_writes():
         server = FakeS7Server()
         await server.start()
         server.set_word(1, 4, 20000)
+        # The raw path now honours config.port like the snap7 path (it used to hardcode
+        # 102, so this test had to patch the S7COMM_PORT class constant instead).
         cfg = PLCConnection(id="s1", name="bench", plc_type=PLCType.SIEMENS_S7,
-                            ip="127.0.0.1", port=102)
+                            ip="127.0.0.1", port=server.port)
         driver = SiemensS7Driver(cfg)
         driver._has_snap7 = False                  # force the raw path
-        driver.S7COMM_PORT = server.port
         assert await driver.connect()
 
         tag_w = PLCTag(id="lvl", name="Level", address="DB1.DBW4",
