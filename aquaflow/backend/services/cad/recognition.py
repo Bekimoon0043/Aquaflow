@@ -579,6 +579,17 @@ def _fields_from_pairs(pairs: dict, provenance_prefix: str, fields: dict, prov: 
 LAYER_EVIDENCE = {"layer", "af-layer"}
 
 
+def _group_key(c: dict) -> str:
+    """Review group: the block name, or the layer for loose symbols. Symbols on an exact
+    AquaFlow item layer group by that layer (the plugin's AF_FIXTURE block is shared by all
+    items, so grouping by block would mix them)."""
+    if c.get("af_item"):
+        r = af_layers.resolve(c.get("layer"))
+        if r and r["kind"] == "item" and r["exact"]:
+            return "layer:" + (c["layer"] or "")
+    return ("block:" + c["block"]) if c["block"] else ("layer:" + (c["layer"] or ""))
+
+
 def recognize(imp: dict, template: Optional[dict] = None, tag_radius_m: Optional[float] = None) -> dict:
     """Score fountain components in an AF-CAD-010 import result."""
     if isinstance(template, str):
@@ -770,10 +781,9 @@ def recognize(imp: dict, template: Optional[dict] = None, tag_radius_m: Optional
             keep.append(c)
 
     # ── 6. instance counts
-    groups_count = Counter(("block:" + c["block"]) if c["block"] else ("layer:" + (c["layer"] or ""))
-                           for c in keep)
+    groups_count = Counter(_group_key(c) for c in keep)
     for c in keep:
-        key = ("block:" + c["block"]) if c["block"] else ("layer:" + (c["layer"] or ""))
+        key = _group_key(c)
         c["group"] = key
         n = groups_count[key]
         if n >= 4 and c["_priority"] > 1:

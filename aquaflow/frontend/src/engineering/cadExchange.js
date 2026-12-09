@@ -1005,7 +1005,9 @@ export function cadImportCandidates(response) {
   return out;
 }
 
-export const cadGroupKey = c => (c.block ? `block:${c.block}` : `layer:${c.layer ?? "0"}`);
+// Symbols on an exact AF item layer group by that layer: the plugin's AF_FIXTURE block is shared by every item.
+export const cadGroupKey = c => (resolveAfLayer(c.layer)?.exact ? `layer:${c.layer}`
+  : c.block ? `block:${c.block}` : `layer:${c.layer ?? "0"}`);
 
 /** Closed outlines offered as basin / island / ignore, with recognition hints. */
 export function cadOutlineChoices(response) {

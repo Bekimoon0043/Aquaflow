@@ -162,3 +162,10 @@ def test_autocad_plugin_example_drawing():
     assert [(p["dn"], p["pipe_type"]) for p in rec["pipes"]] == [(65, "supply")]
     assert [l["material"] for l in rec["land"]] == ["paving"]
     assert len(rec["guides"]) == 1
+
+
+def test_plugin_blocks_group_by_item_layer(imp):
+    groups = {g["key"]: g for g in imp["recognition"]["groups"]}
+    assert "layer:AF-NOZ-GEYSER" in groups
+    assert "block:AF_FIXTURE" in groups          # only the two not on an exact item layer
+    assert groups["block:AF_FIXTURE"]["count"] == 2

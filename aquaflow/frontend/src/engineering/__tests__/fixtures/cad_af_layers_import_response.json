@@ -1027,7 +1027,7 @@
      "model": null,
      "pump_id": null
     },
-    "group": "block:AF_FIXTURE",
+    "group": "layer:AF-NOZ-GEYSER",
     "id": "cand_0",
     "layer": "AF-NOZ-GEYSER",
     "position": [
@@ -1177,8 +1177,14 @@
   ],
   "groups": [
    {
-    "count": 3,
+    "count": 2,
     "key": "block:AF_FIXTURE",
+    "mean_confidence": 0.97,
+    "type": "light"
+   },
+   {
+    "count": 1,
+    "key": "layer:AF-NOZ-GEYSER",
     "mean_confidence": 0.97,
     "type": "nozzle"
    },

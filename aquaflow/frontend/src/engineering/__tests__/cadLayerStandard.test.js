@@ -103,6 +103,12 @@ describe("importing a drawing made with AF layers (real backend response)", () =
       ["fog_mist_ring_pro", "light_uw_rgbw_72w", "nozzle_geyser", "nozzle_straight_dn15", "pump_submersible_3kw"]);
   });
 
+  it("review groups plugin blocks by their item layer, not by the shared AF_FIXTURE block", () => {
+    const keys = preview().groups.map(g => g.key);
+    expect(keys).toEqual(expect.arrayContaining(["layer:AF-NOZ-GEYSER", "layer:AF-PMP-SUBMERSIBLE_3KW"]));
+    expect(preview().groups.find(g => g.key === "layer:AF-NOZ-GEYSER").type).toBe("nozzle");
+  });
+
   it("a type the user overrides in review falls back to that category's choice", () => {
     const p0 = preview();
     const n1 = p0.reviewCandidates.find(c => c.tag === "N1");
