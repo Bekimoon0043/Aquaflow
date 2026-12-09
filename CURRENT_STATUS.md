@@ -1,6 +1,6 @@
 # AquaFlow Studio — Current Status
 
-**2026-12-09 (night): AutoCAD ARC / ELLIPSE / POLYGON methods with exact measurements; the Studio Pro Pen tool in AquaFlow**
+**2026-12-09 (night): AquaFlow Studio 1.2.103 - AutoCAD ARC / ELLIPSE / POLYGON methods with exact measurements; the Studio Pro Pen tool in AquaFlow**
 
 - **Research:** `docs/research/autocad-arc-ellipse-polygon.md`. It records each AutoCAD rule from the Autodesk 2025 help (ARC, ELLIPSE, POLYGON) and the two rules Autodesk leaves unstated, which AquaFlow decides: elliptical-arc angles are measured from the first axis, and an Edge polygon is built on the left of its edge.
 - **ARC** (`engineering/drafting/shapeDraft.js`): before, only 3-Point. Now all 11 AutoCAD methods:
@@ -29,7 +29,17 @@
 - **Verified:**
   - frontend 224 files / 2,208 tests pass (was 220 / 2,121). New: `autocadMethods.test.js` (31 tests, hand-computed values), `PoolGeometryDesigner.autocadMethods.test.js` (4), the pen tests (52). The production build passes.
   - Headless Edge on the dev app: Ellipse ▸ Center gave an exact 12 × 7 m elliptical basin with area and perimeter; the Start, Center, End preview flips to clockwise with Ctrl; a freehand loop became a clean basin outline with the Pen bar. No page errors.
-- **Not verified:** the installed desktop app (it needs a rebuild); the pen with a real stylus or touch screen; Ctrl direction switching by hand (only scripted).
+- **Installed 1.2.103 on this PC** over 1.2.102 (Studio Pro 1.3.0 untouched):
+  - Installer `aquaflow/desktop/dist/AquaFlowSetup-1.2.103.exe`: 181,032,740 bytes; SHA-256 `2c75fa5a0dfad52465f2fff4ee03774cd843b5a35a3b73df3faa20212f1dc75a`. Unsigned, no update feed published.
+  - Fresh Python 3.12 engine, which also ships today's backend restructure and the merged AI show generator. The packaged engine answered `/api/health` with 200 in 4 s.
+  - Installed-app check, on the current project with every drawing undone and nothing saved:
+    - Ellipse ▸ Center: 12 × 7 m, area 65.973 m², perimeter 30.364 m.
+    - Polygon ▸ Edge: hexagon with side 4 m, area 41.569 m².
+    - Arc ▸ Start, End, Radius −5: 253.740°, length 22.143 m, centre (8, 9).
+    - Pen: a loop became a smooth outline and the fix bar appeared.
+    - Afterwards the basin was back to 96.0 m². No page errors; the app closed cleanly.
+  - Observed: an arc basin outline is stepped every 5°, so the canvas shows 67.288 m² where the exact area in the command line is 67.357 m² (0.1 %).
+- **Not verified:** the pen with a real stylus or touch screen; Ctrl direction switching by hand (only scripted, and in the dev app).
 - **Not done:** ARC Continue is offered only after an open line or arc drawn in this designer session, not from imported CAD entities; there is no isometric ellipse (AutoCAD's Isocircle).
 
 **2026-12-09 (evening): Show Studio logic out of components/; the three AI show generators merged into one**
