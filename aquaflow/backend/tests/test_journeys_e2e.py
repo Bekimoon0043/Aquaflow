@@ -18,9 +18,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 import main
-import services.fleet_manager as fleet_mod
-import services.asset_cloud as cloud_mod
-import services.digital_twin as twin_mod
+import services.operations.fleet_manager as fleet_mod
+import services.product.asset_cloud as cloud_mod
+import services.operations.digital_twin as twin_mod
 
 BASE = datetime(2026, 7, 5, 12, 0, tzinfo=timezone.utc)
 

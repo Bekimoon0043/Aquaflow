@@ -27,7 +27,7 @@ Scaling contract: `value = raw * scale + offset` — the same convention PLCTag 
 `signal` + `raw_min`/`raw_max` are used ONLY for plausibility/fault checks, never for
 scaling, so the two systems cannot fight.
 
-Pure data + JSON persistence, mirroring engine/ican_mapping.py — no sockets, no
+Pure data + JSON persistence, mirroring engine/ican/mapping.py — no sockets, no
 hardware. The poll loop that produces readings is AF-IO-003 (FieldIOManager); the
 safety binding that consumes `binds_to`/`required` is AF-IO-004.
 """

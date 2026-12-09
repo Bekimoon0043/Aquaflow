@@ -10,7 +10,7 @@ from engine.show_engine import ShowEngine
 from engine.device_manager import DeviceManager
 from engine.protocol_bus import ProtocolBus
 from engine.runtime_authority import runtime_authority
-from services.fixture_registry_bridge import build_registry_from_fixtures
+from services.hardware.fixture_registry_bridge import build_registry_from_fixtures
 
 BASE_DIR = Path(__file__).parent
 SHOWS_DIR = BASE_DIR / "shows"
@@ -42,7 +42,7 @@ runtime_authority.register(
     vfd=vfd_commander,
 )
 try:
-    from engine.network_scanner import hardware_output as _hardware_output
+    from engine.discovery.network_scanner import hardware_output as _hardware_output
     runtime_authority.register(hardware_output=_hardware_output)
 except Exception:  # pragma: no cover - defensive wiring
     pass
@@ -54,7 +54,7 @@ except Exception:  # pragma: no cover - defensive wiring
 
 # AF-HUB-007B — the runtime health monitor aggregates every subsystem's health into a
 # single verdict. Register the core actors here; the lifespan adds the safety kernel.
-from services.runtime_health import runtime_health
+from services.operations.runtime_health import runtime_health
 runtime_health.register(
     show_engine=show_engine,
     protocol_bus=protocol_bus,

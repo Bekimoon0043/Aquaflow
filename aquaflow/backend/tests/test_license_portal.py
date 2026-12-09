@@ -8,7 +8,7 @@ Asserts the three acceptance criteria:
 """
 import pytest
 
-from services.license_portal import LicensePortal, SeatError
+from services.product.license_portal import LicensePortal, SeatError
 from license.license_engine import validate_license, EDITIONS
 
 EDITION = "STUDIO" if "STUDIO" in EDITIONS else EDITIONS[0]

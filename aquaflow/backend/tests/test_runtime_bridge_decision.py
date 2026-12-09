@@ -8,7 +8,7 @@ documented, and no production module imports it.
 """
 import pathlib
 
-from services import runtime_bridge
+from services.show import runtime_bridge
 
 
 def test_runtime_bridge_is_marked_non_production():
@@ -28,7 +28,7 @@ def test_real_protocol_bus_has_no_runtime_bridge_transport():
 
 def test_no_production_module_imports_runtime_bridge():
     """Grep the production tree (backend, excluding tests) — nothing may import
-    services.runtime_bridge as a live dispatch path."""
+    services.show.runtime_bridge as a live dispatch path."""
     backend = pathlib.Path(runtime_bridge.__file__).parents[1]  # aquaflow/backend
     offenders = []
     for py in backend.rglob("*.py"):
@@ -36,6 +36,6 @@ def test_no_production_module_imports_runtime_bridge():
         if "tests" in parts or ".venv" in parts or py.name == "runtime_bridge.py":
             continue
         text = py.read_text(encoding="utf-8", errors="ignore")
-        if "from services.runtime_bridge import" in text or "import services.runtime_bridge" in text:
+        if "from services.show.runtime_bridge import" in text or "import services.show.runtime_bridge" in text:
             offenders.append(str(py))
     assert offenders == [], f"production code imports the test-only runtime_bridge: {offenders}"

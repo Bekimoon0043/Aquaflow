@@ -1,11 +1,11 @@
-"""AF-NEXT-007 — time-dependent hydraulic evaluator (services/show_hydraulics.py)."""
+"""AF-NEXT-007 — time-dependent hydraulic evaluator (services/hydraulics/show_hydraulics.py)."""
 import asyncio
 import math
 
 import pytest
 
-from api.routes import hydraulics_routes
-from services.show_hydraulics import (FILLING, OK, RAMPING, UNDER, VALVE, evaluate_show_hydraulics,
+from api.routes import hydraulics as hydraulics_routes
+from services.hydraulics.show_hydraulics import (FILLING, OK, RAMPING, UNDER, VALVE, evaluate_show_hydraulics,
                                       show_timeline)
 
 DIAG_KEYS = {"code", "severity", "timeMs", "fixtureId", "clipId", "engineeringItemId", "message", "fix", "source"}
@@ -195,8 +195,8 @@ def test_overload_severity_follows_curve_verification():
 
 
 def test_overloaded_pump_is_a_preflight_issue_end_to_end():
-    """AF-NEXT-009 gate: services/preflight.py → show_hydraulics.get_hydraulic_diagnostics."""
-    from services.preflight import run_preflight
+    """AF-NEXT-009 gate: services/show/preflight.py → show_hydraulics.get_hydraulic_diagnostics."""
+    from services.show.preflight import run_preflight
 
     project = {"fixtures": [pump(366.67, 12)] + [nozzle(i) for i in range(8)],
                "clips": [clip(f"c{i}", f"N{i}", 0, 10) for i in range(8)]}
@@ -219,7 +219,7 @@ def test_overloaded_pump_is_a_preflight_issue_end_to_end():
 
 
 def test_preflight_topology_aliases_link_nozzle_to_valve_to_pump():
-    from services.show_hydraulics import build_topology, DEFAULTS
+    from services.hydraulics.show_hydraulics import build_topology, DEFAULTS
 
     topo = build_topology({"fixtures": [
         pump(1000, 22), {"id": "P2", "type": "pump_submersible_3kw", "engineering": {"flowLpm": 500, "headM": 18}},

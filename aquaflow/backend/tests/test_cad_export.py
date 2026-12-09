@@ -3,7 +3,7 @@ Tests for the ezdxf DXF writer (AF-CAD-020) and writer convergence (AF-CAD-003).
 
 Round trip: export a design, re-read it with ezdxf, and check blocks, attributes,
 AQUAFLOW XDATA, layers and positions (within 1 mm) against the design — in the CAD
-+Y-up frame (cad = (x, -y) of the plan, see services/cad_export.py).
++Y-up frame (cad = (x, -y) of the plan, see services/cad/exporter.py).
 """
 import io
 import json
@@ -14,12 +14,12 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from services.cad_export import (
+from services.cad.exporter import (
     AQF_LAYERS, XDATA_APPID, block_name_for, component_category, decode_metadata,
     encode_metadata, export_dxf, export_layout, read_entity_metadata,
 )
-from services.cad_layout import generate_layout, LAYERS
-from services.engineering_package import build_documents
+from services.cad.layout import generate_layout, LAYERS
+from services.engineering.package import build_documents
 
 MM = 1e-3
 
@@ -309,7 +309,7 @@ def test_export_layout_stats():
 
 @pytest.fixture(scope="module")
 def client():
-    from api.routes.cad_exchange_routes import router
+    from api.routes.cad_exchange import router
     app = FastAPI()
     app.include_router(router, prefix="/api/cad")
     return TestClient(app)
@@ -334,7 +334,7 @@ def test_export_route_rejects_duplicate_ids(client):
 # ── AF-CAD-020 (5): re-import through the backend importer is exact ───────────
 
 def test_reimport_through_cad_import_is_exact():
-    cad_import = pytest.importorskip("services.cad_import")
+    cad_import = pytest.importorskip("services.cad.importer")
     r = cad_import.import_dxf_bytes(export_dxf(DESIGN).encode("utf-8"), "rt.dxf", recognize=True)
     by_id = {i["xdata"]["AQUAFLOW"]["id"]: i for i in r["inserts"] if i["xdata"].get("AQUAFLOW")}
     assert set(by_id) == {f["id"] for f in DESIGN["fixtures"]}

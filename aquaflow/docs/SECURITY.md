@@ -63,7 +63,7 @@ sensitive when a token is in use.
   `desktop/app-config.js`.
 * **No TLS.** On loopback this does not matter. On a network it does: use a TLS-terminating
   reverse proxy, or keep the network isolated.
-* **The dev safety bypass is guarded by environment flags.** `services/bench_safety.py`
+* **The dev safety bypass is guarded by environment flags.** `services/hardware/bench_safety.py`
   refuses it when `AQUAFLOW_HARDWARE_COMMISSIONED` is set, but that flag is itself an
   environment variable rather than a recorded commissioning artefact. Never set
   `AQUAFLOW_DEV_MODE` / `AQUAFLOW_UNSAFE_DEV` on a machine wired to equipment.

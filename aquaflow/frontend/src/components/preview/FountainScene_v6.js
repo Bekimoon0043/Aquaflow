@@ -1933,7 +1933,7 @@ export class FountainScene {
    * Feed per-nozzle results from the backend hydraulic solver.
    *
    * `physics` is { [nozzleId]: { exitVelocityMs, jetHeightM, basis } } as returned
-   * by POST /api/hydraulics (services/hydraulic_solver.py). Once set, a nozzle's
+   * by POST /api/hydraulics (services/hydraulics/solver.py). Once set, a nozzle's
    * launch speed is CALCULATED from its solved exit velocity instead of the old
    * per-type guess, and the solved height becomes a hard physical ceiling.
    *

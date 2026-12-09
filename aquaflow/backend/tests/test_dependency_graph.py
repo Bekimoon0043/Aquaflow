@@ -6,7 +6,7 @@ Asserts the acceptance criteria:
   2. dependency conflicts are flagged (address clash, missing dep, cycle, SPOF, orphan),
      while a clean/valid system produces none.
 """
-from services.dependency_graph import build_dependency_graph
+from services.engineering.dependency_graph import build_dependency_graph
 
 
 def _types(g):

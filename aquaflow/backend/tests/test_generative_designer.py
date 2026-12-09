@@ -12,10 +12,10 @@ import zipfile
 
 import pytest
 
-from services.generative_designer import (
+from services.engineering.generative_designer import (
     generate_concepts, build_engineering_package, build_construction_package,
     concept_to_design, CONSTRUCTION_REQUIRED_DOCUMENTS)
-from services.engineering_package import REQUIRED_DOCUMENTS
+from services.engineering.package import REQUIRED_DOCUMENTS
 
 BRIEF = {"venue": "Grand Plaza", "area_m2": 300, "budget_usd": 400000,
          "style": "grand", "theme": "Desert Dawn", "depth_m": 1.4}

@@ -8,7 +8,7 @@ health check, and that the app's shared monitor + /api/health are wired to it.
 """
 import asyncio
 
-from services.runtime_health import RuntimeHealthMonitor, OK, DEGRADED, CRITICAL
+from services.operations.runtime_health import RuntimeHealthMonitor, OK, DEGRADED, CRITICAL
 
 
 class _Fake:

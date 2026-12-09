@@ -2,7 +2,7 @@
 //
 // Pure, framework-agnostic builder that turns designed fixtures into an equipment
 // dependency graph the UI can draw, and flags dependency conflicts. Mirrors the
-// backend services/dependency_graph.py so the frontend can render either the live
+// backend services/engineering/dependency_graph.py so the frontend can render either the live
 // API response or compute the graph locally.
 //
 //   * buildDependencyGraph(fixtures) → { nodes, edges, conflicts, stats }

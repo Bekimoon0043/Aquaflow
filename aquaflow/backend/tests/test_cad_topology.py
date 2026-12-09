@@ -11,11 +11,11 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from services.cad_topology import (
+from services.cad.topology import (
     infer_topology, parse_pipe_spec, nozzle_emitter_k, roughness_for, solve_topology,
     BAR_TO_M, DEFAULT_DN_MM,
 )
-from services.hydraulic_solver import solve_network, JET_EFFICIENCY
+from services.hydraulics.solver import solve_network, JET_EFFICIENCY
 
 # Pump at the origin feeds a DN80 main along +X. Two DN40 risers branch off it:
 #   riser A starts 2 cm off the main's vertex at x=5 (endpoint tolerance),
@@ -207,7 +207,7 @@ def test_roughness_lookup():
 # ── route ─────────────────────────────────────────────────────────────────────
 
 def test_topology_route_with_solve():
-    from api.routes.cad_exchange_routes import router
+    from api.routes.cad_exchange import router
     app = FastAPI()
     app.include_router(router, prefix="/api/cad")
     client = TestClient(app)

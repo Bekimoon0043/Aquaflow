@@ -1,5 +1,5 @@
 """
-AF-DISC — PROFINET DCP Identify codec (engine/profinet_dcp.py). Pure parsing
+AF-DISC — PROFINET DCP Identify codec (engine/discovery/profinet_dcp.py). Pure parsing
 against constructed frames; the raw-socket sender is only checked for honest
 unavailability on platforms without AF_PACKET.
 """
@@ -7,7 +7,7 @@ import struct
 
 import pytest
 
-from engine import profinet_dcp as dcp
+from engine.discovery import profinet_dcp as dcp
 
 SRC = bytes.fromhex("001b1b123456")
 PC = bytes.fromhex("047c16aabbcc")

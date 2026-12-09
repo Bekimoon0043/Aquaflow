@@ -6,7 +6,7 @@
  *
  * PHYSICS IS THE CEILING; THE SHOW SCALES BENEATH IT.
  *
- * The backend solver (services/hydraulic_solver.py) gives each nozzle a solved
+ * The backend solver (services/hydraulics/solver.py) gives each nozzle a solved
  * exit velocity and the jet height it can reach. The show's runtime intensity —
  * which already carries the choreography's heightScale — is a DEMAND FRACTION of
  * that maximum, not an independent height.

@@ -8,7 +8,7 @@ import { pumpReadoutText } from "../../components/panels/designer/FixturePropert
 const nozzle = { id: "n1", type: "nozzle_straight_dn15", x: 0, y: 0, engineering: { flowLpm: 30, pressureBar: 1 } };
 const pump = { id: "p1", type: "pump_submersible_1_5kw", x: 2, y: 0, engineering: { efficiency: 30 } };
 
-describe("pump duty (mirror of services/pump_duty.py)", () => {
+describe("pump duty (mirror of services/hydraulics/pump_duty.py)", () => {
   it("reads efficiency as percent or fraction", () => {
     expect(efficiencyFraction(70)).toBeCloseTo(0.7);
     expect(efficiencyFraction(0.7)).toBeCloseTo(0.7);

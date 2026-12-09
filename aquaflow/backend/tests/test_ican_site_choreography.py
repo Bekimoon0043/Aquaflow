@@ -1,5 +1,5 @@
-from engine.ican_manual_patterns import CAPTURED_GROUP17_SUPPORT, normalize_pattern
-from engine.ican_site_choreography import generate_site_pattern, infer_style, valve_groups
+from engine.ican.manual_patterns import CAPTURED_GROUP17_SUPPORT, normalize_pattern
+from engine.ican.site_choreography import generate_site_pattern, infer_style, valve_groups
 
 
 def test_legacy_positions_map_to_the_two_captured_32_output_banks():

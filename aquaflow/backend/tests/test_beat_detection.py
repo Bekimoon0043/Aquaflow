@@ -9,7 +9,7 @@ Asserts the three acceptance criteria against known-tempo click tracks:
 import numpy as np
 import pytest
 
-from services.beat_detection import (
+from services.music.beat_detection import (
     generate_click_track, detect_beats, estimate_bpm, onset_envelope,
     LiveBeatDetector, frame_latency_ms, demo_detect, DEFAULT_HOP,
 )

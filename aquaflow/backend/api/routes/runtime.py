@@ -12,14 +12,14 @@ from pydantic import BaseModel, Field
 
 from app_state import load_saved_show, show_engine
 from contracts.runtime_contract import RuntimeAck
-from services.compiler_bridge import (
+from services.show.compiler_bridge import (
     build_canonical_package,
     build_compile_report,
     build_deploy_request,
     build_deployment_bundle,
     build_runtime_session,
 )
-from services.runtime_exporter import (
+from services.show.runtime_exporter import (
     list_compiled_artifacts,
     load_bundle_artifact,
     load_bundle_manifest,

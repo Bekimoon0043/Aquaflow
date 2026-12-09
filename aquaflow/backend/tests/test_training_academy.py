@@ -8,7 +8,7 @@ Asserts the three acceptance criteria:
 """
 import pytest
 
-from services.training_academy import TrainingAcademy, COURSES, _COURSE_BY_ID
+from services.product.training_academy import TrainingAcademy, COURSES, _COURSE_BY_ID
 
 
 @pytest.fixture

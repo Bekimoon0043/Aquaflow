@@ -9,8 +9,8 @@ Asserts the three acceptance criteria:
 """
 import zipfile
 
-from services.luxshow_compiler import get_compiler, load_luxshow
-from services.deploy_verifier import (
+from services.show.luxshow_compiler import get_compiler, load_luxshow
+from services.hardware.deploy_verifier import (
     verify_compiler_bundle, verify_runtime_exporter, verify_onsite_playback,
     run_deploy_verification, bundle_to_playable_show,
     sample_editor_show, sample_device_list,

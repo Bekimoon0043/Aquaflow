@@ -71,9 +71,9 @@ Severity: **C** critical, **H** high, **M** medium. "Fixed" points to the file a
 |---|-----|---------|--------|
 | F1 | C | **No admission control on a hardware-control API.** CORS does not stop "simple" cross-site POSTs (e.g. body-less `POST /api/ican/demo/start`), and browsers do not apply CORS to WebSockets. So any web page could command playback over `/ws`. The origin `"null"` (sandboxed iframes and `data:` URLs on any site) was explicitly allowed. | Fixed: `security/request_guard.py`, `main.py`, `desktop/launcher.js`. Tests: `test_request_guard.py` |
 | F2 | H | Dev launchers bound `0.0.0.0` with `--reload` (`start-backend.cmd`, `main.py`, `run.py`), exposing the unauthenticated API to the LAN and contradicting the README's own "no reload" rule. | Fixed: loopback default everywhere. A non-loopback bind now needs a token or an explicit opt-in (`check_bind_exposure`). |
-| F3 | H | **Path traversal.** Audio upload stored to `AUDIO_DIR / f"{id}_{client_filename}"`, so `..\..\x.mp3` wrote anywhere (and the delete endpoint could later unlink it). Show, program, geometry and compiled-bundle routes joined URL ids into paths, and the Windows `\` is not split by the router. Show-programmer uploads and exports had the same pattern. | Fixed: `security/paths.py`; `api/routes/shows.py`, `audio.py`, `phase7_routes.py`; `services/show_programmer_service.py`, `geometry_service.py`. Tests: `test_path_safety.py` |
+| F3 | H | **Path traversal.** Audio upload stored to `AUDIO_DIR / f"{id}_{client_filename}"`, so `..\..\x.mp3` wrote anywhere (and the delete endpoint could later unlink it). Show, program, geometry and compiled-bundle routes joined URL ids into paths, and the Windows `\` is not split by the router. Show-programmer uploads and exports had the same pattern. | Fixed: `security/paths.py`; `api/routes/shows.py`, `audio.py`, `phase7_routes.py`; `services/show/programmer.py`, `geometry_service.py`. Tests: `test_path_safety.py` |
 | F4 | C | **NaN became full output.** `max(0.0, min(1.0, x))` returns 1.0 for NaN, and Python's `json` accepts `NaN`. Affected: the output safety gate itself, per-fixture and global intensity ceilings (a NaN ceiling *opened* to 1.0), the I-CAN channel ceiling, Modbus/DMX scaling, and `VFDCommander.set_speed` (NaN → 100 % speed). | Fixed: `safety/numeric.py::fail_safe_fraction` (NaN/inf → 0). `engine/vfd_command.py` refuses non-finite speeds. Tests: `test_hardware_value_safety.py` |
-| F5 | H | **S7 writes wrapped silently.** `& 0xFFFF` / `& 0xFF` / `& 0xFFFFFFFF` in both transports: writing 70000 stored 4464, and NaN or inf could reach a REAL. | Fixed: `engine/s7_client.py::encode_s7_int / checked_real`, used by the raw client and the snap7 path. |
+| F5 | H | **S7 writes wrapped silently.** `& 0xFFFF` / `& 0xFF` / `& 0xFFFFFFFF` in both transports: writing 70000 stored 4464, and NaN or inf could reach a REAL. | Fixed: `engine/siemens/s7_client.py::encode_s7_int / checked_real`, used by the raw client and the snap7 path. |
 | F6 | H | **PLC tag limits never enforced.** `min_value`/`max_value` were shown in the UI as the write range but not checked. Strings like `"abc"` reached the driver. | Fixed: `plc/plc_engine.py::validate_tag_write` (type, integrality for raw tags, limits; stop values are never refused). |
 | F7 | H | **Ungated write path.** `PLCManager.write_device_output` called `driver.write_tag` directly, bypassing the read-only check, validation and the safety permit. It has no caller today. | Fixed: routed through `write_tag`. Test: `test_write_device_output_is_gated`. |
 | F8 | M | **Non-atomic S7 bit write (snap7 path).** It read the byte, modified it and wrote it back, so it could undo a neighbouring bit the PLC program changed between the read and the write. | Fixed: true BIT-transport write (`write_area(..., WordLen.Bit)`). Test proves no read round trip and neighbours preserved. |
@@ -102,7 +102,7 @@ placeholder used only by unpackaged builds).
 |------|-------|
 | Admission control | `backend/security/__init__.py`, `security/request_guard.py` (new); `backend/main.py`, `run.py`, `engine_entry.py`, `aquaflow-engine.spec`; `start-backend.cmd`, `start-all.cmd`; `desktop/launcher.js` (no `"null"` origin), `desktop/main.js` (passes the app version) |
 | Frontend token | `frontend/src/config.js` (`API_TOKEN`, `withTokenQuery`), `src/utils/apiAuth.js` (new), `src/main.jsx` |
-| Path safety | `backend/security/paths.py` (new); `api/routes/shows.py`, `audio.py`, `phase7_routes.py`; `services/show_programmer_service.py`, `geometry_service.py`; `app_state.py` (UTF-8 show I/O) |
+| Path safety | `backend/security/paths.py` (new); `api/routes/shows.py`, `audio.py`, `phase7_routes.py`; `services/show/programmer.py`, `geometry_service.py`; `app_state.py` (UTF-8 show I/O) |
 | Hardware values | `backend/safety/numeric.py` (new); `engine/protocol_bus.py`, `ican_mapping.py`, `vfd_command.py`, `s7_client.py`; `app_state.py` |
 | PLC engine | `backend/plc/plc_engine.py`: validation, gated device output, strict address parsing on both transports, atomic bit writes, signed INT/DINT reads consistent across transports, port, lifecycle/reconnect |
 | Safety / E-stop | `backend/safety/safety_kernel.py`, `engine/runtime_authority.py`, `app_state.py` |
@@ -184,9 +184,9 @@ assertions are not weaker:
 
 **The code paths that matter most:**
 * Output: `engine/show_engine.py` → `engine/show_frame.py` → `engine/protocol_bus.py::_safety_gate` → drivers.
-* Safety: `safety/safety_kernel.py`, `engine/runtime_authority.py`, `services/bench_safety.py`, `services/commissioning.py`.
-* Siemens: `engine/s7_client.py` (wire), `plc/plc_engine.py` (tags), `engine/field_io.py` + `vfd_command.py`, `engine/siemens_runtime.py` + `siemens_contract.py` (show streaming), `services/siemens_tia_package.py` / `siemens_openness.py` (engineering).
-* I-CAN: `engine/ican_connection.py`, `ican_site_demo.py`, `ican_manual_patterns.py`, `api/routes/ican_routes.py`.
+* Safety: `safety/safety_kernel.py`, `engine/runtime_authority.py`, `services/hardware/bench_safety.py`, `services/hardware/commissioning.py`.
+* Siemens: `engine/siemens/s7_client.py` (wire), `plc/plc_engine.py` (tags), `engine/field_io.py` + `vfd_command.py`, `engine/siemens/runtime.py` + `siemens_contract.py` (show streaming), `services/siemens/tia_package.py` / `siemens_openness.py` (engineering).
+* I-CAN: `engine/ican/connection.py`, `ican_site_demo.py`, `ican_manual_patterns.py`, `api/routes/ican.py`.
 * Network boundary: `security/request_guard.py`, `security/paths.py`.
 
 **Decisions to preserve.** Fail closed (unmapped fixture → no output; unknown PLC type
@@ -195,7 +195,7 @@ enable. Discovery is read-only. The frontend and backend frame evaluators stay i
 through the golden tests. "Simulated" is never displayed as "verified".
 
 **How to test.** See §5. Everything runs offline. Keep it that way: new hardware code
-gets a fake (see `engine/fake_s7_server.py`) and a test before it gets a bench run.
+gets a fake (see `engine/simulators/fake_s7_server.py`) and a test before it gets a bench run.
 
 **Risks to watch.** Any new route that takes a file name or id must go through
 `security/paths.py`. Any new value that reaches hardware must go through

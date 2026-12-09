@@ -295,7 +295,7 @@ class SiemensS7Driver(PLCDriver):
         """Raw S7comm connection — AF-IO-005: delegated to engine/s7_client.S7Client
         (validated framing; the old inline handshake read fixed byte counts and
         never checked what came back)."""
-        from engine.s7_client import S7Client
+        from engine.siemens.s7_client import S7Client
         if self._raw_client is None:
             # Honour the configured port (PLCSIM via NetToPLCsim, port-forwarded rigs),
             # exactly like the snap7 path; the raw path used to hardcode 102.
@@ -336,7 +336,7 @@ class SiemensS7Driver(PLCDriver):
 
     async def _read_snap7(self, tag: PLCTag) -> Any:
         import snap7.util as util
-        from engine.s7_client import parse_s7_address
+        from engine.siemens.s7_client import parse_s7_address
         loop = asyncio.get_running_loop()
         # One strict parser for both transports — a malformed address raises
         # ValueError instead of being half-parsed into some other location.
@@ -393,7 +393,7 @@ class SiemensS7Driver(PLCDriver):
             if self._has_snap7 and self._snap7:
                 import snap7.util as util
                 from snap7.type import Area, WordLen
-                from engine.s7_client import checked_real, encode_s7_int, parse_s7_address
+                from engine.siemens.s7_client import checked_real, encode_s7_int, parse_s7_address
                 loop = asyncio.get_running_loop()
                 db_num, kind, offset, bit = parse_s7_address(tag.address)
                 if kind == "X":

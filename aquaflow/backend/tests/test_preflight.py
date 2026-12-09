@@ -7,9 +7,9 @@ import json
 
 import pytest
 
-from engine.siemens_site import SiteStore, bench_clips, compile_show, create_site
-from engine.siemens_runtime import SiemensRuntime
-from services.preflight import (PREVIEW_ONLY_LABEL, PreflightError, assert_preflight_ok,
+from engine.siemens.site import SiteStore, bench_clips, compile_show, create_site
+from engine.siemens.runtime import SiemensRuntime
+from services.show.preflight import (PREVIEW_ONLY_LABEL, PreflightError, assert_preflight_ok,
                                 engine_project, ican_pattern_project, run_preflight, siemens_target)
 
 SHAPE = {"code", "severity", "timeMs", "fixtureId", "clipId", "engineeringItemId", "message", "fix", "source"}
@@ -306,7 +306,7 @@ def test_show_engine_allows_a_clean_real_show_and_any_simulated_show(monkeypatch
 
 def test_show_engine_fails_closed_when_the_preflight_cannot_run(monkeypatch):
     monkeypatch.setenv("AQUAFLOW_HARDWARE_COMMISSIONED", "1")
-    import services.preflight as preflight
+    import services.show.preflight as preflight
 
     def broken(*_args, **_kwargs):
         raise RuntimeError("boom")
@@ -374,7 +374,8 @@ def test_engine_project_maps_tracks_to_resolved_clips():
 def test_preflight_endpoint_returns_the_full_issue_list(tmp_path, monkeypatch):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
-    from api.routes import preflight_routes, siemens_sites
+    from api.routes import siemens_sites
+    from api.routes import preflight as preflight_routes
 
     store = SiteStore(tmp_path / "sites.json")
     site = store.save(create_site())

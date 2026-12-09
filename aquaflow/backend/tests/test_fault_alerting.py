@@ -8,7 +8,7 @@ Asserts the three acceptance criteria:
 """
 from pathlib import Path
 
-from services.fault_alerting import (
+from services.operations.fault_alerting import (
     FaultAlertEngine, MaintenanceLog, RECUR_ESCALATION_THRESHOLD, get_fault_engine,
 )
 

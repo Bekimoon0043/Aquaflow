@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel
 from typing import Optional
 from app_state import device_manager
-from engine.network_scanner import scanner, hardware_output
+from engine.discovery.network_scanner import scanner, hardware_output
 
 router = APIRouter()
 

@@ -28,8 +28,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from api.routes.cad_routes import router as cad_router
-from api.routes.cad_exchange_routes import router as cad_exchange_router
+from api.routes.cad import router as cad_router
+from api.routes.cad_exchange import router as cad_exchange_router
 from tests import cad_fixtures as F
 
 FIXTURE_DIR = (Path(__file__).resolve().parents[2] / "frontend" / "src" / "engineering"

@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from services.asset_cloud import AssetCloud, CloudError
+from services.product.asset_cloud import AssetCloud, CloudError
 
 BASE = datetime(2026, 7, 5, 12, 0, tzinfo=timezone.utc)
 

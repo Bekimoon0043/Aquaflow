@@ -6,7 +6,7 @@ prompt revisions work — including that the output plays on the real ShowEngine
 """
 import asyncio
 
-from services.choreography_engine import (
+from services.ai.fixture_choreography import (
     generate_choreography, revise_show, derive_track_type, FLAME_MAX_ON_TIME,
 )
 from engine.show_engine import ShowEngine, PlaybackState

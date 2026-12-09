@@ -8,8 +8,8 @@ import struct
 
 import pytest
 
-from engine.controller_identify import identify_service
-from engine.enip_identify import (
+from engine.discovery.controller_identify import identify_service
+from engine.discovery.enip_identify import (
     EnipParseError,
     build_list_identity_reply,
     list_identity,

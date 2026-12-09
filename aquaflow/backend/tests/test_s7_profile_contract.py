@@ -10,8 +10,8 @@ from pathlib import Path
 import pytest
 from fastapi import HTTPException
 
-from engine.fake_s7_server import FakeS7Server
-from engine.plc_verify import (
+from engine.simulators.fake_s7_server import FakeS7Server
+from plc.verify import (
     ACCESS_DENIED, HEARTBEAT_STATIC, MALFORMED, MISSING_DB, NO_POINTS, OPTIMIZED_OR_SHORT_DB,
     TIMEOUT, UNREACHABLE, VERIFIED, WRONG_RACK_SLOT, verify_modbus_points, verify_s7_profile,
 )
@@ -175,7 +175,7 @@ def test_failures_are_classified_separately():
 
 
 def test_access_denied_and_missing_db_are_distinct(monkeypatch):
-    from engine import fake_s7_server as fs
+    from engine.simulators import fake_s7_server as fs
     for code, outcome in ((0x03, ACCESS_DENIED), (0x0A, MISSING_DB)):
         monkeypatch.setattr(fs, "RET_ADDR_OUT_OF_RANGE", code)
         r, _ = _verify({"mode": "error"})

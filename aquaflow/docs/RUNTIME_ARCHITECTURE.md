@@ -45,7 +45,7 @@ show_engine._playback_loop (100 Hz)  →  protocol_bus._route_command  →  real
                                           (fail-closed routing, AF-HUB-015)
 ```
 
-`services/runtime_bridge.py` (ProtocolRouter / RuntimeBridge) is **INTERNAL / TEST-ONLY**
+`services/show/runtime_bridge.py` (ProtocolRouter / RuntimeBridge) is **INTERNAL / TEST-ONLY**
 and is **NOT** part of the supported Tier A production surface. It dispatches through a bus
 interface (`send_artnet`/`send_modbus`/`send_relay`) that only the in-memory
 `VirtualProtocolBus` implements; the real `ProtocolBus` does not, so runtime_bridge is

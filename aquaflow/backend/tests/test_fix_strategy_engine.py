@@ -14,7 +14,7 @@ import os
 
 import pytest
 
-from services import fix_strategy_engine as fse
+from scripts import fix_strategy_engine as fse
 
 BAND_RANK = {b: i for i, b in enumerate(fse.PRIORITY_BANDS)}
 

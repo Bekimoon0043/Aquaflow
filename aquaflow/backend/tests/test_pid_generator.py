@@ -6,7 +6,7 @@ SVG + print-ready HTML), and revisions are tracked.
 """
 from xml.dom import minidom
 
-from services.pid_generator import (
+from services.engineering.pid import (
     PIDGenerator, PIDEquipment, generate_pid, generate_from_network,
     normalize_equipment_type,
 )

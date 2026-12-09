@@ -4,7 +4,7 @@ Contract tests for the Cloud Collaboration System (AQ-S3-010).
 Asserts multi-user presence/editing, version history + revert, and 3-way
 conflict resolution.
 """
-from services.collaboration import CollabDocument, CollaborationHub
+from services.product.collaboration import CollabDocument, CollaborationHub
 
 
 def _doc():

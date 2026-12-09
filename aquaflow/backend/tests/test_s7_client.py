@@ -1,5 +1,5 @@
 """
-AF-IO-005 — tests for engine/s7_client.py against the AF-IO-008 fake PLC.
+AF-IO-005 — tests for engine/siemens/s7_client.py against the AF-IO-008 fake PLC.
 
 The heart of it: the 3-byte S7 item address is in BITS (byte_offset*8 + bit). The
 old raw driver encoded (offset>>5, (offset&0x1f)<<3), which coincides with the
@@ -13,8 +13,8 @@ import struct
 
 import pytest
 
-from engine.fake_s7_server import FakeS7Server
-from engine.s7_client import (
+from engine.simulators.fake_s7_server import FakeS7Server
+from engine.siemens.s7_client import (
     S7Client,
     S7FrameError,
     S7ItemError,

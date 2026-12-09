@@ -29,11 +29,11 @@ match it (and the live `GET /api/hardware/protocols` endpoint).
 
 | Protocol | Tier | Notes |
 | --- | --- | --- |
-| PROFINET DCP Identify | **REAL** (identify) | `engine/profinet_dcp.py`. One Identify-All frame per scan on the selected adapter; no Set/Get/Hello/Signal exists. Windows needs the user-installed **Npcap** runtime (not bundled — see `docs/PROFINET_DCP_WINDOWS.md`); Linux uses AF_PACKET. Fails closed with an install hint. |
-| S7comm identify (COTP + setup + SZL) | **REAL** (identify) | `engine/s7_identify.py`, strictly validated, read-only. |
+| PROFINET DCP Identify | **REAL** (identify) | `engine/discovery/profinet_dcp.py`. One Identify-All frame per scan on the selected adapter; no Set/Get/Hello/Signal exists. Windows needs the user-installed **Npcap** runtime (not bundled — see `docs/PROFINET_DCP_WINDOWS.md`); Linux uses AF_PACKET. Fails closed with an install hint. |
+| S7comm identify (COTP + setup + SZL) | **REAL** (identify) | `engine/siemens/s7_identify.py`, strictly validated, read-only. |
 | Modbus FC43/14 identify | **REAL** (identify) | `engine/modbus_client.py::read_device_identification_full`. |
-| EtherNet/IP ListIdentity | **REAL** (identify) | `engine/enip_identify.py`. Since 1.2.5 an identified Logix is configurable in the PLC panel: `plc/plc_engine.py::AllenBradleyDriver` on the bundled `pycomm3` (CIP Read/Write Tag), connect/identity/reads proven against the cpppo Logix simulator, writes unit-tested; not yet verified on a physical Logix. |
-| I-CAN gateway probe | **REAL** (identify) | The existing read-only 0x03 poll in `engine/ican_discovery.py`; control lives in the unchanged Fountain Control implementation. |
+| EtherNet/IP ListIdentity | **REAL** (identify) | `engine/discovery/enip_identify.py`. Since 1.2.5 an identified Logix is configurable in the PLC panel: `plc/plc_engine.py::AllenBradleyDriver` on the bundled `pycomm3` (CIP Read/Write Tag), connect/identity/reads proven against the cpppo Logix simulator, writes unit-tested; not yet verified on a physical Logix. |
+| I-CAN gateway probe | **REAL** (identify) | The existing read-only 0x03 poll in `engine/ican/discovery.py`; control lives in the unchanged Fountain Control implementation. |
 
 ## History (why this exists)
 

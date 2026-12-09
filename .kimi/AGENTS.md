@@ -251,8 +251,8 @@ VITE_WS_URL=ws://localhost:8000/ws
 3. **Single protocol bus:** `ProtocolBus` is instantiated once with `primary=True` in `app_state.py`; a second primary is refused.
 4. **Safety kernel gates every emit:** `protocol_bus.set_safety_kernel(...)` and per-fixture intensity limits are applied before any hardware write.
 5. **Fail-closed routing:** If a hardware output path cannot be verified as safe, it routes to a safe null/simulated sink rather than emitting to real devices.
-6. **Honest hardware labeling:** `services/commissioning.py` tracks whether real hardware has been commissioned. The UI shows a "simulated output only" banner until commissioning is verified (AF-HUB-000C / AF-HUB-011).
-7. **Bench safety lock:** `services/bench_safety.py` prevents the unsafe dev bypass from ever being active on a commissioned machine, regardless of environment flags.
+6. **Honest hardware labeling:** `services/hardware/commissioning.py` tracks whether real hardware has been commissioned. The UI shows a "simulated output only" banner until commissioning is verified (AF-HUB-000C / AF-HUB-011).
+7. **Bench safety lock:** `services/hardware/bench_safety.py` prevents the unsafe dev bypass from ever being active on a commissioned machine, regardless of environment flags.
 
 ---
 

@@ -10,8 +10,8 @@ import pytest
 
 from engine.show_frame import (FRAME_TOLERANCE, evaluate_show_frame_at, expand_keyed_clips, prepare_show,
                                show_diagnostics)
-from engine.siemens_site import compile_show, create_site
-from services.preflight import run_preflight
+from engine.siemens.site import compile_show, create_site
+from services.show.preflight import run_preflight
 
 
 def level(clip, t, fixtures=None):

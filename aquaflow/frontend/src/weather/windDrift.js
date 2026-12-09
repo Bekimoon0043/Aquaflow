@@ -1,7 +1,7 @@
 // windDrift.js — AquaFlow Wind Drift Safety (AQ-X-012)
 //
 // Pure, framework-agnostic wind-drift safety calculations mirroring the backend
-// services/wind_drift.py, so the operator panel can compute drifted safety zones and
+// services/environment/wind_drift.py, so the operator panel can compute drifted safety zones and
 // warnings locally in real time (no network round-trip) as the weather changes.
 //
 //   computeSafetyZones(fountain, weather) → { center, exclusionRadius, breaches, jets }

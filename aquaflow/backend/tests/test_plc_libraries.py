@@ -22,7 +22,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from engine.fake_s7_server import FakeS7Server
+from engine.simulators.fake_s7_server import FakeS7Server
 from plc.plc_engine import (
     AllenBradleyDriver,
     OPCUADriver,

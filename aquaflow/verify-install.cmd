@@ -12,7 +12,7 @@ if %errorlevel% neq 0 exit /b 1
 echo [2/3] Backend syntax check...
 cd backend
 if exist ".venv\Scripts\activate.bat" call ".venv\Scripts\activate.bat"
-python verify_backend_syntax.py
+python scripts/verify_backend_syntax.py
 if %errorlevel% neq 0 exit /b 1
 cd ..
 

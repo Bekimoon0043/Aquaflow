@@ -8,7 +8,7 @@ Two halves:
    a misreading of the spec; pymodbus cannot. This is what caught the pymodbus 3.13
    deprecated-context hr/ir swap during development.
 
-2. The fake S7 PLC (engine/fake_s7_server.py) that AF-IO-005's fixed driver will
+2. The fake S7 PLC (engine/simulators/fake_s7_server.py) that AF-IO-005's fixed driver will
    test against: COTP + setup handshake, Read/Write Var with BIT addressing
    (byte_offset*8 — the encoding the current raw driver gets wrong), the
    halted-CPU heartbeat (reads keep succeeding, the counter stops moving), and the
@@ -22,7 +22,7 @@ import struct
 
 import pytest
 
-from engine.fake_s7_server import FakeS7Server, RET_OK, RET_ADDR_OUT_OF_RANGE
+from engine.simulators.fake_s7_server import FakeS7Server, RET_OK, RET_ADDR_OUT_OF_RANGE
 from engine.modbus_client import ModbusTCPClient
 
 

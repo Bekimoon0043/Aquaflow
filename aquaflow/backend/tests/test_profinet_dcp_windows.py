@@ -23,8 +23,8 @@ import time
 
 import pytest
 
-from engine import profinet_dcp as dcp
-from engine.net_adapters import Adapter
+from engine.discovery import profinet_dcp as dcp
+from engine.discovery.net_adapters import Adapter
 
 PLC_MAC = bytes.fromhex("001b1b123456")
 PC_MAC = bytes.fromhex("047c16aabbcc")
@@ -314,7 +314,7 @@ def test_dcp_module_does_not_touch_ican_or_the_fountain_control():
 
 def test_controllers_discovery_uses_the_selected_adapter_and_cancels_dcp():
     import asyncio
-    from engine.controller_identify import discover_controllers
+    from engine.discovery.controller_identify import discover_controllers
 
     seen = {}
 
@@ -331,7 +331,7 @@ def test_controllers_discovery_uses_the_selected_adapter_and_cancels_dcp():
         return []
 
     async def no_ican(**_):
-        from engine import ican_discovery as disco
+        from engine.ican import discovery as disco
         return disco.DiscoveryReport(gateway=None, candidates=[])
 
     res = asyncio.run(discover_controllers(
@@ -353,7 +353,7 @@ def test_controllers_discovery_uses_the_selected_adapter_and_cancels_dcp():
 
 def test_link_local_usb_adapter_runs_dcp_without_any_ip_sweep():
     import asyncio
-    from engine.controller_identify import discover_controllers
+    from engine.discovery.controller_identify import discover_controllers
 
     usb = Adapter(name="Ethernet", ip="169.254.201.86", prefix=16,
                   kind="link_local", description="USB2.0 Ethernet Adapter",
@@ -401,7 +401,7 @@ def test_dcp_only_siemens_remote_io_is_not_claimed_as_a_drivable_s7_plc():
     """A Siemens vendor id is shared by CPUs and PROFINET remote I/O. Without a
     strict S7comm handshake, DCP evidence must stay identify-only."""
     import asyncio
-    from engine.controller_identify import discover_controllers
+    from engine.discovery.controller_identify import discover_controllers
 
     def scanner(adapter, should_stop=None):
         prov = dcp.FakeEthernetProvider(replies=[lambda req: _reply_for(
@@ -432,7 +432,7 @@ def test_dcp_only_siemens_remote_io_is_not_claimed_as_a_drivable_s7_plc():
 def test_two_dcp_devices_with_the_same_ip_are_both_reported_by_mac():
     """Duplicate IPs are a commissioning fault, not duplicate discovery rows."""
     import asyncio
-    from engine.controller_identify import discover_controllers
+    from engine.discovery.controller_identify import discover_controllers
 
     second_mac = bytes.fromhex("001b1b654321")
 
@@ -464,7 +464,7 @@ def test_two_dcp_devices_with_the_same_ip_are_both_reported_by_mac():
 
 def test_foreign_ip_siemens_is_promoted_only_after_strict_s7_confirmation():
     import asyncio
-    from engine.controller_identify import DetectedController, discover_controllers
+    from engine.discovery.controller_identify import DetectedController, discover_controllers
 
     def scanner(adapter, should_stop=None):
         prov = dcp.FakeEthernetProvider(replies=[lambda req: _reply_for(

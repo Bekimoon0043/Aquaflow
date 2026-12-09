@@ -8,7 +8,7 @@ python-multipart>=0.0.9
 # in-house engine/modbus_client.py; nothing shipped imports pymodbus.
 # PLC integration libraries (bundled into the engine since 1.2.5, 2026-09-24):
 #  - python-snap7 3.x is a pure-Python S7 client (no snap7.dll) — PREFERRED S7
-#    transport for plc/plc_engine.py::SiemensS7Driver; engine/s7_client.py stays
+#    transport for plc/plc_engine.py::SiemensS7Driver; engine/siemens/s7_client.py stays
 #    as the validated raw fallback and as the Siemens Site runtime transport.
 #  - asyncua: OPC UA client for OPCUADriver (typed reads/writes by NodeId).
 #  - pycomm3: EtherNet/IP + CIP for AllenBradleyDriver (Logix tag read/write).

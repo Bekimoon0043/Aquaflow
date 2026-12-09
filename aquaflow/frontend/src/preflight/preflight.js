@@ -1,7 +1,7 @@
 /**
  * preflight.js — AF-NEXT-009 preflight gate, frontend side.
  *
- * The backend (POST /api/preflight, services/preflight.py) is the authoritative gate: it
+ * The backend (POST /api/preflight, services/show/preflight.py) is the authoritative gate: it
  * resolves the show once and returns every Diagnostic. This module
  *   - builds the request project from the stores (no new store, no new clock),
  *   - merges the backend issues with the AF-NEXT-007/008 hydraulic and splash diagnostics

@@ -25,7 +25,7 @@ const MAX_LINE = 4000;
 const TAIL_LINES = 200;
 const MAX_CRASH_RECORDS = 20;
 
-// What a secret looks like in free text (mirrors backend/services/ai_commissioning.py).
+// What a secret looks like in free text (mirrors backend/services/ai/commissioning_help.py).
 const SECRET_WORD = "(?:api[_ -]?key|secret|passw(?:or)?d|pwd|token|licen[cs]e[_ -]?key|licen[cs]e|auth(?:orization)?|credentials?|private[_ -]?key)";
 const TEXT_PATTERNS = [
   [/sk-ant-[A-Za-z0-9_-]+/g, "[redacted]"],

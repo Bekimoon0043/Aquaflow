@@ -6,10 +6,10 @@ Asserts the three acceptance criteria:
   2. conflict-free allocation (no two fixtures share a channel), and
   3. manual override — pinned addresses are honoured and everything packs around them.
 """
-from services.dmx_assigner import (
+from services.hardware.dmx_assigner import (
     DMXFixture, assign_dmx, assign_from_dicts, channels_for, fixture_from_dict,
 )
-from services.device_registry import DeviceRegistry, DeviceAddress, Protocol
+from services.hardware.device_registry import DeviceRegistry, DeviceAddress, Protocol
 
 
 # ── 1. channel sizing for all fixture types ──────────────────────────────────

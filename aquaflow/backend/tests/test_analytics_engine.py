@@ -8,7 +8,7 @@ Asserts the three acceptance criteria:
 """
 from datetime import datetime, timedelta, timezone
 
-from services.analytics_engine import AnalyticsEngine, anonymise_id, sanitise_properties
+from services.product.analytics import AnalyticsEngine, anonymise_id, sanitise_properties
 
 
 # ── 1. anonymous collection ───────────────────────────────────────────────────

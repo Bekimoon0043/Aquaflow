@@ -1,5 +1,5 @@
 // AI director (optional, Phase 5) — the app side. Writes a compact text description of the
-// song and the fountain for the engine's director (backend/services/show_director.py), and
+// song and the fountain for the engine's director (backend/services/ai/director.py), and
 // merges the section-level answer into the Show Plan: roles, playing areas, preferred looks,
 // hero moments, dips and colours. Ids are checked again here; the phrase search and the
 // constraint compiler still decide every phrase and enforce every limit.

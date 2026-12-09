@@ -22,7 +22,7 @@ import asyncio
 
 from engine.protocol_bus import ProtocolBus
 from engine.show_engine import ShowEngine
-from services.fixture_registry_bridge import build_registry_from_fixtures
+from services.hardware.fixture_registry_bridge import build_registry_from_fixtures
 
 
 class _CapturingArtNet:

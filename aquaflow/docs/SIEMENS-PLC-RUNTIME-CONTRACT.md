@@ -48,7 +48,7 @@ All UInt, Word, DWord and UDInt values are big-endian on the wire. Bit zero is t
 | 372..467 | LightAppliedRGB | PLC | 32 applied RGB triples |
 | 468..471 | LightActiveBits | PLC | 32 active states |
 
-The Python source of truth is `backend/engine/siemens_contract.py`. Runtime code and generated TIA source must import from it; new offsets must not be placed directly in unrelated modules.
+The Python source of truth is `backend/engine/siemens/contract.py`. Runtime code and generated TIA source must import from it; new offsets must not be placed directly in unrelated modules.
 
 ## Status and permit bits
 

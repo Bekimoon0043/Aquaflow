@@ -8,7 +8,7 @@ which, post AF-HUB-013, no longer controls playback at all. These tests lock the
 """
 import asyncio
 
-from api.routes.mobile_routes import mobile_command
+from api.routes.mobile import mobile_command
 
 
 def test_mobile_estop_goes_through_the_single_authority():

@@ -1,6 +1,6 @@
 // fixtureProvenance.js — AF-NEXT-012 (Fixture data trust)
 //
-// Frontend mirror of backend/services/equipment_provenance.py. One provenance
+// Frontend mirror of backend/services/hardware/equipment_provenance.py. One provenance
 // schema for every fixture-library item, verified model, BOM line and engineering
 // result (see docs/FIXTURE-DATA-PROVENANCE.md):
 //

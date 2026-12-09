@@ -8,7 +8,7 @@ Asserts the three acceptance criteria by generating a DXF and parsing it back:
 """
 import pytest
 
-from services.cad_layout import (
+from services.cad.layout import (
     generate_dxf, generate_layout, fixture_layer, LAYERS, LAYER_NAMES,
 )
 

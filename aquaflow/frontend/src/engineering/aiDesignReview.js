@@ -1,5 +1,5 @@
 // AI design review (optional) — the app side. Writes a compact text description of the fountain
-// design for the engine's design advisor (backend/services/ai_design_advisor.py): areas, valves,
+// design for the engine's design advisor (backend/services/ai/design_advisor.py): areas, valves,
 // pumps (power, flow, VFD, what they feed), lights, groups that share jets or pumps, site limits,
 // basin splash / wind limits and the pump flow budget. Text only — no drawings, no files.
 // Advice only: nothing here changes the design.

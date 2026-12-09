@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from services.digital_twin import DigitalTwin
+from services.operations.digital_twin import DigitalTwin
 
 BASE = datetime(2026, 7, 1, tzinfo=timezone.utc)
 

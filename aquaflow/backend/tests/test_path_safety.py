@@ -121,7 +121,7 @@ def test_compiled_bundle_routes_reject_traversal_ids():
 
 def test_program_and_geometry_ids_cannot_leave_their_directories():
     from main import app
-    from services.geometry_service import get_geometry_service
+    from services.cad.geometry import get_geometry_service
     c = TestClient(app)
     assert c.delete("/api/show-programmer/programs/..%5C..%5Cx").status_code == 400
     assert get_geometry_service().load_project(r"..\..\x") is None

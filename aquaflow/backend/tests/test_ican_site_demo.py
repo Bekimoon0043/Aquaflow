@@ -6,9 +6,9 @@ import hashlib
 
 import pytest
 
-from engine import ican_reference_client as reference
-from engine.ican_site_demo import ICANSiteDemo, SiteDemoStartError
-from engine.ican_site_demo_sequence import (
+from engine.ican import reference_client as reference
+from engine.ican.site_demo import ICANSiteDemo, SiteDemoStartError
+from engine.ican.site_demo_sequence import (
     SITE_CAPTURE_SHA256,
     SITE_DEMO_DURATION_S,
     SITE_DEMO_EVENTS,
@@ -142,7 +142,7 @@ def test_demo_refuses_to_start_until_all_operator_gates_are_open(connection, per
 
 
 def test_start_status_and_stop_routes_control_the_backend_runner(monkeypatch):
-    from api.routes import ican_routes
+    from api.routes import ican as ican_routes
 
     async def run():
         conn = FakeConnection()

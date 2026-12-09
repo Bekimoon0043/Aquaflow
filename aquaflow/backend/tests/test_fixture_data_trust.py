@@ -12,8 +12,8 @@ import json
 
 import pytest
 
-from services import equipment_provenance as ep
-from services.equipment_registry import EquipmentRegistry, validate_model
+from services.hardware import equipment_provenance as ep
+from services.hardware.equipment_registry import EquipmentRegistry, validate_model
 
 
 # ── helpers ──────────────────────────────────────────────────────────────────
@@ -48,7 +48,7 @@ def registry(tmp_path, monkeypatch):
     bundled.mkdir()
     monkeypatch.setenv("AQUAFLOW_DATA_DIR", str(tmp_path / "userdata"))
     reg = EquipmentRegistry(bundled_dir=bundled)
-    import services.equipment_registry as er
+    import services.hardware.equipment_registry as er
     monkeypatch.setattr(er, "_registry", reg)
     return reg
 
@@ -133,7 +133,7 @@ def test_registry_validates_pump_valve_light_data():
 # ── nozzle database ──────────────────────────────────────────────────────────
 
 def test_default_nozzle_catalogs_are_labelled_generic(registry):
-    from services.nozzle_database import NozzleDatabase
+    from services.hydraulics.nozzle_database import NozzleDatabase
     db = NozzleDatabase()
     assert db.list_models()
     for m in db.list_models():
@@ -146,7 +146,7 @@ def test_default_nozzle_catalogs_are_labelled_generic(registry):
 
 
 def test_measured_nozzle_is_loaded_and_cited(registry):
-    from services.nozzle_database import NozzleDatabase
+    from services.hydraulics.nozzle_database import NozzleDatabase
     registry.add(_measured_nozzle())
     db = NozzleDatabase()
     q = db.query("site-jet-dn25", pressure=1.0)
@@ -158,7 +158,7 @@ def test_measured_nozzle_is_loaded_and_cited(registry):
 # ── pump curves ──────────────────────────────────────────────────────────────
 
 def test_builtin_pump_curve_sets_are_generic():
-    from services.pump_curve import analyze
+    from services.hydraulics.pump_curve import analyze
     r = analyze({"pump": {"model": "fountain-medium"}, "system": {"static_head": 5, "k": 2000}})
     assert r["pump"]["provenance"]["source"] == "generic_estimate"
     assert r["operating_point"]["equipment"]["equipment_model"] == "fountain-medium"
@@ -167,7 +167,7 @@ def test_builtin_pump_curve_sets_are_generic():
 
 
 def test_measured_pump_curve_drives_operating_point(registry):
-    from services.pump_curve import analyze
+    from services.hydraulics.pump_curve import analyze
     registry.add(_measured_pump())
     r = analyze({"pump": {"model": "site-pump-1"}, "system": {"static_head": 5, "k": 20000}})
     assert r["operating_point"]["converged"]
@@ -179,14 +179,14 @@ def test_measured_pump_curve_drives_operating_point(registry):
 # ── valves ───────────────────────────────────────────────────────────────────
 
 def test_valve_manual_kv_is_cited_generic():
-    from services.valve_authority import analyze
+    from services.hydraulics.valve_authority import analyze
     r = analyze({"kv": 40, "flow_m3h": 20, "dp_rest_bar": 0.5})
     assert r["equipment"]["data_source"] == "generic_estimate"
     assert r["equipment"]["units"]["kv"] == "m3/h/sqrt(bar)"
 
 
 def test_valve_model_from_registry_supplies_kv_and_citation(registry):
-    from services.valve_authority import analyze
+    from services.hydraulics.valve_authority import analyze
     registry.add({"id": "site-cv-dn80", "kind": "valve", "label": "Site CV DN80",
                   "provenance": {"source": "user_measured", "model": "Site CV DN80",
                                  "date": "2026-10-03"},
@@ -213,7 +213,7 @@ def _bom_model():
 
 
 def test_every_bom_line_cites_model_source_units_revision():
-    from services.bom_generator import generate_bom
+    from services.engineering.bom import generate_bom
     bom = generate_bom(_bom_model())
     assert bom["lines"]
     for line in bom["lines"]:
@@ -230,7 +230,7 @@ def test_every_bom_line_cites_model_source_units_revision():
 
 def test_bom_csv_and_xlsx_exports_carry_provenance_columns():
     import openpyxl
-    from services.bom_generator import BOMGenerator
+    from services.engineering.bom import BOMGenerator
     gen = BOMGenerator().generate(_bom_model())
     rows = list(csv.reader(io.StringIO(gen.to_csv())))
     header = rows[0]
@@ -246,7 +246,7 @@ def test_bom_csv_and_xlsx_exports_carry_provenance_columns():
 
 
 def test_bom_line_uses_verified_registry_model(registry):
-    from services.bom_generator import generate_bom
+    from services.engineering.bom import generate_bom
     registry.add(_measured_pump())
     bom = generate_bom({"equipment": [{"type": "pump", "part_number": "SP1",
                                        "equipment_model_id": "site-pump-1"}]})
@@ -255,7 +255,7 @@ def test_bom_line_uses_verified_registry_model(registry):
 
 
 def test_bom_from_network_export_keeps_citations():
-    from api.routes import bom_routes
+    from api.routes import bom as bom_routes
     net = {"nodes": [{"id": "R", "fixed_head": 30}, {"id": "N", "demand": 0.001}],
            "pipes": [{"id": "P", "from": "R", "to": "N", "diameter": 0.05, "length": 5}]}
     resp = asyncio.run(bom_routes.from_network(net, format="csv"))
@@ -275,7 +275,7 @@ def _network():
 
 
 def test_hydraulic_solver_results_cite_nozzle_pump_and_pipes():
-    from services.hydraulic_solver import solve_network
+    from services.hydraulics.solver import solve_network
     r = solve_network(_network())
     nodes = {n["id"]: n for n in r["nodes"]}
     assert nodes["N1"]["equipment"]["equipment_model"] == "AF-GEYSER-25"
@@ -289,7 +289,7 @@ def test_hydraulic_solver_results_cite_nozzle_pump_and_pipes():
 
 
 def test_pipe_sizing_results_cite_basis():
-    from services.pipe_sizing import size_pipes, size_network
+    from services.hydraulics.pipe_sizing import size_pipes, size_network
     r = size_pipes({"pipes": [{"id": "P1", "flow_m3s": 0.01, "diameter": 0.1}]})
     assert r["pipes"][0]["equipment"]["units"]["velocity"] == "m/s"
     assert r["summary"]["data_provenance"]["items"] == 1
@@ -298,7 +298,7 @@ def test_pipe_sizing_results_cite_basis():
 
 
 def test_hydraulic_preview_route_cites_each_nozzle(monkeypatch):
-    from api.routes import hydraulics_routes
+    from api.routes import hydraulics as hydraulics_routes
 
     class Service:
         def _solve_pool_hydraulics(self, nozzles, params, volume, **_kw):
@@ -322,12 +322,12 @@ def test_hydraulic_preview_route_cites_each_nozzle(monkeypatch):
 
 def test_equipment_routes_add_list_delete_nozzle(registry):
     from fastapi import HTTPException
-    from api.routes import equipment_routes as r
+    from api.routes import equipment as r
     added = asyncio.run(r.add_model(_measured_nozzle(), replace=False))
     assert added["model"]["id"] == "site-jet-dn25"
     listed = asyncio.run(r.list_models(kind="nozzle"))
     assert listed["count"] == 1
-    from services.nozzle_database import get_nozzle_database
+    from services.hydraulics.nozzle_database import get_nozzle_database
     assert get_nozzle_database().get("site-jet-dn25") is not None   # reloaded
     bad = _measured_nozzle("bad")
     bad["provenance"] = {"source": "manufacturer_datasheet", "model": "x"}
@@ -335,5 +335,5 @@ def test_equipment_routes_add_list_delete_nozzle(registry):
         asyncio.run(r.add_model(bad, replace=False))
     asyncio.run(r.delete_model("nozzle", "site-jet-dn25"))
     assert asyncio.run(r.list_models(kind="nozzle"))["count"] == 0
-    from services.nozzle_database import reload_nozzle_database
+    from services.hydraulics.nozzle_database import reload_nozzle_database
     reload_nozzle_database()

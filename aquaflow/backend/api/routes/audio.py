@@ -59,7 +59,7 @@ class _PCMAnalysisComplete(Exception):
 def _analyze_pcm_wav(file_path: Path):
     """Analyze an entire PCM WAV with only stdlib + numpy (both ship in desktop)."""
     import numpy as np
-    from services.beat_detection import detect_beats
+    from services.music.beat_detection import detect_beats
 
     with wave.open(str(file_path), "rb") as source:
         channels = source.getnchannels()

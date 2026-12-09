@@ -94,7 +94,7 @@ cd desktop  && node --test tests/               # Electron shell helpers
 cd frontend && npm run build                    # production build
 ```
 
-All of these run offline against in-process fakes (`engine/fake_s7_server.py`,
+All of these run offline against in-process fakes (`engine/simulators/fake_s7_server.py`,
 `fake_ican_gateway.py`, a pymodbus server, the cpppo and asyncua simulators). **None of
 them touches physical equipment.** See [TESTING.md](TESTING.md) for a per-file description.
 

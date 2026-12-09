@@ -8,7 +8,7 @@ import struct
 
 import pytest
 
-from engine.controller_identify import identify_service
+from engine.discovery.controller_identify import identify_service
 from engine.modbus_client import ModbusTCPClient, ModbusFrameError, ModbusException
 from tests.test_modbus_client import ScriptedModbusServer
 

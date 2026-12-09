@@ -1,6 +1,6 @@
 import asyncio
 
-from api.routes import hydraulics_routes
+from api.routes import hydraulics as hydraulics_routes
 
 
 def test_preview_route_surfaces_solver_method_and_solution(monkeypatch):

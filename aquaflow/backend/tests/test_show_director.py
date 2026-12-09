@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from services import show_director
+from services.ai import director as show_director
 
 AREAS = ["design:a:jet:front", "design:a:jet:back", "design:b:basket:centre"]
 LOOKS = ["wave", "pulse", "stadium-wave", "grand-finale"]

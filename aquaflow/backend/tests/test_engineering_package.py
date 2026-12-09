@@ -14,7 +14,7 @@ import json
 
 import pytest
 
-from services.engineering_package import (
+from services.engineering.package import (
     build_package, build_documents, build_manifest, build_pdf, package_filename,
     REQUIRED_DOCUMENTS,
 )

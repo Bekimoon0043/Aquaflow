@@ -10,7 +10,7 @@ False) when no transport exists rather than faking success.
 """
 import asyncio
 
-from services.runtime_bridge import ProtocolRouter, CompiledEvent, _create_virtual_bus
+from services.show.runtime_bridge import ProtocolRouter, CompiledEvent, _create_virtual_bus
 
 
 def _router_with_devices():

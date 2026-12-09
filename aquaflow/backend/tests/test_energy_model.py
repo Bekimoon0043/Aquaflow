@@ -4,7 +4,7 @@ Contract tests for the energy consumption model (AQ-S2-013).
 Asserts kWh, annual operating cost, and peak demand are computed correctly,
 including coincident vs non-coincident load profiles.
 """
-from services.energy_model import EnergyModel, Load, Tariff, model_energy, model_from_fixtures
+from services.hydraulics.energy_model import EnergyModel, Load, Tariff, model_energy, model_from_fixtures
 
 
 def test_kwh_daily_and_annual():

@@ -22,10 +22,10 @@ from typing import Optional
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from engine.controller_catalog import catalog_dict, get_entry
-from engine.controller_identify import discover_controllers, DEFAULT_MAX_SECONDS
-from engine.discovery_jobs import JobAlreadyRunning, registry, set_progress
-from engine.net_adapters import ScanRangeError, list_adapters, resolve_scan_targets
+from engine.discovery.controller_catalog import catalog_dict, get_entry
+from engine.discovery.controller_identify import discover_controllers, DEFAULT_MAX_SECONDS
+from engine.discovery.jobs import JobAlreadyRunning, registry, set_progress
+from engine.discovery.net_adapters import ScanRangeError, list_adapters, resolve_scan_targets
 
 router = APIRouter()
 

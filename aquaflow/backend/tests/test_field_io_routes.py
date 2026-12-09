@@ -55,7 +55,7 @@ def test_points_payload_and_frame_hex(tmp_path):
 
 
 def test_routes_upsert_reload_and_delete(tmp_path, monkeypatch):
-    from api.routes import field_io_routes
+    from api.routes import field_io as field_io_routes
 
     async def run():
         mgr = FieldIOManager(FieldPointStore(tmp_path / "fp.json"), scan_rate_s=0.05)

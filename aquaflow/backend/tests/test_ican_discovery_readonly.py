@@ -1,6 +1,6 @@
 """
 AF-DISC — read-only I-CAN discovery and its aggregation into the Controllers
-result. The I-CAN CONTROL path (engine/ican_connection.py, the reference
+result. The I-CAN CONTROL path (engine/ican/connection.py, the reference
 client, output frames, arming, blackout, streaming) is not exercised for
 changes here — these tests only prove discovery cannot touch it:
 
@@ -14,12 +14,12 @@ import inspect
 
 import pytest
 
-from engine import ican_discovery as disco
-from engine import ican_protocol as proto
-from engine.controller_identify import discover_controllers, ican_controllers_from_report
-from engine.fake_ican_gateway import FakeICANGateway, FakeFaults
-from engine.ican_connection import ConnectionState, ICANConfig, ICANConnection
-from engine.net_adapters import Adapter
+from engine.ican import discovery as disco
+from engine.ican import protocol as proto
+from engine.discovery.controller_identify import discover_controllers, ican_controllers_from_report
+from engine.simulators.fake_ican_gateway import FakeICANGateway, FakeFaults
+from engine.ican.connection import ConnectionState, ICANConfig, ICANConnection
+from engine.discovery.net_adapters import Adapter
 
 
 def _cand(ip, accepted, reason, **kw):
@@ -166,7 +166,7 @@ def test_discovery_module_cannot_emit_the_output_opcode():
     assert "encode_all_off" not in toks and "captured_probe_frame" not in toks
     assert not any(t.lower() in ("0x08", "0x8", "8") for t in toks if t.startswith("0x"))
     assert not any("\x08" in t or "" in t for t in toks if t.startswith(("b", "'", '"')))
-    from engine import controller_identify
+    from engine.discovery import controller_identify
     toks2 = _code_tokens(controller_identify)
     assert "encode_output" not in toks2 and "send_output" not in toks2 and "ICANClient" not in toks2
     # The only frame builder discovery names is the read-only probe.
@@ -251,8 +251,8 @@ def test_unverified_control_connection_reports_no_gateway():
 
 
 def test_default_control_status_reads_the_fountain_control_manager_without_touching_it():
-    from engine.controller_identify import _default_control_status
-    from api.routes import ican_routes
+    from engine.discovery.controller_identify import _default_control_status
+    from api.routes import ican as ican_routes
     assert _default_control_status() is None or isinstance(_default_control_status(), dict)
     # ican_routes still exposes exactly the manager the Fountain Control panel uses.
     assert hasattr(ican_routes, "_manager") and hasattr(ican_routes, "_conn")

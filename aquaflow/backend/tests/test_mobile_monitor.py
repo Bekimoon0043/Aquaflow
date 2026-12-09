@@ -4,7 +4,7 @@ Contract tests for the Mobile Monitoring App backend (AQ-S3-009).
 Asserts live monitoring snapshots, alert generation/management, and remote-command
 validation against the safety state.
 """
-from services.mobile_monitor import (
+from services.operations.mobile_monitor import (
     build_snapshot, evaluate_alerts, AlertManager, validate_remote_command,
     build_mobile_status,
 )

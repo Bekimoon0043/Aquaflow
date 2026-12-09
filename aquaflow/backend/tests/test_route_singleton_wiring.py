@@ -19,8 +19,9 @@ import pathlib
 import pytest
 
 import app_state
-from api.routes import pattern_routes, phase6_routes
-from api.routes.pattern_routes import (
+from api.routes import pattern as pattern_routes
+from api.routes import safety_transport as phase6_routes
+from api.routes.pattern import (
     set_dmx_map, import_timeline_clips,
     DmxMapPayload, DmxEntry, TimelineClipsPayload, TimelineClipTrack, TimelineKeyframe,
 )
@@ -98,5 +99,5 @@ def _route_code(*names) -> str:
     "from backend.main import", # wrong module path for the WS manager
 ])
 def test_routes_no_longer_reference_orphan_singletons(orphan):
-    assert orphan not in _route_code("pattern_routes.py", "phase6_routes.py"), \
+    assert orphan not in _route_code("pattern.py", "safety_transport.py"), \
         f"route still references orphan wiring: {orphan!r}"

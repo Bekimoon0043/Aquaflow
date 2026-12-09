@@ -7,7 +7,7 @@ safety-critical and had no direct test — these lock its behavior down.
 """
 import time
 
-from services.runtime_bridge import SafetyGuard, CompiledEvent
+from services.show.runtime_bridge import SafetyGuard, CompiledEvent
 
 
 def _ev(device_id, value):

@@ -8,7 +8,7 @@ flag) and it labels un-commissioned output SIMULATED.
 """
 import json
 
-import hardware_verification_harness as harness
+from scripts import hardware_verification_harness as harness
 
 
 def test_default_args_run_loopback_selftest():

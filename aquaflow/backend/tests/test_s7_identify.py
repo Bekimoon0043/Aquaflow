@@ -1,5 +1,5 @@
 """
-AF-DISC — strict S7comm identification (engine/s7_identify.py) against the
+AF-DISC — strict S7comm identification (engine/siemens/s7_identify.py) against the
 fake PLC. A valid handshake reaches s7_confirmed / identity_confirmed; every
 malformed or truncated reply is REFUSED with a reason naming the field; the
 rack/slot profiles are tried in order and the winning one is reported.
@@ -9,8 +9,8 @@ import struct
 
 import pytest
 
-from engine.fake_s7_server import FakeS7Server
-from engine.s7_identify import (
+from engine.simulators.fake_s7_server import FakeS7Server
+from engine.siemens.s7_identify import (
     CONNECTION_PROFILES,
     S7IdentifyError,
     cotp_connect_request,
@@ -192,7 +192,7 @@ def test_iso_endpoint_that_refuses_s7_setup_is_listed_unverified_with_the_reason
     not a CPU. Discovery must show the address as 'port match only' WITH the
     refusal reason and the PLCSIM hint — not silently drop it, and never claim
     a controller."""
-    from engine.controller_identify import identify_service
+    from engine.discovery.controller_identify import identify_service
 
     async def run(server):
         return await identify_service("127.0.0.1", server.port, 102)
@@ -209,7 +209,7 @@ def test_iso_endpoint_that_refuses_s7_setup_is_listed_unverified_with_the_reason
 
 
 def test_s7_without_identity_tells_the_operator_identity_is_optional():
-    from engine.controller_identify import identify_service
+    from engine.discovery.controller_identify import identify_service
 
     async def run(server):
         return await identify_service("127.0.0.1", server.port, 102)

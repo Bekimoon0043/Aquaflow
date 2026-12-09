@@ -6,8 +6,11 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from api.routes import ai_advice_routes
-from services import ai_commissioning, ai_common, ai_design_advisor, show_director
+from api.routes import ai_advice as ai_advice_routes
+from services.ai import commissioning_help as ai_commissioning
+from services.ai import common as ai_common
+from services.ai import design_advisor as ai_design_advisor
+from services.ai import director as show_director
 
 
 class FakeMessages:

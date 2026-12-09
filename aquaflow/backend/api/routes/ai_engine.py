@@ -7,7 +7,7 @@ import asyncio
 from fastapi import APIRouter, HTTPException, UploadFile, File
 from pydantic import BaseModel
 from typing import Optional
-from ai.choreography_engine import analyzer, generator, suggester
+from services.ai.audio_choreography import analyzer, generator, suggester
 
 router = APIRouter()
 

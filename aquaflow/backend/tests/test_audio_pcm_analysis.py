@@ -3,7 +3,7 @@ import wave
 import numpy as np
 
 from api.routes.audio import _analyze_pcm_wav
-from services.beat_detection import generate_click_track
+from services.music.beat_detection import generate_click_track
 
 
 def test_pcm_wav_analysis_reads_real_duration_and_detects_click_tempo(tmp_path):

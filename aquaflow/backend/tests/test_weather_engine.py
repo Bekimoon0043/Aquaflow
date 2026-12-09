@@ -6,7 +6,7 @@ Asserts wind is simulated (vector + drift + splash), evaporation is estimated
 """
 import math
 
-from services.weather_engine import (
+from services.environment.weather import (
     WeatherConditions, wind_vector, jet_time_of_flight, wind_drift, simulate_wind,
     saturation_vapor_pressure_kpa, humidity_ratio, evaporation_rate_kg_per_h,
     estimate_evaporation, meteorological_visibility_km, visibility_impact,

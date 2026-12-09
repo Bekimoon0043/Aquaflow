@@ -1,4 +1,4 @@
-// AI compose (words → patterns) — the app side of backend/services/ai_compose.py. Writes a
+// AI compose (words → patterns) — the app side of backend/services/ai/compose.py. Writes a
 // compact text description of the show groups, the song and the look library, asks Claude for
 // placements (group, look, start / end, colour, level) and turns each one into real, editable
 // patterns with planRender — the generator's own look → recipe machinery — so beat sync, the

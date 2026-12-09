@@ -109,7 +109,7 @@ def test_emergency_stop_then_recover_roundtrip():
 
 
 def test_safety_reset_route_delegates_to_authority():
-    from api.routes.phase6_routes import safety_reset
+    from api.routes.safety_transport import safety_reset
     from safety.safety_kernel import get_safety_kernel
     k = get_safety_kernel()
 

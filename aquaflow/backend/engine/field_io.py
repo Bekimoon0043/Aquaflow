@@ -135,7 +135,7 @@ class FieldIOManager:
             unit = int(parts[3]) if len(parts) > 3 else 1
             client = ModbusTCPClient(host, port, unit)
         elif parts[0] == "s7" and len(parts) >= 2 and parts[1]:
-            from engine.s7_client import S7Client
+            from engine.siemens.s7_client import S7Client
             host = parts[1]
             # "s7:HOST[:RACK[:SLOT]]" — port stays 102; rack/slot are the knobs.
             rack = int(parts[2]) if len(parts) > 2 else 0
@@ -175,7 +175,7 @@ class FieldIOManager:
                 await asyncio.sleep(self.scan_rate_s)
 
     async def _read_point(self, client, p: FieldPoint):
-        from engine.s7_client import S7Client, S7ItemError, S7FrameError
+        from engine.siemens.s7_client import S7Client, S7ItemError, S7FrameError
         ts = time.time()
         try:
             if isinstance(client, S7Client):

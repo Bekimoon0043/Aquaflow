@@ -10,15 +10,15 @@ import time
 
 import pytest
 
-from engine import ican_discovery as disco
-from engine.controller_identify import (
+from engine.ican import discovery as disco
+from engine.discovery.controller_identify import (
     DetectedController,
     discover_controllers,
     identify_service,
     confidence_label,
 )
-from engine.discovery_jobs import DiscoveryJobRegistry, JobAlreadyRunning, set_progress
-from engine.net_adapters import (
+from engine.discovery.jobs import DiscoveryJobRegistry, JobAlreadyRunning, set_progress
+from engine.discovery.net_adapters import (
     Adapter,
     ScanRangeError,
     classify,
@@ -225,8 +225,8 @@ class _Net:
 
 def _det(ip, port, catalog_id="siemens-s7-1200", confidence="confirmed", stage="protocol_confirmed",
          tier="REAL"):
-    from engine.controller_catalog import get_entry
-    from engine.controller_identify import _from_entry
+    from engine.discovery.controller_catalog import get_entry
+    from engine.discovery.controller_identify import _from_entry
     return _from_entry(get_entry(catalog_id), ip, port, confidence, stage=stage)
 
 
@@ -414,7 +414,7 @@ def test_routes_reject_bad_ranges_and_expose_adapters():
 
 def test_job_routes_start_poll_cancel(monkeypatch):
     from api.routes import controllers as routes
-    from engine import discovery_jobs
+    from engine.discovery import jobs as discovery_jobs
 
     async def slow_discover(**kw):
         cancel = kw.get("cancel")

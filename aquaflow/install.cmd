@@ -46,7 +46,7 @@ if %errorlevel% neq 0 (
 )
 
 echo [5/5] Verifying backend syntax...
-python verify_backend_syntax.py
+python scripts/verify_backend_syntax.py
 if %errorlevel% neq 0 (
   echo Backend syntax verification failed.
   exit /b 1

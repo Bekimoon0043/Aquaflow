@@ -1,7 +1,7 @@
 /**
  * showHydraulicsClient.js — AF-NEXT-007 frontend side of the time-dependent hydraulics.
  *
- * The backend (POST /api/hydraulics/show-timeline → services/show_hydraulics.py) solves the
+ * The backend (POST /api/hydraulics/show-timeline → services/hydraulics/show_hydraulics.py) solves the
  * network at every sampled show time and returns a timeline. This module builds the request
  * from the engineering project + show, caches one timeline per request revision, and samples
  * it at the playhead (linear interpolation between samples; state codes take the earlier

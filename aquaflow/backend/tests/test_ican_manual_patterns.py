@@ -5,7 +5,7 @@ import asyncio
 
 import pytest
 
-from engine.ican_manual_patterns import (
+from engine.ican.manual_patterns import (
     CAPTURED_GROUP17_SUPPORT,
     ICANManualPatternRunner,
     MANUAL_RUN_CONFIRMATION,
@@ -177,7 +177,7 @@ def test_runner_requires_connection_output_arm_and_safety(connection, permit, me
 
 def test_manual_pattern_routes_require_separate_phrase_and_control_runner(monkeypatch, tmp_path):
     from fastapi import HTTPException
-    from api.routes import ican_routes
+    from api.routes import ican as ican_routes
 
     async def run():
         conn = FakeConnection()

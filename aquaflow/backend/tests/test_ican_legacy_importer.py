@@ -4,8 +4,8 @@ import zipfile
 
 import pytest
 
-from engine.ican_legacy_importer import LegacyImportError, import_legacy_programs
-from engine.ican_manual_patterns import CAPTURED_GROUP17_SUPPORT
+from engine.ican.legacy_importer import LegacyImportError, import_legacy_programs
+from engine.ican.manual_patterns import CAPTURED_GROUP17_SUPPORT
 
 
 DATA = Path(__file__).resolve().parents[1] / "data" / "legacy_4kilo"

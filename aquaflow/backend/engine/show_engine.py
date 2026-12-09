@@ -274,7 +274,7 @@ class ShowEngine:
         # In simulation mode we allow playback (design workflow); the per-command routing
         # still fails closed and logs, so nothing unmapped is ever emitted.
         try:
-            from services.commissioning import is_hardware_commissioned
+            from services.hardware.commissioning import is_hardware_commissioned
             if (is_hardware_commissioned() and self.protocol_bus
                     and hasattr(self.protocol_bus, "unmapped_fixtures")):
                 unmapped = self.protocol_bus.unmapped_fixtures(self.fixtures)
@@ -294,13 +294,13 @@ class ShowEngine:
         # run while commissioned, the show does not start. Simulation stays available.
         self.last_preflight = None
         try:
-            from services.commissioning import is_hardware_commissioned
+            from services.hardware.commissioning import is_hardware_commissioned
             commissioned = is_hardware_commissioned()
         except Exception:  # pragma: no cover
             commissioned = False
         if commissioned:
             try:
-                from services.preflight import engine_project, run_preflight
+                from services.show.preflight import engine_project, run_preflight
                 bus = self.protocol_bus
                 mapped = getattr(bus, "_has_mapping", None) if bus is not None else None
                 result = run_preflight(engine_project(self), {"kind": "runtime", "mapped": mapped})

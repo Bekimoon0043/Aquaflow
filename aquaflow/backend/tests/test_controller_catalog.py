@@ -19,7 +19,7 @@ import asyncio
 
 import pytest
 
-from engine.controller_catalog import (
+from engine.discovery.controller_catalog import (
     CATALOG,
     VERIFICATION_LEVELS,
     all_entries,
@@ -27,8 +27,8 @@ from engine.controller_catalog import (
     entries_for_tcp_port,
     get_entry,
 )
-from engine.controller_identify import identify_service
-from engine.fake_s7_server import FakeS7Server
+from engine.discovery.controller_identify import identify_service
+from engine.simulators.fake_s7_server import FakeS7Server
 from engine.protocol_bus import PROTOCOL_SUPPORT
 from plc.plc_engine import PLC_SUPPORT
 from tests.test_modbus_client import ScriptedModbusServer
@@ -48,7 +48,7 @@ def test_tiers_agree_with_runtime_support():
     Catalog protocols that the PLC panel drives under another name (EtherNet/IP
     → plc_type allen_bradley) are resolved through CONFIGURABLE_PROTOCOLS — the
     same map discovery uses to build the PLC prefill."""
-    from engine.controller_identify import CONFIGURABLE_PROTOCOLS
+    from engine.discovery.controller_identify import CONFIGURABLE_PROTOCOLS
     for e in CATALOG:
         plc_key = CONFIGURABLE_PROTOCOLS.get(e.protocol, e.protocol)
         if plc_key in PLC_SUPPORT:

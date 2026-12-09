@@ -17,9 +17,9 @@ import pytest
 
 from engine.show_frame import (SHOW_FRAME_VERSION, evaluate_show_frame, evaluate_show_frame_at, light_bytes,
                                show_diagnostics, beats_to_seconds, prepare_show)
-from engine.siemens_contract import LIGHT_COMMAND_OFFSET, PUMP_COMMAND_OFFSET
-from engine.siemens_site import (compile_show, create_site, evaluate_site_frame, frame_at, validate_site)
-from engine.siemens_devices import translate_show
+from engine.siemens.contract import LIGHT_COMMAND_OFFSET, PUMP_COMMAND_OFFSET
+from engine.siemens.site import (compile_show, create_site, evaluate_site_frame, frame_at, validate_site)
+from engine.siemens.devices import translate_show
 
 GOLDEN_DIR = Path(__file__).resolve().parents[2] / "frontend" / "src" / "show" / "__tests__" / "golden"
 GOLDEN = json.loads((GOLDEN_DIR / "golden-show.json").read_text(encoding="utf-8"))

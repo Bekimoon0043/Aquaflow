@@ -10,7 +10,7 @@ import json
 
 import pytest
 
-from services.installer import (
+from services.product.installer import (
     InstallManager, get_app_version, parse_version, compare_versions, is_newer,
     check_for_update, activate_license, activation_status, INSTALL_DIRS,
 )

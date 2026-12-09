@@ -5,7 +5,7 @@ import time
 import numpy as np
 from fastapi.testclient import TestClient
 
-from services import deep_music
+from services.music import deep_music
 
 SR = 11025
 BPM = 120
@@ -89,7 +89,7 @@ def test_tempo_fallback_without_beats():
 
 
 def test_api_runs_and_caches(tmp_path, monkeypatch):
-    from api.routes import music_deep_routes as routes
+    from api.routes import music_deep as routes
     monkeypatch.setattr(routes, "CACHE", tmp_path)
     from main import app
     client = TestClient(app)

@@ -619,7 +619,7 @@ function _validateSafety(events, registry, clips = []) {
 
   // AF-NEXT-009: when the resolved clips are available, safety is judged on the canonical
   // show frame (the same state the timeline, 3D preview and PLC evaluate). The backend
-  // preflight (services/preflight.py, POST /api/preflight) is the authoritative gate; this
+  // preflight (services/show/preflight.py, POST /api/preflight) is the authoritative gate; this
   // is the small client-side subset that runs during compile.
   if (Array.isArray(clips) && clips.length) {
     const frame = _validateFrameSafety(clips, registry);

@@ -5,7 +5,10 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from services import ai_common, ai_compose, ai_critic, show_director
+from services.ai import common as ai_common
+from services.ai import compose as ai_compose
+from services.ai import critic as ai_critic
+from services.ai import director as show_director
 
 GROUPS = ["design:a:jet:front", "design:a:jet:back", "group-drums"]
 LOOKS = ["wave", "pulse", "firework-burst", "grand-finale"]

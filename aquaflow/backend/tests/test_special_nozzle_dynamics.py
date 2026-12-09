@@ -1,7 +1,7 @@
-"""Deterministic special-nozzle dynamics (services/special_nozzle_dynamics.py)."""
+"""Deterministic special-nozzle dynamics (services/hydraulics/special_nozzle_dynamics.py)."""
 import pytest
 
-from services.special_nozzle_dynamics import (CompressedAirShooter, DigitalWaterCurtain,
+from services.hydraulics.special_nozzle_dynamics import (CompressedAirShooter, DigitalWaterCurtain,
                                                simulate_compressed_air_shooter,
                                                simulate_digital_water_curtain)
 

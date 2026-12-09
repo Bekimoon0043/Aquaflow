@@ -6,7 +6,7 @@ hold for branched, looped, and closed-loop-recirculating networks.
 """
 import math
 
-from services.hydraulic_solver import (
+from services.hydraulics.solver import (
     JET_EFFICIENCY,
     HydraulicNode, HydraulicPipe, HydraulicNetworkSolver, HW_EXPONENT, solve_network,
 )

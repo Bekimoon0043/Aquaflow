@@ -1,7 +1,7 @@
 """I-CAN channel map: assignment, validation, persistence, registry bridge, safety."""
 import json
 
-from engine.ican_mapping import ChannelMap, HAZARDOUS_TYPES
+from engine.ican.mapping import ChannelMap, HAZARDOUS_TYPES
 
 
 def test_assign_and_get(tmp_path):
@@ -87,7 +87,7 @@ def test_lighting_only_excludes_hazardous(tmp_path):
 def test_capture_import_parses_changes_txt_and_jsonl_identically():
     """changes.txt is parsed with the SAME regex the reference client uses for
     --replay, so a file that replays correctly also imports correctly."""
-    from engine.ican_capture_import import parse_capture
+    from engine.ican.capture_import import parse_capture
 
     changes = """OUTPUT CHANGES  (one line per actual change, per group)
 ==============================================================================
@@ -114,7 +114,7 @@ def test_capture_import_parses_changes_txt_and_jsonl_identically():
 
 
 def test_capture_import_ignores_gateway_replies_and_junk():
-    from engine.ican_capture_import import parse_capture
+    from engine.ican.capture_import import parse_capture
     # A GW->PC frame is not a command and its bytes are a different layout.
     assert parse_capture('{"kind": "frame", "dir": "GW->PC", "group": 1, "channels": [4]}') == []
     assert parse_capture("not a capture at all\nnor this line") == []
@@ -125,7 +125,7 @@ def test_imported_channels_are_attachable(tmp_path):
     """The bug this guards: import_detections used to leave the label blank, and
     to_device_registry() skips unlabelled assignments — so the operator saw the right
     numbers on screen and Attach did nothing with them."""
-    from engine.ican_mapping import ChannelMap
+    from engine.ican.mapping import ChannelMap
     m = ChannelMap(path=tmp_path / "m.json")
     added = m.import_detections([{"group": 1, "channels": [9, 13]}])
     assert added == 2
@@ -135,7 +135,7 @@ def test_imported_channels_are_attachable(tmp_path):
 
 
 def test_capture_import_preserves_labels_you_already_set(tmp_path):
-    from engine.ican_mapping import ChannelMap
+    from engine.ican.mapping import ChannelMap
     m = ChannelMap(path=tmp_path / "m.json")
     m.assign(1, 9, label="North jet", device_type="pump")
     m.import_detections([{"group": 1, "channels": [9, 13]}])
@@ -144,7 +144,7 @@ def test_capture_import_preserves_labels_you_already_set(tmp_path):
 
 
 def test_capture_import_skips_unaddressable_channels(tmp_path):
-    from engine.ican_mapping import ChannelMap
+    from engine.ican.mapping import ChannelMap
     m = ChannelMap(path=tmp_path / "m.json")
     m.import_detections([{"group": 0, "channels": [1, 41, 999]}])
     assert [(a.group, a.channel) for a in m.all()] == [(0, 1)]

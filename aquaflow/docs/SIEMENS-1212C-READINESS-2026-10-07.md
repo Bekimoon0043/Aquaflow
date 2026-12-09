@@ -18,7 +18,7 @@ substitute a G2 or fail-safe variant just because its model includes “1212”.
   features go to G2.
 - G2 firmware is now **V4.1** as well, so firmware no longer separates G1 from G2. Only the
   order number does: G1 is `6ES7 21x-1xx40-0XB0`, G2 is `-1xx50-0XB0`.
-  `engine/siemens_hardware.py::classify_s7_1200` reports G1, G2, F or unknown, and
+  `engine/siemens/hardware.py::classify_s7_1200` reports G1, G2, F or unknown, and
   Identify CPU shows the result.
 - The G2 CPU 1212C (`6ES7 212-1AG50`) has no built-in analog I/O. The G1 1212C has no
   analog output either, so it needs an SB 1232 AQ for VFD speed.

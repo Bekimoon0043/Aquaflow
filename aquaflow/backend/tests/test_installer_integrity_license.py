@@ -11,7 +11,7 @@ import copy
 
 import pytest
 
-from services.installer import InstallManager
+from services.product.installer import InstallManager
 from license import license_engine as le
 
 
@@ -97,7 +97,7 @@ def test_expired_license_is_rejected():
 # ── License state surfaced in runtime health ────────────────────────────────────
 
 def test_runtime_health_surfaces_license_state():
-    from services.runtime_health import RuntimeHealthMonitor
+    from services.operations.runtime_health import RuntimeHealthMonitor
     snap = RuntimeHealthMonitor().snapshot()
     assert "license" in snap["subsystems"]
     assert "status" in snap["subsystems"]["license"]

@@ -10,7 +10,7 @@ import math
 
 import pytest
 
-from services.pump_curve import (
+from services.hydraulics.pump_curve import (
     PumpCurve, SystemCurve, PumpSystem, operating_point, load_catalog_pump,
     analyze, PUMP_CATALOG, WATER_DENSITY, GRAVITY,
 )

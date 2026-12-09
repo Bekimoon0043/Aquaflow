@@ -1,5 +1,5 @@
 /**
- * pumpDuty.js — mirror of backend services/pump_duty.py.
+ * pumpDuty.js — mirror of backend services/hydraulics/pump_duty.py.
  *
  * Duty point from Flow (m³/h, the designer's field — wins over library flowLpm) and
  * Head (m). When Power × Efficiency is below the duty's water power ρ·g·Q·H the pump

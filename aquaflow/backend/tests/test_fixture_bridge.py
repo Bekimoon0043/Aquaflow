@@ -3,8 +3,8 @@ Contract tests for the fixture → DeviceRegistry bridge and its address validat
 (AQ-S1-009). This is the pipeline that turns a designed show into real hardware
 addresses and flags conflicts (Stage 1, Priorities 1–3).
 """
-from services.fixture_registry_bridge import build_registry_from_fixtures
-from services.device_registry import Protocol
+from services.hardware.fixture_registry_bridge import build_registry_from_fixtures
+from services.hardware.device_registry import Protocol
 
 
 def _light(fid, universe=None, channel=None):

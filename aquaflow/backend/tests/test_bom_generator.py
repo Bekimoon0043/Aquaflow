@@ -8,7 +8,7 @@ import io
 import zipfile
 from xml.dom import minidom
 
-from services.bom_generator import (
+from services.engineering.bom import (
     BOMGenerator, generate_bom, generate_from_network, build_xlsx, _col_ref,
 )
 

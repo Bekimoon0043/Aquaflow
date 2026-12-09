@@ -4,7 +4,7 @@ AF-HUB-018 — Bench safety environment lock.
 The unsafe dev safety bypass must be impossible to enable on a commissioned/bench machine,
 even if the environment variables are set, and disabled in production mode.
 """
-from services import bench_safety as bs
+from services.hardware import bench_safety as bs
 
 
 def _env(**kw):

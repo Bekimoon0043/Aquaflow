@@ -13,8 +13,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from services.cad_export import encode_metadata, export_dxf
-from services.cad_lisp_import import import_aqf_json
+from services.cad.exporter import encode_metadata, export_dxf
+from services.cad.lisp_importer import import_aqf_json
 
 XD = [v for _, v in encode_metadata({"kind": "fixture", "id": "noz_1", "type": "nozzle_geyser"})]
 
@@ -117,7 +117,7 @@ def test_lsp_tool_exists_and_writes_contract_fields():
 
 
 def test_import_route():
-    from api.routes.cad_exchange_routes import router
+    from api.routes.cad_exchange import router
     app = FastAPI()
     app.include_router(router, prefix="/api/cad")
     client = TestClient(app)

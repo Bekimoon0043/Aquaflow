@@ -6,7 +6,7 @@ high), and detects oversized pipes (velocity too low), with configurable limits.
 """
 import math
 
-from services.pipe_sizing import (
+from services.hydraulics.pipe_sizing import (
     PipeSizingEngine, VelocityLimits, velocity, required_diameter,
     size_pipes, size_network,
 )

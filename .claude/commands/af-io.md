@@ -60,7 +60,7 @@ explicit path, never `git add -A`.
    server using the ALREADY-INSTALLED `pymodbus` server/simulator as a test-only dep
    (move `pymodbus>=3.6.0` into the test-harness block of requirements.txt with a note;
    it must NOT enter the PyInstaller bundle). Fake S7 server: minimal COTP/S7comm
-   responder like `engine/fake_ican_gateway.py`. Injectable faults: exception response,
+   responder like `engine/simulators/fake_ican_gateway.py`. Injectable faults: exception response,
    short frame, dropped socket, frozen values, halted-CPU (static heartbeat). Tests for
    every AF-IO-001 validation path and AF-IO-002 quality transition.
 5. **AF-IO-004 — safety kernel wiring**. Tri-state safety inputs with per-input
@@ -71,7 +71,7 @@ explicit path, never `git add -A`.
    (counter advancing), and `SAFETY_BYPASS` must appear in the status payload so the UI
    can never look clean while it is set. Do not change existing test expectations for
    the default (nothing-required) configuration.
-6. **AF-IO-005 — S7-1200 driver, correct** (`engine/s7_client.py` or fixed in place).
+6. **AF-IO-005 — S7-1200 driver, correct** (`engine/siemens/s7_client.py` or fixed in place).
    Fix the raw S7comm bit-addressing (address bytes = offset*8, 3-byte big-endian);
    DBX/DBB/DBW/DBD read AND write; REAL and DINT types; snap7 preferred when importable,
    raw fallback otherwise; snap7 declared optional in requirements with a comment about

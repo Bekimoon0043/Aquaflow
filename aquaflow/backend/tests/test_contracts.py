@@ -7,7 +7,7 @@ every saved/loaded/compiled show, so these are the highest-value backend tests.
 """
 from tests.sample_data import sample_aqua_show
 
-from schema_adapter import (
+from contracts.schema_adapter import (
     aqua_to_canonical,
     canonical_to_aqua,
     runtime_session_from_canonical,

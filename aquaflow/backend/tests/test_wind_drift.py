@@ -8,8 +8,8 @@ Asserts the three acceptance criteria against hand-solved physics:
 """
 import math
 
-from services.weather_engine import WeatherConditions, jet_time_of_flight, wind_drift
-from services.wind_drift import (
+from services.environment.weather import WeatherConditions, jet_time_of_flight, wind_drift
+from services.environment.wind_drift import (
     jet_drift, compute_safety_zones, operator_warnings, analyze,
     HIGH_WIND_SHUTDOWN_MS,
 )

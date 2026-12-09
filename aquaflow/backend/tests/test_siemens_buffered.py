@@ -2,7 +2,7 @@
 
 The PLC keeps its own show clock in a 10-ms cyclic OB and applies timestamped command banks
 from a lookahead ring the PC keeps filled.  These tests drive the real SiemensRuntime over
-real S7comm against engine.fake_s7_server.FakeAquaFlowPlc, a model of the generated
+real S7comm against engine.simulators.fake_s7_server.FakeAquaFlowPlc, a model of the generated
 AquaFlowSiteControl FB, with injected PC/network jitter.  No real PLC or PLCSIM is touched.
 """
 import asyncio
@@ -15,12 +15,12 @@ import zipfile
 
 import pytest
 
-from engine import siemens_contract as C
-from engine.fake_s7_server import FakeAquaFlowPlc, FakeS7Server
-from engine.s7_client import S7Client
-from engine.siemens_runtime import BankStream, SiemensRuntime, bank_schedule
-from engine.siemens_site import SiteStore, compile_show, create_site, frame_from_values
-from services.siemens_tia_package import CYCLIC_OB_REQUIREMENT, build_tia_package
+from engine.siemens import contract as C
+from engine.simulators.fake_s7_server import FakeAquaFlowPlc, FakeS7Server
+from engine.siemens.s7_client import S7Client
+from engine.siemens.runtime import BankStream, SiemensRuntime, bank_schedule
+from engine.siemens.site import SiteStore, compile_show, create_site, frame_from_values
+from services.siemens.tia_package import CYCLIC_OB_REQUIREMENT, build_tia_package
 
 # Measured numbers are collected here and printed by the jitter tests (pytest -s).
 MEASURED = {}

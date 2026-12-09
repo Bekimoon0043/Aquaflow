@@ -1,4 +1,4 @@
-// AI critic — the app side of backend/services/ai_critic.py. Describes a finished show as text
+// AI critic — the app side of backend/services/ai/critic.py. Describes a finished show as text
 // (the measured quality from showMetrics.measureShow, the plan's sections / phrases / looks,
 // the areas and the song sections), asks Claude for a review and applies the fixes it suggests
 // through the existing mechanisms: a look swap is a phrase lock + Regenerate (like clicking a

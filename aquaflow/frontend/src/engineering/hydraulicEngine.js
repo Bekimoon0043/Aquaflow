@@ -14,7 +14,7 @@
  * all of them were unreliable.
  *
  * THE SINGLE SOURCE OF HYDRAULIC TRUTH is now the backend solver
- * (backend/services/hydraulic_solver.py) — a Global Gradient Algorithm
+ * (backend/services/hydraulics/solver.py) — a Global Gradient Algorithm
  * (Todini & Pilati 1988) network solve, the method EPANET uses, with
  * pressure-dependent nozzle emitters (q = k·√p), Torricelli exit velocity and
  * engineering validation. Reach it via POST /api/hydraulics.
@@ -152,6 +152,6 @@ export function calculateHydraulics(fixtures = []) {
     pumpPowerStatus: null,
 
     hydraulicsBasis: "BACKEND_SOLVER_REQUIRED",
-    hydraulicsSource: "POST /api/hydraulics (services/hydraulic_solver.py)",
+    hydraulicsSource: "POST /api/hydraulics (services/hydraulics/solver.py)",
   };
 }

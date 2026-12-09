@@ -28,61 +28,61 @@ for _stream in (sys.stdout, sys.stderr):
         pass
 
 from api.routes import shows, devices, ai_engine, protocols, audio, plc, scheduler as scheduler_routes, runtime
-from api.routes.ican_routes import router as ican_router
+from api.routes.ican import router as ican_router
 from api.routes.siemens_sites import router as siemens_sites_router, siemens_runtime
 from engine.runtime_authority import runtime_authority
 
 runtime_authority.register(siemens_sites=siemens_runtime)
-from api.routes.ai_learning_routes import router as ai_learning_router
-from api.routes.phase6_routes import phase6_router
-from api.routes.phase7_routes import phase7_router
-from api.routes.phase9_routes import phase9_router
-from api.routes.pattern_routes import router as pattern_router
-from api.routes.hydraulics_routes import router as hydraulics_router
-from api.routes.nozzles_routes import router as nozzles_router
-from api.routes.pid_routes import router as pid_router
-from api.routes.bom_routes import router as bom_router
-from api.routes.energy_routes import router as energy_router
-from api.routes.ai_show_routes import router as ai_show_router
-from api.routes.choreography_routes import router as choreography_router
-from api.routes.weather_routes import router as weather_router
-from api.routes.mobile_routes import router as mobile_router
-from api.routes.collab_routes import router as collab_router
-from api.routes.dmx_routes import router as dmx_router
-from api.routes.hardware_routes import router as hardware_router
-from api.routes.deploy_routes import router as deploy_router
-from api.routes.cue_routes import router as cue_router
-from api.routes.fault_routes import router as fault_router
-from api.routes.pump_routes import router as pump_router
-from api.routes.valve_routes import router as valve_router
-from api.routes.equipment_routes import router as equipment_router  # AF-NEXT-012
-from api.routes.dependency_routes import router as dependency_router
-from api.routes.preflight_routes import router as preflight_router  # AF-NEXT-009
-from api.routes.cad_routes import router as cad_router
-from api.routes.cad_exchange_routes import router as cad_exchange_router
-from api.routes.engineering_routes import router as engineering_router
-from api.routes.wind_routes import router as wind_router
-from api.routes.beat_routes import router as beat_router
-from api.routes.installer_routes import router as installer_router
-from api.routes.crash_routes import router as crash_router
-from api.routes.analytics_routes import router as analytics_router
-from api.routes.portal_routes import router as portal_router
-from api.routes.academy_routes import router as academy_router
-from api.routes.twin_routes import router as twin_router
-from api.routes.optimize_routes import router as optimize_router
-from api.routes.adaptation_routes import router as adaptation_router
-from api.routes.fleet_routes import router as fleet_router
-from api.routes.cloud_routes import router as cloud_router
-from api.routes.generative_routes import router as generative_router
-from services.show_programmer_service import show_programmer_router
-from services.diagnostics import get_diagnostics
+from api.routes.ai_learning import router as ai_learning_router
+from api.routes.safety_transport import router as safety_transport_router
+from api.routes.compiler_diagnostics import router as compiler_diagnostics_router
+from api.routes.geometry import router as geometry_router
+from api.routes.pattern import router as pattern_router
+from api.routes.hydraulics import router as hydraulics_router
+from api.routes.nozzles import router as nozzles_router
+from api.routes.pid import router as pid_router
+from api.routes.bom import router as bom_router
+from api.routes.energy import router as energy_router
+from api.routes.ai_show import router as ai_show_router
+from api.routes.choreography import router as choreography_router
+from api.routes.weather import router as weather_router
+from api.routes.mobile import router as mobile_router
+from api.routes.collab import router as collab_router
+from api.routes.dmx import router as dmx_router
+from api.routes.hardware import router as hardware_router
+from api.routes.deploy import router as deploy_router
+from api.routes.cue import router as cue_router
+from api.routes.fault import router as fault_router
+from api.routes.pump import router as pump_router
+from api.routes.valve import router as valve_router
+from api.routes.equipment import router as equipment_router  # AF-NEXT-012
+from api.routes.dependency import router as dependency_router
+from api.routes.preflight import router as preflight_router  # AF-NEXT-009
+from api.routes.cad import router as cad_router
+from api.routes.cad_exchange import router as cad_exchange_router
+from api.routes.engineering import router as engineering_router
+from api.routes.wind import router as wind_router
+from api.routes.beat import router as beat_router
+from api.routes.installer import router as installer_router
+from api.routes.crash import router as crash_router
+from api.routes.analytics import router as analytics_router
+from api.routes.portal import router as portal_router
+from api.routes.academy import router as academy_router
+from api.routes.twin import router as twin_router
+from api.routes.optimize import router as optimize_router
+from api.routes.adaptation import router as adaptation_router
+from api.routes.fleet import router as fleet_router
+from api.routes.cloud import router as cloud_router
+from api.routes.generative import router as generative_router
+from services.show.programmer import show_programmer_router
+from services.operations.diagnostics import get_diagnostics
 from app_state import show_engine, device_manager, protocol_bus, load_saved_show, apply_show_payload
-from engine.network_scanner import hardware_output
+from engine.discovery.network_scanner import hardware_output
 from plc.plc_engine import plc_manager
 from scheduler.scheduler_engine import scheduler_engine
 from safety.safety_kernel import get_safety_kernel
 from engine.runtime_transport import get_transport
-from license.license_routes import router as license_router
+from api.routes.license import router as license_router
 
 def _resolve_app_version() -> str:
     """The product version reported by /api/health. The desktop launcher passes the
@@ -189,7 +189,7 @@ async def lifespan(app: FastAPI):
 
     # Load saved Pattern Designer DMX map into protocol bus on startup.
     try:
-        from api.routes.pattern_routes import get_dmx_map
+        from api.routes.pattern import get_dmx_map
         saved_dmx = get_dmx_map()
         if isinstance(saved_dmx, dict) and hasattr(protocol_bus, "update_dmx_map"):
             protocol_bus.update_dmx_map(saved_dmx.get("map", []))
@@ -249,7 +249,7 @@ async def lifespan(app: FastAPI):
     runtime_authority.register(safety=safety, hardware_output=hardware_output)
 
     # AF-HUB-007B — register the live safety kernel with the runtime health monitor.
-    from services.runtime_health import runtime_health
+    from services.operations.runtime_health import runtime_health
     runtime_health.register(safety=safety)
 
     # ── Phase 7: Wire diagnostics to safety kernel ────────────────────────────
@@ -288,7 +288,7 @@ async def lifespan(app: FastAPI):
     # A captured I-CAN demo runs in a backend task and may outlive the visible panel.
     # Stop it while the event loop and connection are still healthy, send all-off to
     # every driven group, then release the exclusive local UDP port.
-    from api.routes.ican_routes import shutdown_ican
+    from api.routes.ican import shutdown_ican
     await shutdown_ican()
     await siemens_runtime.close()
     await safety.stop()
@@ -321,7 +321,7 @@ async def broadcast_show_snapshot(target: WebSocket | None = None):
 # AF-HUB-018 — bench safety environment lock. The unsafe dev safety bypass can NEVER be
 # enabled on a commissioned/bench machine, even if the env flags are set: resolve_safety_bypass
 # enforces that (and logs loudly if unsafe flags were requested but blocked).
-from services.bench_safety import resolve_safety_bypass, startup_safety_banner
+from services.hardware.bench_safety import resolve_safety_bypass, startup_safety_banner
 SAFETY_BYPASS = resolve_safety_bypass()
 print(startup_safety_banner())
 
@@ -408,7 +408,7 @@ async def telemetry_broadcast_loop():
                 # AF-HUB-007B — push the aggregated runtime-health verdict live so the
                 # operator UI sees degraded/critical subsystems without polling.
                 try:
-                    from services.runtime_health import runtime_health
+                    from services.operations.runtime_health import runtime_health
                     await ws_manager.broadcast({
                         "type": "runtime_health",
                         "health": runtime_health.snapshot(),
@@ -461,15 +461,15 @@ app.include_router(protocols.router,        prefix="/api/protocols", tags=["Prot
 app.include_router(audio.router,            prefix="/api/audio",     tags=["Audio"])
 app.include_router(plc.router,              prefix="/api/plc",       tags=["PLC"])
 app.include_router(siemens_sites_router, prefix="/api/siemens-sites", tags=["Siemens Sites"])
-from api.routes.field_io_routes import router as field_io_router  # AF-IO-007
+from api.routes.field_io import router as field_io_router  # AF-IO-007
 app.include_router(field_io_router,         prefix="/api/field-io",  tags=["FieldIO"])
 from api.routes.controllers import router as controllers_router  # AF-CAT-001
 app.include_router(controllers_router,      prefix="/api/controllers", tags=["Controllers"])
 app.include_router(scheduler_routes.router, prefix="/api/scheduler", tags=["Scheduler"])
 app.include_router(runtime.router,          prefix="/api/runtime",   tags=["Runtime"])
-app.include_router(phase6_router,           prefix="/api",           tags=["Phase6"])
-app.include_router(phase7_router,           prefix="/api",           tags=["Phase7"])
-app.include_router(phase9_router,           prefix="/api",           tags=["Phase9"])
+app.include_router(safety_transport_router, prefix="/api", tags=["Safety & Transport"])
+app.include_router(compiler_diagnostics_router, prefix="/api", tags=["Compiler & Diagnostics"])
+app.include_router(geometry_router, prefix="/api", tags=["Geometry"])
 app.include_router(pattern_router,                                tags=["Patterns"])
 app.include_router(hydraulics_router,       prefix="/api/hydraulics", tags=["Hydraulics"])
 app.include_router(nozzles_router,          prefix="/api/nozzles",    tags=["Nozzles"])
@@ -495,14 +495,14 @@ app.include_router(cad_router,              prefix="/api/cad",        tags=["CAD
 app.include_router(cad_exchange_router,     prefix="/api/cad",        tags=["CAD"])
 app.include_router(engineering_router,      prefix="/api/engineering", tags=["Engineering"])
 app.include_router(wind_router,             prefix="/api/wind",       tags=["Wind"])
-from api.routes.music_deep_routes import router as music_deep_router  # Phase 3 deep music analysis
+from api.routes.music_deep import router as music_deep_router  # Phase 3 deep music analysis
 app.include_router(music_deep_router,       prefix="/api/music",      tags=["Music"])
-from api.routes.director_routes import router as director_router  # Phase 5 optional AI director
+from api.routes.director import router as director_router  # Phase 5 optional AI director
 app.include_router(director_router,         prefix="/api/director",   tags=["Director"])
-from api.routes.ai_advice_routes import router as ai_advice_router  # design review + commissioning helper
+from api.routes.ai_advice import router as ai_advice_router  # design review + commissioning helper
 app.include_router(ai_advice_router,        prefix="/api/ai",         tags=["AI-Advice"])
-from api.routes.ai_compose_routes import router as ai_compose_router  # words → patterns (Show Studio AI tab)
-from api.routes.ai_critic_routes import router as ai_critic_router  # show critic (plan strip)
+from api.routes.ai_compose import router as ai_compose_router  # words → patterns (Show Studio AI tab)
+from api.routes.ai_critic import router as ai_critic_router  # show critic (plan strip)
 app.include_router(ai_compose_router,       prefix="/api/ai",         tags=["AI-Compose"])
 app.include_router(ai_critic_router,        prefix="/api/ai",         tags=["AI-Critic"])
 app.include_router(beat_router,             prefix="/api/beat",       tags=["Beat"])
@@ -762,7 +762,7 @@ async def health():
         pass
     # AF-HUB-007B — real runtime-health verdict instead of a hardcoded "ok". The process
     # is up ("api": "ok"); "status" now reflects the aggregated subsystem health.
-    from services.runtime_health import runtime_health
+    from services.operations.runtime_health import runtime_health
     health_snapshot = runtime_health.snapshot()
     return {
         "status": health_snapshot["status"],
@@ -786,7 +786,7 @@ async def health():
 async def runtime_health_endpoint():
     """Aggregated runtime health verdict (ok / degraded / critical) with per-subsystem
     detail and the specific issues (AF-HUB-007B)."""
-    from services.runtime_health import runtime_health
+    from services.operations.runtime_health import runtime_health
     return runtime_health.snapshot()
 
 

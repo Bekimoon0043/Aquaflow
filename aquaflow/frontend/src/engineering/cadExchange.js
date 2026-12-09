@@ -587,7 +587,7 @@ export function exportCadDxf(project) {
   } else {
     const g = project.geometry || geometryForPoolType(project.pool_type || project.poolType,project.params);
     writePool(g, { kind: "pool", depth: projectDepth });
-    // Same layer set / XDATA as the backend writer (services/cad_export.py, AF-CAD-003).
+    // Same layer set / XDATA as the backend writer (services/cad/exporter.py, AF-CAD-003).
     (g.holes || []).forEach((h,i) => { if (h?.length >= 3) poly(h,"POOL_ISLANDS",true,{ kind: "island", id: `island-${i+1}` }); });
   }
   const ids = new Set();
@@ -622,7 +622,7 @@ export function exportCadDxf(project) {
 
 /**
  * AF-CAD-003 — one DXF writer. The designer exports through the backend ezdxf writer
- * (POST /api/cad/export.dxf, services/cad_export.py: blocks + ATTRIBs + AQUAFLOW XDATA,
+ * (POST /api/cad/export.dxf, services/cad/exporter.py: blocks + ATTRIBs + AQUAFLOW XDATA,
  * AC1027) whenever the AquaFlow engine is reachable, and falls back to the browser writer
  * above (same layers, XDATA and +Y-up frame) only when it is not.
  * Resolves { dxf, writer: "backend" | "browser" }.
@@ -1213,7 +1213,7 @@ export function cadDiffCandidates(preview) {
 
 /**
  * Local implementation of the diff contract (fallback when the backend is unreachable) —
- * the same rules and response shape as services/cad_import.py::diff_import:
+ * the same rules and response shape as services/cad/importer.py::diff_import:
  * aquaflow_id → source_handle → nearest same-type within `tolerance`; entries carry
  * candidate_id / match / source_handle / aquaflow_id (+ type_changed); `warnings` lists
  * duplicate AQUAFLOW ids, which are refused as identity keys.

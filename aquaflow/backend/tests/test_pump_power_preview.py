@@ -3,8 +3,8 @@ import asyncio
 
 import pytest
 
-from api.routes import hydraulics_routes
-from services.pump_duty import efficiency_fraction, pump_rating
+from api.routes import hydraulics as hydraulics_routes
+from services.hydraulics.pump_duty import efficiency_fraction, pump_rating
 
 BAR_TO_M = 10.19716213
 

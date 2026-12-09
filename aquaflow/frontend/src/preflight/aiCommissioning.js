@@ -1,5 +1,5 @@
 // AI commissioning helper (optional) — the app side. Gathers what the engine's helper reads
-// (backend/services/ai_commissioning.py): the current preflight issues, the PLC connection
+// (backend/services/ai/commissioning_help.py): the current preflight issues, the PLC connection
 // status, active faults and recent log lines, plus a short site summary. Secrets are redacted
 // here too (the engine redacts again) and every list is capped. Read-only: gathering uses GET
 // /api/faults/alerts and the in-app log; nothing here sends, arms, starts or pulses anything.

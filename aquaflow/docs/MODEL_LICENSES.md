@@ -8,7 +8,7 @@ licence from its owner. Sources: `reports/Automatic fountain shows for any site.
 | Component | Used for | Code licence | Weights licence | Status in AquaFlow | Sign-off |
 |---|---|---|---|---|---|
 | AquaFlow browser analysis (`musicAnalysis.js`, `stemSplit.js`, `stemAnalysis.js`, `stemBands.js`) | beats, sections, stems (harmonic/percussive), bands | own code | none (no model) | **Shipped** | — |
-| AquaFlow engine deep analysis (`backend/services/deep_music.py`) | loudness, structure, builds/drops, mood, vocal phrases | own code (numpy) | none (no model) | **Shipped** | — |
+| AquaFlow engine deep analysis (`backend/services/music/deep_music.py`) | loudness, structure, builds/drops, mood, vocal phrases | own code (numpy) | none (no model) | **Shipped** | — |
 | beat_this (CPJKU, 2024) | beats / downbeats | MIT | MIT | Optional plug-in, used only when installed | Legal check recommended before bundling |
 | HTDemucs v4 (Meta) via ONNX | stem separation | MIT (repo archived) | not separately stated | Optional plug-in, **not bundled** | Needs legal confirmation of the weights |
 | Spleeter (Deezer) | stem separation (fallback) | MIT | MIT | Not used (the browser split covers the fallback) | — |

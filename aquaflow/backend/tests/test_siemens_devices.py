@@ -6,18 +6,18 @@ import zipfile
 
 import pytest
 
-from engine import siemens_devices as dev
-from engine.fake_s7_server import FakeS7Server
-from engine.s7_client import S7Client
+from engine.siemens import devices as dev
+from engine.simulators.fake_s7_server import FakeS7Server
+from engine.siemens.s7_client import S7Client
 # These benches emulate the contract v2 (100-ms, streamed) PLC program; v3 is covered by
-# tests/test_siemens_buffered.py with engine.fake_s7_server.FakeAquaFlowPlc.
-from engine.siemens_contract import (LEGACY_CONTRACT_VERSION as CONTRACT_VERSION, LEGACY_DB_SIZE as DB_SIZE,
+# tests/test_siemens_buffered.py with engine.simulators.fake_s7_server.FakeAquaFlowPlc.
+from engine.siemens.contract import (LEGACY_CONTRACT_VERSION as CONTRACT_VERSION, LEGACY_DB_SIZE as DB_SIZE,
                                      HEADER_SIZE, LIGHT_CAPACITY, MAGIC,
                                      LEGACY_PROGRAM_VERSION as PROGRAM_VERSION, PUMP_CAPACITY, VALVE_CAPACITY)
-from engine.siemens_runtime import SiemensRuntime
-from engine.siemens_site import SiteStore, compile_show, create_tia_plcsim_test, signature
-from services.siemens_acceptance import AcceptanceRunner, AcceptanceStore
-from services.siemens_tia_package import build_tia_package
+from engine.siemens.runtime import SiemensRuntime
+from engine.siemens.site import SiteStore, compile_show, create_tia_plcsim_test, signature
+from services.siemens.acceptance import AcceptanceRunner, AcceptanceStore
+from services.siemens.tia_package import build_tia_package
 
 DESIGN = [
     {"id": "pump-a", "type": "pump_submersible_3kw", "category": "Pumps", "label": "Main pump", "x": 0, "y": 0},
@@ -376,7 +376,7 @@ def test_compile_route_explains_a_timeline_from_another_design(tmp_path, monkeyp
 
 
 def test_cpu_generations_are_told_apart_by_order_number():
-    from engine.siemens_hardware import classify_s7_1200, supported_s7_1200_identifier
+    from engine.siemens.hardware import classify_s7_1200, supported_s7_1200_identifier
     assert classify_s7_1200("6ES7 214-1AG40-0XB0")["generation"] == "G1"  # 1214C uses -1AG40
     assert classify_s7_1200("6ES7 215-1AG40-0XB0")["supported"]
     g2 = classify_s7_1200("6ES7 212-1AG50-0XB0")
@@ -427,7 +427,7 @@ def test_design_on_s7_1500_assigns_everything_and_suggests_its_own_modules():
 
 
 def test_s7_1500_site_is_a_generator_target_and_exports_a_tia_package():
-    from services.siemens_readiness import commissioning_readiness
+    from services.siemens.readiness import commissioning_readiness
     site, _ = dev.site_from_design("1500 lobby", DESIGN, hardware=S1500)
     site, _ = dev.assign_addresses(site, S1500)
     cpu_check = next(c for c in commissioning_readiness(site)["checks"] if c["code"] == "cpu")
@@ -471,7 +471,7 @@ def test_s7_1500_site_passes_the_acceptance_run(tmp_path):
 
 
 def test_s7_1500_cpu_recognition():
-    from engine.siemens_hardware import classify_s7_1200, supported_s7_identifier
+    from engine.siemens.hardware import classify_s7_1200, supported_s7_identifier
     assert classify_s7_1200("6ES7 511-1AL03-0AB0")["generation"] == "S7-1500"
     assert classify_s7_1200("6ES7 510-1DK03-0AB0")["generation"] == "ET 200SP CPU"
     assert classify_s7_1200("6ES7 513-1FM03-0AB0")["generation"] == "F"

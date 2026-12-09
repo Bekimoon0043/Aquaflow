@@ -5,8 +5,8 @@ on the **selected physical Ethernet adapter** with a single **DCP Identify-All**
 frame — including a PLC that has **no IP address yet** or an IP on a **foreign
 subnet**, which an IP sweep can never find.
 
-Code: `engine/profinet_dcp.py` (codec + providers), wired into
-`engine/controller_identify.py` (Device Discovery → Controllers).
+Code: `engine/discovery/profinet_dcp.py` (codec + providers), wired into
+`engine/discovery/controller_identify.py` (Device Discovery → Controllers).
 
 ## What is sent, and what is never sent
 
@@ -24,7 +24,7 @@ deadline and honours the discovery job's cancel button.
 Evidence preserved per device: adapter name, device MAC, station name, IP, mask,
 gateway, vendor id/name, device id, role, device family (type-of-station text).
 The **order number** is *not* carried by DCP; it is read afterwards by the
-read-only S7comm SZL query (`engine/s7_identify.py`) when the PLC's IP is
+read-only S7comm SZL query (`engine/siemens/s7_identify.py`) when the PLC's IP is
 reachable.
 
 ## Runtime dependency: Npcap (Windows only)

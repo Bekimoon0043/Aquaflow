@@ -7,19 +7,19 @@ import zipfile
 
 import pytest
 
-from engine.fake_s7_server import FakeS7Server
+from engine.simulators.fake_s7_server import FakeS7Server
 from engine.runtime_authority import RuntimeAuthority
-from engine.s7_client import S7Client
-from engine.siemens_contract import (BUFFER_CAPACITY, COMMAND_SIZE, CONTRACT_VERSION, CYCLE_MS, DB_SIZE,
+from engine.siemens.s7_client import S7Client
+from engine.siemens.contract import (BUFFER_CAPACITY, COMMAND_SIZE, CONTRACT_VERSION, CYCLE_MS, DB_SIZE,
                                      HEADER_SIZE, LEGACY_CONTRACT_VERSION, LEGACY_DB_SIZE,
                                      LEGACY_PROGRAM_VERSION, LIGHT_CAPACITY, MAGIC, PROGRAM_VERSION,
                                      PUMP_CAPACITY, VALVE_CAPACITY, parse_header, validate_header)
-from engine.siemens_site import (SiteStore, create_site, create_tia_plcsim_test,
+from engine.siemens.site import (SiteStore, create_site, create_tia_plcsim_test,
                                  create_tia_plcsim_large_io_test, validate_site, signature,
                                  compile_show, frame_at, frame_from_values, bench_clips)
-from engine.siemens_runtime import SiemensRuntime
-from services.siemens_tia_package import build_tia_package
-from services.siemens_openness import (SiemensEngineeringService, OpennessBridge, OpennessError,
+from engine.siemens.runtime import SiemensRuntime
+from services.siemens.tia_package import build_tia_package
+from services.siemens.openness import (SiemensEngineeringService, OpennessBridge, OpennessError,
                                        supported_s7_1200_identifier)
 
 
@@ -946,7 +946,7 @@ SYNC = {"enabled": True, "audioStartMs": 127, "recommendedAudioStartMs": 127, "t
 
 
 def test_site_sync_travels_with_the_show_into_the_tia_package_and_a_recompile(tmp_path):
-    from engine.siemens_site import clean_sync
+    from engine.siemens.site import clean_sync
     store, site = saved(tmp_path)
     show = store.save_show(site["id"], bench_clips(site), 1, {**SYNC, "secret": "x", "audioStartMs": "127"})
     assert show["sync"]["audioStartMs"] == 127 and "secret" not in show["sync"]

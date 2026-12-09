@@ -6,7 +6,7 @@ and light blocks in both basins, goes through the real routes:
 
     import → confirm fixtures (design built exactly like the frontend's applyCadImport)
     → edit one item (move N-02, change the controller address of L-01)
-    → export DXF (POST /api/cad/export.dxf, services/cad_export.py)
+    → export DXF (POST /api/cad/export.dxf, services/cad/exporter.py)
     → re-import (POST /api/cad/import) → diff (POST /api/cad/diff)
 
 and must keep: both basin boundaries (≤ 1 mm), the island attached to its basin, every
@@ -32,12 +32,12 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from api.routes.cad_routes import router as cad_router
-from api.routes.cad_exchange_routes import router as cad_exchange_router
-from api.routes.hydraulics_routes import router as hydraulics_router
-from services import geometry_service as gs
-from services.basin_model import basin_to_geometry, geometry_to_basin, migrate_project, normalize_basins
-from services.cad_export import read_entity_metadata
+from api.routes.cad import router as cad_router
+from api.routes.cad_exchange import router as cad_exchange_router
+from api.routes.hydraulics import router as hydraulics_router
+from services.cad import geometry as gs
+from services.cad.basin_model import basin_to_geometry, geometry_to_basin, migrate_project, normalize_basins
+from services.cad.exporter import read_entity_metadata
 from tests import cad_fixtures as F
 
 FIXTURE_DIR = (Path(__file__).resolve().parents[2] / "frontend" / "src" / "engineering"

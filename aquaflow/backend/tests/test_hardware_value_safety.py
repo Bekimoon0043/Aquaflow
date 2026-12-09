@@ -13,10 +13,10 @@ import types
 import pytest
 
 import safety.safety_kernel as safety_kernel
-from engine.fake_s7_server import FakeS7Server
+from engine.simulators.fake_s7_server import FakeS7Server
 from engine.protocol_bus import ProtocolBus
 from engine.runtime_authority import RuntimeAuthority
-from engine.s7_client import checked_real, encode_s7_int
+from engine.siemens.s7_client import checked_real, encode_s7_int
 from plc.plc_engine import (
     PLCConnection, PLCDriver, PLCManager, PLCTag, PLCType, PLCWriteRefused,
     SiemensS7Driver, TagType, validate_tag_write,

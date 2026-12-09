@@ -10,12 +10,12 @@ Proves the credibility guarantees:
 """
 import importlib
 
-import services.commissioning as commissioning
-from services.commissioning import (
+import services.hardware.commissioning as commissioning
+from services.hardware.commissioning import (
     is_hardware_commissioned, commissioning_status, verification_mode,
     SIMULATED_LABEL, COMMISSION_BANNER,
 )
-from services.hardware_verifier import run_full_verification
+from services.hardware.verifier import run_full_verification
 
 FLAG = "AQUAFLOW_HARDWARE_COMMISSIONED"
 

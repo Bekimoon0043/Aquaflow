@@ -5,11 +5,11 @@ import zipfile
 
 import pytest
 
-from engine.siemens_site import SiteStore, create_1212c_starter, create_tia_plcsim_large_io_test
-from engine.siemens_runtime import SiemensRuntime
-from services.siemens_readiness import commissioning_readiness
-from services.siemens_tia_package import build_tia_package
-from engine.siemens_hardware import supported_s7_1200_identifier
+from engine.siemens.site import SiteStore, create_1212c_starter, create_tia_plcsim_large_io_test
+from engine.siemens.runtime import SiemensRuntime
+from services.siemens.readiness import commissioning_readiness
+from services.siemens.tia_package import build_tia_package
+from engine.siemens.hardware import supported_s7_1200_identifier
 
 
 @pytest.mark.parametrize("identifier", [

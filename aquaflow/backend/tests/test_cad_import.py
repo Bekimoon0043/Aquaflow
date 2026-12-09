@@ -12,8 +12,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from api.routes.cad_routes import router as cad_router
-from services.cad_import import (
+from api.routes.cad import router as cad_router
+from services.cad.importer import (
     CadImportError, closed_outlines, decode_xdata, diff_import, import_dxf_bytes,
     reconstruct_text_grids, suggest_unit,
 )
@@ -362,7 +362,7 @@ def test_existing_layout_route_untouched(client):
 
 # ── round trip with the ezdxf writer (AF-CAD-020 → AF-CAD-010/012/017) ──────────
 def test_cad_export_roundtrip_has_one_island_and_no_depth_zone_hole():
-    from services.cad_export import export_dxf
+    from services.cad.exporter import export_dxf
     from tests.test_cad_export import DESIGN
     r = import_dxf_bytes(export_dxf(DESIGN).encode("utf-8"), "rt.dxf")
     pool = next(o for o in r["closed_outlines"] if o["layer"] == "POOL_OUTLINE")
@@ -394,7 +394,7 @@ def test_cad_export_roundtrip_has_one_island_and_no_depth_zone_hole():
     ("POOL_OUTLINE", {"AQUAFLOW": {"kind": "land"}}, True),
 ])
 def test_outline_exclusion_rules(layer, xdata, excluded):
-    from services.cad_import import outline_exclusion
+    from services.cad.importer import outline_exclusion
     assert bool(outline_exclusion(layer, xdata)) is excluded
 
 

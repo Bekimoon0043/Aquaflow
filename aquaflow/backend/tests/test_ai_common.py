@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from services import ai_common
+from services.ai import common as ai_common
 
 SCHEMA = {"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"], "additionalProperties": False}
 

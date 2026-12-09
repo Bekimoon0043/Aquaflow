@@ -134,7 +134,7 @@ class DeviceManager:
 
     async def scan_network(self, subnet: str = "192.168.1") -> list[dict]:
         """Use the real network scanner; never return the in-memory registry as discovery."""
-        from engine.network_scanner import scanner
+        from engine.discovery.network_scanner import scanner
         target = subnet if "/" in subnet else f"{subnet}.0/24"
         logger.info("Scanning network %s", target)
         discovered = await scanner.quick_scan(target)

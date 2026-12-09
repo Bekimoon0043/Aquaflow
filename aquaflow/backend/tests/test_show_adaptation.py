@@ -5,7 +5,7 @@ Asserts the three acceptance criteria:
   1. weather adaptation works, 2. crowd adaptation works, 3. event adaptation works,
   plus safety precedence (weather caps override crowd/event boosts).
 """
-from services.show_adaptation import adapt, adapt_crowd, adapt_event, adapt_weather
+from services.show.adaptation import adapt, adapt_crowd, adapt_event, adapt_weather
 
 
 # ── 1. weather ────────────────────────────────────────────────────────────────

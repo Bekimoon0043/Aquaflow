@@ -9,9 +9,9 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from api.routes.cad_routes import router as cad_router
-from services import cad_recognition as R
-from services.cad_import import import_dxf_bytes
+from api.routes.cad import router as cad_router
+from services.cad import recognition as R
+from services.cad.importer import import_dxf_bytes
 from tests import cad_fixtures as F
 
 

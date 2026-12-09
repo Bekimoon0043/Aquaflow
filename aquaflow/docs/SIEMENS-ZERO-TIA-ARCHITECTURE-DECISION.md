@@ -40,11 +40,11 @@ Capability ladder used throughout: **A** source generation · **B** SCL/ST parsi
 | Layer | Capability | Status |
 |---|---|---|
 | DCP Identify | discover CPU by MAC (read-only) | implemented; Windows transport needs Npcap (not bundled) |
-| S7comm identity (SZL 0x0011/0x001C) | order number / firmware / station name | implemented (`engine/s7_identify.py`) |
-| S7comm Read/Write Var (classic 0x32) | runtime DB access only | implemented (`engine/s7_client.py`) |
-| Read-only verification | heartbeat must move, magic/signature match | implemented (`engine/plc_verify.py`, `engine/siemens_runtime.py`) |
-| Armed command runtime | contract `aquaflow-siemens-site-v1` (212-byte DB) | implemented (`engine/siemens_runtime.py`) |
-| SCL **text** generation | `AquaFlowSiteIO.db`, `AquaFlowSiteControl.scl`, `AquaFlowCycle.scl` | **SOURCE-ONLY** (`services/siemens_tia_package.py`) — never parsed/compiled |
+| S7comm identity (SZL 0x0011/0x001C) | order number / firmware / station name | implemented (`engine/siemens/s7_identify.py`) |
+| S7comm Read/Write Var (classic 0x32) | runtime DB access only | implemented (`engine/siemens/s7_client.py`) |
+| Read-only verification | heartbeat must move, magic/signature match | implemented (`plc/verify.py`, `engine/siemens/runtime.py`) |
+| Armed command runtime | contract `aquaflow-siemens-site-v1` (212-byte DB) | implemented (`engine/siemens/runtime.py`) |
+| SCL **text** generation | `AquaFlowSiteIO.db`, `AquaFlowSiteControl.scl`, `AquaFlowCycle.scl` | **SOURCE-ONLY** (`services/siemens/tia_package.py`) — never parsed/compiled |
 | TIA Openness orchestration | `.NET` bridge over `Siemens.Engineering.dll` | **UNBUILT / UNTESTED** — no `bin/`, no Siemens assembly on this machine |
 | Compiler (A→D) | none | **absent** |
 | Hardware catalog / config / system-data (E/F) | none — operator types `TypeIdentifier` strings handed to Openness | **absent** |

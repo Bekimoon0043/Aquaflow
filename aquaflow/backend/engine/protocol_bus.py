@@ -38,7 +38,7 @@ PROTOCOL_SUPPORT = {
     # separate question governed by the commissioning flag — and for I-CAN the 0x08
     # output SEMANTICS are still capture-derived rather than hardware-proven, so the
     # output path additionally requires an explicit arm (enable_output) before it can
-    # emit anything. See engine/ican_protocol.py for what is proven vs inferred.
+    # emit anything. See engine/ican/protocol.py for what is proven vs inferred.
     "ican":   "REAL",
     "mqtt":   "GATED",        # MQTTDriver is a stub — explicitly disabled below
     "opcua":  "UNSUPPORTED",  # no implementation exists

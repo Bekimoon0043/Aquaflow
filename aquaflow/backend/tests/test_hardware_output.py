@@ -14,7 +14,7 @@ import pytest
 
 from protocols.artnet_driver import build_artdmx, parse_artdmx, extract_artnet_dmx
 from protocols.sacn_driver import build_sacn_packet, parse_sacn_packet
-from services.hardware_verifier import (
+from services.hardware.verifier import (
     analyze_timing, verify_artnet_output, verify_artnet_high_universe,
     verify_sacn_output, verify_safety_gate_on_output, verify_output_timing,
     DMX512_MIN_FRAME_MS, ARTNET_MAX_HZ,

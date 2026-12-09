@@ -11,10 +11,10 @@ Follows the repo convention: sync test functions drive async code via asyncio.ru
 """
 import asyncio
 
-from engine import ican_protocol as proto
-from engine import ican_discovery as disco
-from engine.ican_connection import ICANConnection, ICANConfig, ConnectionState
-from engine.fake_ican_gateway import FakeICANGateway, FakeFaults
+from engine.ican import protocol as proto
+from engine.ican import discovery as disco
+from engine.ican.connection import ICANConnection, ICANConfig, ConnectionState
+from engine.simulators.fake_ican_gateway import FakeICANGateway, FakeFaults
 
 
 # ── codec ────────────────────────────────────────────────────────────────────
@@ -357,14 +357,14 @@ def test_blackout_turns_off_every_group_driven_not_just_group_zero():
 
 
 # ── differential test against the hardware-proven client ─────────────────────
-# engine/ican_reference_client.py is the script that actually drove the site fountain,
+# engine/ican/reference_client.py is the script that actually drove the site fountain,
 # and it is now the LIVE TRANSPORT — ICANConnection instantiates its ICANClient and calls
-# set_channels()/all_off()/poll(). ican_protocol.py still has its own codec (used for
+# set_channels()/all_off()/poll(). engine/ican/protocol.py still has its own codec (used for
 # discovery, parsing and the audit trail), so these tests keep the two honest: if they
 # ever diverge, the bytes in the audit log would stop matching the bytes on the wire.
 
 def _reference_client():
-    from engine import ican_reference_client as ref
+    from engine.ican import reference_client as ref
     return ref
 
 
@@ -449,8 +449,8 @@ def test_the_live_transport_is_the_reference_client():
     """ICANConnection must not grow its own socket again. If someone replaces the
     delegation with a hand-rolled sendto, this fails."""
     import inspect
-    from engine import ican_connection as mod
-    from engine.ican_reference_client import ICANClient
+    from engine.ican import connection as mod
+    from engine.ican.reference_client import ICANClient
     assert mod.ICANClient is ICANClient
     src = inspect.getsource(mod.ICANConnection)
     assert "self._client.set_channels(" in src, "output must go through the client"

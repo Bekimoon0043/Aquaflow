@@ -14,7 +14,7 @@ import asyncio
 
 import pytest
 
-from engine.fake_s7_server import FakeS7Server
+from engine.simulators.fake_s7_server import FakeS7Server
 from engine.field_io import FieldIOManager
 from engine.field_points import FieldPointStore
 from engine.vfd_command import VFDCommander

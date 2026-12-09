@@ -10,7 +10,7 @@ import traceback
 
 import pytest
 
-from services.crash_reporter import (
+from services.operations.crash_reporter import (
     CrashReporter, LogRingBuffer, crash_fingerprint, build_crash_report,
     report_from_exception, generate_support_report, _basename,
 )

@@ -39,7 +39,7 @@ For batch jobs, call `(aqf:export "C:/out/site.aqf.json")`. It returns the numbe
 blocks written, or `nil` if the file could not be opened.
 
 Then import the JSON into AquaFlow. The backend function
-`services/cad_lisp_import.py::import_aqf_json` converts it into the standard CAD import
+`services/cad/lisp_importer.py::import_aqf_json` converts it into the standard CAD import
 response (`docs/CAD-IMPORT-CONTRACT.md`): CAD WCS metres, +Y up. Recognition and the
 re-import diff then treat it exactly like a DXF import.
 

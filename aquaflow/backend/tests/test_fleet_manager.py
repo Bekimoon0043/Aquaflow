@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from services.fleet_manager import FleetManager
+from services.operations.fleet_manager import FleetManager
 
 BASE = datetime(2026, 7, 5, 12, 0, tzinfo=timezone.utc)
 

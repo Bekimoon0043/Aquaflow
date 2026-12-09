@@ -11,7 +11,7 @@ import math
 
 import pytest
 
-from services.valve_authority import (
+from services.hydraulics.valve_authority import (
     valve_delta_p_bar, kv_for_delta_p, authority, classify_authority,
     installed_flow, installed_characteristic, linearity_error, recommend,
     recommend_characteristic, kv_for_authority, kv_to_minor_loss,

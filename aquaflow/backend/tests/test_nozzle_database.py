@@ -7,7 +7,7 @@ query correctly.
 """
 import math
 
-from services.nozzle_database import NozzleModel, NozzleDatabase
+from services.hydraulics.nozzle_database import NozzleModel, NozzleDatabase
 
 
 def test_stores_and_applies_k_factor():

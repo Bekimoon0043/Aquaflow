@@ -9,9 +9,9 @@ clock across its thresholds so a regression in any timer fails the suite.
 """
 from datetime import datetime, timedelta, timezone
 
-from services.fault_alerting import FaultAlertEngine
-from services.fleet_manager import FleetManager
-from services.asset_cloud import AssetCloud
+from services.operations.fault_alerting import FaultAlertEngine
+from services.operations.fleet_manager import FleetManager
+from services.product.asset_cloud import AssetCloud
 
 BASE = datetime(2026, 7, 5, 12, 0, tzinfo=timezone.utc)
 

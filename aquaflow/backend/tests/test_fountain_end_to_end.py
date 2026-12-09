@@ -6,15 +6,15 @@ that must never silently regress, pinned as tests: the I-CAN route onto the outp
 bus, the frame that reaches the wire, the re-send after a rejected frame, and the
 release that turns a device off when its clip ends.
 
-Every check drives real code over a real UDP socket to engine.fake_ican_gateway.
+Every check drives real code over a real UDP socket to engine.simulators.fake_ican_gateway.
 """
 import asyncio
 
 import pytest
 
-from engine import ican_protocol as proto
-from engine.fake_ican_gateway import FakeICANGateway
-from engine.ican_connection import ICANConfig, ICANConnection, ICANDriver
+from engine.ican import protocol as proto
+from engine.simulators.fake_ican_gateway import FakeICANGateway
+from engine.ican.connection import ICANConfig, ICANConnection, ICANDriver
 from engine.protocol_bus import PROTOCOL_SUPPORT, ProtocolBus
 from engine.show_engine import ShowEngine
 from safety.safety_kernel import SafetyKernel
@@ -230,8 +230,8 @@ def test_operator_can_attach_and_arm_the_gateway_over_the_api(tmp_path, monkeypa
     connect -> label a channel -> attach to the output bus -> arm.
     """
     from fastapi.testclient import TestClient
-    import api.routes.ican_routes as routes
-    from engine.ican_mapping import ChannelMap
+    import api.routes.ican as routes
+    from engine.ican.mapping import ChannelMap
     from main import app
 
     # Keep the assignment out of the real on-disk channel map.
@@ -281,8 +281,8 @@ def test_operator_can_toggle_a_channel_and_stop_over_the_api(tmp_path, monkeypat
     unarmed refusal must be reported as a refusal — not as a success the UI then shows
     as a lit button."""
     from fastapi.testclient import TestClient
-    import api.routes.ican_routes as routes
-    from engine.ican_mapping import ChannelMap
+    import api.routes.ican as routes
+    from engine.ican.mapping import ChannelMap
     from main import app
     import app_state
 

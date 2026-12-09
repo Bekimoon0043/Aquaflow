@@ -6,7 +6,7 @@ Asserts the three acceptance criteria:
   2. scene transitions are smooth (monotonic crossfade, exact endpoints/midpoint),
   3. multiple cue stacks are supported and run independently.
 """
-from services.cue_engine import (
+from services.show.cues import (
     CueStack, CueStackManager, Scene, make_scene, crossfade, ease,
     scene_values_from_commands, get_cue_manager,
 )

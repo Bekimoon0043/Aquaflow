@@ -172,7 +172,7 @@ describe("AF-NEXT-010 round trip: edit → export DXF → re-import", () => {
     expect(vsOriginal.moved[0].distance_m).toBeCloseTo(Math.hypot(0.5, 0.25), 3);
   });
 
-  it("backend writer (services/cad_export.py) → backend importer → update keeps everything", () => {
+  it("backend writer (services/cad/exporter.py) → backend importer → update keeps everything", () => {
     const current = normalizeEngineeringProject(clone(backendDesign));
     const preview = previewCadImportResponse(clone(reimportResponse), { currentFixtures: current.fixtures });
     expect(preview.basins.map(b => b.id)).toEqual(current.basins.map(b => b.id));

@@ -1,6 +1,6 @@
 import asyncio
 
-from api.routes.hydraulics_routes import special_air_shooter, special_digital_curtain
+from api.routes.hydraulics import special_air_shooter, special_digital_curtain
 
 
 def test_air_shooter_route_runs_real_state_machine():

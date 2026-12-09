@@ -7,18 +7,18 @@ import os
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, Field
 
-from engine.siemens_site import (
+from engine.siemens.site import (
     SiteStore, create_site, create_tia_plcsim_test, create_tia_plcsim_large_io_test,
     bench_clips, create_1212c_starter,
 )
-from engine.siemens_runtime import SiemensRuntime
-from services.siemens_tia_package import build_tia_package
-from services.siemens_openness import SiemensEngineeringService
-from services.siemens_readiness import commissioning_readiness
-from services.siemens_acceptance import AcceptanceRunner, AcceptanceStore
-from engine import siemens_devices as devices_model
+from engine.siemens.runtime import SiemensRuntime
+from services.siemens.tia_package import build_tia_package
+from services.siemens.openness import SiemensEngineeringService
+from services.siemens.readiness import commissioning_readiness
+from services.siemens.acceptance import AcceptanceRunner, AcceptanceStore
+from engine.siemens import devices as devices_model
 from safety.safety_kernel import get_safety_kernel
-from services.preflight import run_preflight, siemens_target
+from services.show.preflight import run_preflight, siemens_target
 
 router = APIRouter()
 store = SiteStore(Path(os.getenv("AQUAFLOW_DATA_DIR", Path.home() / ".aquaflow")) / "siemens_sites.json")
@@ -195,7 +195,7 @@ async def update_site(sid: str, request: dict):
         if request.get("id") != sid or request.get("revision") != old["revision"]:
             raise ValueError("Site id/revision changed; reload the saved mapping")
         # Validate before disarming or changing any persistent state.
-        from engine.siemens_site import validate_site
+        from engine.siemens.site import validate_site
         validate_site(request)
         await siemens_runtime.invalidate(sid)
         return store.save(request, expected_revision=request["revision"])

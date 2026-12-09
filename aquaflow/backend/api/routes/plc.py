@@ -265,7 +265,7 @@ async def verify_s7(req: S7VerifyRequest):
     """READ-ONLY verification of a Siemens PLC against a tag profile: strict
     handshake, every read-direction field, and the heartbeat sampled until it
     is seen to CHANGE. Writes nothing — command fields are never touched."""
-    from engine.plc_verify import verify_s7_profile
+    from plc.verify import verify_s7_profile
     profile = get_profile(req.profile_id)
     if profile is None:
         raise HTTPException(404, f"unknown tag profile {req.profile_id!r}")
@@ -279,7 +279,7 @@ async def verify_s7(req: S7VerifyRequest):
 async def verify_modbus(req: ModbusVerifyRequest):
     """READ-ONLY verification of operator-selected Modbus input points (FC02/03/04).
     Nothing is guessed: an empty point list reads nothing."""
-    from engine.plc_verify import verify_modbus_points
+    from plc.verify import verify_modbus_points
     result = await verify_modbus_points(req.ip, req.port, req.unit_id,
                                         [p.model_dump() for p in req.points])
     return result.to_dict()

@@ -6,7 +6,7 @@ Asserts the three acceptance criteria against hand-checked physics:
   2. water optimised (recirculation + drift/evaporation reduction),
   3. performance optimised (trim low impact-per-flow jets to raise efficiency).
 """
-from services.optimization_engine import (
+from services.engineering.optimization import (
     optimize_energy, optimize_water, optimize_performance, analyze,
 )
 

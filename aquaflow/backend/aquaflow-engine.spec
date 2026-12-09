@@ -35,6 +35,8 @@ hiddenimports += collect_submodules("services")
 hiddenimports += collect_submodules("engine")
 hiddenimports += collect_submodules("safety")
 hiddenimports += collect_submodules("security")   # request guard + path safety
+hiddenimports += collect_submodules("plc")        # PLC tag engine + read-only verification
+hiddenimports += collect_submodules("contracts")  # canonical schema adapter + runtime contract
 # PLC integration libraries (1.2.5): python-snap7 (pure Python), asyncua (+ its
 # crypto stack), pycomm3. All three are imported lazily inside driver methods,
 # which PyInstaller's static analysis does not follow.
@@ -43,7 +45,7 @@ hiddenimports += collect_submodules("asyncua")
 hiddenimports += collect_submodules("pycomm3")
 hiddenimports += collect_submodules("cryptography")
 hiddenimports += ["OpenSSL", "OpenSSL.crypto", "sortedcontainers", "dateutil", "pytz", "aiosqlite"]
-# AF-CAD-010/020: ezdxf (MIT) — services/cad_import.py + cad_export.py. ezdxf loads entity
+# AF-CAD-010/020: ezdxf (MIT) — services/cad/importer.py + exporter.py. ezdxf loads entity
 # classes, the recover module and its fonts/pattern data by name at runtime. The add-ons
 # (matplotlib/Qt drawing frontends, ODA wrappers) are not used and are left out.
 hiddenimports += collect_submodules("ezdxf", filter=lambda name: not name.startswith("ezdxf.addons"))

@@ -1,5 +1,5 @@
 """The site pump observation sequence uses recovered commands and excludes fire."""
-from engine.ican_site_pump_test import (
+from engine.ican.site_pump_test import (
     FIRE_PUMP_CHANNEL,
     FOAM_PUMP_CHANNEL,
     RUNNING_PUMP_CHANNEL,
