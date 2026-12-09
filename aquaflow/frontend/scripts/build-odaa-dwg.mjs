@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { readZip, zipText, createZip } from '/src/project/zipStore.js';
 import { getDefaultEngineering } from '/src/data/fixtureLibrary.js';
-import { compileStudio, inventory } from '/src/components/programmer/studio/showModel.js';
+import { compileStudio, inventory } from '/src/show/showModel.js';
 
 const [srcPath, layoutPath, out] = process.argv.slice(2);
 if (!srcPath || !layoutPath || !out) throw new Error('usage: vite-node --root . scripts/build-odaa-dwg.mjs <current.aquapkg> <layout.json> <out.aquapkg>');

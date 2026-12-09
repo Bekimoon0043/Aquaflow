@@ -4,7 +4,7 @@ import { explainS7Error } from "../../hardware/siemensDevices";
 import { apiGet, apiPost } from "../../api/apiClient";
 import useProjectStore from "../../store/projectStore";
 import "./siemensShowControls.css";
-import { currentPlcShow, syncMessage } from "./studio/plcSync"; // Site sync: fire early vs the music
+import { currentPlcShow, syncMessage } from "../../hardware/plcSync"; // Site sync: fire early vs the music
 import AiCommissioningHelp from "../panels/ai/AiCommissioningHelp"; // ✦ Ask AI about PLC faults (advice only)
 
 export function SiemensLinkStatus({ status, mode }) {

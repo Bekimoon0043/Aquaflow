@@ -1,7 +1,7 @@
 // Laser looks for Show Studio: a recipe { effect: 'laser', laser: { look } } compiles to keyed
 // clips on each laser's channels (laserRig.js). Pure.
 import { laserLimits, patternLevel } from "./laserRig";
-import { sampleKeys } from "../../programmer/studio/wavePatterns";
+import { sampleKeys } from "../../../show/patterns/wavePatterns";
 
 export const LASER_LOOKS = Object.freeze([
   { id: "fan-sweep", label: "Laser fan sweep", hint: "A fan of beams sweeps over the fountain and back" },

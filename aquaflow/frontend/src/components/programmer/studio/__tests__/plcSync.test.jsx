@@ -2,8 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { compileForSite, inventory } from '../showModel';
-import { currentPlcShow, plcShowFor, syncMessage, syncSummary } from '../plcSync';
+import { compileForSite, inventory } from '../../../../show/showModel';
+import { currentPlcShow, plcShowFor, syncMessage, syncSummary } from '../../../../hardware/plcSync';
 import useEngineeringStore from '../../../../store/engineeringStore';
 import useProjectStore from '../../../../store/projectStore';
 

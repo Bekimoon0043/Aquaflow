@@ -7,9 +7,9 @@ import useProjectStore from '../../../../store/projectStore';
 import { useICANPreviewStore } from '../../../../store/icanPreviewStore';
 import { liveAssetFiles } from '../../../../project/assetManifest';
 import PreviewShowTimeline from '../PreviewShowTimeline';
-import { LIBRARY_KEY, exportLibrary, presetFromBuilder } from '../patternLibrary';
-import { analyzeSamples, clickTrack } from '../musicAnalysis';
-import { hashFile } from '../musicSync';
+import { LIBRARY_KEY, exportLibrary, presetFromBuilder } from '../../../../show/patterns/patternLibrary';
+import { analyzeSamples, clickTrack } from '../../../../music/musicAnalysis';
+import { hashFile } from '../../../../music/musicSync';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 globalThis.React = React;

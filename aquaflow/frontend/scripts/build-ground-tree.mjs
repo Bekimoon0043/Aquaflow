@@ -11,8 +11,8 @@
 import fs from "node:fs";
 import { readZip, zipText, createZip } from "/src/project/zipStore.js";
 import { getDefaultEngineering } from "/src/data/fixtureLibrary.js";
-import { compileStudio, inventory, newRecipe, readStudio } from "/src/components/programmer/studio/showModel.js";
-import { readFountainDesign } from "/src/components/programmer/studio/fountainDesign.js";
+import { compileStudio, inventory, newRecipe, readStudio } from "/src/show/showModel.js";
+import { readFountainDesign } from "/src/show/generator/fountainDesign.js";
 import { solveReachSpeed } from "/src/components/preview/elevatedNozzles.js";
 import { simulateFlight, RENDER_PHYSICS } from "/src/components/preview/designTrajectory.js";
 

@@ -3,8 +3,8 @@
 // Edits go through the designer's own fixture update (its undo history), via engineering/connections.js.
 import { useMemo, useState } from "react";
 import { connectToPump, pairLights, readConnections, setNozzleValve, setValveNozzle } from "../../../../engineering/connections";
-import { partRole } from "../../../programmer/studio/fountainDesign";
-import { inventory } from "../../../programmer/studio/showModel";
+import { partRole } from "../../../../show/generator/fountainDesign";
+import { inventory } from "../../../../show/showModel";
 import { openWorkspaceTarget } from "../../../../workspaces/navigation";
 
 const sel = { flex: 1, padding: 2, background: "#0a1825", color: "#cce8ff", border: "1px solid #0a2535", borderRadius: 3, fontSize: 9, fontFamily: "monospace" };

@@ -4,9 +4,9 @@
 // so a long song at high zoom stays fast.
 import { useEffect, useMemo, useRef } from 'react';
 import useProjectStore from '../../../store/projectStore';
-import { STEM_ROLES } from './stemAnalysis';
-import { readMix, readStems } from './stemSync';
-import { grid } from './beatSync';
+import { STEM_ROLES } from '../../../music/stemAnalysis';
+import { readMix, readStems } from '../../../music/stemSync';
+import { grid } from '../../../music/beatSync';
 
 export const MUSIC_LANE_H = 32;
 const SECTION_COLORS = { intro: '#2f6bff', verse: '#35d0c0', chorus: '#ffb347', bridge: '#9b6bff', outro: '#2f6bff' };

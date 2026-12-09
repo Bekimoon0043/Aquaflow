@@ -16,7 +16,7 @@
 // The 50 m and 20 m air blasts are kept as they were; the water is raised to sit in proportion with them.
 import fs from "node:fs";
 import { readZip, zipText, createZip } from "/src/project/zipStore.js";
-import { compileStudio, inventory, newRecipe, readStudio } from "/src/components/programmer/studio/showModel.js";
+import { compileStudio, inventory, newRecipe, readStudio } from "/src/show/showModel.js";
 import { poolCenter } from "/src/engineering/geometryContract.js";
 
 const [srcPath, out] = process.argv.slice(2);

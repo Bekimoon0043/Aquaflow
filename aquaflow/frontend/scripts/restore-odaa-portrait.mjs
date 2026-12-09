@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { readZip, zipText, createZip } from '/src/project/zipStore.js';
-import { inventory } from '/src/components/programmer/studio/showModel.js';
+import { inventory } from '/src/show/showModel.js';
 
 const [targetPath, portraitPath, out] = process.argv.slice(2);
 if (!targetPath || !portraitPath || !out) throw new Error('usage: restore-odaa-portrait.mjs <target.aquapkg> <portrait-source.aquapkg> <out.aquapkg>');

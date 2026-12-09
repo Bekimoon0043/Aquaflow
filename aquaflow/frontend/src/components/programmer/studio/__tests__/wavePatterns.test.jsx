@@ -7,9 +7,9 @@ import useProjectStore from '../../../../store/projectStore';
 import { useICANPreviewStore } from '../../../../store/icanPreviewStore';
 import { evaluateShowFrameAt } from '../../../../show/evaluateShowFrame';
 import PreviewShowTimeline from '../PreviewShowTimeline';
-import { compileStudio, inventory, readStudio } from '../showModel';
-import { FIELD_KINDS, defaultField, fieldLevel, memberGeometry, sampleKeys } from '../wavePatterns';
-import { deleteBlock, duplicateBlock, exportPatterns, fieldUnitRecipes, importPatterns, moveBlock, resizeBlock, showBlocks, updateFieldUnit } from '../showBlocks';
+import { compileStudio, inventory, readStudio } from '../../../../show/showModel';
+import { FIELD_KINDS, defaultField, fieldLevel, memberGeometry, sampleKeys } from '../../../../show/patterns/wavePatterns';
+import { deleteBlock, duplicateBlock, exportPatterns, fieldUnitRecipes, importPatterns, moveBlock, resizeBlock, showBlocks, updateFieldUnit } from '../../../../show/showBlocks';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 globalThis.React = React;

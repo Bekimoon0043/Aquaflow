@@ -7,17 +7,17 @@
 import { useMemo, useState } from 'react';
 import useProjectStore from '../../../store/projectStore';
 import useEngineeringStore from '../../../store/engineeringStore';
-import { readStems } from './stemSync';
-import { bestOf, createShow } from './autoShow';
-import { designGroups, readFountainDesign } from './fountainDesign';
-import { builderGroups } from './patternPresets';
-import { lookById } from './lookLibrary';
-import { compileStudio } from './showModel';
-import { measureShow } from './showMetrics';
-import { emptyPreferences, fitWeights, nudgeLook, recordChoice } from './preferences';
-import { requestDirection } from './directorPlan';
-import { applyFix, fixLabel, requestCritique, validateCritique } from './aiCritic';
-import { buildSiteModel } from './siteCapability';
+import { readStems } from '../../../music/stemSync';
+import { bestOf, createShow } from '../../../show/generator/autoShow';
+import { designGroups, readFountainDesign } from '../../../show/generator/fountainDesign';
+import { builderGroups } from '../../../show/patterns/patternPresets';
+import { lookById } from '../../../show/generator/lookLibrary';
+import { compileStudio } from '../../../show/showModel';
+import { measureShow } from '../../../show/generator/showMetrics';
+import { emptyPreferences, fitWeights, nudgeLook, recordChoice } from '../../../show/generator/preferences';
+import { requestDirection } from '../../../show/generator/directorPlan';
+import { applyFix, fixLabel, requestCritique, validateCritique } from '../../../ai/aiCritic';
+import { buildSiteModel } from '../../../show/generator/siteCapability';
 
 export const PLAN_STRIP_H = 30;
 const ROLE_LABEL = { intro: 'Intro', verse: 'Verse', build: 'Build', high: 'High', climax: 'Climax', rest: 'Rest', outro: 'Outro' };

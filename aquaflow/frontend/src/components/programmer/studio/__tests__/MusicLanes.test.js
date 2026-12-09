@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { drawMusicLanes, musicLaneList, MUSIC_LANE_H } from '../MusicLanes';
-import { analyzeStem, drumTrack } from '../stemAnalysis';
-import { withStems } from '../stemSync';
-import { analyzeSamples, clickTrack } from '../musicAnalysis';
+import { analyzeStem, drumTrack } from '../../../../music/stemAnalysis';
+import { withStems } from '../../../../music/stemSync';
+import { analyzeSamples, clickTrack } from '../../../../music/musicAnalysis';
 
 const rate = 22050;
 const drums = analyzeStem(drumTrack({ seconds: 8, rate, kicks: [1, 2, 3, 4, 5, 6], hats: [1.5, 2.5, 3.5] }), rate, 'drums');

@@ -2,14 +2,14 @@
 // group timing, water and light layers. Assets open as independent remixes; custom types
 // stay in the project and computer library and use the existing portable type format.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ORIGINS, PATHS, SHAPES, fieldLevel, memberGeometry, shapeValue } from './wavePatterns';
-import { EXAMPLES, cleanType, exportTypes, importTypes, loadMyTypes, myTypes, saveMyTypes, saveTypeToProject, upsertType } from './customPatterns';
-import { defaultFieldGroups, fieldUnitRecipes, resizeBlock, updateFieldUnit, updateMotionUnit } from './showBlocks';
-import { MOTION_MODES, cleanMotion, motionAxesOf, motionPatternRecipes } from './motionPatterns';
+import { ORIGINS, PATHS, SHAPES, fieldLevel, memberGeometry, shapeValue } from '../../../show/patterns/wavePatterns';
+import { EXAMPLES, cleanType, exportTypes, importTypes, loadMyTypes, myTypes, saveMyTypes, saveTypeToProject, upsertType } from '../../../show/patterns/customPatterns';
+import { defaultFieldGroups, fieldUnitRecipes, resizeBlock, updateFieldUnit, updateMotionUnit } from '../../../show/showBlocks';
+import { MOTION_MODES, cleanMotion, motionAxesOf, motionPatternRecipes } from '../../../show/patterns/motionPatterns';
 import MotionDesigner from './MotionDesigner';
 import CurveGraph from './CurveGraph';
 import { Choice, Slider } from './patternControls';
-import { builderGroups, isLightItem, isWaterItem } from './patternPresets';
+import { builderGroups, isLightItem, isWaterItem } from '../../../show/patterns/patternPresets';
 
 const PREVIEW_JETS = 48;
 const DRAW_POINTS = 9;

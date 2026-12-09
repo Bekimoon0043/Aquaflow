@@ -44,7 +44,7 @@ export function fixtureInfo(fixture) {
 export async function resolvedProgrammer(programmer, engineering) {
   const p = programmer || {};
   if ((p.timelineClips || []).length || !(p.studio?.recipes || []).length) return p;
-  const { compileStudio, inventory, readStudio } = await import("../components/programmer/studio/showModel");
+  const { compileStudio, inventory, readStudio } = await import("../show/showModel");
   const items = inventory(engineering.fixtures || [], engineering.siteModels || [],
     poolCenter(engineering.geometry, engineering.params, engineering.poolType));
   return { ...p, timelineClips: compileStudio(readStudio(p), items).clips };

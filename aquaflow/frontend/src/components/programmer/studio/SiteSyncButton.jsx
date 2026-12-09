@@ -3,8 +3,8 @@
 // Studio preview's song behind the picture by the audio chain to the listener.
 import React, { useEffect, useRef, useState } from 'react';
 import SiteSyncDialog from './SiteSyncDialog';
-import { patchSync } from './siteSync';
-import { syncAudioElement } from './previewAudio';
+import { patchSync } from '../../../hardware/siteSync';
+import { syncAudioElement } from '../../../music/previewAudio';
 
 export default function SiteSyncButton({ items = [], studio, change, clips = null, audio = null, time = 0, playing = false }) {
   const [open, setOpen] = useState(false);

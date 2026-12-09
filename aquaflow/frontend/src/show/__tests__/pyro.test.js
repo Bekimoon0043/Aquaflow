@@ -5,7 +5,7 @@ import {
   burstTimeFor, compilePyroRecipe, firingScriptCsv, firingScriptRows, ignitionTime, pyroCuesFromClips, pyroProduct,
   pyroSafetyDiagnostics, smpte, validatePyroCues, distanceToOutline,
 } from "../pyro";
-import { compileForSite, compileStudio, inventory, newRecipe, readStudio } from "../../components/programmer/studio/showModel";
+import { compileForSite, compileStudio, inventory, newRecipe, readStudio } from "../showModel";
 import { classifyFixtureType } from "../../hooks/fixtureTypeMap";
 
 const pos = (id, type, x, y = 20) => ({ id, type, label: id, x, y, engineering: {} });

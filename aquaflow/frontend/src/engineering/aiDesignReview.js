@@ -6,11 +6,11 @@
 
 import { apiPost } from '../api/apiClient';
 export { aiErrorMessage } from '../api/aiError';
-import { inventory, readStudio, resolveMembers } from '../components/programmer/studio/showModel';
-import { readFountainDesign } from '../components/programmer/studio/fountainDesign';
-import { buildSiteModel } from '../components/programmer/studio/siteCapability';
-import { groupConflicts } from '../components/programmer/studio/groupAdvisor';
-import { builderGroups } from '../components/programmer/studio/patternPresets';
+import { inventory, readStudio, resolveMembers } from '../show/showModel';
+import { readFountainDesign } from '../show/generator/fountainDesign';
+import { buildSiteModel } from '../show/generator/siteCapability';
+import { groupConflicts } from '../show/generator/groupAdvisor';
+import { builderGroups } from '../show/patterns/patternPresets';
 import { windSafeScale } from '../components/preview/waterPhysics';
 import { pumpRating } from './pumpDuty';
 import { jetFlowLpm } from './pumpFlow';

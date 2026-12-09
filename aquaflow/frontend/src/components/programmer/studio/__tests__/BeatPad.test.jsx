@@ -6,8 +6,8 @@ import useEngineeringStore from '../../../../store/engineeringStore';
 import useProjectStore from '../../../../store/projectStore';
 import { useICANPreviewStore } from '../../../../store/icanPreviewStore';
 import PreviewShowTimeline from '../PreviewShowTimeline';
-import { compileStudio, inventory, readStudio } from '../showModel';
-import { beatUnit } from '../beatPattern';
+import { compileStudio, inventory, readStudio } from '../../../../show/showModel';
+import { beatUnit } from '../../../../music/beatPattern';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 globalThis.React = React;

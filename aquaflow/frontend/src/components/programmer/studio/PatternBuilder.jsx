@@ -1,29 +1,29 @@
 import { useMemo, useRef, useState } from 'react';
 import useEngineeringStore from '../../../store/engineeringStore';
-import { resolveMembers } from './showModel';
+import { resolveMembers } from '../../../show/showModel';
 import {
   DIRECTIONS, MIRROR_DIRECTIONS, PATTERN_PRESETS, PRESET_CONTROLS, QUICK_LIGHTS, QUICK_WATER, SMOOTHNESS,
   builderGroups, defaultOptions, isLightItem, isWaterItem, presetById,
   raiseJetsPatch, showVisibility, snapCycles, visibilityCheck, buildPatternUnit, builderStateFromUnit, patternUnit,
-} from './patternPresets';
+} from '../../../show/patterns/patternPresets';
 import {
   builderValuesFromPreset, exportLibrary, importLibrary, loadUserLibrary, presetCards, presetFromBuilder, saveUserLibrary, upsertPreset,
-} from './patternLibrary';
-import { fillSong, grid, syncPatternOptions } from './beatSync';
-import { attachSong, useSongBeats } from './musicSync';
+} from '../../../show/patterns/patternLibrary';
+import { fillSong, grid, syncPatternOptions } from '../../../music/beatSync';
+import { attachSong, useSongBeats } from '../../../music/musicSync';
 import { PatternPreview } from './PatternCreator';
-import { useStems } from './stemSync';
-import { STEM_ROLES } from './stemAnalysis';
-import { availableSources, programFromStems, songStem, sourceById, suggestRows } from './stemProgram';
-import { nameRows, stemShow } from './stemShow';
-import { designRows, patternsFromMusic } from './musicPatterns';
-import { designGroups, readFountainDesign } from './fountainDesign';
-import { createShow } from './autoShow';
-import { requestDeepAnalysis } from './deepAnalysis';
-import { writeCache } from './musicSync';
-import { DEFAULT_METER, METER_CHOICES, tapTempo } from './musicMeter';
-import { buildSiteModel } from './siteCapability';
-import { groupConflicts } from './groupAdvisor';
+import { useStems } from '../../../music/stemSync';
+import { STEM_ROLES } from '../../../music/stemAnalysis';
+import { availableSources, programFromStems, songStem, sourceById, suggestRows } from '../../../music/stemProgram';
+import { nameRows, stemShow } from '../../../music/stemShow';
+import { designRows, patternsFromMusic } from '../../../music/musicPatterns';
+import { designGroups, readFountainDesign } from '../../../show/generator/fountainDesign';
+import { createShow } from '../../../show/generator/autoShow';
+import { requestDeepAnalysis } from '../../../music/deepAnalysis';
+import { writeCache } from '../../../music/musicSync';
+import { DEFAULT_METER, METER_CHOICES, tapTempo } from '../../../music/musicMeter';
+import { buildSiteModel } from '../../../show/generator/siteCapability';
+import { groupConflicts } from '../../../show/generator/groupAdvisor';
 import CalibrationDialog from './CalibrationDialog';
 import { apiGet, apiPost } from '../../../api/apiClient';
 import './patternBuilder.css';

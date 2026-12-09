@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { PATTERN_ASSETS, PATTERN_ASSET_DRAG_MIME, patternAssetCategories } from './patternAssets';
+import { PATTERN_ASSETS, PATTERN_ASSET_DRAG_MIME, patternAssetCategories } from '../../../show/patterns/patternAssets';
 
 const targetLabel = target => ({ water: 'Water', lights: 'Lights', motion: 'Moving nozzles' }[target] || target);
 

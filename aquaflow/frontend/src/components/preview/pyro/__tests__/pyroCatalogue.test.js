@@ -3,7 +3,7 @@ import { FIREWORKS_CATALOGUE, PYRO_PRODUCTS, SFX_PRODUCTS } from "../../../../da
 import { FIXTURE_LIBRARY } from "../../../../data/fixtureLibrary";
 import { fillPyroParticles, PYRO_EFFECT_LOOKS } from "../pyroParticles";
 import { firingScriptRows, pyroCuesFromClips, pyroProduct, sfxLevel } from "../../../../show/pyro";
-import { compileForSite, inventory } from "../../../programmer/studio/showModel";
+import { compileForSite, inventory } from "../../../../show/showModel";
 import { classifyFixtureType } from "../../../../hooks/fixtureTypeMap";
 
 const out = (n = 30000) => ({ pos: new Float32Array(n * 3), col: new Float32Array(n * 3), size: new Float32Array(n) });

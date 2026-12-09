@@ -2,18 +2,18 @@
 // (1 · 2 · 3 · 4), each row is a group of jets or lights; the column under the music lights
 // up as the song plays, so the pattern is made by watching the beats move.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { resolveMembers } from './showModel';
-import { QUICK_LIGHTS, QUICK_WATER, builderGroups, isLightItem, isWaterItem } from './patternPresets';
-import { designGroups, readFountainDesign } from './fountainDesign';
-import { grid } from './beatSync';
-import { useSongBeats } from './musicSync';
+import { resolveMembers } from '../../../show/showModel';
+import { QUICK_LIGHTS, QUICK_WATER, builderGroups, isLightItem, isWaterItem } from '../../../show/patterns/patternPresets';
+import { designGroups, readFountainDesign } from '../../../show/generator/fountainDesign';
+import { grid } from '../../../music/beatSync';
+import { useSongBeats } from '../../../music/musicSync';
 import { useMusicLanes } from './MusicLanes';
-import { DEFAULT_METER, applyMeter } from './musicMeter';
-import { songAnalysis } from './deepMerge';
+import { DEFAULT_METER, applyMeter } from '../../../music/musicMeter';
+import { songAnalysis } from '../../../music/deepMerge';
 import {
   BEAT_MOVES, COLOR_SETS, COLOR_STEPS, MAX_ROW_COLORS, RHYTHMS, STEP_FULL, STEP_SOFT, rowColors, stepColorIndex, barAt, barStart, beatPosition, beatUnit, buildBeatUnit, clipEstimate,
   loopSeconds, loopsFor, newBeatSpec, newRow, reshapeSpec, rhythmSteps, rowLevel, rowNotes, stepCount, stepSeconds,
-} from './beatPattern';
+} from '../../../music/beatPattern';
 import './beatPad.css';
 
 const mod = (a, b) => ((a % b) + b) % b;

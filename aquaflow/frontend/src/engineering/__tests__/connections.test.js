@@ -3,9 +3,9 @@ import {
   applyLinks, autoPairLights, autoPumps, autoValves, connectionProblems, connectToPump, connectValve, defaultSolenoidType,
   disconnectValve, pairLights, problemGroups, readConnections, setNozzleValve, setValveNozzle,
 } from "../connections";
-import { inventory } from "../../components/programmer/studio/showModel";
-import { readFountainDesign } from "../../components/programmer/studio/fountainDesign";
-import { groupConflicts } from "../../components/programmer/studio/groupAdvisor";
+import { inventory } from "../../show/showModel";
+import { readFountainDesign } from "../../show/generator/fountainDesign";
+import { groupConflicts } from "../../show/generator/groupAdvisor";
 
 // Six jets in a row, valves 0–3 (valve 3 not linked yet), two pumps, three lights.
 const jets = [0, 1, 2, 3, 4, 5].map((i) => ({ id: `jet${i}`, type: "nozzle_straight_dn25", label: `Jet ${i}`, x: i * 2, y: 0, zone: i < 3 ? "left" : "right",

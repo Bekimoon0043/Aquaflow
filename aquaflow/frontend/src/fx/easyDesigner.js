@@ -18,8 +18,8 @@
 
 import { FIXTURE_LIBRARY, getFixtureLibraryEntry } from "../data/fixtureLibrary";
 import { createFixtureEntity, fixtureLayerKey } from "../engineering/drafting/entities";
-import { partRole, nozzleKind } from "../components/programmer/studio/fountainDesign";
-import { inventory } from "../components/programmer/studio/showModel";
+import { partRole, nozzleKind } from "../show/generator/fountainDesign";
+import { inventory } from "../show/showModel";
 import {
   readConnections, connectToPump, setNozzleValve, setValveNozzle, disconnectValve, pairLights, autoPumps,
 } from "../engineering/connections";

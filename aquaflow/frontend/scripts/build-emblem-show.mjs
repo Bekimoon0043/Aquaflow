@@ -7,7 +7,7 @@
 // under the chin, hair (the scalloped outline) and the face (everything else inside the ring).
 import fs from "node:fs";
 import { readZip, zipText, createZip } from "/src/project/zipStore.js";
-import { compileStudio, inventory, newRecipe, readStudio } from "/src/components/programmer/studio/showModel.js";
+import { compileStudio, inventory, newRecipe, readStudio } from "/src/show/showModel.js";
 
 const [srcPath, out, schedulePath] = process.argv.slice(2);
 if (!srcPath || !out) { console.error("usage: vite-node --root . scripts/build-emblem-show.mjs <source.aquapkg> <out.aquapkg> [schedule.tsv]"); process.exit(1); }

@@ -6,9 +6,9 @@ import useEngineeringStore from '../../../../store/engineeringStore';
 import useProjectStore from '../../../../store/projectStore';
 import { useICANPreviewStore } from '../../../../store/icanPreviewStore';
 import PreviewShowTimeline from '../PreviewShowTimeline';
-import { compileStudio, inventory, readStudio } from '../showModel';
-import { defaultField, fieldLevel, memberGeometry } from '../wavePatterns';
-import { EXAMPLES, exportTypes, importTypes } from '../customPatterns';
+import { compileStudio, inventory, readStudio } from '../../../../show/showModel';
+import { defaultField, fieldLevel, memberGeometry } from '../../../../show/patterns/wavePatterns';
+import { EXAMPLES, exportTypes, importTypes } from '../../../../show/patterns/customPatterns';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 globalThis.React = React;

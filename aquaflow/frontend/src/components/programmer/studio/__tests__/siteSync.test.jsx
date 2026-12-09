@@ -2,15 +2,15 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import React from 'react';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { compileForSite, compileStudio, inventory, newRecipe, readStudio } from '../showModel';
+import { compileForSite, compileStudio, inventory, newRecipe, readStudio } from '../../../../show/showModel';
 import { riseTime } from '../../../preview/waterPhysics';
 import {
   applySiteSync, audioChain, buildSyncModel, clickTimes, clickTrackWav, clipExtraMs, controlPath, correctionPatch, detectBeeps,
   measureResidual, outputChain, patchSync, readSync, speedOfSound, syncTestClips, tapResidual, SYNC_DEFAULTS,
-} from '../siteSync';
+} from '../../../../hardware/siteSync';
 import SiteSyncDialog from '../SiteSyncDialog';
 import { patchStudioSite, syncTestShow } from '../StudioPlcPanel';
-import { heardDelayS, syncAudioElement } from '../previewAudio';
+import { heardDelayS, syncAudioElement } from '../../../../music/previewAudio';
 
 // Eight 4 m jets with their own solenoid and light on one pump, plus seating in front (+y).
 const jets = Array.from({ length: 8 }, (_, i) => ({ i, x: i * 2 - 7, y: 0 }));

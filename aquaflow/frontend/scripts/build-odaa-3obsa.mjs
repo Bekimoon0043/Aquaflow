@@ -19,7 +19,7 @@
 // scripts/data/odaa-3obsa-music.json (beats, energy, hits, sung phrases), measured from the audio.
 import fs from "node:fs";
 import { readZip, zipText, createZip } from "/src/project/zipStore.js";
-import { compileStudio, inventory, newRecipe, readStudio } from "/src/components/programmer/studio/showModel.js";
+import { compileStudio, inventory, newRecipe, readStudio } from "/src/show/showModel.js";
 import { poolCenter } from "/src/engineering/geometryContract.js";
 
 const [srcPath, out] = process.argv.slice(2);

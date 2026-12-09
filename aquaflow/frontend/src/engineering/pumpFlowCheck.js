@@ -3,8 +3,8 @@
 //   pump-flow-design   every jet of a pump open together would need more than its rating (info:
 //                      the show compiler keeps the show inside it)
 //   pump-head-low      the pump's head is below what its highest jet needs (warning)
-import { readFountainDesign } from "../components/programmer/studio/fountainDesign";
-import { pumpPeaks } from "../components/programmer/studio/showMetrics";
+import { readFountainDesign } from "../show/generator/fountainDesign";
+import { pumpPeaks } from "../show/generator/showMetrics";
 import { DEFAULT_FLOW_MARGIN_PCT, clockOf, pumpLoads } from "./pumpFlow";
 
 /**

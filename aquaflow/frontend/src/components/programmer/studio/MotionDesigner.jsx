@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import CurveGraph from './CurveGraph';
 import { Choice, Slider } from './patternControls';
-import { MOTION_PATHS, cleanMotion, motionPoint, motionSpeedReport } from './motionPatterns';
-import { ORIGINS, PATHS, SHAPES, memberGeometry } from './wavePatterns';
+import { MOTION_PATHS, cleanMotion, motionPoint, motionSpeedReport } from '../../../show/patterns/motionPatterns';
+import { ORIGINS, PATHS, SHAPES, memberGeometry } from '../../../show/patterns/wavePatterns';
 
 const TAU = Math.PI * 2;
 const useTime = () => {

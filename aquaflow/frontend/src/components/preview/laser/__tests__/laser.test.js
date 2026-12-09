@@ -7,7 +7,7 @@ import { laserConfigs, laserSafetyArea } from "../laserSite";
 import { laserDiagnostics } from "../laserPreflight";
 import { evaluateShowFrameAt } from "../../../../show/evaluateShowFrame";
 import { generateAutoTracks } from "../../../../runtime/autoTrackGenerator";
-import { compileStudio, inventory, newRecipe, readStudio } from "../../../programmer/studio/showModel";
+import { compileStudio, inventory, newRecipe, readStudio } from "../../../../show/showModel";
 import { createFullShowPreview } from "../../../../show/fullShowPreview";
 
 const len = (v) => Math.hypot(v.x, v.y, v.z);

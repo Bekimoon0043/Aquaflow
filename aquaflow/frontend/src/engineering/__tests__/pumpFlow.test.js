@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { clockOf, isVfdPump, jetFlowLpm, jetHeadM, pumpCapLpm, pumpLoads, pumpRatedLpm } from "../pumpFlow";
 import { pumpFlowDiagnostics } from "../pumpFlowCheck";
 import { pumpFlowBudget } from "../aiDesignReview";
-import { inventory } from "../../components/programmer/studio/showModel";
-import { readFountainDesign } from "../../components/programmer/studio/fountainDesign";
-import { followHardware } from "../../components/programmer/studio/hardwareFollow";
-import { flowBudget, levelGrids, pumpPeaks } from "../../components/programmer/studio/showMetrics";
+import { inventory } from "../../show/showModel";
+import { readFountainDesign } from "../../show/generator/fountainDesign";
+import { followHardware } from "../../hardware/hardwareFollow";
+import { flowBudget, levelGrids, pumpPeaks } from "../../show/generator/showMetrics";
 import { loadPumpFlowDiagnostics } from "../../preflight/preflight";
 
 // Two pumps rated 450 L/min, eight 100 L/min jets each (800 L/min with every jet open):

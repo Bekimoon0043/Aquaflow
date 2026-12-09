@@ -3,7 +3,7 @@
 
 import { poolBounds, engineeringToWorld } from "../../../../engineering/geometryContract";
 import { roleOf, modelKindOf, effectOf, lightColorOf, motionOf, isMovingNozzle } from "../../../../fx/easyDesigner";
-import { nozzleKind } from "../../../programmer/studio/fountainDesign";
+import { nozzleKind } from "../../../../show/generator/fountainDesign";
 
 /** Basin outline in world space (centred on the origin). */
 export function poolShape(geometry, params, poolType, center) {

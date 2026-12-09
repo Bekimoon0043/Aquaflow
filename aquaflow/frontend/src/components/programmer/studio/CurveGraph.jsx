@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { shapeValue } from './wavePatterns';
+import { shapeValue } from '../../../show/patterns/wavePatterns';
 
 export default function CurveGraph({ field, onDraw }) {
   const W = 260, H = 84, pad = 6;

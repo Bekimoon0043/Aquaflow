@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { readZip, zipText, createZip } from '/src/project/zipStore.js';
-import { inventory } from '/src/components/programmer/studio/showModel.js';
+import { inventory } from '/src/show/showModel.js';
 
 const [srcPath, out] = process.argv.slice(2);
 if (!srcPath || !out) throw new Error('usage: circle-odaa-air.mjs <design.aquapkg> <out.aquapkg>');

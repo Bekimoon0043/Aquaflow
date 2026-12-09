@@ -4,8 +4,8 @@
 // site player must use, and the on-site sync test (click track + measurement from video or taps).
 // Settings live in studio.site.sync (saved with the project). Model: siteSync.js.
 import React, { useMemo, useRef, useState } from 'react';
-import { applySiteSync, buildSyncModel, clickTimes, clickTrackWav, correctionPatch, detectBeeps, measureResidual, patchSync, speedOfSound, tapResidual } from './siteSync';
-import { readFountainDesign } from './fountainDesign';
+import { applySiteSync, buildSyncModel, clickTimes, clickTrackWav, correctionPatch, detectBeeps, measureResidual, patchSync, speedOfSound, tapResidual } from '../../../hardware/siteSync';
+import { readFountainDesign } from '../../../show/generator/fountainDesign';
 import './patternBuilder.css';
 import './siteSync.css';
 

@@ -1,30 +1,30 @@
 // The 3D preview's show timeline: the patterns as they play, one block per pattern.
 // Drag a block to move it, drag its right edge to change its length, click it to edit.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FIELD_CONTROLS, FIELD_KINDS, ORIGINS, fieldKind } from './wavePatterns';
-import { builderGroups } from './patternPresets';
+import { FIELD_CONTROLS, FIELD_KINDS, ORIGINS, fieldKind } from '../../../show/patterns/wavePatterns';
+import { builderGroups } from '../../../show/patterns/patternPresets';
 import PatternCreator from './PatternCreator';
-import { motionAxesOf, motionPatternRecipes } from './motionPatterns';
+import { motionAxesOf, motionPatternRecipes } from '../../../show/patterns/motionPatterns';
 import MusicLanes, { MUSIC_LANE_H, useMusicLanes } from './MusicLanes';
 import PlanStrip, { PLAN_STRIP_H } from './PlanStrip';
-import { applyMeter } from './musicMeter';
-import { songAnalysis } from './deepMerge';
-import { useStems } from './stemSync';
-import { useProgrammerSong } from './musicSync';
-import { grid as beatGrid } from './beatSync';
+import { applyMeter } from '../../../music/musicMeter';
+import { songAnalysis } from '../../../music/deepMerge';
+import { useStems } from '../../../music/stemSync';
+import { useProgrammerSong } from '../../../music/musicSync';
+import { grid as beatGrid } from '../../../music/beatSync';
 
 /** Snap a time to the song's beats (when the music has a beat grid), else to quarter seconds. */
 export function snapToMusic(t, g) {
   if (!g) return snap(t);
   return Math.round((g.beatOrigin + Math.round((t - g.beatOrigin) / g.beatSec) * g.beatSec) * 1000) / 1000;
 }
-import { myTypes } from './customPatterns';
+import { myTypes } from '../../../show/patterns/customPatterns';
 import PatternAssetBrowser from './PatternAssetBrowser';
 import ProjectPatternBrowser from './ProjectPatternBrowser';
-import { PATTERN_ASSETS, PATTERN_ASSET_DRAG_MIME, patternAssetById, patternAssetFile } from './patternAssets';
+import { PATTERN_ASSETS, PATTERN_ASSET_DRAG_MIME, patternAssetById, patternAssetFile } from '../../../show/patterns/patternAssets';
 import {
   defaultFieldGroups, deleteBlock, duplicateBlock, exportPatterns, fieldUnitRecipes, importPatterns, moveBlock, resizeBlock, showBlocks, updateFieldUnit, updateMotionUnit, updateRecipeBlock,
-} from './showBlocks';
+} from '../../../show/showBlocks';
 
 const fileName = text => `${String(text || 'patterns').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_').slice(0, 60) || 'patterns'}.aqpattern.json`;
 function download(name, text) {

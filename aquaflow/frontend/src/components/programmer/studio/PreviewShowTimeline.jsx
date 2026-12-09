@@ -8,13 +8,13 @@ import StudioTimeline from './StudioTimeline';
 import PreviewSequence from './PreviewSequence';
 import PatternBuilder, { VisibilityBadge } from './PatternBuilder';
 import BeatPad, { TransportBeat } from './BeatPad';
-import { BEAT_PRESET } from './beatPattern';
-import { useProgrammerSong } from './musicSync';
-import { usePreviewSongPlayback } from './previewAudio';
+import { BEAT_PRESET } from '../../../music/beatPattern';
+import { useProgrammerSong } from '../../../music/musicSync';
+import { usePreviewSongPlayback } from '../../../music/previewAudio';
 import {
   compileStudio, copyStudioClips, editableClip, groupFlag, inventory,
   moveStudioClips, newRecipe, pasteStudioClips, readStudio, uid,
-} from './showModel';
+} from '../../../show/showModel';
 import './showStudio.css';
 
 const clock = value => `${String(Math.floor(value / 60)).padStart(2, '0')}:${(value % 60).toFixed(2).padStart(5, '0')}`;

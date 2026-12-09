@@ -4,7 +4,7 @@ import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import useEngineeringStore from '../../../../store/engineeringStore';
 import useProjectStore from '../../../../store/projectStore';
-import { SITES } from '../evalCorpus';
+import { SITES } from '../../../../show/generator/evalCorpus';
 
 vi.mock('../../../../api/apiClient', () => ({ apiPost: vi.fn(), apiGet: vi.fn(async () => ({})), apiUrl: (p) => `/api${p}` }));
 vi.mock('../StudioPreview', () => ({ default: () => null }));

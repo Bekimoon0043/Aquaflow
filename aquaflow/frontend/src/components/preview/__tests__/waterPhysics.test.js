@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { terminalSpeed, launchForApex, riseTime, fallTime, footprint, insidePolygon, oversprayShare, windSafeScale, visibleLead, calibrateFromTrack, G } from '../waterPhysics';
-import { buildSiteModel } from '../../programmer/studio/siteCapability';
-import { siteContext, runCase } from '../../programmer/studio/showGenerators';
-import { SITES, makeSong, SONGS } from '../../programmer/studio/evalCorpus';
+import { buildSiteModel } from '../../../show/generator/siteCapability';
+import { siteContext, runCase } from '../../../show/generator/showGenerators';
+import { SITES, makeSong, SONGS } from '../../../show/generator/evalCorpus';
 
 const basin = [[-8, -5], [8, -5], [8, 5], [-8, 5]];
 

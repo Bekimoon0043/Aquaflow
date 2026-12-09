@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { readZip, zipText, createZip } from '/src/project/zipStore.js';
-import { compileStudio, inventory, newRecipe } from '/src/components/programmer/studio/showModel.js';
-import { motionPatternRecipes } from '/src/components/programmer/studio/motionPatterns.js';
+import { compileStudio, inventory, newRecipe } from '/src/show/showModel.js';
+import { motionPatternRecipes } from '/src/show/patterns/motionPatterns.js';
 
 const [srcPath, audioPath, analysisPath, out] = process.argv.slice(2);
 if (!srcPath || !audioPath || !analysisPath || !out) throw new Error('usage: program-odaa-music.mjs <design.aquapkg> <audio.m4a> <analysis.json> <out.aquapkg>');

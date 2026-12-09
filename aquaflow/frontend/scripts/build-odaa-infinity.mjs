@@ -6,9 +6,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { readZip, zipText, createZip } from "/src/project/zipStore.js";
 import { getDefaultEngineering } from "/src/data/fixtureLibrary.js";
-import { compileStudio, inventory, newRecipe, readStudio } from "/src/components/programmer/studio/showModel.js";
-import { exportPatterns, showBlocks } from "/src/components/programmer/studio/showBlocks.js";
-import { motionPatternRecipes } from "/src/components/programmer/studio/motionPatterns.js";
+import { compileStudio, inventory, newRecipe, readStudio } from "/src/show/showModel.js";
+import { exportPatterns, showBlocks } from "/src/show/showBlocks.js";
+import { motionPatternRecipes } from "/src/show/patterns/motionPatterns.js";
 
 const [srcPath, out, bellagioArg] = process.argv.slice(2);
 if (!srcPath || !out) { console.error("usage: vite-node --root . scripts/build-odaa-infinity.mjs <reference.aquapkg> <out.aquapkg> [Bellagio.aquapkg]"); process.exit(1); }

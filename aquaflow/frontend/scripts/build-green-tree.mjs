@@ -13,8 +13,8 @@
 import fs from "node:fs";
 import { readZip, zipText, createZip } from "/src/project/zipStore.js";
 import { getDefaultEngineering } from "/src/data/fixtureLibrary.js";
-import { compileStudio, inventory, newRecipe, readStudio } from "/src/components/programmer/studio/showModel.js";
-import { readFountainDesign } from "/src/components/programmer/studio/fountainDesign.js";
+import { compileStudio, inventory, newRecipe, readStudio } from "/src/show/showModel.js";
+import { readFountainDesign } from "/src/show/generator/fountainDesign.js";
 
 const [tplPath, out] = process.argv.slice(2);
 if (!tplPath || !out) { console.error("usage: vite-node --root . scripts/build-green-tree.mjs <template.aquapkg> <out.aquapkg>"); process.exit(1); }

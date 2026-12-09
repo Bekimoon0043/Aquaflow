@@ -14,7 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { deserializeShow } from "../frontend/src/project/showFile.js";
-import { compileStudio, inventory } from "../frontend/src/components/programmer/studio/showModel.js";
+import { compileStudio, inventory } from "../frontend/src/show/showModel.js";
 import { poolCenter } from "../frontend/src/engineering/geometryContract.js";
 import { resolveCameraView } from "../frontend/src/rendering/cameraViews.js";
 import { PILOT_DIR, PILOT_FILE, scanAssets } from "./generate_lebu_fountain.mjs";

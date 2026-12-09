@@ -6,11 +6,11 @@ import useEngineeringStore from '../../../../store/engineeringStore';
 import useProjectStore from '../../../../store/projectStore';
 import { useICANPreviewStore } from '../../../../store/icanPreviewStore';
 import PreviewShowTimeline from '../PreviewShowTimeline';
-import { analyzeStem, drumTrack, toneTrack } from '../stemAnalysis';
-import { withStems } from '../stemSync';
+import { analyzeStem, drumTrack, toneTrack } from '../../../../music/stemAnalysis';
+import { withStems } from '../../../../music/stemSync';
 import { liveAssetFiles } from '../../../../project/assetManifest';
-import { analyzeSamples, clickTrack } from '../musicAnalysis';
-import { hashFile } from '../musicSync';
+import { analyzeSamples, clickTrack } from '../../../../music/musicAnalysis';
+import { hashFile } from '../../../../music/musicSync';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 globalThis.React = React;

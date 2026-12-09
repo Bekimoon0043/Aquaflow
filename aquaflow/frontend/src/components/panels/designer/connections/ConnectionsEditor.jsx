@@ -24,7 +24,7 @@ import {
   pairLights, problemGroups, readConnections, setNozzleValve, setValveNozzle,
 } from "../../../../engineering/connections";
 import { DEFAULT_FLOW_MARGIN_PCT, clockOf, jetFlowLpm, pumpLoads } from "../../../../engineering/pumpFlow";
-import { pumpPeaks } from "../../../programmer/studio/showMetrics";
+import { pumpPeaks } from "../../../../show/generator/showMetrics";
 import { openDiagnosticFix } from "../../../../preflight/preflight";
 
 export const PUMP_COLORS = ["#4f8cff", "#2fd3a2", "#f59e0b", "#e75ad1", "#a3e635", "#38bdf8", "#f87171", "#c084fc"];

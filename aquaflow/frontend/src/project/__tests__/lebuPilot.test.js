@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { deserializeShow } from "../showFile";
 import { deriveRuntimeSignals } from "../../runtime/runtimeSignalSelector";
 import { resolveCameraView, normalizeCameraViews } from "../../rendering/cameraViews";
-import { compileStudio, inventory, sampleClips } from "../../components/programmer/studio/showModel";
+import { compileStudio, inventory, sampleClips } from "../../show/showModel";
 import { poolCenter } from "../../engineering/geometryContract";
 import { buildLebuPilot } from "../../../../tools/generate_lebu_fountain.mjs";
 

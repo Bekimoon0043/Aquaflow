@@ -7,9 +7,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { readZip, zipText } from '/src/project/zipStore.js';
-import { makeSong, SONGS, SITES } from '/src/components/programmer/studio/evalCorpus.js';
-import { GENERATORS, basinOf, runCase, siteContext } from '/src/components/programmer/studio/showGenerators.js';
-import { readStudio } from '/src/components/programmer/studio/showModel.js';
+import { makeSong, SONGS, SITES } from '/src/show/generator/evalCorpus.js';
+import { GENERATORS, basinOf, runCase, siteContext } from '/src/show/generator/showGenerators.js';
+import { readStudio } from '/src/show/showModel.js';
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : fallback; };

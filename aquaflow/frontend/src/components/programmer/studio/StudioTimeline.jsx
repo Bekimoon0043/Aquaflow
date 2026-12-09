@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, useEffect } from 'react';
-import { groupFlag, snapBeat } from './showModel';
-import { deviceRows, worstLevel } from './plcLimits';
+import { groupFlag, snapBeat } from '../../../show/showModel';
+import { deviceRows, worstLevel } from '../../../hardware/plcLimits';
 import { CAMERA_ROW_HEIGHT, CameraLaneControls, CameraLaneRow } from '../../preview/camera/CameraLane';
 
 const ROW = 42, HEADER = 32, LABEL = 205;

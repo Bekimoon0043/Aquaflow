@@ -29,7 +29,7 @@ import { planBake } from "../../video/bakedTimeline";
 import { createBakeSampler } from "../../video/bakeSignalSampler";
 import { resolveExportSong } from "../../video/soundtrack";
 import StudioShowView from "./studio/StudioShowView";
-import { useProgrammerSong, SONG_ASSET } from "../programmer/studio/musicSync";
+import { useProgrammerSong, SONG_ASSET } from "../../music/musicSync";
 import { liveAssetFiles } from "../../project/assetManifest";
 // AQ-S3-013 — the 3D view as an editing workspace, not just a render.
 import { SceneEditor } from "./editor/sceneEditor";

@@ -5,10 +5,10 @@ import { explainS7Error } from '../../../hardware/siemensDevices';
 import { apiGet, apiPost } from '../../../api/apiClient';
 import { compileMessage } from '../SiemensShowControls';
 import SiemensPlcMonitor from '../../panels/hardware/siemens/SiemensPlcMonitor';
-import { clipsForPlc, nozzleLinks } from './plcLimits';
-import { compileForSite, readStudio } from './showModel';
-import { syncSummary } from './plcSync';
-import { applySiteSync, buildSyncModel, clickTrackWav, patchSync, readSync, syncTestClips } from './siteSync';
+import { clipsForPlc, nozzleLinks } from '../../../hardware/plcLimits';
+import { compileForSite, readStudio } from '../../../show/showModel';
+import { syncSummary } from '../../../hardware/plcSync';
+import { applySiteSync, buildSyncModel, clickTrackWav, patchSync, readSync, syncTestClips } from '../../../hardware/siteSync';
 import SiteSyncDialog from './SiteSyncDialog';
 import '../../panels/hardware/siemens/siemensSetup.css';
 

@@ -3,8 +3,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { readZip, zipText } from "/src/project/zipStore.js";
-import { readStudio } from "/src/components/programmer/studio/showModel.js";
-import { exportPatterns, showBlocks } from "/src/components/programmer/studio/showBlocks.js";
+import { readStudio } from "/src/show/showModel.js";
+import { exportPatterns, showBlocks } from "/src/show/showBlocks.js";
 
 const [srcPath, outPath] = process.argv.slice(2);
 if (!srcPath) {

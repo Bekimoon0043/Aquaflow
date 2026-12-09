@@ -11,8 +11,8 @@
 // Older alias fields (linkedValveId, valveId, supplyingPumpId, top-level pumpId / pairedNozzleId /
 // controlledFixtureId) are kept in step when a fixture already has them, never added.
 
-import { inventory } from "../components/programmer/studio/showModel";
-import { readFountainDesign } from "../components/programmer/studio/fountainDesign";
+import { inventory } from "../show/showModel";
+import { readFountainDesign } from "../show/generator/fountainDesign";
 import { FIXTURE_LIBRARY, getDefaultEngineering } from "../data/fixtureLibrary";
 import { newEntityUuid } from "./drafting/entities";
 import { jetFlowLpm, pumpRatedLpm } from "./pumpFlow";

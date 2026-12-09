@@ -12,7 +12,7 @@ import {
   evaluateShowFrame, evaluateShowFrameAt, frameHash, beatsToSeconds, secondsToBeats, showDiagnostics,
   lightBytes, lightViewState, CURVES,
 } from "../evaluateShowFrame";
-import { compileStudio, sampleClips } from "../../components/programmer/studio/showModel";
+import { compileStudio, sampleClips } from "../showModel";
 import { createFullShowPreview, evaluateFullShowPreview } from "../fullShowPreview";
 import { createICANPreviewPlan, evaluateICANPreview } from "../../hardware/icanPatternPreview";
 import { compileShow as compileEvents, evaluateAllChannels } from "../../runtime/runtimeEventCompiler";

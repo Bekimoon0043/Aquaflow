@@ -12,7 +12,7 @@
 // section times and hits come from its energy curve and from what the film shows at the same moment.
 import fs from "node:fs";
 import { readZip, zipText, createZip } from "/src/project/zipStore.js";
-import { compileStudio, inventory, newRecipe, readStudio } from "/src/components/programmer/studio/showModel.js";
+import { compileStudio, inventory, newRecipe, readStudio } from "/src/show/showModel.js";
 import { getDefaultEngineering } from "/src/data/fixtureLibrary.js";
 
 const [srcPath, out] = process.argv.slice(2);

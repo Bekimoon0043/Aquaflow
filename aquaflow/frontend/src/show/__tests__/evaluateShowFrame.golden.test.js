@@ -17,7 +17,7 @@ import {
   evaluateShowFrame, prepareShow, resolvePlayTime, clipLevel, showDiagnostics, lightBytes,
   SHOW_FRAME_VERSION, FRAME_TOLERANCE,
 } from "../evaluateShowFrame";
-import { sampleClips } from "../../components/programmer/studio/showModel";
+import { sampleClips } from "../showModel";
 import { createFullShowPreview, evaluateFullShowPreview } from "../fullShowPreview";
 import { createICANPreviewPlan, evaluateICANPreview } from "../../hardware/icanPatternPreview";
 import { useICANPreviewStore } from "../../store/icanPreviewStore";

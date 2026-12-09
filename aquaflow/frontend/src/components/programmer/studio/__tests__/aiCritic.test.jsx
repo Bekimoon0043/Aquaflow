@@ -2,13 +2,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { makeSong, SONGS, SITES } from '../evalCorpus';
-import { siteContext } from '../showGenerators';
-import { createShow } from '../autoShow';
-import { compileStudio } from '../showModel';
-import { measureShow } from '../showMetrics';
-import { buildSiteModel } from '../siteCapability';
-import { applyFix, describeForCritic, fixLabel, planPhrases, requestCritique, validateCritique } from '../aiCritic';
+import { makeSong, SONGS, SITES } from '../../../../show/generator/evalCorpus';
+import { siteContext } from '../../../../show/generator/showGenerators';
+import { createShow } from '../../../../show/generator/autoShow';
+import { compileStudio } from '../../../../show/showModel';
+import { measureShow } from '../../../../show/generator/showMetrics';
+import { buildSiteModel } from '../../../../show/generator/siteCapability';
+import { applyFix, describeForCritic, fixLabel, planPhrases, requestCritique, validateCritique } from '../../../../ai/aiCritic';
 
 vi.mock('../../../../api/apiClient', () => ({ apiPost: vi.fn(), apiGet: vi.fn(), apiUrl: (p) => `/api${p}` }));
 import { apiPost } from '../../../../api/apiClient';

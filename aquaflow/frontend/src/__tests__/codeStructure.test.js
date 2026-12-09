@@ -56,4 +56,14 @@ describe("frontend code structure", () => {
       .filter((f) => !allowed.has(f));
     expect(logic).toEqual([]);
   });
+
+  it("keeps the show programmer UI free of logic modules (they live in show/, music/, ai/, hardware/)", () => {
+    // components/programmer holds React components, their CSS and the folder's index.
+    const programmer = path.join(SRC, "components", "programmer");
+    const logic = walk(programmer)
+      .filter((f) => f.endsWith(".js") && !f.includes(`${path.sep}__tests__${path.sep}`))
+      .map((f) => path.relative(programmer, f).split(path.sep).join("/"))
+      .filter((f) => f !== "index.js");
+    expect(logic).toEqual([]);
+  });
 });
