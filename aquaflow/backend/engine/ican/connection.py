@@ -36,6 +36,29 @@ from engine.ican import discovery as disco
 from engine.ican.reference_client import ICANClient
 from engine.ican import reference_client as refclient
 
+
+# ── control-link status hook ──────────────────────────────────────────────────
+# The operator's control connection is owned by the I-CAN HTTP routes. Discovery
+# (engine/discovery/controller_identify.py) must see whether that link is active so a
+# scan never competes with it for UDP port 2002, but the engine must not import the
+# API layer. The routes register a provider here instead (dependency points down).
+_control_status_provider = None
+
+
+def set_control_status_provider(provider) -> None:
+    """Register a zero-argument callable returning the control link's status dict
+    (or None when no link exists)."""
+    global _control_status_provider
+    _control_status_provider = provider
+
+
+def control_status():
+    """Status of the operator's control link, or None (none registered / no link)."""
+    try:
+        return _control_status_provider() if _control_status_provider else None
+    except Exception:
+        return None
+
 logger = logging.getLogger("ican.connection")
 audit = logging.getLogger("ican.audit")
 

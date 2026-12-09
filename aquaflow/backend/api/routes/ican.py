@@ -11,7 +11,7 @@ from pydantic import BaseModel
 from typing import Optional
 
 from engine.ican import discovery as disco
-from engine.ican.connection import ICANConnection, ICANConfig
+from engine.ican.connection import ICANConnection, ICANConfig, set_control_status_provider
 from engine.ican.manual_patterns import (
     ICANManualPatternRunner,
     MANUAL_RUN_CONFIRMATION,
@@ -55,6 +55,11 @@ def _manager() -> ICANConnection:
     if _conn is None:
         _conn = ICANConnection(ICANConfig())
     return _conn
+
+
+# Let discovery see the control link without importing this module (see
+# engine/ican/connection.py). Reads the module global at call time.
+set_control_status_provider(lambda: _conn.status() if _conn is not None else None)
 
 
 def _demo() -> ICANSiteDemo:

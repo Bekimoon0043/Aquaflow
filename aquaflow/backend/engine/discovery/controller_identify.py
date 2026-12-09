@@ -436,15 +436,11 @@ def ican_controllers_from_report(report, *, adapter: str = "", subnet: str = ""
 
 
 def _default_control_status() -> Optional[dict]:
-    """Read-only look at the Fountain Control connection manager's status, so a
-    Controllers scan never competes with an active control link for port 2002.
-    Reads a module attribute only — ican_routes itself is untouched."""
-    try:
-        from api.routes import ican as ican_routes
-        mgr = getattr(ican_routes, "_conn", None)
-        return mgr.status() if mgr is not None else None
-    except Exception:
-        return None
+    """Read-only look at the Fountain Control connection's status, so a Controllers
+    scan never competes with an active control link for port 2002. Provided by the
+    I-CAN routes through engine.ican.connection (no import of the API layer)."""
+    from engine.ican.connection import control_status
+    return control_status()
 
 
 # ── the sweep ─────────────────────────────────────────────────────────────────
