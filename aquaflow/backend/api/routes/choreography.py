@@ -6,7 +6,7 @@ timeline from a prompt, and apply prompt revisions to an existing show.
 """
 from fastapi import APIRouter, HTTPException
 
-from services.ai.fixture_choreography import generate_choreography, revise_show
+from services.ai.show_generator import generate_show, revise_show
 
 router = APIRouter()
 
@@ -21,7 +21,9 @@ async def generate(payload: dict):
     Returns `{show, timelineTracks, interpretation, constraints, warnings, ...}`.
     """
     try:
-        return generate_choreography(
+        # fixtures defaults to [] (a design with no fixtures → no tracks + warnings),
+        # as before; pass the list through unchanged.
+        return generate_show(
             payload.get("prompt", ""),
             payload.get("fixtures", []),
             duration=payload.get("duration"),

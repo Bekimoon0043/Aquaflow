@@ -23,8 +23,8 @@ try:
 except Exception:
     pass
 
-from services.ai.fixture_choreography import (
-    generate_choreography, revise_show, derive_track_type, FLAME_MAX_ON_TIME,
+from services.ai.show_generator import (
+    generate_show, revise_show, derive_track_type, FLAME_MAX_ON_TIME,
 )
 from engine.show_engine import ShowEngine, PlaybackState
 
@@ -56,7 +56,7 @@ def full_fixtures():
 
 # ── Criterion 1: full timelines ────────────────────────────────────────────────
 def test_full_timeline():
-    out = generate_choreography("energetic dramatic show with fire and lasers, 60 seconds",
+    out = generate_show("energetic dramatic show with fire and lasers, 60 seconds",
                                 full_fixtures())
     types = {t["type"] for t in out["timelineTracks"]}
     check("Full: multi-track timeline generated", out["stats"]["track_count"] >= 3, f"{out['stats']}")
@@ -88,7 +88,7 @@ def test_full_timeline():
 def test_constraints():
     # No flame fixture — prompt asks for fire, but no flame track may appear.
     no_flame = [{"id": "jet-1", "type": "geyser"}, {"id": "light-1", "type": "rgb_light"}]
-    out = generate_choreography("dramatic show with lots of fire", no_flame)
+    out = generate_show("dramatic show with lots of fire", no_flame)
     types = {t["type"] for t in out["timelineTracks"]}
     check("Constraint: no flame track without a flame fixture", "flame" not in types, f"{types}")
     check("Constraint: warning recorded for missing flame fixture",
@@ -98,7 +98,7 @@ def test_constraints():
     # Per-fixture intensity cap — pump capped at 50%.
     capped = [{"id": "jet-1", "type": "geyser", "maxIntensity": 0.5},
               {"id": "light-1", "type": "rgb_light"}]
-    out2 = generate_choreography("maximum energy full power show", capped)
+    out2 = generate_show("maximum energy full power show", capped)
     pump = next(t for t in out2["timelineTracks"] if t["type"] == "pump")
     peak = max(c["intensity"] for c in pump["clips"])
     check("Constraint: pump intensity clamped to fixture max (<=50)", peak <= 50, f"peak={peak}")
@@ -107,7 +107,7 @@ def test_constraints():
     check("Constraint: uncapped lighting can exceed the pump cap", lpeak > 50, f"lpeak={lpeak}")
 
     # Flame bursts never exceed the hardware max on-time.
-    out3 = generate_choreography("epic dramatic show with continuous fire, 60 seconds",
+    out3 = generate_show("epic dramatic show with continuous fire, 60 seconds",
                                  full_fixtures())
     flame = next(t for t in out3["timelineTracks"] if t["type"] == "flame")
     longest = max((c["end"] - c["start"]) for c in flame["clips"])
@@ -124,7 +124,7 @@ def test_constraints():
 
 # ── Criterion 3: prompt revisions ──────────────────────────────────────────────
 def test_revisions():
-    base = generate_choreography("energetic show with fire and lasers, 60 seconds", full_fixtures())
+    base = generate_show("energetic show with fire and lasers, 60 seconds", full_fixtures())
     base_pump_peak = max(c["intensity"] for t in base["timelineTracks"]
                          if t["type"] == "pump" for c in t["clips"])
 
@@ -154,7 +154,7 @@ def test_revisions():
           f"{[t['type'] for t in added['timelineTracks']]}")
 
     # Add lasers but NO laser fixture → refused with a warning.
-    base_no_laser = generate_choreography("energetic show, 60 seconds",
+    base_no_laser = generate_show("energetic show, 60 seconds",
                                           [{"id": "jet-1", "type": "geyser"}, {"id": "l", "type": "rgb_light"}])
     refused = revise_show(base_no_laser, "add lasers at the finale",
                           [{"id": "jet-1", "type": "geyser"}, {"id": "l", "type": "rgb_light"}])

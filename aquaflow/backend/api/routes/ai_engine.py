@@ -7,7 +7,8 @@ import asyncio
 from fastapi import APIRouter, HTTPException, UploadFile, File
 from pydantic import BaseModel
 from typing import Optional
-from services.ai.audio_choreography import analyzer, generator, suggester
+from services.ai.show_analysis import analyzer, suggester
+from services.ai.show_generator import generate_show as generate_ai_show, requested_effects
 
 router = APIRouter()
 
@@ -49,39 +50,34 @@ async def generate_show(req: GenerateRequest):
     Example prompt: "Dramatic cinematic fountain show with aggressive jets and flame bursts"
     """
     try:
-        # Analyze audio parameters
-        analysis = analyzer.analyze_from_params(
-            bpm=req.bpm,
-            duration=req.duration,
-            mood=req.mood,
+        # One show generator (services/ai/show_generator.py). Effects follow the
+        # request flags plus effects the prompt names; mood defaults do not add any.
+        named = requested_effects(req.prompt)
+        mood = {"cinematic": "dramatic"}.get(req.mood, req.mood)
+        result = generate_ai_show(
+            req.prompt, duration=req.duration, bpm=req.bpm, mood=mood,
+            effects={"fog": req.include_fog,
+                     "flame": req.include_flame or "flame" in named,
+                     "laser": req.include_laser or "laser" in named},
         )
-        # Generate choreography
-        show = generator.generate_from_analysis(
-            analysis=analysis,
-            prompt=req.prompt,
-            include_flame=req.include_flame,
-            include_laser=req.include_laser,
-            include_fog=req.include_fog,
-        )
+        # Key and beat count still come from the parameter analysis.
+        analysis = analyzer.analyze_from_params(bpm=req.bpm, duration=req.duration, mood=req.mood)
         return {
             "status": "generated",
             "show": {
-                "name": show.name,
-                "bpm": show.bpm,
-                "duration": show.duration,
-                "notes": show.notes,
+                "name": result["show"]["name"],
+                "bpm": req.bpm,
+                "duration": req.duration,
+                "notes": result["notes"],
             },
-            "tracks": show.tracks,
+            "tracks": result["timelineTracks"],
             "analysis": {
-                "bpm": analysis.bpm,
-                "mood": analysis.mood,
+                "bpm": req.bpm,
+                "mood": result["interpretation"]["mood"],
                 "key": analysis.key,
-                "sections": [
-                    {"start": s.start, "end": s.end, "label": s.label, "energy": s.energy}
-                    for s in analysis.sections
-                ],
+                "sections": result["sections"],
                 "beat_count": len(analysis.beats),
-            }
+            },
         }
     except Exception as e:
         raise HTTPException(500, f"Generation failed: {str(e)}")

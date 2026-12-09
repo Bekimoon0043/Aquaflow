@@ -24,7 +24,7 @@ try:
 except Exception:
     pass
 
-from services.ai.prompt_show_generator import generate_show, interpret_prompt
+from services.ai.show_generator import generate_show, interpret_prompt
 from engine.show_engine import ShowEngine, PlaybackState
 
 PASS, FAIL = "PASS", "FAIL"

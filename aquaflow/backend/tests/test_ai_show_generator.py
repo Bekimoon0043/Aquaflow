@@ -6,7 +6,7 @@ that the generated timeline is playable by the real ShowEngine.
 """
 import asyncio
 
-from services.ai.prompt_show_generator import generate_show, interpret_prompt
+from services.ai.show_generator import generate_show, interpret_prompt
 from engine.show_engine import ShowEngine, PlaybackState
 
 

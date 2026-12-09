@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from typing import Optional
 
-from services.ai.prompt_show_generator import generate_show, interpret_prompt, MOOD_PROFILES
+from services.ai.show_generator import generate_show, interpret_prompt, MOOD_PROFILES
 
 router = APIRouter()
 

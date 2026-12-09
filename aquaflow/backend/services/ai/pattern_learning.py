@@ -571,9 +571,11 @@ class PatternEvolver:
 
 class LearningGenerator:
     """
-    Generates shows using learned patterns from the memory store.
-    Falls back to the base ChoreographyGenerator when no learned patterns exist.
+    Generates shows using learned patterns from the memory store, which is seeded
+    with a built-in library of choreography templates (so it is never empty).
     Blends learned patterns with generated ones based on memory quality.
+    (A separate approach from services/ai/show_generator.py: patterns are learned
+    from rated shows and evolved, not derived from a prompt arc.)
     """
 
     TRACK_COLORS = {
@@ -589,7 +591,7 @@ class LearningGenerator:
         self,
         memory: PatternMemory,
         evolver: PatternEvolver,
-        analysis,            # AudioAnalysis from choreography_engine
+        analysis,            # AudioAnalysis from services/ai/show_analysis.py
         prompt: str = "",
         include_flame: bool = False,
         include_laser: bool = False,
@@ -598,7 +600,8 @@ class LearningGenerator:
     ) -> dict:
         """
         Generate a full show using learned patterns.
-        Returns same format as ChoreographyGenerator.generate_from_analysis.
+        Returns {name, bpm, duration, notes, tracks, patterns_used, learning_stats};
+        the tracks use the same clip shape as services/ai/show_generator.py.
         """
         mood = analysis.mood
         bpm  = analysis.bpm

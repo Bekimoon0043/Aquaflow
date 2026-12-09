@@ -88,3 +88,6 @@ aquaflow/backend/cov.txt
 aquaflow/backend/collect.txt
 aquaflow/backend/pytest_full.txt
 aquaflow/backend/fix_strategy.txt
+
+# Show-generator evaluation reports (npm run eval:shows)
+aquaflow/frontend/eval-out/

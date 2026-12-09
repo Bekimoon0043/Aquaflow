@@ -5,7 +5,7 @@ Endpoints for self-learning choreography, pattern management, and feedback.
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from typing import Optional
-from services.ai.audio_choreography import analyzer
+from services.ai.show_analysis import analyzer
 from services.ai.pattern_learning import (
     pattern_memory, pattern_extractor, pattern_evolver,
     learning_generator, feedback_processor,
