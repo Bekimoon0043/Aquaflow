@@ -1,188 +1,120 @@
 # AquaFlow Studio
 
-**Professional Multimedia Fountain Show Control Platform**
+AquaFlow Studio (LuxuryCon) is a Windows desktop application for **designing,
+programming, previewing and operating musical fountains**. You lay out a basin and its
+nozzles, pumps, valves and lights. You program a show against music on a timeline or
+beat pad, and preview it in 3D. The show then plays out to real equipment over DMX
+(Art-Net/sACN), Modbus TCP, Siemens S7 or the I-CAN fountain gateway, gated by a
+software safety kernel.
 
----
+> **Status in one line:** a large, actively developed application with good test
+> coverage against simulators. It has **not** been signed off on a physical Siemens PLC
+> or on site fixtures. Only the I-CAN gateway path has been bench-verified. See
+> [docs/ARCHITECTURE.md §6](docs/ARCHITECTURE.md#6-hardware-capability-status) before
+> connecting it to equipment.
 
-## Project Structure
+## Repository layout
 
-```
-aquaflow/
-├── frontend/               # React + Vite UI
-│   ├── .env.example
-│   └── src/
-│       ├── App.jsx
-│       ├── main.jsx
-│       ├── config.js               # Runtime API / WS endpoint selection
-│       ├── store/
-│       │   ├── showStore.js        # Zustand state management
-│       │   └── showStoreActions.js
-│       ├── hooks/
-│       │   ├── useAutoSave.js
-│       │   ├── useServerShowSync.js
-│       │   └── useWebSocket.js
-│       ├── components/
-│       │   ├── TopBar.jsx
-│       │   ├── StatusBar.jsx
-│       │   ├── ConnectionBanner.jsx
-│       │   ├── ShowBrowser.jsx
-│       │   ├── timeline/Timeline.jsx
-│       │   ├── nodes/NodeEditor.jsx
-│       │   └── panels/
-│       │       ├── DevicePanel.jsx
-│       │       ├── InspectorPanel.jsx
-│       │       ├── PreviewPanel.jsx
-│       │       ├── AIPanel.jsx
-│       │       ├── AudioPanel.jsx
-│       │       ├── DeviceDiscoveryPanel.jsx
-│       │       ├── PLCPanel.jsx
-│       │       └── SchedulerPanel.jsx
-│       ├── utils/
-│       │   ├── runtimeSync.js
-│       │   └── showFile.js
-│       └── styles/globals.css
-│
-├── backend/                # Python FastAPI server
-│   ├── main.py             # FastAPI app + WebSocket + health endpoint
-│   ├── requirements.txt
-│   ├── requirements-audio.txt
-│   ├── ai/
-│   │   └── choreography_engine.py
-│   ├── audio/
-│   │   └── audio_engine.py
-│   ├── engine/
-│   │   ├── show_engine.py
-│   │   ├── device_manager.py
-│   │   ├── network_scanner.py
-│   │   └── protocol_bus.py
-│   ├── plc/
-│   │   └── plc_engine.py
-│   ├── scheduler/
-│   │   └── scheduler_engine.py
-│   └── api/routes/
-│       ├── shows.py
-│       ├── devices.py
-│       ├── ai_engine.py
-│       ├── audio.py
-│       ├── plc.py
-│       ├── scheduler.py
-│       └── protocols.py
-│
-├── install.cmd
-├── start-backend.cmd
-├── start-frontend.cmd
-├── start-all.cmd
-└── verify-install.cmd
-```
+| Path | What it is |
+|------|------------|
+| `frontend/` | React 19 + Vite UI (designer, show programmer, 3D preview, operator panels) |
+| `backend/` | Python 3.12 FastAPI service: show engine, hardware I/O, safety kernel, engineering calculations |
+| `backend/tests/` | pytest suite (unit, contract, simulator and end-to-end tests) |
+| `desktop/` | Electron shell that bundles the backend as `aquaflow-engine.exe` and the built UI |
+| `lux-schema/` | JSON schemas for show packages and runtime messages |
+| `docs/` | Architecture, security, protocol, Siemens and commissioning documents |
+| `blender/`, `tools/`, `samples/` | Offline render tooling, TIA Openness bridge and capture tools, sample projects |
 
----
+Start with **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**, then
+[docs/SECURITY.md](docs/SECURITY.md) and [docs/RUNTIME_ARCHITECTURE.md](docs/RUNTIME_ARCHITECTURE.md).
+The latest engineering audit (findings, changes, remaining risks) is
+[docs/ENGINEERING-AUDIT-2026-12-09.md](docs/ENGINEERING-AUDIT-2026-12-09.md).
 
-## Current Module Status
+## Requirements
 
-| Module | Status |
-|--------|--------|
-| Show Design Studio UI | ✅ Complete |
-| Node Editor | ✅ Complete |
-| Timeline Sequencer with multi-select + marquee | ✅ Complete |
-| Device Panel + Inspector | ✅ Complete |
-| 3D Fountain Preview | ✅ Complete |
-| AI Choreography Engine | ✅ Complete |
-| Audio Upload / Analysis / Sync | ✅ Complete |
-| Device Discovery / DMX Monitor / Hardware Test | ✅ Complete |
-| PLC Panel | ✅ Complete |
-| Scheduler Panel | ✅ Complete |
-| Show file save / load browser | ✅ Complete |
-| FastAPI backend + WebSocket runtime | ✅ Complete |
-| Art-Net / Modbus integration layer | ✅ Complete |
+* Windows 10/11 (the backend also runs on Linux for development. PROFINET discovery needs Npcap on Windows.)
+* Python 3.12, Node.js 20+
+* `AQUAFLOW_LICENSE_SECRET` set in the environment. The backend refuses to start
+  without it (see `../LICENSE-ADMIN.md`). The test suite supplies its own test-only value.
 
----
+## Install
 
-## Quick Start (Windows)
-
-### One-time install
 ```bat
 install.cmd
 ```
 
-### Start both services
-```bat
-start-all.cmd
-```
+or manually:
 
-### Or start them separately
-```bat
-start-backend.cmd
-start-frontend.cmd
-```
-
-### Verification
-```bat
-verify-install.cmd
-```
-
-Notes:
-- The backend runs on `http://localhost:8000`.
-- The frontend usually starts on `http://localhost:3000`, but if that port is already occupied Vite will automatically move to `http://localhost:3001` or the next free port.
-- The default frontend endpoint mapping is stored in `frontend/.env.local` when missing.
-
----
-
-## Manual Start Commands
-
-### Frontend
 ```bash
-cd frontend
-npm install
-npm run dev
+cd backend && python -m venv .venv && .venv\Scripts\activate && pip install -r requirements.txt
+cd ../frontend && npm ci
 ```
 
-### Backend
+## Run (development)
 
-**Production / bench / operator (default — NO auto-reload):**
+```bat
+start-all.cmd            :: opens a backend window and a Vite window
+```
+
+or separately:
+
 ```bash
-cd backend
-py -m pip install -r requirements.txt
-python main.py            # production mode: reload OFF, no file watchers (AF-HUB-000B)
+cd backend && python main.py          # production mode: no reload, binds 127.0.0.1:8000
+cd frontend && npm run dev            # http://localhost:3000
 ```
 
-> Do **not** run the backend with `--reload` in production/bench. uvicorn's reloader
-> spawns a file-watching supervisor that can restart the process mid-show, dropping output
-> and re-initialising hardware. Auto-reload is development-only:
+* Health: `http://127.0.0.1:8000/api/health`. API docs: `http://127.0.0.1:8000/docs`.
+* Auto-reload for development only: `set AQUAFLOW_DEV=1` before `python main.py`. Never
+  use auto-reload on a machine wired to equipment, because the reloader can restart the
+  process mid-show.
 
-**Developer mode only (auto-reload):**
+## Configuration
+
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `AQUAFLOW_LICENSE_SECRET` | — (required) | License HMAC secret |
+| `AQUAFLOW_HOST` / `AQUAFLOW_PORT` | `127.0.0.1` / `8000` | Bind address. A non-loopback host needs `AQUAFLOW_API_TOKEN`. |
+| `AQUAFLOW_API_TOKEN` | unset | Shared API token (see [SECURITY.md](docs/SECURITY.md)) |
+| `AQUAFLOW_ALLOWED_HOSTS`, `AQUAFLOW_CORS_ORIGINS` | unset | Extra Host names / browser origins |
+| `AQUAFLOW_DATA_DIR` | `~/.aquaflow` | Data root for Siemens sites, I-CAN patterns and CAD templates |
+| `AQUAFLOW_HARDWARE_COMMISSIONED` | unset | Switches the engine from SIMULATED to REAL_HARDWARE behaviour (fail-closed mapping checks, dev bypass locked out). Set only after physical commissioning. |
+| `AQUAFLOW_DEV` | unset | uvicorn auto-reload (development only) |
+| `AQUAFLOW_DEV_MODE` + `AQUAFLOW_UNSAFE_DEV` | unset | Development safety bypass. Refused when commissioned. **Never on equipment.** |
+
+Frontend: `VITE_API_BASE_URL`, `VITE_WS_URL`, `VITE_API_TOKEN` (or the `?api=`, `?ws=`,
+`?token=` query parameters).
+
+## Test
+
 ```bash
-cd backend
-AQUAFLOW_DEV=1 python main.py     # dev: auto-reload + watchers (never on the bench)
+cd backend  && python -m pytest                 # ~1,480 tests; 21 skip without EVALUATION_REPORT.md
+cd frontend && npm test                         # vitest, ~2,100 tests
+cd desktop  && node --test tests/               # Electron shell helpers
+cd frontend && npm run build                    # production build
 ```
 
----
+All of these run offline against in-process fakes (`engine/fake_s7_server.py`,
+`fake_ican_gateway.py`, a pymodbus server, the cpppo and asyncua simulators). **None of
+them touches physical equipment.** See [TESTING.md](TESTING.md) for a per-file description.
 
-## Health and Smoke Tests
+## Build the desktop installer
 
-- Backend health: `http://localhost:8000/api/health`
-- Frontend: `http://localhost:3000` or the alternate Vite localhost URL shown in the terminal
-- AI moods: `http://localhost:8000/api/ai/moods`
-- Audio capabilities: `http://localhost:8000/api/audio/capabilities`
-
----
-
-## Architecture
-
+```bash
+cd desktop
+npm ci
+npm run dist        # build:web → build:engine (PyInstaller, backend/aquaflow-engine.spec) → electron-builder
 ```
-React Frontend (Vite)
-        │  HTTP REST + WebSocket
-        ▼
-FastAPI Backend (Python)
-        │
-        ├── Show Engine (100Hz deterministic loop)
-        ├── Device Manager (health monitoring)
-        ├── Audio Analysis Engine
-        ├── AI Choreography Engine
-        ├── PLC Engine
-        ├── Scheduler Engine
-        └── Protocol Bus
-                ├── Art-Net UDP driver
-                ├── Modbus TCP driver
-                ├── MQTT driver
-                └── future protocol adapters
-```
+
+See [desktop/BUILD.md](desktop/BUILD.md) and [desktop/RELEASE.md](desktop/RELEASE.md). The
+installer needs a provisioned `resources/app-config.json` (license secret, update URL).
+
+## Safety before connecting equipment
+
+1. Read [docs/commissioning_checklist.md](docs/commissioning_checklist.md) and
+   `../HARDWARE_COMMISSIONING_CHECKLIST.md`.
+2. A hardwired E-stop chain must exist **independently** of this software. The software
+   safety kernel is a second layer, not a safety-rated function (no SIL/PL rating).
+3. Siemens: the PLC must run the program generated from the AquaFlow DB contract.
+   AquaFlow does not compile or download PLC programs itself. That is done through
+   Siemens TIA Portal (optionally driven through TIA Openness).
+4. Keep the backend on loopback unless a token and an isolated network are in place.

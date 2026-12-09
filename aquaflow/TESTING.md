@@ -1,5 +1,20 @@
 # AquaFlow Automated Test Harness (AQ-S1-009)
 
+> **Current numbers (2026-12-09):** backend `python -m pytest` → 1,473 passed, 21 skipped
+> (all skips: `test_fix_strategy_engine.py` needs `EVALUATION_REPORT.md`, which is not in
+> this checkout) · frontend `npx vitest run` → 2,116 passed · desktop
+> `node --test tests/` → 53 passed. Counts further down this file are point-in-time.
+>
+> Security and hardware-value suites added by the 2026-12-09 audit:
+>
+> | File | Covers |
+> |------|--------|
+> | `test_request_guard.py` | Host / Origin / token admission policy (pure + ASGI + the real app): cross-site POST and WebSocket refused, `"null"` origin refused, DNS-rebinding Host refused, token mode, bind-exposure refusal |
+> | `test_path_safety.py` | Safe file names and ids; traversal refused on show, audio, program, geometry and bundle routes; UTF-8 show round trip; `sync-to-show` pump clips carry start/end |
+> | `test_hardware_value_safety.py` | NaN/inf never become output (gate, ceilings, VFD); S7 integer range encoding; PLC tag validation and gating; atomic snap7 bit write; consistent signed reads; link-loss reporting and reconnect; E-stop stops the VFD; bounded fault log with history |
+> | `test_websocket_robustness.py` | Malformed frames and invalid arguments answered with errors; the socket survives and is unregistered on exit |
+> | `frontend/src/utils/__tests__/apiAuth.test.js` | Token header only for backend URLs; WebSocket token query |
+
 Two fast unit/contract suites plus an end-to-end playback smoke test.
 
 ## Backend — pytest (contracts + e2e smoke)

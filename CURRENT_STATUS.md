@@ -1,5 +1,16 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-09: Engineering audit — network admission control, path safety, hardware-value validation**
+
+- **Report:** `aquaflow/docs/ENGINEERING-AUDIT-2026-12-09.md` (findings F1–F17, changes, test commands, remaining issues, readiness, handoff). New `aquaflow/docs/ARCHITECTURE.md`, `aquaflow/docs/SECURITY.md`, root `README.md`; `aquaflow/README.md` rewritten (the old one marked every module "✅ Complete").
+- **Security:** new `backend/security/request_guard.py`. Cross-site POSTs and WebSockets are refused, the `"null"` origin is no longer allowed, DNS-rebinding Host names are refused, and an optional `AQUAFLOW_API_TOKEN` is supported (the UI sends it via `src/utils/apiAuth.js`). The default bind is `127.0.0.1` everywhere; a non-loopback bind needs a token. `start-backend.cmd` no longer uses `--reload` / `0.0.0.0`. `start-all.cmd` was empty and now works.
+- **Path traversal fixed:** audio upload (arbitrary file write), show, program, geometry and compiled-bundle id routes, show-programmer upload and export (`backend/security/paths.py`).
+- **Hardware values:** a NaN intensity, ceiling or VFD speed no longer becomes full output (`safety/numeric.py`). S7 writes refuse out-of-range integers instead of wrapping. PLC tag writes are validated against type and limits. `write_device_output` is now safety-gated. The snap7 bit write is atomic. The PLC link-loss state is honest, with reconnect. The E-stop awaits the VFD stop. The safety fault log is bounded, and its history survives a reset.
+- **Bugs:** WebSocket survives bad frames; shows saved as UTF-8; `/shows/{id}/play` returns 409 when blocked; `sync-to-show` pump clips had no start; placeholder `analyze-audio` labelled and its RAM leak removed; `/api/health` reports the real version.
+- **Verified:** backend 1,473 passed / 21 skipped (was 1,352 / 21); frontend 2,116 passed (was 2,112); desktop 53 passed; production build OK. All offline, against simulators.
+- **Not verified:** nothing was run against a physical PLC, VFD, DMX node or the I-CAN site. `npm audit` for desktop and `pip-audit` were not run (registry connection resets / tool not installed).
+- **Not done:** user accounts and roles, Ed25519 licensing, storage-root consolidation (`backend/backend/data`), one S7 transport per CPU, persisted PLC connections, splitting the god modules. See the report, section 6.
+
 **2026-12-08: AquaFlow Studio 1.2.102 - Lights: colour-changing beat rows, water reflections that break into glints**
 
 - **How light programming reaches DMX (checked, not changed):**
