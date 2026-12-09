@@ -16,7 +16,7 @@ import { describeNozzleEmitters, sampleEmitterParticle, EMIT_CLASS } from "../co
 import { RENDER_PHYSICS, SOLVER_DT } from "../components/preview/designTrajectory.js";
 import { launchSpeed as jetLaunchSpeed, normalizePhysics } from "../components/preview/jetPhysics.js";
 import { fixturesToNozzleConfigs } from "../hooks/fixtureTypeMap.js";
-import { evaluateFullShowPreview } from "../utils/fullShowPreview.js";
+import { evaluateFullShowPreview } from "../show/fullShowPreview.js";
 import { createGrid, encodeVDB } from "./openvdb.js";
 import { createLightRig } from "./sceneLights.js";
 import { buildBlenderScript } from "./blenderScene.js";

@@ -3,8 +3,8 @@
 // per-file cache in the project (programmer.musicCache, keyed by the file's SHA-256).
 import { useCallback, useEffect, useState } from 'react';
 import useProjectStore from '../../../store/projectStore';
-import { liveAssetFiles, sha256Hex } from '../../../utils/assetManifest';
-import { apiPost } from '../../../utils/apiClient';
+import { liveAssetFiles, sha256Hex } from '../../../project/assetManifest';
+import { apiPost } from '../../../api/apiClient';
 import { ANALYSIS_VERSION, TARGET_RATE, analyzeSamples, buildAnalysis, downsample, toMono } from './musicAnalysis';
 
 export const SONG_ASSET = 'audio:programmer';

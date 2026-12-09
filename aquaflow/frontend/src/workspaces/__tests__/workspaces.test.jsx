@@ -259,7 +259,7 @@ describe("AF-NEXT-014 generic Start workflow", () => {
 describe("AF-NEXT-014 panel-side requests", () => {
   it("a request parked before a lazy panel mounts is applied on mount (Documentation → procedure)", async () => {
     const { openWorkspaceTarget } = await import("../navigation");
-    const { default: DocumentationPanel } = await import("../../components/panels/DocumentationPanel");
+    const { default: DocumentationPanel } = await import("../../components/panels/product/DocumentationPanel");
     openWorkspaceTarget({ panel: "docs", action: "article", detail: { articleId: "safe-commissioning" } }, { dispatch: () => {} });
     render(<DocumentationPanel />);
     await waitFor(() => expect(document.body.textContent).toMatch(/HARDWARE_COMMISSIONING_CHECKLIST\.md/));

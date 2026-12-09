@@ -10,9 +10,9 @@ import { BOM_PROVENANCE_HEADERS, bomCitation, bomProvenanceCells, generateBOM } 
 import { buildVerifiedModelRecord, emptyVerifiedForm, parsePointLines } from "../verifiedModelForm.js";
 import { getDefaultEngineering, FIXTURE_LIBRARY } from "../../data/fixtureLibrary.js";
 import { GENERIC_LABEL } from "../../data/fixtureProvenance.js";
-import ProvenanceBadge from "../../components/panels/ProvenanceBadge.jsx";
-import FixtureLibraryBrowser from "../../components/panels/FixtureLibraryBrowser.jsx";
-import { ReplacementReport } from "../../components/panels/FixtureTrustPanel.jsx";
+import ProvenanceBadge from "../../components/panels/designer/ProvenanceBadge.jsx";
+import FixtureLibraryBrowser from "../../components/panels/designer/FixtureLibraryBrowser.jsx";
+import { ReplacementReport } from "../../components/panels/designer/FixtureTrustPanel.jsx";
 import { replaceFixtureType } from "../fixtureTypeReplacement.js";
 
 const place = (id, type, extra = {}) => ({ id, type, engineering: getDefaultEngineering(type), ...extra });

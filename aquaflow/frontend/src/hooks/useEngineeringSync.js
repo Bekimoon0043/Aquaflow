@@ -12,7 +12,7 @@ import {
 // AF-HUB-003 — the engineering→3D centering shift goes through the one canonical helper.
 import { centerToWorld } from "../engineering/geometryContract";
 // AQ-S2-002 Phase 2 — solved hydraulics feed the preview's jet physics.
-import { apiPost } from "../utils/apiClient";
+import { apiPost } from "../api/apiClient";
 import { buildHydraulicPreviewPayload } from "../engineering/hydraulicAdapter";
 import { geometryMetrics } from "../engineering/poolGeometry";
 import { selectEngineeringPipes } from "../engineering/engineeringProject";

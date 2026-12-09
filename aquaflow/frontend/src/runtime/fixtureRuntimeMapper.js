@@ -12,7 +12,7 @@
  * TEAM B — Runtime Mapping Layer
  */
 
-import { getRuntimeType, FIXTURE_TYPE_MAP } from "../utils/fixtureTypeResolver.js";
+import { getRuntimeType, FIXTURE_TYPE_MAP } from "../show/fixtureTypeResolver.js";
 
 // ============================================================
 // FIXTURE TYPE MAPPING TABLES

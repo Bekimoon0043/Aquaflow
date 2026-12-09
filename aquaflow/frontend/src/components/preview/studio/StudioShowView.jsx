@@ -4,10 +4,10 @@
 // It follows the preview clock and the project's camera track, and renders frame-exact video.
 
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { EasyScene } from "../../panels/easy/EasyScene";
-import { poolShape, basinPolygon, sceneItems, showJets } from "../../panels/easy/sceneData";
+import { EasyScene } from "../../panels/designer/easy/EasyScene";
+import { poolShape, basinPolygon, sceneItems, showJets } from "../../panels/designer/easy/sceneData";
 import { createShowHistory } from "./showHistory";
-import { previewPlanProject } from "../../../utils/fullShowPreview";
+import { previewPlanProject } from "../../../show/fullShowPreview";
 import { poolCenter } from "../../../engineering/geometryContract";
 import { useICANPreviewStore } from "../../../store/icanPreviewStore";
 import { useShowStore } from "../../../store/showStore";

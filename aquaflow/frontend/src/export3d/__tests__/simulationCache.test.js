@@ -3,8 +3,8 @@ import { describe, it, expect } from "vitest";
 import {
   prepareSimulation, simulateFrames, voxelizeFrame, densityReference, encodeParticlePLY, exportSimulationCache, frameName, safeBaseName,
 } from "../simulationCache";
-import { createFullShowPreview } from "../../utils/fullShowPreview";
-import { createICANPreviewPlan } from "../../utils/icanPatternPreview";
+import { createFullShowPreview } from "../../show/fullShowPreview";
+import { createICANPreviewPlan } from "../../hardware/icanPatternPreview";
 
 const jet = { id: "j1", type: "nozzle_straight_dn15", x: 4, y: -2, engineering: { jetHeightM: 3, flowLpm: 30, pressureBar: 1 } };
 

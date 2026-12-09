@@ -34,7 +34,7 @@ types that are checked, so a hostile page cannot drop it.
 |--------|-----|
 | HTTP | `Authorization: Bearer <token>` or `X-AquaFlow-Token: <token>` |
 | WebSocket | `ws://host:8000/ws?token=<token>` (browsers cannot set WebSocket headers) |
-| Web UI | Open the UI once with `?token=<token>`, store it in `localStorage["aquaflow.apiToken"]`, or build with `VITE_API_TOKEN`. `src/utils/apiAuth.js` attaches it to backend requests only. |
+| Web UI | Open the UI once with `?token=<token>`, store it in `localStorage["aquaflow.apiToken"]`, or build with `VITE_API_TOKEN`. `src/api/apiAuth.js` attaches it to backend requests only. |
 
 The WebSocket query token can show up in local access logs. Treat those logs as
 sensitive when a token is in use.

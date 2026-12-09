@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { apiUrl } from "../../utils/apiClient";
+import { apiUrl } from "../../api/apiClient";
 import { useICANPreviewStore } from "../../store/icanPreviewStore";
-import { createDesignShowPreview } from "../../utils/siteShowCompiler";
-import { CHOREOGRAPHY_STYLES, choreographyToBlocks, choreographyProjectSignature, validateMusicAnalysis } from "../../utils/showChoreography";
+import { createDesignShowPreview } from "../../show/siteShowCompiler";
+import { CHOREOGRAPHY_STYLES, choreographyToBlocks, choreographyProjectSignature, validateMusicAnalysis } from "../../show/showChoreography";
 
 const inputStyle = { width: "100%", boxSizing: "border-box", background: "#0f172a", border: "1px solid #334155", borderRadius: 6, color: "#e2e8f0", padding: 8 };
 const buttonStyle = { ...inputStyle, cursor: "pointer", marginTop: 7 };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
-import { EasyScene, WATER_SHADER } from "../../panels/easy/EasyScene";
+import { EasyScene, WATER_SHADER } from "../../panels/designer/easy/EasyScene";
 import { FountainScene } from "../FountainScene_v6";
 import { DEFAULT_RENDER_SETTINGS, normalizeUnifiedProject } from "../../../store/projectStore";
 

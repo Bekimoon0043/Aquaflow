@@ -25,7 +25,7 @@ import { DEFAULT_METER, METER_CHOICES, tapTempo } from './musicMeter';
 import { buildSiteModel } from './siteCapability';
 import { groupConflicts } from './groupAdvisor';
 import CalibrationDialog from './CalibrationDialog';
-import { apiGet, apiPost } from '../../../utils/apiClient';
+import { apiGet, apiPost } from '../../../api/apiClient';
 import './patternBuilder.css';
 
 // Per-preset bar animation delays (5 bars) for the small card icons.

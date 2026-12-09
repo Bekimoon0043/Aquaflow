@@ -5,8 +5,8 @@ import { exportSimulationCache, mergeLights, MAX_BLENDER_LIGHTS } from "../simul
 import { createLightRig, hexToLinear } from "../sceneLights";
 import { buildBlenderScript } from "../blenderScene";
 import { createZipWriter } from "../../components/preview/finalRender";
-import { createFullShowPreview } from "../../utils/fullShowPreview";
-import { createICANPreviewPlan } from "../../utils/icanPatternPreview";
+import { createFullShowPreview } from "../../show/fullShowPreview";
+import { createICANPreviewPlan } from "../../hardware/icanPatternPreview";
 
 const jet = { id: "j1", type: "nozzle_straight_dn15", x: 0, y: 0, engineering: { jetHeightM: 2, flowLpm: 30, pressureBar: 1 } };
 const light = { id: "L1", type: "light_rgb_underwater_18w", x: 0, y: 0.3, engineering: { wattage: 18, beamAngleDeg: 30 } };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { crownFade, showLampLevels, showLightExposure } from '../../components/panels/easy/EasyScene';
+import { crownFade, showLampLevels, showLightExposure } from '../../components/panels/designer/easy/EasyScene';
 
 describe('crown spray after the apex', () => {
   const vy = 9.81 * 2;                       // apex 2 s after leaving the nozzle

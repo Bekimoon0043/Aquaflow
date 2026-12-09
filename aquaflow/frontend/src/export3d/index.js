@@ -16,7 +16,7 @@ import { toOBJ, toMTL } from "./obj.js";
 import { toUSDA } from "./usd.js";
 import { toFBX } from "./fbx.js";
 import { toSTL, toPLY, toDAE, toDXF3D } from "./meshFormats.js";
-import { createZip } from "../utils/zipStore.js";
+import { createZip } from "../project/zipStore.js";
 import { toLuxExchange } from "./luxexchange.js";
 
 export { buildSceneGraph, sceneTriangleCount } from "./sceneGraph.js";

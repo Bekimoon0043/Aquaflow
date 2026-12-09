@@ -6,7 +6,7 @@
 // (its Engineering fixtures, stored song analysis and stems).
 import fs from 'node:fs';
 import path from 'node:path';
-import { readZip, zipText } from '/src/utils/zipStore.js';
+import { readZip, zipText } from '/src/project/zipStore.js';
 import { makeSong, SONGS, SITES } from '/src/components/programmer/studio/evalCorpus.js';
 import { GENERATORS, basinOf, runCase, siteContext } from '/src/components/programmer/studio/showGenerators.js';
 import { readStudio } from '/src/components/programmer/studio/showModel.js';

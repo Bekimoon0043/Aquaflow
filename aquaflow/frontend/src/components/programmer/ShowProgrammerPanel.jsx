@@ -26,18 +26,18 @@ import ArrayPatternBuilder from "./ArrayPatternBuilder";
 import SiteShowActions from "./SiteShowActions";
 import SiemensShowControls from "./SiemensShowControls";
 import ShowSectionEditor from "./ShowSectionEditor";
-import { arrangeShowBlocks, insertShowSection } from "../../utils/showSections";
+import { arrangeShowBlocks, insertShowSection } from "../../show/showSections";
 import { useICANPreviewStore } from "../../store/icanPreviewStore";
-import { createDesignShowPreview, createSiteWaterTrack } from "../../utils/siteShowCompiler";
-import { createFourKiloDemoShow } from "../../utils/fourKiloDemoShow";
+import { createDesignShowPreview, createSiteWaterTrack } from "../../show/siteShowCompiler";
+import { createFourKiloDemoShow } from "../../show/fourKiloDemoShow";
 import { createICANSiteEngineeringProject } from "../../data/icanSiteEngineeringProject";
 import { createAuroraDemoProject, AURORA_DEMO_ID } from "../../data/auroraDemoProject";
-import { createAuroraDemoShow } from "../../utils/auroraDemoShow";
-import { createFullShowPreview } from "../../utils/fullShowPreview";
+import { createAuroraDemoShow } from "../../show/auroraDemoShow";
+import { createFullShowPreview } from "../../show/fullShowPreview";
 import { expandKeyedClips } from "../../show/evaluateShowFrame";
 import { PatternBlockInspector, PatternBlockLanes, PatternBlockList } from "./PatternBlocks";
 import { createPatternBlock, getPatternBlocks, patternBlockId, transformPatternBlock, repeatPatternBlock,
-  duplicatePatternBlock, deletePatternBlock, unpackPatternBlock, editPatternClip, standaloneClip, filterPatternClips } from "../../utils/patternBlocks";
+  duplicatePatternBlock, deletePatternBlock, unpackPatternBlock, editPatternClip, standaloneClip, filterPatternClips } from "../../show/patternBlocks";
 
 // ─── BACKEND API IMPORTS (Team B - Phase 1) ────────────────────────────
 import { 
@@ -47,8 +47,8 @@ import {
   deleteProgramFromBackend,
   compileProgram,
   testBackendConnection 
-} from "../../utils/showProgrammerApi";
-import { createDryRunPreviewSession } from "../../utils/dryRunPreview";
+} from "../../api/showProgrammerApi";
+import { createDryRunPreviewSession } from "../../show/dryRunPreview";
 
 // ─── TEAM C: track type colour map ────────────────────────────────────────
 const SHOW_PROGRAMMER_STORAGE_KEY = "aquaflow_show_programmer_local_v1";

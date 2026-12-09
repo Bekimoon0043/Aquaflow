@@ -11,7 +11,7 @@
 // Each jet has its own solenoid; three VFD zones (centre row, inner rows, outer rows) as the PDF's
 // commissioning note asks. Plan: x across, y depth, audience on +y.
 import fs from "node:fs";
-import { readZip, zipText, createZip } from "/src/utils/zipStore.js";
+import { readZip, zipText, createZip } from "/src/project/zipStore.js";
 import { getDefaultEngineering } from "/src/data/fixtureLibrary.js";
 import { compileStudio, inventory, newRecipe, readStudio } from "/src/components/programmer/studio/showModel.js";
 import { readFountainDesign } from "/src/components/programmer/studio/fountainDesign.js";

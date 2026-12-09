@@ -13,7 +13,7 @@ import {
   toGLTF, toGLB, toOBJ, toMTL, toUSDA, toFBX, toLuxExchange,
   toSTL, toPLY, toDAE, toDXF3D, worldTriangles,
 } from "../index.js";
-import { readZip } from "../../utils/zipStore.js";
+import { readZip } from "../../project/zipStore.js";
 
 /** Minimal binary FBX 7.4 reader → [{ name, props, children }] (enough to inspect our own output). */
 function readFBX(bytes) {

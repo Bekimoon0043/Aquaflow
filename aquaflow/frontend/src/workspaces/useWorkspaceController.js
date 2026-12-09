@@ -12,9 +12,9 @@ import useEngineeringStore from "../store/engineeringStore";
 import useProjectStore from "../store/projectStore";
 import { useShowStore } from "../store/showStore";
 import { getFixtureProvenance } from "../data/fixtureLibrary";
-import { getFixtureInfo } from "../utils/fixtureTypeResolver";
+import { getFixtureInfo } from "../show/fixtureTypeResolver";
 import { isVerifiedProvenance } from "../data/fixtureProvenance";
-import { apiGet } from "../utils/apiClient";
+import { apiGet } from "../api/apiClient";
 import { poolCenter } from "../engineering/geometryContract";
 import { buildPreflightProject, openDiagnosticFix, publishPreflightResult, runPreflight } from "../preflight/preflight";
 import {

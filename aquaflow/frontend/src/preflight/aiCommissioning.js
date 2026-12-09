@@ -4,7 +4,7 @@
 // here too (the engine redacts again) and every list is capped. Read-only: gathering uses GET
 // /api/faults/alerts and the in-app log; nothing here sends, arms, starts or pulses anything.
 
-import { apiGet, apiPost } from '../utils/apiClient';
+import { apiGet, apiPost } from '../api/apiClient';
 
 export const LIMITS = Object.freeze({ issues: 120, faults: 40, logs: 60, line: 400 });
 

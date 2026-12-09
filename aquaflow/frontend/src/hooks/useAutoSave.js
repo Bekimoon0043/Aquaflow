@@ -9,7 +9,7 @@
  *   - page hide / unload (best effort)
  *
  * A snapshot is written only when the project content changed since the last snapshot or
- * clean save (cheap store change counter — utils/autosavePolicy.js — no JSON hashing), and
+ * clean save (cheap store change counter — project/autosavePolicy.js — no JSON hashing), and
  * large projects back off (≥ 3 min between snapshots above 15 MB, 5 min above 60 MB). The
  * project is stringified exactly once per snapshot; the JSON string is handed to the
  * backend as-is, so the desktop main process does not re-serialise it.
@@ -22,9 +22,9 @@ import { useEffect, useRef, useState } from "react";
 import { useShowStore } from "../store/showStore";
 import useEngineeringStore from "../store/engineeringStore";
 import useProjectStore from "../store/projectStore";
-import { getSnapshotBackend } from "../utils/projectRecovery";
-import { captureProjectData, getFileState, getProjectKey, notify } from "../utils/projectPersistence";
-import { AUTOSAVE_TICK_MS, createProjectChangeTracker, shouldWriteSnapshot } from "../utils/autosavePolicy";
+import { getSnapshotBackend } from "../project/projectRecovery";
+import { captureProjectData, getFileState, getProjectKey, notify } from "../project/projectPersistence";
+import { AUTOSAVE_TICK_MS, createProjectChangeTracker, shouldWriteSnapshot } from "../project/autosavePolicy";
 
 const EDIT_DEBOUNCE_MS = 4000;
 

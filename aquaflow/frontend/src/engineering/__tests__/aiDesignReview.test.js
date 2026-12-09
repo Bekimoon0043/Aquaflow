@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { designReviewInput, findingFixtureIds, pumpFlowBudget, requestDesignReview, REVIEW_WIND_MS } from "../aiDesignReview";
-import { aiErrorMessage } from "../../utils/aiError";
+import { aiErrorMessage } from "../../api/aiError";
 
 // 8 straight jets on a ring, each with a solenoid, on pump A (rated 300 L/min, jets ask 8 × 50);
 // two baskets with no valves on pump B (VFD); one light paired to jet 0.

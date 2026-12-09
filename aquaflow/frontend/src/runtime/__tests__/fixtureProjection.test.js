@@ -9,7 +9,7 @@ import { describe, it, expect, vi } from "vitest";
 import {
   projectFixtures, projectGroups, fixtureFingerprint, assertFixtureConsistency, fixtureGroupId,
 } from "../fixtureProjection.js";
-import { buildRuntimePayload } from "../../utils/runtimeSync.js";
+import { buildRuntimePayload } from "../runtimeSync.js";
 
 const MASTER = [
   { id: "g1", type: "nozzle_geyser", x: 0, y: 0 },

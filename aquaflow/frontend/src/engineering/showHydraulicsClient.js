@@ -7,7 +7,7 @@
  * it at the playhead (linear interpolation between samples; state codes take the earlier
  * sample). Pure apart from `fetchShowTimeline`; never talks to hardware.
  */
-import { apiPost } from "../utils/apiClient.js";
+import { apiPost } from "../api/apiClient.js";
 import { getFixtureProvenance } from "../data/fixtureLibrary.js";
 
 export const GRAVITY = 9.81;

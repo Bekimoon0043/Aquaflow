@@ -6,7 +6,7 @@
 // staff (far left), right-hand item (far right: crescent below, stem and cup above), small star
 // under the chin, hair (the scalloped outline) and the face (everything else inside the ring).
 import fs from "node:fs";
-import { readZip, zipText, createZip } from "/src/utils/zipStore.js";
+import { readZip, zipText, createZip } from "/src/project/zipStore.js";
 import { compileStudio, inventory, newRecipe, readStudio } from "/src/components/programmer/studio/showModel.js";
 
 const [srcPath, out, schedulePath] = process.argv.slice(2);

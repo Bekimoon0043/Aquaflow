@@ -32,7 +32,7 @@ const settleFrames = (frames = 12, maxMs = 1500) => new Promise((resolve) => {
  */
 export async function openSequenceWriter(name, bridge = globalThis.window?.aquaflow?.render) {
   if (bridge?.chooseFolder && bridge?.writeFile) return openDesktopFolderWriter(bridge, { title: "Folder for the PNG frames" });
-  const { createZip } = await import("../../utils/zipStore");
+  const { createZip } = await import("../../project/zipStore");
   return createZipWriter({ createZip, name });
 }
 

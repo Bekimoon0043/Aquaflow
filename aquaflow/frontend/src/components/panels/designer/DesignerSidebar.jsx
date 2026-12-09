@@ -3,9 +3,9 @@
  * verbatim out of PoolGeometryDesigner.jsx so the designer component holds behaviour, not
  * 2,000 lines of markup. Each section receives the designer's state bag `d`.
  */
-import FixtureLibraryBrowser from "../FixtureLibraryBrowser";
-import BasinListPanel from "../BasinListPanel";
-import ProvenanceBadge from "../ProvenanceBadge"; // AF-NEXT-012
+import FixtureLibraryBrowser from "./FixtureLibraryBrowser";
+import BasinListPanel from "./BasinListPanel";
+import ProvenanceBadge from "./ProvenanceBadge"; // AF-NEXT-012
 import { bomCitation } from "../../../engineering/bomEngine"; // AF-NEXT-012
 import { LAND_SURFACE_TYPES } from "../../../engineering/siteSurfaces";
 import { setUnderlayLayerVisible, setUnderlayVisible } from "../../../engineering/cadUnderlay";

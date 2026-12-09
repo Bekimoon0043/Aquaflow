@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import useEngineeringStore from '../../../store/engineeringStore';
 import useProjectStore from '../../../store/projectStore';
 import { useICANPreviewStore } from '../../../store/icanPreviewStore';
-import { liveAssetFiles } from '../../../utils/assetManifest';
+import { liveAssetFiles } from '../../../project/assetManifest';
 import PreviewShowTimeline from './PreviewShowTimeline';
 import { LIBRARY_KEY, exportLibrary, presetFromBuilder } from './patternLibrary';
 import { analyzeSamples, clickTrack } from './musicAnalysis';

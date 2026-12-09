@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { LASER_PRODUCTS, nohdEstimateM, laserClassFor } from "../../../../data/laserLibrary";
 import { FIXTURE_LIBRARY } from "../../../../data/fixtureLibrary";
-import { fixtureMatchesTool, filterFixtureLibrary } from "../../../panels/FixtureLibraryBrowser";
+import { fixtureMatchesTool, filterFixtureLibrary } from "../../../panels/designer/FixtureLibraryBrowser";
 import { fixtureLayerKey, toolLayerKey } from "../../../../engineering/drafting/entities";
 import { PLACEMENT_TOOLS, TOOLS, DEFAULT_LAYERS, getEngineeringSymbol } from "../../../../engineering/drafting/designerCatalog";
 import { generateAutoTracks } from "../../../../runtime/autoTrackGenerator";

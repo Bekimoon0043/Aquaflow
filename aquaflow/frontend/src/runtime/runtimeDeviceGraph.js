@@ -16,7 +16,7 @@
  */
 
 import { RUNTIME_CHANNELS } from "./fixtureRuntimeMapper.js";
-import { getFixtureInfo, getRuntimeType, getFixtureCategory, getFixtureChannels } from "../utils/fixtureTypeResolver.js";
+import { getFixtureInfo, getRuntimeType, getFixtureCategory, getFixtureChannels } from "../show/fixtureTypeResolver.js";
 
 // ============================================================
 // RUNTIME DEVICE GRAPH

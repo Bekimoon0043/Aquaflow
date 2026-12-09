@@ -6,11 +6,11 @@
  * - Quality presets
  * - Screenshot and video export
  */
-import { deriveRuntimeSignals } from "../../utils/runtimeSignalSelector";
+import { deriveRuntimeSignals } from "../../runtime/runtimeSignalSelector";
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { FountainScene, ENVIRONMENTS, CAMERA_MODES, RENDER_QUALITY } from "./FountainScene_v6";
 import { useEngineeringSync } from "../../hooks/useEngineeringSync";
-import { normalizeCameraViews, resolveCameraView, NAMED_CAMERA_MODE } from "../../utils/cameraViews";
+import { normalizeCameraViews, resolveCameraView, NAMED_CAMERA_MODE } from "../../rendering/cameraViews";
 import {
   CAMERA_MOVES, addCameraKey, buildCameraMove, cameraKeyAt, normalizeCameraTrack, removeCameraKey, updateCameraKey,
 } from "./camera/cameraTrack";
@@ -20,8 +20,8 @@ import useEngineeringStore from "../../store/engineeringStore";
 import { useShowStore } from "../../store/showStore";
 import useProjectStore from "../../store/projectStore";
 import { useICANPreviewStore } from "../../store/icanPreviewStore";
-import { createICANPreviewPlan, evaluateICANPreview } from "../../utils/icanPatternPreview";
-import { createFullShowPreview } from "../../utils/fullShowPreview";
+import { createICANPreviewPlan, evaluateICANPreview } from "../../hardware/icanPatternPreview";
+import { createFullShowPreview } from "../../show/fullShowPreview";
 import ICANPreviewControls from "./ICANPreviewControls";
 import HydraulicPreviewPanel, { useEngineeringPreview } from "./HydraulicPreviewPanel";
 // AF-3D-VID-001 - baked (frame-exact) video render.
@@ -30,7 +30,7 @@ import { createBakeSampler } from "../../video/bakeSignalSampler";
 import { resolveExportSong } from "../../video/soundtrack";
 import StudioShowView from "./studio/StudioShowView";
 import { useProgrammerSong, SONG_ASSET } from "../programmer/studio/musicSync";
-import { liveAssetFiles } from "../../utils/assetManifest";
+import { liveAssetFiles } from "../../project/assetManifest";
 // AQ-S3-013 — the 3D view as an editing workspace, not just a render.
 import { SceneEditor } from "./editor/sceneEditor";
 import { SceneGraph } from "./editor/sceneGraph";

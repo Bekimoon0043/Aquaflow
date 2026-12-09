@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { rememberAssetFile } from "../utils/assetManifest.js";
+import { rememberAssetFile } from "../project/assetManifest.js";
 
 export const AQUAFLOW_PROJECT_SCHEMA_VERSION = 2;
 

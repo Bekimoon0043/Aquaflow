@@ -12,7 +12,7 @@
 //   areas      nozzles of one design group and kind, split by where they stand in the fountain
 //              (front / back / left / right / centre) — the units the music is laid onto
 
-import { getFixtureInfo } from '../../../utils/fixtureTypeResolver';
+import { getFixtureInfo } from '../../../show/fixtureTypeResolver';
 import { isLightItem, isWaterItem } from './patternPresets';
 import { orderMembers } from './showModel';
 import { mountHeightOf, aimOf, catchHeightOf, fieldOf } from '../../preview/elevatedNozzles';

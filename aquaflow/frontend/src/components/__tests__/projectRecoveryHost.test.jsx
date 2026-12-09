@@ -10,7 +10,7 @@ const openProjectPath = vi.fn(() => Promise.resolve());
 const relinkAsset = vi.fn(() => Promise.resolve(null));
 let songPrompt = null;
 const recoveryState = { info: { uncleanExit: false, snapshots: [] }, candidate: null, bridge: null };
-vi.mock("../../utils/projectPersistence", async () => {
+vi.mock("../../project/projectPersistence", async () => {
   const notify = (text, level = "info") => window.dispatchEvent(new CustomEvent("aquaflow:project-status", { detail: { text, level } }));
   return {
     restoreSnapshot: vi.fn(), openProjectPath: (...a) => openProjectPath(...a), saveProject: vi.fn(() => Promise.resolve()),
@@ -18,7 +18,7 @@ vi.mock("../../utils/projectPersistence", async () => {
     setSongPrompt: (fn) => { songPrompt = fn; return () => { if (songPrompt === fn) songPrompt = null; }; },
   };
 });
-vi.mock("../../utils/projectRecovery", () => ({
+vi.mock("../../project/projectRecovery", () => ({
   findRecoveryCandidate: () => recoveryState.candidate,
   getSnapshotBackend: () => ({ recoveryInfo: () => Promise.resolve(recoveryState.info), markClean: () => Promise.resolve() }),
   desktopProjectBridge: () => recoveryState.bridge,

@@ -13,7 +13,7 @@
 > | `test_path_safety.py` | Safe file names and ids; traversal refused on show, audio, program, geometry and bundle routes; UTF-8 show round trip; `sync-to-show` pump clips carry start/end |
 > | `test_hardware_value_safety.py` | NaN/inf never become output (gate, ceilings, VFD); S7 integer range encoding; PLC tag validation and gating; atomic snap7 bit write; consistent signed reads; link-loss reporting and reconnect; E-stop stops the VFD; bounded fault log with history |
 > | `test_websocket_robustness.py` | Malformed frames and invalid arguments answered with errors; the socket survives and is unregistered on exit |
-> | `frontend/src/utils/__tests__/apiAuth.test.js` | Token header only for backend URLs; WebSocket token query |
+> | `frontend/src/api/__tests__/apiAuth.test.js` | Token header only for backend URLs; WebSocket token query |
 
 Two fast unit/contract suites plus an end-to-end playback smoke test.
 
@@ -86,7 +86,7 @@ npm install        # includes vitest
 npm test
 ```
 
-Config: [frontend/vitest.config.js](frontend/vitest.config.js). Tests in `src/utils/__tests__/` and `src/data/__tests__/`:
+Config: [frontend/vitest.config.js](frontend/vitest.config.js). Tests live in `__tests__/` folders next to the code they cover (for example `src/project/__tests__/`, `src/data/__tests__/`):
 
 | File | Covers |
 |------|--------|
@@ -99,10 +99,10 @@ Config: [frontend/vitest.config.js](frontend/vitest.config.js). Tests in `src/ut
 | `dependency/__tests__/dependencyGraph.test.js` | The Equipment Dependency Graph (AQ-X-008) — `buildDependencyGraph` from fixtures (nodes/edges), conflict flagging (address clash, missing dep, cycle w/o DAG false positives, SPOF, orphan), and `layoutGraph` positioning + conflict highlighting for the `DependencyGraphPanel` SVG. |
 | `validation/__tests__/liveValidation.test.js` | Real-Time Validation (AQ-X-011) — `validateSystem` produces prioritised results for the `RealtimeValidationPanel`: identity (duplicate/missing id), value ranges (DMX channel/universe, intensity), placement, dependency-graph conflicts, and live safety status; each error carries a **target fixture id for immediate highlighting**; and a **100 ms latency budget** is verified (500-fixture design validated well under budget, measured + wall-clock). |
 | `weather/__tests__/windDrift.test.js` | Wind Drift Safety (AQ-X-012) — the frontend mirror behind the `WindDriftPanel`: drift from weather, drifted safety zones + keep-clear/barrier breaches (calm = splash radius, centroid centre, deterministic recompute), and severity-ranked operator warnings incl. gust-only breach. |
-| `utils/__tests__/apiClient.test.js` | Backend API client (AQ-X-014) — `apiUrl` path joining, `apiGet`/`apiPost` JSON request/response handling, and error surfacing (throws the backend `detail`); the client behind the Engineering Tools / Mobile Monitoring / Collaboration panels that wire the hydraulics, nozzles, BOM, P&ID, energy, weather, mobile and collab APIs to the UI. |
-| `utils/__tests__/analytics.test.js` | Client usage analytics (AQ-S4-003) — a stable anonymous (non-identity) session id, `trackEvent`/`trackFeature` post to `/api/analytics/track`, consent gating (no collection when opted out), and graceful offline swallow. |
+| `api/__tests__/apiClient.test.js` | Backend API client (AQ-X-014) — `apiUrl` path joining, `apiGet`/`apiPost` JSON request/response handling, and error surfacing (throws the backend `detail`); the client behind the Engineering Tools / Mobile Monitoring / Collaboration panels that wire the hydraulics, nozzles, BOM, P&ID, energy, weather, mobile and collab APIs to the UI. |
+| `telemetry/__tests__/analytics.test.js` | Client usage analytics (AQ-S4-003) — a stable anonymous (non-identity) session id, `trackEvent`/`trackFeature` post to `/api/analytics/track`, consent gating (no collection when opted out), and graceful offline swallow. |
 | `docs/__tests__/docs.test.js` | Documentation Center (AQ-S4-006) — bundled article library (unique ids, categories), **ranked full-text search** (title/tag over body, tag matches, empty/stopword queries), **offline mode** (works with no `fetch`; `OFFLINE_AVAILABLE`), and **context-sensitive help** (panel key → relevant articles, e.g. `engtools` → hydraulics/pumps/valves; last-panel tracking). |
-| `utils/__tests__/crashReporter.test.js` | Client crash reporter (AQ-S4-002) — `buildCrashPayload` maps a JS `Error` to the backend crash schema, `reportCrash` uploads to `/api/crash/report` (dedupes an identical burst, swallows a backend-unreachable error), and `installGlobalCrashHandler` auto-captures `window` error / unhandledrejection events. |
+| `telemetry/__tests__/crashReporter.test.js` | Client crash reporter (AQ-S4-002) — `buildCrashPayload` maps a JS `Error` to the backend crash schema, `reportCrash` uploads to `/api/crash/report` (dedupes an identical burst, swallows a backend-unreachable error), and `installGlobalCrashHandler` auto-captures `window` error / unhandledrejection events. |
 | `environment/__tests__/materialLibrary.test.js` | Environment & Material Library (AQ-S3-008) — **≥20 built-in environments** (unique ids, all 8 parameters within the spec ranges) and **≥20 PBR materials** (roughness/metalness/ior/transmission/clearcoat/reflectivity in range, polished-stainless & water-surface constants, `buildThreeMaterial` config), **user customization** (save/edit/delete custom presets, value clamping, 50-env/100-material slot limits), and the physics formulas (Fresnel ≈0.022, wind ripple 3 mm, mist visibility 0.941, inverse-square attenuation, wind cutoff, reflection budget). |
 
 ## Fixture library (AQ-S2-011)

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Vector3 } from 'three';
-import { EasyScene } from '../../panels/easy/EasyScene';
-import { basinPolygon, poolShape, sceneItems, showJets } from '../../panels/easy/sceneData';
+import { EasyScene } from '../../panels/designer/easy/EasyScene';
+import { basinPolygon, poolShape, sceneItems, showJets } from '../../panels/designer/easy/sceneData';
 import { createShowHistory } from '../../preview/studio/showHistory';
-import { previewPlanProject } from '../../../utils/fullShowPreview';
-import { createFullShowPreview } from '../../../utils/fullShowPreview';
-import { createICANPreviewPlan } from '../../../utils/icanPatternPreview';
+import { previewPlanProject } from '../../../show/fullShowPreview';
+import { createFullShowPreview } from '../../../show/fullShowPreview';
+import { createICANPreviewPlan } from '../../../hardware/icanPatternPreview';
 import useEngineeringStore from '../../../store/engineeringStore';
 import useProjectStore from '../../../store/projectStore';
 import { poolCenter } from '../../../engineering/geometryContract';

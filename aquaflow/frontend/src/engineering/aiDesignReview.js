@@ -4,8 +4,8 @@
 // basin splash / wind limits and the pump flow budget. Text only — no drawings, no files.
 // Advice only: nothing here changes the design.
 
-import { apiPost } from '../utils/apiClient';
-export { aiErrorMessage } from '../utils/aiError';
+import { apiPost } from '../api/apiClient';
+export { aiErrorMessage } from '../api/aiError';
 import { inventory, readStudio, resolveMembers } from '../components/programmer/studio/showModel';
 import { readFountainDesign } from '../components/programmer/studio/fountainDesign';
 import { buildSiteModel } from '../components/programmer/studio/siteCapability';

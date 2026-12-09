@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { evaluateShowFrameAt } from "../../../show/evaluateShowFrame";
-import { createFullShowPreview, evaluateFullShowPreview } from "../../../utils/fullShowPreview";
+import { createFullShowPreview, evaluateFullShowPreview } from "../../../show/fullShowPreview";
 import { createShowHistory } from "../studio/showHistory";
-import { outletsOf } from "../../panels/easy/EasyScene";
+import { outletsOf } from "../../panels/designer/easy/EasyScene";
 
 const project = {
   fixtures: [{ id: "vario", type: "nozzle_fan_large", engineering: { jetHeightM: 9 } }],

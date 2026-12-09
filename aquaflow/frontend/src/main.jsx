@@ -2,9 +2,9 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
 import AppLicenseGate from './components/AppLicenseGate.jsx'
-import { installGlobalCrashHandler } from './utils/crashReporter'
-import { trackEvent } from './utils/analytics'
-import { installApiAuth } from './utils/apiAuth'
+import { installGlobalCrashHandler } from './telemetry/crashReporter'
+import { trackEvent } from './telemetry/analytics'
+import { installApiAuth } from './api/apiAuth'
 
 // Attach the optional API token to every backend request (no-op when none is set).
 installApiAuth()

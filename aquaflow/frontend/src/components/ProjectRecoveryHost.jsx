@@ -18,11 +18,11 @@
  *  - The Windows memory / page-file banner (MemoryBanner).
  */
 import { useEffect, useRef, useState } from "react";
-import { findRecoveryCandidate, getSnapshotBackend, desktopProjectBridge } from "../utils/projectRecovery";
+import { findRecoveryCandidate, getSnapshotBackend, desktopProjectBridge } from "../project/projectRecovery";
 import {
   restoreSnapshot, openProjectPath, saveProject, packageProject, relinkAsset, notify, setSongPrompt,
-} from "../utils/projectPersistence";
-import { assetReportNeedsAttention, verifiedAssetSummary } from "../utils/assetManifest";
+} from "../project/projectPersistence";
+import { assetReportNeedsAttention, verifiedAssetSummary } from "../project/assetManifest";
 import MemoryBanner from "./MemoryBanner";
 
 const PROMPT_DONE_KEY = "aquaflow.recoveryPromptHandled";

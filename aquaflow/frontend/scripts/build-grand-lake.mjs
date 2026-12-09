@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import crypto from "node:crypto";
 import path from "node:path";
-import { readZip, zipText, createZip } from "/src/utils/zipStore.js";
+import { readZip, zipText, createZip } from "/src/project/zipStore.js";
 import { getDefaultEngineering, getFixtureType } from "/src/data/fixtureLibrary.js";
 import { compileStudio, inventory, readStudio } from "/src/components/programmer/studio/showModel.js";
 import { builderGroups } from "/src/components/programmer/studio/patternPresets.js";

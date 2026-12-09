@@ -8,7 +8,7 @@ import { laserDiagnostics } from "../laserPreflight";
 import { evaluateShowFrameAt } from "../../../../show/evaluateShowFrame";
 import { generateAutoTracks } from "../../../../runtime/autoTrackGenerator";
 import { compileStudio, inventory, newRecipe, readStudio } from "../../../programmer/studio/showModel";
-import { createFullShowPreview } from "../../../../utils/fullShowPreview";
+import { createFullShowPreview } from "../../../../show/fullShowPreview";
 
 const len = (v) => Math.hypot(v.x, v.y, v.z);
 const deg = (a, b) => (Math.acos(Math.min(1, a.x * b.x + a.y * b.y + a.z * b.z)) * 180) / Math.PI;

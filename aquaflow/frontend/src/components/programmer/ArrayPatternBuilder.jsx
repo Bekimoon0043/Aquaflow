@@ -5,7 +5,7 @@ import {
   ARRAY_TARGETS,
   createArrayPatternPlan,
   getArrayTargetFixtures,
-} from "../../utils/arrayPatternEngine";
+} from "../../show/arrayPatternEngine";
 import ArrayNozzleSelector from "./ArrayNozzleSelector";
 
 const STORAGE_KEY = "aquaflow_custom_array_patterns_v1";

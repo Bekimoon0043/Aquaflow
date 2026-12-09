@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { readZip, zipText, createZip } from '/src/utils/zipStore.js';
+import { readZip, zipText, createZip } from '/src/project/zipStore.js';
 import { compileStudio, inventory, newRecipe } from '/src/components/programmer/studio/showModel.js';
 import { motionPatternRecipes } from '/src/components/programmer/studio/motionPatterns.js';
 

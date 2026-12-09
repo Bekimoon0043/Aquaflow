@@ -10,7 +10,7 @@
 // default. It can never be permanently dismissed while the flag is FALSE, so the
 // "simulated output" claim can't silently disappear.
 import { useEffect, useState } from "react";
-import { apiGet } from "../utils/apiClient";
+import { apiGet } from "../api/apiClient";
 
 const DEFAULT_TEXT = "Hardware not commissioned — simulated output only";
 

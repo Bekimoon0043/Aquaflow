@@ -9,12 +9,12 @@
  * all selected families); a field whose values differ shows "mixed" until it is set.
  */
 import { getDefaultEngineering } from "../../../data/fixtureLibrary";
-import SiemensFixtureLink from "../siemens/SiemensFixtureLink";
-import FixtureTrustPanel from "../FixtureTrustPanel"; // AF-NEXT-012
+import SiemensFixtureLink from "../hardware/siemens/SiemensFixtureLink";
+import FixtureTrustPanel from "./FixtureTrustPanel"; // AF-NEXT-012
 import { FIXTURE_TYPES } from "../../../engineering/drafting/designerCatalog";
 import { MIXED, sharedFieldValues } from "../../../engineering/drafting/selection";
 import { deliveredDuty } from "../../../engineering/pumpDuty";
-import FixtureConnectionsSection from "../connections/FixtureConnectionsSection"; // pump / valve / nozzle / light links
+import FixtureConnectionsSection from "./connections/FixtureConnectionsSection"; // pump / valve / nozzle / light links
 
 const t = (f) => String(f?.type || "");
 const KNOWN_FAMILY = (type) => /^(nozzle|light|pump|valve|solenoid|air|fuel|flame|motion|sensor|safety|control|power|vfd|filter|uv|dosing)/.test(type)

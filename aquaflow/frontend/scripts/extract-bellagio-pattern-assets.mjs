@@ -2,7 +2,7 @@
 //   vite-node --root . scripts/extract-bellagio-pattern-assets.mjs <show.aquapkg> [out.aqpattern.json]
 import fs from "node:fs";
 import path from "node:path";
-import { readZip, zipText } from "/src/utils/zipStore.js";
+import { readZip, zipText } from "/src/project/zipStore.js";
 import { readStudio } from "/src/components/programmer/studio/showModel.js";
 import { exportPatterns, showBlocks } from "/src/components/programmer/studio/showBlocks.js";
 

@@ -13,7 +13,7 @@
  * Simulation only — nothing here reaches a hardware driver.
  */
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { previewPlanProject } from "../../utils/fullShowPreview";
+import { previewPlanProject } from "../../show/fullShowPreview";
 import useEngineeringStore from "../../store/engineeringStore";
 import {
   fetchShowTimeline, sampleHydraulicTimeline, samplePumps, activeHydraulicDiagnostics,

@@ -5,10 +5,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { useAutoSave } from "../useAutoSave.js";
-import { __resetSnapshotBackendForTests } from "../../utils/projectRecovery.js";
+import { __resetSnapshotBackendForTests } from "../../project/projectRecovery.js";
 import {
   isContentChange, shouldWriteSnapshot, minSnapshotGapMs, LARGE_PROJECT_BYTES, LARGE_PROJECT_MIN_GAP_MS,
-} from "../../utils/autosavePolicy.js";
+} from "../../project/autosavePolicy.js";
 import { useShowStore } from "../../store/showStore.js";
 
 let backend;

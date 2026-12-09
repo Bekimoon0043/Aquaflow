@@ -8,7 +8,7 @@ import { resolveFixtureGroup } from "../hooks/fixtureTypeMap";
 import { cadFrame, cadToPlan, planToCad, cadRotationToPlan } from "./geometryContract";
 import { createCadUnderlay, createCadUnderlayFromEntities } from "./cadUnderlay";
 import { LAND_SURFACE_TYPES } from "./siteSurfaces";
-import { apiUrl } from "../utils/apiClient";
+import { apiUrl } from "../api/apiClient";
 
 /** Client-side (main-thread dxf-parser) fallback cap. */
 export const CAD_MAX_BYTES = 10 * 1024 * 1024;

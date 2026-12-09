@@ -5,8 +5,8 @@
 // so this builds a pure (t) => signals function from the same selectors the
 // preview uses. Sources mirror PreviewPanel: site design preview > timeline.
 
-import { deriveRuntimeSignals } from "../utils/runtimeSignalSelector";
-import { evaluateICANPreview } from "../utils/icanPatternPreview";
+import { deriveRuntimeSignals } from "../runtime/runtimeSignalSelector";
+import { evaluateICANPreview } from "../hardware/icanPatternPreview";
 
 /**
  * @param {object} ctx

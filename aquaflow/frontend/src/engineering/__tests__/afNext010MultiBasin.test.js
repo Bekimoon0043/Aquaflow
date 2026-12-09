@@ -102,7 +102,7 @@ describe("AF-NEXT-010 import: every chosen basin becomes a basin", () => {
   });
 
   it("the import dialog lists 2 basins and enables Import; a unitless drawing must confirm units first", async () => {
-    const { default: CADImportDialog } = await import("../../components/panels/CADImportDialog");
+    const { default: CADImportDialog } = await import("../../components/panels/designer/CADImportDialog");
     const html = renderToString(React.createElement(CADImportDialog, {
       currentProject: { name: "Site", fixtures: [] }, onApply() {}, onClose() {}, initialImport: { response: clone(importResponse), fileName: "two_basins.dxf" },
     })).replace(/<!-- -->/g, "");

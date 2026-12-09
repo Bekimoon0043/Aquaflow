@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest'
 import { REFERENCE_PRODUCTS } from '../fixtureReferenceProducts'
 import { FIXTURE_LIBRARY, getFixtureType } from '../fixtureLibrary'
-import { getFixtureInfo } from '../../utils/fixtureTypeResolver'
+import { getFixtureInfo } from '../../show/fixtureTypeResolver'
 import { resolveFixtureType, classifyFixtureType, fixturesToNozzleConfigs, resolveFixtureGroup } from '../../hooks/fixtureTypeMap'
 import { isWaterNozzleFixture } from '../../engineering/hydraulicAdapter'
 

@@ -1,6 +1,6 @@
 import { generateAutoTracks } from '../../../runtime/autoTrackGenerator';
-import { createSiteWaterTrack } from '../../../utils/siteShowCompiler';
-import { getFixtureInfo } from '../../../utils/fixtureTypeResolver';
+import { createSiteWaterTrack } from '../../../show/siteShowCompiler';
+import { getFixtureInfo } from '../../../show/fixtureTypeResolver';
 import { evaluateShowFrameAt, groupInherits, recipeAudible } from '../../../show/evaluateShowFrame';
 import { fieldChannels, memberGeometry } from './wavePatterns';
 import { followHardware } from './hardwareFollow';

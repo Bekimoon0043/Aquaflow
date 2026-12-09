@@ -14,7 +14,7 @@
 // jets → sun rays (130); the two swords → bokku (2 × 128); the mushrooms/V cones → Varios (22); the
 // big arcs → the 6 diagonal rainbows; the two ovals of jets → the ∞ (240 1D, path-aligned).
 import fs from "node:fs";
-import { readZip, zipText, createZip } from "/src/utils/zipStore.js";
+import { readZip, zipText, createZip } from "/src/project/zipStore.js";
 import { compileStudio, inventory, newRecipe, readStudio } from "/src/components/programmer/studio/showModel.js";
 import { poolCenter } from "/src/engineering/geometryContract.js";
 

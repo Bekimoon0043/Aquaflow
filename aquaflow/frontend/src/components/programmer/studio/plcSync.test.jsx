@@ -8,7 +8,7 @@ import useEngineeringStore from '../../../store/engineeringStore';
 import useProjectStore from '../../../store/projectStore';
 
 const request = vi.fn();
-vi.mock('../../../utils/siemensSite', async (orig) => ({ ...(await orig()), siemensRequest: (...a) => request(...a) }));
+vi.mock('../../../hardware/siemensSite', async (orig) => ({ ...(await orig()), siemensRequest: (...a) => request(...a) }));
 const { default: SiemensShowControls } = await import('../SiemensShowControls');
 
 // Four 4 m jets with their own solenoid and light on one pump.

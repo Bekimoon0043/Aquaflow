@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { SECTION_LIBRARY_KEY, MAX_SECTION_FILE_SIZE, readSectionLibrary, saveShowSection, validateShowSection } from "../../utils/showSections";
-import { getPatternBlocks } from "../../utils/patternBlocks";
+import { SECTION_LIBRARY_KEY, MAX_SECTION_FILE_SIZE, readSectionLibrary, saveShowSection, validateShowSection } from "../../show/showSections";
+import { getPatternBlocks } from "../../show/patternBlocks";
 import { useICANPreviewStore } from "../../store/icanPreviewStore";
 
 const button = { padding: "7px 9px", border: "1px solid #34526c", borderRadius: 4, background: "#12293b", color: "#bce7fc", cursor: "pointer", fontSize: 11 };

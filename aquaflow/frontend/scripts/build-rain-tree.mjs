@@ -11,7 +11,7 @@
 //   vite-node build-rain-tree.mjs <template.aquapkg> <out.aquapkg>
 // Plan: x = across, plan y = depth (audience on +y), z = height (m).
 import fs from "node:fs";
-import { readZip, zipText, createZip } from "/src/utils/zipStore.js";
+import { readZip, zipText, createZip } from "/src/project/zipStore.js";
 import { getDefaultEngineering } from "/src/data/fixtureLibrary.js";
 import { compileStudio, inventory, newRecipe, readStudio } from "/src/components/programmer/studio/showModel.js";
 import { readFountainDesign } from "/src/components/programmer/studio/fountainDesign.js";

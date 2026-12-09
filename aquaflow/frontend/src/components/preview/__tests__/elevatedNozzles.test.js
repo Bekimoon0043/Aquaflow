@@ -15,7 +15,7 @@ import { RENDER_PHYSICS, speedForApex, simulateFlight, fallTime, SOLVER_DT } fro
 import { fixturesToNozzleConfigs, classifyFixtureType, resolveFixtureType } from "../../../hooks/fixtureTypeMap";
 import { jetLanding, testLanding } from "../../../engineering/splashEnvelope";
 import { footprint, travelTime, riseTime } from "../waterPhysics";
-import { getFixtureInfo } from "../../../utils/fixtureTypeResolver";
+import { getFixtureInfo } from "../../../show/fixtureTypeResolver";
 import { generateAutoTracks } from "../../../runtime/autoTrackGenerator";
 
 const W = RENDER_PHYSICS.water;

@@ -11,7 +11,7 @@
 //              stainless tray at the trunk's foot so the water stops where the trunk ends.
 import fs from "node:fs";
 import path from "node:path";
-import { readZip, zipText, createZip } from "/src/utils/zipStore.js";
+import { readZip, zipText, createZip } from "/src/project/zipStore.js";
 import { getDefaultEngineering } from "/src/data/fixtureLibrary.js";
 import { compileStudio, inventory, newRecipe, readStudio } from "/src/components/programmer/studio/showModel.js";
 import { readFountainDesign } from "/src/components/programmer/studio/fountainDesign.js";

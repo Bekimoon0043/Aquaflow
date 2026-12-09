@@ -4,7 +4,7 @@
 // beat grid is sent along so both analyses share one grid. Fast mode (browser only) stays the
 // default; deep results are cached per song by the engine and stored on the song analysis.
 
-import { apiGet, apiPost } from '../../../utils/apiClient';
+import { apiGet, apiPost } from '../../../api/apiClient';
 import { decodeSong } from './musicSync';
 
 export const DEEP_RATE = 11025;

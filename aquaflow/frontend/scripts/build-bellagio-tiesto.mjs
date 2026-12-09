@@ -11,7 +11,7 @@
 // Timing: the song (identical to the film's soundtrack, lag 0.0 s) is 128.02 BPM, first beat 0.239 s;
 // section times and hits come from its energy curve and from what the film shows at the same moment.
 import fs from "node:fs";
-import { readZip, zipText, createZip } from "/src/utils/zipStore.js";
+import { readZip, zipText, createZip } from "/src/project/zipStore.js";
 import { compileStudio, inventory, newRecipe, readStudio } from "/src/components/programmer/studio/showModel.js";
 import { getDefaultEngineering } from "/src/data/fixtureLibrary.js";
 

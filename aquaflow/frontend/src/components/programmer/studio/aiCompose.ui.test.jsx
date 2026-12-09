@@ -6,9 +6,9 @@ import useEngineeringStore from '../../../store/engineeringStore';
 import useProjectStore from '../../../store/projectStore';
 import { SITES } from './evalCorpus';
 
-vi.mock('../../../utils/apiClient', () => ({ apiPost: vi.fn(), apiGet: vi.fn(async () => ({})), apiUrl: (p) => `/api${p}` }));
+vi.mock('../../../api/apiClient', () => ({ apiPost: vi.fn(), apiGet: vi.fn(async () => ({})), apiUrl: (p) => `/api${p}` }));
 vi.mock('./StudioPreview', () => ({ default: () => null }));
-import { apiPost } from '../../../utils/apiClient';
+import { apiPost } from '../../../api/apiClient';
 import ShowStudio from './ShowStudio';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;

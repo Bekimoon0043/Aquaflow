@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import useProjectStore from '../../../store/projectStore';
-import { siemensRequest } from '../../../utils/siemensSite';
-import { explainS7Error } from '../../../utils/siemensDevices';
-import { apiGet, apiPost } from '../../../utils/apiClient';
+import { siemensRequest } from '../../../hardware/siemensSite';
+import { explainS7Error } from '../../../hardware/siemensDevices';
+import { apiGet, apiPost } from '../../../api/apiClient';
 import { compileMessage } from '../SiemensShowControls';
-import SiemensPlcMonitor from '../../panels/siemens/SiemensPlcMonitor';
+import SiemensPlcMonitor from '../../panels/hardware/siemens/SiemensPlcMonitor';
 import { clipsForPlc, nozzleLinks } from './plcLimits';
 import { compileForSite, readStudio } from './showModel';
 import { syncSummary } from './plcSync';
 import { applySiteSync, buildSyncModel, clickTrackWav, patchSync, readSync, syncTestClips } from './siteSync';
 import SiteSyncDialog from './SiteSyncDialog';
-import '../../panels/siemens/siemensSetup.css';
+import '../../panels/hardware/siemens/siemensSetup.css';
 
 export const PLAY_STEPS = ['Compile', 'Verify', 'Safety arm', 'Arm PLC', 'Start'];
 

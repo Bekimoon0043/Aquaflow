@@ -3,7 +3,7 @@
 // Nothing here touches fixture data; the output is committed through the normal
 // studio change → compile → 3D preview path, so it is editable and undoable like any
 // hand-made pattern.
-import { getFixtureInfo } from '../../../utils/fixtureTypeResolver';
+import { getFixtureInfo } from '../../../show/fixtureTypeResolver';
 import { autoGroups, newRecipe, orderMembers, primaryTrack, resolveMembers, uid } from './showModel';
 
 const clamp = (value, lo, hi) => Math.min(hi, Math.max(lo, value));

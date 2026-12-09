@@ -3634,7 +3634,7 @@ export class FountainScene {
   }
   /**
    * AF-NEXT-002: hold the camera on a saved project view ({position, target} in world
-   * metres, see utils/cameraViews.js). Passing null clears it. In editor mode the
+   * metres, see rendering/cameraViews.js). Passing null clears it. In editor mode the
    * editor owns navigation, so the view is applied once and the editor takes over.
    */
   setNamedView(view) {

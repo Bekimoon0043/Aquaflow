@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from "react";
-import { siemensRequest, programmerSiemensClips } from "../../utils/siemensSite";
-import { explainS7Error } from "../../utils/siemensDevices";
-import { apiGet, apiPost } from "../../utils/apiClient";
+import { siemensRequest, programmerSiemensClips } from "../../hardware/siemensSite";
+import { explainS7Error } from "../../hardware/siemensDevices";
+import { apiGet, apiPost } from "../../api/apiClient";
 import useProjectStore from "../../store/projectStore";
 import "./siemensShowControls.css";
 import { currentPlcShow, syncMessage } from "./studio/plcSync"; // Site sync: fire early vs the music
-import AiCommissioningHelp from "../panels/AiCommissioningHelp"; // ✦ Ask AI about PLC faults (advice only)
+import AiCommissioningHelp from "../panels/ai/AiCommissioningHelp"; // ✦ Ask AI about PLC faults (advice only)
 
 export function SiemensLinkStatus({ status, mode }) {
   const simulated = mode === "simulated";

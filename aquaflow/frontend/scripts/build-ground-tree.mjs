@@ -9,7 +9,7 @@
 // Note: AquaFlow's preview does not simulate jet-on-jet collision, so it shows the three jet heads
 // overlapping at each point; the real bloom from the collision is larger and softer.
 import fs from "node:fs";
-import { readZip, zipText, createZip } from "/src/utils/zipStore.js";
+import { readZip, zipText, createZip } from "/src/project/zipStore.js";
 import { getDefaultEngineering } from "/src/data/fixtureLibrary.js";
 import { compileStudio, inventory, newRecipe, readStudio } from "/src/components/programmer/studio/showModel.js";
 import { readFountainDesign } from "/src/components/programmer/studio/fountainDesign.js";

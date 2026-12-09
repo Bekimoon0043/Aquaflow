@@ -9,13 +9,13 @@ Every view asks the same question: "what is fixture X doing at show time t?" The
 | View | Adapter | Notes |
 | --- | --- | --- |
 | Show Studio timeline and plan | `studio/showModel.js` `sampleClips` | value = highest active channel level; colour = evaluated colour |
-| Embedded 3D preview (Studio) | `utils/fullShowPreview.js` `evaluateFullShowPreview` | maps the frame onto the renderer's `fixtureIntensities` / `fixtureLightStates` / `fixtureMotion` |
-| Full 3D preview (PreviewPanel) and design preview | `utils/icanPatternPreview.js` → the above; `designClips` branch evaluated canonically | |
+| Embedded 3D preview (Studio) | `show/fullShowPreview.js` `evaluateFullShowPreview` | maps the frame onto the renderer's `fixtureIntensities` / `fixtureLightStates` / `fixtureMotion` |
+| Full 3D preview (PreviewPanel) and design preview | `hardware/icanPatternPreview.js` → the above; `designClips` branch evaluated canonically | |
 | Video export | `video/bakeSignalSampler.js` → `evaluateICANPreview` | no code change; inherits the adapter |
-| Legacy track timeline | `utils/runtimeSignalSelector.js` `deriveRuntimeSignals` | uses the canonical fade/curve function and `[start, end)` window; its group/global signal model is unchanged |
-| Dry run | `utils/dryRunPreview.js` | level channels come from the canonical frame; motion positions remain event-evaluated |
-| Event compiler | `utils/runtimeEventCompiler.js` | fade events reproduce the canonical envelope; overlaps become `OVERLAP` warnings |
-| Frame compiler | `utils/showProgrammerCompiler.js` | ordinary clips are evaluated canonically; effect templates unchanged |
+| Legacy track timeline | `runtime/runtimeSignalSelector.js` `deriveRuntimeSignals` | uses the canonical fade/curve function and `[start, end)` window; its group/global signal model is unchanged |
+| Dry run | `show/dryRunPreview.js` | level channels come from the canonical frame; motion positions remain event-evaluated |
+| Event compiler | `runtime/runtimeEventCompiler.js` | fade events reproduce the canonical envelope; overlaps become `OVERLAP` warnings |
+| Frame compiler | `show/showProgrammerCompiler.js` | ordinary clips are evaluated canonically; effect templates unchanged |
 | Siemens PLC frames | `backend/engine/siemens_site.py` `frame_at` → `show_frame.py` | |
 | Legacy backend timeline | `backend/engine/show_engine.py` `_evaluate_timeline` | canonical fades plus highest-takes-precedence per device and type |
 

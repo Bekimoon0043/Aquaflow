@@ -1,4 +1,4 @@
-import { createFullShowPreview } from "../utils/fullShowPreview";
+import { createFullShowPreview } from "../show/fullShowPreview";
 import { useICANPreviewStore } from "../store/icanPreviewStore";
 
 export function loadEasyFountainPreview(result) {

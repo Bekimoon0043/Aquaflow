@@ -18,14 +18,14 @@ import {
   SHOW_FRAME_VERSION, FRAME_TOLERANCE,
 } from "../evaluateShowFrame";
 import { sampleClips } from "../../components/programmer/studio/showModel";
-import { createFullShowPreview, evaluateFullShowPreview } from "../../utils/fullShowPreview";
-import { createICANPreviewPlan, evaluateICANPreview } from "../../utils/icanPatternPreview";
+import { createFullShowPreview, evaluateFullShowPreview } from "../fullShowPreview";
+import { createICANPreviewPlan, evaluateICANPreview } from "../../hardware/icanPatternPreview";
 import { useICANPreviewStore } from "../../store/icanPreviewStore";
 import { createBakeSampler } from "../../video/bakeSignalSampler";
-import { createDryRunPreviewSession } from "../../utils/dryRunPreview";
-import { compileShow as compileEvents, evaluateAllChannels } from "../../utils/runtimeEventCompiler";
-import { compileShow as compileFrames } from "../../utils/showProgrammerCompiler";
-import { deriveRuntimeSignals } from "../../utils/runtimeSignalSelector";
+import { createDryRunPreviewSession } from "../dryRunPreview";
+import { compileShow as compileEvents, evaluateAllChannels } from "../../runtime/runtimeEventCompiler";
+import { compileShow as compileFrames } from "../showProgrammerCompiler";
+import { deriveRuntimeSignals } from "../../runtime/runtimeSignalSelector";
 
 const project = { fixtures: golden.fixtures, clips: golden.clips };
 const LEVEL = golden.tolerance.level;

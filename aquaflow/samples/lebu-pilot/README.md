@@ -29,7 +29,7 @@ No dependency has to be relinked to see the layout and the programmed colours. T
 ```
 cd aquaflow/frontend
 npx vite-node ../tools/validate_lebu_fountain.mjs   # prints present/missing/changed for every asset
-npx vitest run src/utils/__tests__/lebuPilot.test.js
+npx vitest run src/project/__tests__/lebuPilot.test.js
 ```
 
 Plain `node` cannot run the validator because the frontend uses extensionless imports. Use `vite-node`, which ships with vitest.

@@ -1,5 +1,5 @@
 import { Component } from "react";
-import { reportCrash } from "../utils/crashReporter";
+import { reportCrash } from "../telemetry/crashReporter";
 
 // Contains a render crash to one workspace. Without it React unmounts the whole app and the
 // desktop window goes black; with it the operator sees the error and can remount the panel.

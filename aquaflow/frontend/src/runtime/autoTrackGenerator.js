@@ -117,7 +117,7 @@ const FALLBACK_PALETTE = [
 // both short names ("geyser") and Pool Designer prefixed names
 // ("nozzle_geyser").
 
-import { getFixtureCategory } from "../utils/fixtureTypeResolver.js";
+import { getFixtureCategory } from "../show/fixtureTypeResolver.js";
 import { isSteelFrameType } from "../components/preview/elevatedNozzles.js";
 
 export function getEquipmentCategory(type = "") {
@@ -146,7 +146,7 @@ export function getEquipmentCategory(type = "") {
 // fixture has no groupId field (e.g. fixtures created before the groupId
 // patch, or imported from an older project file).
 
-import { getDefaultGroupId as getResolverGroupId } from "../utils/fixtureTypeResolver.js";
+import { getDefaultGroupId as getResolverGroupId } from "../show/fixtureTypeResolver.js";
 
 export function getDefaultGroupId(type) {
   return getResolverGroupId(type);

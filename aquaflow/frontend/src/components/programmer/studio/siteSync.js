@@ -45,7 +45,7 @@
 import { COLUMN_VT, travelTime, visibleLead } from '../../preview/waterPhysics';
 import { readFountainDesign } from './fountainDesign';
 import { inferFront } from './siteCapability';
-import { getFixtureInfo } from '../../../utils/fixtureTypeResolver';
+import { getFixtureInfo } from '../../../show/fixtureTypeResolver';
 import { isLightItem } from './patternPresets';
 
 export const SYNC_VERSION = 1;

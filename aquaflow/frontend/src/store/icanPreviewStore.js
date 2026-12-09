@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { createICANPreviewPlan } from "../utils/icanPatternPreview";
+import { createICANPreviewPlan } from "../hardware/icanPatternPreview";
 
 // Deliberately independent of showStore, WebSocket, and hardware API clients.
 const now = () => performance.now();

@@ -8,7 +8,7 @@ import { useICANPreviewStore } from '../../../store/icanPreviewStore';
 import PreviewShowTimeline from './PreviewShowTimeline';
 import { analyzeStem, drumTrack, toneTrack } from './stemAnalysis';
 import { withStems } from './stemSync';
-import { liveAssetFiles } from '../../../utils/assetManifest';
+import { liveAssetFiles } from '../../../project/assetManifest';
 import { analyzeSamples, clickTrack } from './musicAnalysis';
 import { hashFile } from './musicSync';
 

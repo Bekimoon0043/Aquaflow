@@ -16,7 +16,7 @@
 //   Ring E   20 jets on r 1.40 m, apex 2.5 m, low side arcs landing just inside the oval
 // Plan: x = across, y = depth (audience on +y), heights in m.
 import fs from "node:fs";
-import { readZip, zipText, createZip } from "/src/utils/zipStore.js";
+import { readZip, zipText, createZip } from "/src/project/zipStore.js";
 import { getDefaultEngineering } from "/src/data/fixtureLibrary.js";
 import { compileStudio, inventory, newRecipe, readStudio } from "/src/components/programmer/studio/showModel.js";
 import { readFountainDesign } from "/src/components/programmer/studio/fountainDesign.js";

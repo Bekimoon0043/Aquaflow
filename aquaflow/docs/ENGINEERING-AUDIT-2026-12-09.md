@@ -101,7 +101,7 @@ placeholder used only by unpackaged builds).
 | Area | Files |
 |------|-------|
 | Admission control | `backend/security/__init__.py`, `security/request_guard.py` (new); `backend/main.py`, `run.py`, `engine_entry.py`, `aquaflow-engine.spec`; `start-backend.cmd`, `start-all.cmd`; `desktop/launcher.js` (no `"null"` origin), `desktop/main.js` (passes the app version) |
-| Frontend token | `frontend/src/config.js` (`API_TOKEN`, `withTokenQuery`), `src/utils/apiAuth.js` (new), `src/main.jsx` |
+| Frontend token | `frontend/src/config.js` (`API_TOKEN`, `withTokenQuery`), `src/api/apiAuth.js` (new), `src/main.jsx` |
 | Path safety | `backend/security/paths.py` (new); `api/routes/shows.py`, `audio.py`, `phase7_routes.py`; `services/show/programmer.py`, `geometry_service.py`; `app_state.py` (UTF-8 show I/O) |
 | Hardware values | `backend/safety/numeric.py` (new); `engine/protocol_bus.py`, `ican_mapping.py`, `vfd_command.py`, `s7_client.py`; `app_state.py` |
 | PLC engine | `backend/plc/plc_engine.py`: validation, gated device output, strict address parsing on both transports, atomic bit writes, signed INT/DINT reads consistent across transports, port, lifecycle/reconnect |

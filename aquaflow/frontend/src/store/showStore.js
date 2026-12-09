@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 import { current, isDraft } from "immer";
 import { nanoid } from "nanoid";
-import { buildRuntimeSignature } from "../utils/runtimeSync";
+import { buildRuntimeSignature } from "../runtime/runtimeSync";
 import { generateAutoTracks } from "../runtime/autoTrackGenerator.js";
 
 const DEFAULT_SHOW = {

@@ -1,8 +1,8 @@
 import { buildEasyFountain } from "../easyFountain";
 import { createSceneContract, validateSceneContract } from "../sceneContract";
-import { deserializeShow, serializeShow } from "../../utils/showFile";
-import { createFullShowPreview } from "../../utils/fullShowPreview";
-import { createICANPreviewPlan, evaluateICANPreview } from "../../utils/icanPatternPreview";
+import { deserializeShow, serializeShow } from "../../project/showFile";
+import { createFullShowPreview } from "../../show/fullShowPreview";
+import { createICANPreviewPlan, evaluateICANPreview } from "../../hardware/icanPatternPreview";
 
 const baseState = result => ({
   currentShow: result.currentShow,

@@ -6,7 +6,7 @@
 // apply. Ids, times and looks are checked again here; a look the group cannot perform is swapped
 // for one it can.
 
-import { apiPost } from '../../../utils/apiClient';
+import { apiPost } from '../../../api/apiClient';
 import { LOOKS, lookById } from './lookLibrary';
 import { renderPlan } from './planRender';
 import { applyMeter } from './musicMeter';

@@ -13,10 +13,10 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { deserializeShow } from "../frontend/src/utils/showFile.js";
+import { deserializeShow } from "../frontend/src/project/showFile.js";
 import { compileStudio, inventory } from "../frontend/src/components/programmer/studio/showModel.js";
 import { poolCenter } from "../frontend/src/engineering/geometryContract.js";
-import { resolveCameraView } from "../frontend/src/utils/cameraViews.js";
+import { resolveCameraView } from "../frontend/src/rendering/cameraViews.js";
 import { PILOT_DIR, PILOT_FILE, scanAssets } from "./generate_lebu_fountain.mjs";
 
 const manifest = JSON.parse(fs.readFileSync(path.join(PILOT_DIR, "manifest.json"), "utf8"));

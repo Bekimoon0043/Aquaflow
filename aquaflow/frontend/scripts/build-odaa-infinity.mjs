@@ -4,7 +4,7 @@
 //   vite-node --root . scripts/build-odaa-infinity.mjs <reference.aquapkg> <out.aquapkg> [Bellagio.aquapkg]
 import fs from "node:fs";
 import path from "node:path";
-import { readZip, zipText, createZip } from "/src/utils/zipStore.js";
+import { readZip, zipText, createZip } from "/src/project/zipStore.js";
 import { getDefaultEngineering } from "/src/data/fixtureLibrary.js";
 import { compileStudio, inventory, newRecipe, readStudio } from "/src/components/programmer/studio/showModel.js";
 import { exportPatterns, showBlocks } from "/src/components/programmer/studio/showBlocks.js";

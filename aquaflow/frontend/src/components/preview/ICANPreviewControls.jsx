@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useICANPreviewStore } from "../../store/icanPreviewStore";
 import useEngineeringStore from "../../store/engineeringStore";
-import { evaluateICANPreview } from "../../utils/icanPatternPreview";
+import { evaluateICANPreview } from "../../hardware/icanPatternPreview";
 
 export default function ICANPreviewControls() {
   const preview = useICANPreviewStore();

@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { readZip, zipText, createZip } from '/src/utils/zipStore.js';
+import { readZip, zipText, createZip } from '/src/project/zipStore.js';
 import { getDefaultEngineering } from '/src/data/fixtureLibrary.js';
 import { compileStudio, inventory } from '/src/components/programmer/studio/showModel.js';
 

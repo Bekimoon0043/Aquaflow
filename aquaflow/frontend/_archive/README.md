@@ -13,7 +13,7 @@ One active code path per mounted panel/scene (AF-HUB-001).
 - **3D preview panel:** `src/components/preview/PreviewPanel_v5.jsx`
 - **3D renderer/scene:** `src/components/preview/FountainScene_v6.js`
 - **3D export:** `src/export3d/` (index + serializers) via `Export3DPanel.jsx`
-- **Engineering / pool designer:** `src/components/panels/PoolGeometryDesigner.jsx`
+- **Engineering / pool designer:** `src/components/panels/designer/PoolGeometryDesigner.jsx`
 
 Verified by a bounded orphan scan of `components/preview` + `components/panels`:
 `fountainExport.js` was the only component with zero inbound imports.

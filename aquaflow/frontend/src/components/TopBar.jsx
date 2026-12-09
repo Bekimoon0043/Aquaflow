@@ -4,10 +4,10 @@ import { useICANPreviewStore } from "../store/icanPreviewStore";
 import useEngineeringStore from "../store/engineeringStore";
 import useProjectStore from "../store/projectStore";
 import { useWS } from "../hooks/WebSocketContext";
-import { trackFeature, hasConsent, setConsent } from "../utils/analytics";
-import { apiGet } from "../utils/apiClient";
-import { downloadShowFile } from "../utils/showFile";
-import { saveProject, packageProject, openProjectFile } from "../utils/projectPersistence"; // AF-NEXT-006
+import { trackFeature, hasConsent, setConsent } from "../telemetry/analytics";
+import { apiGet } from "../api/apiClient";
+import { downloadShowFile } from "../project/showFile";
+import { saveProject, packageProject, openProjectFile } from "../project/projectPersistence"; // AF-NEXT-006
 import { setHelpContext } from "../docs/helpContext";
 import { version as FRONTEND_VERSION } from "../../package.json";
 import {

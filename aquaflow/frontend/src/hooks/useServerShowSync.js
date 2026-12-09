@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useShowStore } from "../store/showStore";
 import useEngineeringStore from "../store/engineeringStore";
 import { useWS } from "./WebSocketContext";
-import { buildRuntimePayload, buildRuntimeSignature } from "../utils/runtimeSync";
+import { buildRuntimePayload, buildRuntimeSignature } from "../runtime/runtimeSync";
 // AF-HUB-004 — the backend payload's fixtures come from the single master
 // (engineeringStore.fixtures), projected deterministically; never a stale mirror.
 import { projectGroups, assertFixtureConsistency } from "../runtime/fixtureProjection";

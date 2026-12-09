@@ -18,7 +18,7 @@
 // 75 BPM (beat 0.80 s, bar 3.2 s); music 7.59–320.3 s, then a hard stop. Map in
 // scripts/data/odaa-3obsa-music.json (beats, energy, hits, sung phrases), measured from the audio.
 import fs from "node:fs";
-import { readZip, zipText, createZip } from "/src/utils/zipStore.js";
+import { readZip, zipText, createZip } from "/src/project/zipStore.js";
 import { compileStudio, inventory, newRecipe, readStudio } from "/src/components/programmer/studio/showModel.js";
 import { poolCenter } from "/src/engineering/geometryContract.js";
 

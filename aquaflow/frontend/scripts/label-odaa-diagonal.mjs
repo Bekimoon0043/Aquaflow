@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { readZip, zipText, createZip } from '/src/utils/zipStore.js';
+import { readZip, zipText, createZip } from '/src/project/zipStore.js';
 
 const [srcPath, out] = process.argv.slice(2);
 if (!srcPath || !out) throw new Error('usage: label-odaa-diagonal.mjs <design.aquapkg> <out.aquapkg>');

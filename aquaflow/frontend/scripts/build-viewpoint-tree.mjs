@@ -22,7 +22,7 @@
 //   • Basin with splash margins: ≥ jet height behind row H, ≥ 2.2 m in front of row A.
 // AquaFlow plan: x = X, plan y = POOL.cy − Y (the audience is on +y).
 import fs from "node:fs";
-import { readZip, zipText, createZip } from "/src/utils/zipStore.js";
+import { readZip, zipText, createZip } from "/src/project/zipStore.js";
 import { getDefaultEngineering } from "/src/data/fixtureLibrary.js";
 import { compileStudio, inventory, newRecipe, readStudio } from "/src/components/programmer/studio/showModel.js";
 import { readFountainDesign } from "/src/components/programmer/studio/fountainDesign.js";

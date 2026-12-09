@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { evaluateShowFrameAt, expandKeyedClips, parseKeys, keyedValue } from "../evaluateShowFrame.js";
-import { createFullShowPreview, evaluateFullShowPreview } from "../../utils/fullShowPreview.js";
+import { createFullShowPreview, evaluateFullShowPreview } from "../fullShowPreview.js";
 
 const jet = { id: "jet-1", type: "nozzle_straight_dn25" };
 const keyed = (extra = {}) => ({ id: "k", fixtureId: "jet-1", type: "device_intensity", startTime: 10, duration: 4,

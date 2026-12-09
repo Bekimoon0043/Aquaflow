@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { readZip, zipText, createZip } from '/src/utils/zipStore.js';
+import { readZip, zipText, createZip } from '/src/project/zipStore.js';
 import { inventory } from '/src/components/programmer/studio/showModel.js';
 
 const [srcPath, out] = process.argv.slice(2);

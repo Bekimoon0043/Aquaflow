@@ -63,7 +63,7 @@ flowchart LR
 | 4 | Plan x, y | FE `engineering/cadExchange.js` `previewCadImportResponse` :980-986 (`cadToPlan`) | `applyCadImport` :385-452 | metres, plan frame | `cadToPlan` `geometryContract.js` :175-181. Defaults: `flipY: true`, origin and rotation chosen by the user (`CAD_FRAME_DEFAULTS` :161). The client-only DXF path is `previewCadImport` :285-351 (scale, then cadToPlan, :290). |
 | 5 | Fixture z (elevation) | `applyCadImport` :405-408 writes **`z: 0`** | renderer (not read, see 5c) | metres | **Lossy.** The recognised candidate `z` is dropped. |
 | 6 | `fixture.id` (Engineering ID) | CAD: `cadExchange.js` :981 (matchedId, then `aquaflow_id` from XDATA, then `cad-<handle>`). Manual placement: `PoolGeometryDesigner.jsx` :1975 `Date.now()` (a **number**). Duplicate: :1419 | every downstream stage | string *or* number | **Multiple writers with mixed types.** |
-| 7 | `fixture.groupId` (legacy category) | Designer: `getDefaultGroupId` :247 → `hooks/fixtureTypeMap.js` `resolveFixtureGroup` :289-342. CAD: `applyCadImport` :406 | `runtimeSignalSelector` `TYPE_ALIASES` :36-115; `FountainScene_v6` `_groupIntensityForNozzle` :2858-2910 | key (e.g. `outer_ring_jets`, `rgb_lights`) | A second resolver exists: `utils/fixtureTypeResolver.js` `getDefaultGroupId` :1502-1518, used by `runtime/autoTrackGenerator.js` :317. |
+| 7 | `fixture.groupId` (legacy category) | Designer: `getDefaultGroupId` :247 → `hooks/fixtureTypeMap.js` `resolveFixtureGroup` :289-342. CAD: `applyCadImport` :406 | `runtimeSignalSelector` `TYPE_ALIASES` :36-115; `FountainScene_v6` `_groupIntensityForNozzle` :2858-2910 | key (e.g. `outer_ring_jets`, `rgb_lights`) | A second resolver exists: `show/fixtureTypeResolver.js` `getDefaultGroupId` :1502-1518, used by `runtime/autoTrackGenerator.js` :317. |
 | 8 | Hardware address on a fixture | `applyCadImport` :400-408 → `engineering{plcChannel:null, icanGroup:null, icanChannel:null, mappingStatus:'commissioning-required'}` | Designer DMX fields `PoolGeometryDesigner.jsx` :3392-3393; `runtime/dmxPatch.js` `readPatch` :57+ | — | CAD never supplies addresses (good). |
 | 9 | Engineering store | FE `store/engineeringStore.js` `updateEngineering` :109 / `loadProject` :120, normalised by `engineering/engineeringProject.js` `normalizeEngineeringProject` | everything | — | The publisher is debounced by 80 ms (`hooks/engineeringPublisher.js` :31). |
 | 10 | Fixture tracks | `runtime/autoTrackGenerator.js` `buildFixtureTracks` :274-284 (`CATEGORY_CHANNELS` :151-196) | `showModel.inventory` :12-32, `primaryTrack` :124-128 | id `<fixtureId>-<suffix>` | Light → `lighting_master/red/green/blue`. Nozzle (category `pump`) → `pump_speed`, `pump_pressure`. |
@@ -76,11 +76,11 @@ flowchart LR
 | 17 | Light colour in 3D | `sceneLighting.js` `colorFromSignalColor` :212-228 | light uniforms `FountainScene_v6.js` :2310-2318 | linear RGB | **Colour space.** A hex string goes through `new THREE.Color(hex)` (sRGB → linear, ColorManagement on). An object goes through `new THREE.Color(r,g,b)` and is treated as **already linear**. Output is `SRGBColorSpace` (:1169) with tone mapping (:1172). |
 | 18 | Light intensity | `fixtureTypeMap.js` :236 (`baseIntensity = wattage/18`) | `sceneLighting.js` :181/:192 | relative | × level 0..1 |
 | 19 | Jet height | `jetPhysics.js` `launchSpeed` :35-52; `FountainScene_v6._coreSpeedFor` :995-999 (unsolved) | renderer | m/s → m (h = v²/2g, :54-57) | v = exitVelocity·√demand. Intensity is clamped ≤ 1 (:431), so the over-demand branch (:41-47) never fires. The `heightScale` multiplier at :2400-2401 reads `config.engineering.heightScale`, but `fixturesToNozzleConfigs` puts it at the top level (`fixtureTypeMap.js` :244). |
-| 20 | Dry-run commands | `runtimeEventCompiler.compileShow` :94-192 (only caller `utils/dryRunPreview.js` :46) | `PreviewPanel_v5.jsx` :255-304 | channel 0-1; pan/tilt deg/180 | `lighting_red/green/blue/master` → `r/g/b/intensity` (:483-497). `clip.color` is ignored (`_hexToRgb01` :774 is never called). |
+| 20 | Dry-run commands | `runtimeEventCompiler.compileShow` :94-192 (only caller `show/dryRunPreview.js` :46) | `PreviewPanel_v5.jsx` :255-304 | channel 0-1; pan/tilt deg/180 | `lighting_red/green/blue/master` → `r/g/b/intensity` (:483-497). `clip.color` is ignored (`_hexToRgb01` :774 is never called). |
 | 21 | DMX bytes (programmer compiler) | `showProgrammerCompiler.compileShow` :124-243 | **no production caller** | intensity × 255 (:407); colour = raw hex bytes (`hexToDMXColor` :434-439) | `exportToDMX` :511-542 uses a fake address (`parseInt(id) % 64 * 8`). |
 | 22 | Siemens command clips | BE `engine/siemens_devices.py` `translate_show` :1011-1088 → `siemens_site.compile_show` HEAD :410-465 | `frame_at` HEAD :468-484 | value 0-100 | Nozzle/valve → binary windows when value > 0 (:1040-1046). Pump capped at `max_percent` (:1047-1051). Light keeps fades only (`_base` :1091-1092). **Colour is dropped twice** (translate_show :1053-1054; compile_show HEAD :447-448). |
 | 23 | Siemens DB bytes | `siemens_site.frame_from_values` HEAD :487-524 | PLC | pump INT `round(% × 27648/100)` big-endian at `PUMP_COMMAND_OFFSET + i*2`; valve bit at `VALVE_COMMAND_OFFSET + i//8`; light 3 bytes `round(c% × master% × 255/10000)` at `LIGHT_COMMAND_OFFSET + i*3` | Offsets are in `siemens_contract.py` :23-27 (64/96/112/176/272, DB_SIZE 472). Tags (`validate_site` :126-131): pump `%QW`, valve `%Qx.y`, light `%QB`×3. |
-| 24 | I-CAN frame | FE `utils/siteShowCompiler.js` :9-10, :66-77 → BE `engine/ican_protocol.py` (frame :1-60, mask :127-168) | gateway UDP 2002 → 200 | channel = i*8 + b + 1 (40 ch), group uint32 big-endian; values 0/100 only, no fades | Per-channel map in `ican_mapping.py` `ChannelAssignment` :36-48. Legacy valves 1..64 go to group 1 ch + 8 or group 9 ch − 24 (`ican_site_choreography.valve_groups` :33-41). Runtime ON when ≥ 0.5 (`protocol_bus._ican_apply` :613-629). Light clips are rejected (`readWaterTimeline` :22-23). |
+| 24 | I-CAN frame | FE `show/siteShowCompiler.js` :9-10, :66-77 → BE `engine/ican_protocol.py` (frame :1-60, mask :127-168) | gateway UDP 2002 → 200 | channel = i*8 + b + 1 (40 ch), group uint32 big-endian; values 0/100 only, no fades | Per-channel map in `ican_mapping.py` `ChannelAssignment` :36-48. Legacy valves 1..64 go to group 1 ch + 8 or group 9 ch − 24 (`ican_site_choreography.valve_groups` :33-41). Runtime ON when ≥ 0.5 (`protocol_bus._ican_apply` :613-629). Light clips are rejected (`readWaterTimeline` :22-23). |
 | 25 | DMX patch / bytes (runtime) | BE `services/dmx_assigner.py` `assign_dmx` :196-245; `protocol_bus.configure_from_fixtures` :539 (1-based → −1) | `protocol_bus._route_command` :758-826 → `protocols/artnet_driver.py` / `sacn_driver.py` | Art-Net universe 0-32767; sACN 1-63999; channel 0-indexed; bytes 0-255 | Fixed layout: addr−1 = master, then R, G, B. R/G/B are **also × intensity**, so the light is dimmed by intensity². A hex byte 0x01 is guessed as 0..1 and becomes 255 (:815-817). `int()` truncates. |
 | 26 | Show time | Studio: `ShowStudio.jsx` `time` :45 (rAF :100-114). PLC follow: `followPlc` :119-123 (`status.elapsed`, polled every 400 ms, `StudioPlcPanel.jsx` :54-56). PLC: `siemens_runtime._play` :445-456 (monotonic, 10 Hz). Legacy: `showStore.playhead` :375 ← BE `show_engine._playback_loop` :348-370. I-CAN preview: `icanPreviewStore.positionAt` :6-8 (40 ms) | — | s | Five clocks; there is no single owner. |
 
@@ -111,10 +111,10 @@ A seventh evaluator also exists: BE `engine/show_engine.py` `_evaluate_timeline`
 
 - **Evaluators:**
   - FE `components/programmer/studio/showModel.js`
-  - FE `utils/fullShowPreview.js`
-  - FE `utils/runtimeSignalSelector.js`
-  - FE `utils/runtimeEventCompiler.js`
-  - FE `utils/showProgrammerCompiler.js`
+  - FE `show/fullShowPreview.js`
+  - FE `runtime/runtimeSignalSelector.js`
+  - FE `runtime/runtimeEventCompiler.js`
+  - FE `show/showProgrammerCompiler.js`
   - BE `engine/siemens_site.py`
   - BE `engine/siemens_devices.py`
   - BE `engine/show_engine.py`
@@ -124,11 +124,11 @@ A seventh evaluator also exists: BE `engine/show_engine.py` `_evaluate_timeline`
   - FE `components/preview/sceneLighting.js`
   - FE `components/programmer/studio/StudioPreview.jsx`
   - FE `components/preview/PreviewPanel_v5.jsx`
-  - FE `utils/dryRunPreview.js`
+  - FE `show/dryRunPreview.js`
   - FE `video/bakeSignalSampler.js`
   - BE `engine/protocol_bus.py`
 - **Persistence (AF-NEXT-006):**
-  - FE `utils/showFile.js`
+  - FE `project/showFile.js`
   - FE `hooks/useAutoSave.js`
   - FE `store/projectStore.js`
   - desktop `main.js`

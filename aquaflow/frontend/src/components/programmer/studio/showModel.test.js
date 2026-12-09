@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { aiRecipes, autoGroups, compileStudio, copyStudioClips, envelopeValue, groupFlag, inventory, moveStudioClips, newRecipe, orderMembers, pasteStudioClips, readStudio, resolveMembers, sampleClips, snapBeat } from './showModel';
-import { createFullShowPreview } from '../../../utils/fullShowPreview';
+import { createFullShowPreview } from '../../../show/fullShowPreview';
 import { normalizeUnifiedProject } from '../../../store/projectStore';
 
 const fixtures = Array.from({ length: 320 }, (_, i) => ({ id: `jet-${i}`, type: 'nozzle_geyser', label: `Jet ${i + 1}`, x: i % 32, y: Math.floor(i / 32), groupId: `ring-${i % 4}`, zone: 'Basin A' }));

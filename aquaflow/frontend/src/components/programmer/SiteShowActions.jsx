@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { compileSiteWaterShow, createDesignShowPreview } from "../../utils/siteShowCompiler";
+import { compileSiteWaterShow, createDesignShowPreview } from "../../show/siteShowCompiler";
 import { useICANPreviewStore } from "../../store/icanPreviewStore";
 
 export default function SiteShowActions({ clips, fixtures, audioFile }) {

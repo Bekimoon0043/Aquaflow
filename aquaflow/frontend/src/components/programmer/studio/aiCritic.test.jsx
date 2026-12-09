@@ -10,8 +10,8 @@ import { measureShow } from './showMetrics';
 import { buildSiteModel } from './siteCapability';
 import { applyFix, describeForCritic, fixLabel, planPhrases, requestCritique, validateCritique } from './aiCritic';
 
-vi.mock('../../../utils/apiClient', () => ({ apiPost: vi.fn(), apiGet: vi.fn(), apiUrl: (p) => `/api${p}` }));
-import { apiPost } from '../../../utils/apiClient';
+vi.mock('../../../api/apiClient', () => ({ apiPost: vi.fn(), apiGet: vi.fn(), apiUrl: (p) => `/api${p}` }));
+import { apiPost } from '../../../api/apiClient';
 import PlanStrip from './PlanStrip';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;

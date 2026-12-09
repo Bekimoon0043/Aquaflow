@@ -16,7 +16,7 @@ import {
   DMX_MAX_CHANNEL as LV_MAX_CHANNEL,
   DMX_MAX_UNIVERSE as LV_MAX_UNIVERSE,
 } from "../../validation/liveValidation.js";
-import { MAX_DMX_UNIVERSE } from "../../utils/showProgrammerCompiler.js";
+import { MAX_DMX_UNIVERSE } from "../../show/showProgrammerCompiler.js";
 
 describe("canonical constants are single-sourced", () => {
   it("512 channels per universe; 32767 max universe number", () => {

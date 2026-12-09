@@ -3,7 +3,7 @@ import useEngineeringStore from '../../../store/engineeringStore';
 import useProjectStore from '../../../store/projectStore';
 import { useICANPreviewStore } from '../../../store/icanPreviewStore';
 import { poolCenter } from '../../../engineering/geometryContract';
-import { createFullShowPreview } from '../../../utils/fullShowPreview';
+import { createFullShowPreview } from '../../../show/fullShowPreview';
 import StudioTimeline from './StudioTimeline';
 import PreviewSequence from './PreviewSequence';
 import PatternBuilder, { VisibilityBadge } from './PatternBuilder';

@@ -13,9 +13,9 @@ import {
   lightBytes, lightViewState, CURVES,
 } from "../evaluateShowFrame";
 import { compileStudio, sampleClips } from "../../components/programmer/studio/showModel";
-import { createFullShowPreview, evaluateFullShowPreview } from "../../utils/fullShowPreview";
-import { createICANPreviewPlan, evaluateICANPreview } from "../../utils/icanPatternPreview";
-import { compileShow as compileEvents, evaluateAllChannels } from "../../utils/runtimeEventCompiler";
+import { createFullShowPreview, evaluateFullShowPreview } from "../fullShowPreview";
+import { createICANPreviewPlan, evaluateICANPreview } from "../../hardware/icanPatternPreview";
+import { compileShow as compileEvents, evaluateAllChannels } from "../../runtime/runtimeEventCompiler";
 import { useICANPreviewStore } from "../../store/icanPreviewStore";
 
 const near = (a, b, tol = 1e-9) => expect(Math.abs(a - b), `${a} vs ${b}`).toBeLessThanOrEqual(tol);

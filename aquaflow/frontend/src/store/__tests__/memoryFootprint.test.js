@@ -6,8 +6,8 @@ import { describe, expect, it } from "vitest";
 import { useShowStore, MAX_HISTORY_CLIPS } from "../showStore.js";
 import useProjectStore from "../projectStore.js";
 import useEngineeringStore from "../engineeringStore.js";
-import { serializeShow, deserializeShow } from "../../utils/showFile.js";
-import { waveformEnvelope } from "../../utils/waveformEnvelope.js";
+import { serializeShow, deserializeShow } from "../../project/showFile.js";
+import { waveformEnvelope } from "../../show/waveformEnvelope.js";
 
 const clip = (i) => ({ id: `c${i}`, start: i, end: i + 1, label: `Clip ${i}`, params: { value: 50, keys: [0, 0, 0.5, 60, 1, 0] } });
 const track = (t, n) => ({ id: `t${t}`, label: `Track ${t}`, type: "pump_speed", color: "#0af", muted: false, solo: false, clips: Array.from({ length: n }, (_, i) => clip(t * 1000 + i)) });

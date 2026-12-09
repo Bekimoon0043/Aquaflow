@@ -4,7 +4,7 @@
 // hero moments, dips and colours. Ids are checked again here; the phrase search and the
 // constraint compiler still decide every phrase and enforce every limit.
 
-import { apiPost } from '../../../utils/apiClient';
+import { apiPost } from '../../../api/apiClient';
 import { LOOKS } from './lookLibrary';
 import { ROLE_TARGETS } from './arcPlanner';
 

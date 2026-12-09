@@ -5,8 +5,8 @@ import {
   PREVIEW_ONLY_LABEL, buildPreflightProject, groupBySeverity, loadShowDiagnostics, mergeDiagnostics,
   normalizeDiagnostic, openDiagnosticFix, runPreflight, takePendingFocus, timelineItemId,
 } from "../preflight";
-import { PreflightIssueList, issueAction, selectLegacyClip } from "../../components/panels/PreflightPanel";
-import { compileShow } from "../../utils/runtimeEventCompiler";
+import { PreflightIssueList, issueAction, selectLegacyClip } from "../../components/panels/engineering/PreflightPanel";
+import { compileShow } from "../../runtime/runtimeEventCompiler";
 
 globalThis.React = React;
 

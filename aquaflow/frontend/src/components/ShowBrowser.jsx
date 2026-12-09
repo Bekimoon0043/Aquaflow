@@ -11,11 +11,11 @@ import {
   loadAutoSave,
   serializeShow,
   deserializeShow,
-} from "../utils/showFile";
+} from "../project/showFile";
 import { API_BASE_URL } from "../config";
 // AF-NEXT-006 — atomic desktop save, manifest-verified open, rolling autosave snapshots.
-import { saveProject, openProjectFile, openProjectPath, restoreSnapshot, listRecentProjectFiles } from "../utils/projectPersistence";
-import { getSnapshotBackend, desktopProjectBridge } from "../utils/projectRecovery";
+import { saveProject, openProjectFile, openProjectPath, restoreSnapshot, listRecentProjectFiles } from "../project/projectPersistence";
+import { getSnapshotBackend, desktopProjectBridge } from "../project/projectRecovery";
 
 export default function ShowBrowser({ mode, onClose }) {
   const store = useShowStore();

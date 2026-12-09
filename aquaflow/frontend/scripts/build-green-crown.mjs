@@ -8,7 +8,7 @@
 //   Ring C   20 jets on r 0.85 m tilted 13° outward (apex 4.2 m) — the wide outer arches of the bouquet
 //   Outer    20 jets on an oval round the basin, tilted 12° inward (apex 3.2 m) — arches leaning to the centre
 import fs from "node:fs";
-import { readZip, zipText, createZip } from "/src/utils/zipStore.js";
+import { readZip, zipText, createZip } from "/src/project/zipStore.js";
 import { getDefaultEngineering } from "/src/data/fixtureLibrary.js";
 import { compileStudio, inventory, newRecipe, readStudio } from "/src/components/programmer/studio/showModel.js";
 import { readFountainDesign } from "/src/components/programmer/studio/fountainDesign.js";

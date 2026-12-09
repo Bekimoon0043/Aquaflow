@@ -12,7 +12,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import useProjectStore from "../../../store/projectStore";
 import useEngineeringStore from "../../../store/engineeringStore";
 import { poolCenter } from "../../../engineering/geometryContract";
-import { normalizeCameraViews } from "../../../utils/cameraViews";
+import { normalizeCameraViews } from "../../../rendering/cameraViews";
 import { CAMERA_MOVES, EASES, buildCameraMove, moveCameraKey, normalizeCameraTrack, removeCameraKey, updateCameraKey } from "./cameraTrack";
 import { addKeys, createTrackHistory, designBounds, keyFromView, railKeys, saveViewSlot, viewInSlot } from "./cameraLaneModel";
 import { getActiveScene, subscribeActiveScene } from "./activeScene";
