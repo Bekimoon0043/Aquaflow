@@ -228,12 +228,16 @@ describe("polyline", () => {
 });
 
 describe("polygon", () => {
-  it("6 sides inscribed, first vertex toward the cursor angle", () => {
+  it("6 sides inscribed: a typed radius draws the bottom edge level (AutoCAD), 2<90 aims a vertex up", () => {
     const { done } = run("polygon", ["6", "0,0", { typed: "2", cursorAngleDeg: 90 }]);
     expect(done.points).toHaveLength(6);
     for (const p of done.points) expect(d(p, { x: 0, y: 0 })).toBeCloseTo(2, 9);
-    expect(done.points[0].x).toBeCloseTo(0, 9);
-    expect(done.points[0].y).toBeCloseTo(-2, 9);
+    const ys = done.points.map((p) => p.y).sort((a, b) => b - a);
+    expect(ys[0]).toBeCloseTo(ys[1], 9); // two lowest vertices on one level = level bottom edge
+    expect(ys[0]).toBeCloseTo(Math.sqrt(3), 9);
+    const polar = run("polygon", ["6", "0,0", "2<90"]).done;
+    expect(polar.points[0].x).toBeCloseTo(0, 9);
+    expect(polar.points[0].y).toBeCloseTo(-2, 9);
   });
   it("Enter keeps the default 6 sides; circumscribed uses the apothem", () => {
     const { done } = run("polygon", ["", "0,0", "C", "2"]);
@@ -257,21 +261,23 @@ describe("polygon", () => {
 });
 
 describe("ellipse", () => {
-  it("center, axis length along the cursor, other half-axis", () => {
-    const { done } = run("ellipse", ["0,0", { typed: "3", cursorAngleDeg: 0 }, "2"]);
+  it("Center option: center, axis length along the cursor, other half-axis", () => {
+    const { done } = run("ellipse", ["C", "0,0", { typed: "3", cursorAngleDeg: 0 }, "2"]);
     expect(done.points).toHaveLength(72);
     expect(Math.max(...done.points.map((p) => Math.abs(p.x)))).toBeCloseTo(3, 6);
     expect(Math.max(...done.points.map((p) => Math.abs(p.y)))).toBeCloseTo(2, 6);
     expect(area(done.points)).toBeCloseTo(Math.PI * 6, 1);
-    expect(done.summary).toBe("Ellipse 6.000 × 4.000 m");
+    expect(done.summary).toBe("Ellipse 6.000 × 4.000 m (major × minor) · area 18.850 m² · perimeter 15.865 m");
   });
   it("other axis by click uses the perpendicular distance", () => {
-    const { done } = run("ellipse", [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 2, y: 1 }]);
+    const { done } = run("ellipse", ["C", { x: 0, y: 0 }, { x: 4, y: 0 }, { x: 2, y: 1 }]);
     expect(Math.max(...done.points.map((p) => Math.abs(p.y)))).toBeCloseTo(1, 6);
   });
   it("zero axis is an error", () => {
-    const s = run("ellipse", ["0,0"]).state;
+    const s = run("ellipse", ["C", "0,0"]).state;
     expect(draftClick(s, { x: 0, y: 0 }).error).toBeTruthy();
+    const a = run("ellipse", ["0,0"]).state;
+    expect(draftClick(a, { x: 0, y: 0 }).error).toBeTruthy();
   });
 });
 

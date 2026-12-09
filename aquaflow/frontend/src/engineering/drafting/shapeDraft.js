@@ -12,6 +12,11 @@
  * draftFinish → { state, done?, error? }. On error the state is returned unchanged. Undo steps
  * back through `state.history`. A standalone arc with closedOnly is closed by its chord.
  *
+ * ARC, ELLIPSE and POLYGON follow AutoCAD's prompts, options and sign rules (see each section
+ * and docs/research/autocad-arc-ellipse-polygon.md); DRAW_METHODS lists the ribbon methods.
+ * Every finished shape carries exact measurements (res.arc / res.ellipse / res.polygon) computed
+ * from the true geometry, not from the tessellated outline.
+ *
  * Pure — no React, no DOM.
  */
 import { polarPoint, angleOf, parseCoordinateInput } from "./dynamicInput";
@@ -25,7 +30,7 @@ export const DRAFT_COMMANDS = [
   { key: "arc", label: "Arc", aliases: ["A", "ARC"], icon: "◠" },
 ];
 
-const FIRST_STEP = { pline: "start", rect: "first", circle: "center", polygon: "sides", ellipse: "center", arc: "start" };
+const FIRST_STEP = { pline: "start", rect: "first", circle: "center", polygon: "sides", ellipse: "first", arc: "start" };
 const ARC_STEP_DEG = 5;
 const ELLIPSE_SEGMENTS = 72;
 
@@ -176,6 +181,8 @@ function plineResult(s, closed) {
   res.summary = closed
     ? `Closed shape · ${s.segments.length} sides · perimeter ${m3(per)} m · area ${m3(polygonArea(res.points))} m²`
     : `Polyline · ${s.segments.length} segment${s.segments.length === 1 ? "" : "s"} · length ${m3(per)} m`;
+  const last = s.segments[s.segments.length - 1];
+  if (!closed && last) res.tail = { point: last.to, tangentDeg: endTangent(last) };
   return res;
 }
 
@@ -375,20 +382,57 @@ const circle = {
   },
 };
 
-// ── polygon ─────────────────────────────────────────────────────────────────
+// ── polygon (AutoCAD POLYGON) ───────────────────────────────────────────────
+// Number of sides <n> → Center of polygon or [Edge] → [Inscribed in circle / Circumscribed
+// about circle] <I> → radius. Inscribed: the radius is the circle through every vertex;
+// circumscribed: the radius is the apothem (centre to the middle of each side). A picked radius
+// sets size AND rotation; a typed radius draws the bottom edge level (snap angle 0°), as in
+// AutoCAD. Edge: two end points of one side; the polygon is built counter-clockwise from the
+// first to the second, i.e. on the left of that edge (left-to-right edge → polygon above it).
+function polygonMeasure(n, side) {
+  const R = side / (2 * Math.sin(Math.PI / n)), apothem = side / (2 * Math.tan(Math.PI / n));
+  return { sides: n, side: r9(side), circumradius: r9(R), apothem: r9(apothem), perimeter: r9(n * side), area: r9((n * side * apothem) / 2) };
+}
+
+function polygonResult(s, vertices, how, side) {
+  const n = vertices.length;
+  const segs = vertices.map((p, i) => lineSeg(p, vertices[(i + 1) % n]));
+  const res = result("polygon", segs, true, "");
+  const m = polygonMeasure(n, side); // exact, not re-measured from rounded vertices
+  res.polygon = { ...m, method: how };
+  res.summary = `Polygon ${n} sides (${how}) · side ${m3(m.side)} m · R ${m3(m.circumradius)} m · apothem ${m3(m.apothem)} m`
+    + ` · perimeter ${m3(m.perimeter)} m · area ${m3(m.area)} m²`;
+  res.measure = `side ${m3(m.side)} m · R ${m3(m.circumradius)} m`;
+  return { state: next(s, { step: "done" }), done: res };
+}
+
+/** rotDeg: direction of the first vertex (inscribed) or of the first side's midpoint (circumscribed). */
 function polygonDone(s, r, rotDeg) {
   if (!(r > 1e-9)) return { state: s, error: "Radius must be greater than 0" };
   const n = s.sides, c = s.points[0];
   const R = s.inscribed ? r : r / Math.cos(Math.PI / n), a0 = s.inscribed ? rotDeg : rotDeg + 180 / n;
   const v = Array.from({ length: n }, (_, i) => polarPoint(c, R, a0 + (360 * i) / n));
-  const segs = v.map((p, i) => lineSeg(p, v[(i + 1) % n]));
-  return { state: next(s, { step: "done" }), done: result("polygon", segs, true, `Polygon ${n} sides, ${s.inscribed ? "R" : "apothem"} ${m3(r)} m`) };
+  return polygonResult(s, v, s.inscribed ? "inscribed" : "circumscribed", 2 * R * Math.sin(Math.PI / n));
+}
+
+/** A typed radius: the bottom side is level (AutoCAD draws it at the snap rotation angle, 0°). */
+const levelBottomRotation = (s) => (s.inscribed ? 270 - 180 / s.sides : 270);
+
+function polygonEdge(s, a, b) {
+  if (same(a, b)) return { state: s, error: "The edge needs a length" };
+  const n = s.sides, side = dist(a, b), dir = angleOf(a, b);
+  const v = [a, b];
+  for (let k = 1; k < n - 1; k++) v.push(polarPoint(v[k], side, dir + (360 * k) / n));
+  return polygonResult(s, v, "edge", side);
 }
 
 const polygon = {
   point(s, p) {
-    if (s.step === "sides" || s.step === "center") return { state: next(s, { step: "radius", points: [p] }) };
-    if (s.step === "radius") return polygonDone(s, dist(s.points[0], p), angleOf(s.points[0], p));
+    if (s.step === "sides" && s.auto?.center === "E") return { state: next(s, { step: "edge2", points: [p] }) };
+    if (s.step === "sides" || s.step === "center") return { state: next(s, { step: "type", points: [p] }) };
+    if (s.step === "type" || s.step === "radius") return polygonDone(s, dist(s.points[0], p), angleOf(s.points[0], p));
+    if (s.step === "edge1") return { state: next(s, { step: "edge2", points: [p] }) };
+    if (s.step === "edge2") return polygonEdge(s, s.points[0], p);
     return { state: s };
   },
   typed(s, t, opts) {
@@ -396,88 +440,411 @@ const polygon = {
     if (s.step === "sides") {
       return Number.isInteger(n) && n >= 3 && n <= 1024 ? { state: next(s, { sides: n, step: "center" }) } : { state: s, error: "Number of sides must be a whole number from 3 to 1024" };
     }
-    if (s.step === "radius" && n !== null) {
-      const c = s.points[0];
-      const rot = opts.cursorAngleDeg ?? (opts.cursor && !same(opts.cursor, c) ? angleOf(c, opts.cursor) : 90);
-      return n > 0 ? polygonDone(s, n, rot) : { state: s, error: NEED_POSITIVE };
-    }
-    const r = resolveTyped(t, s.step === "radius" ? s.points[0] : null, opts.cursorAngleDeg);
+    if ((s.step === "type" || s.step === "radius") && n !== null) return n > 0 ? polygonDone(s, n, levelBottomRotation(s)) : { state: s, error: NEED_POSITIVE };
+    const from = s.step === "type" || s.step === "radius" || s.step === "edge2" ? s.points[0] : null;
+    const angle = opts.cursorAngleDeg ?? (opts.cursor && from && !same(opts.cursor, from) ? angleOf(from, opts.cursor) : 0);
+    const r = resolveTyped(t, from, angle);
     return r.error ? { state: s, error: r.error } : polygon.point(s, r.point);
   },
   option(s, key) {
-    return { state: next(s, { inscribed: key === "I" }) };
+    if (key === "E") return { state: next(s, { step: "edge1" }) };
+    return { state: next(s, { inscribed: key === "I", step: s.step === "type" ? "radius" : s.step }) };
   },
   prompt(s) {
     if (s.step === "sides") return P(`Enter number of sides <${s.sides}>`);
-    if (s.step === "center") return P("Specify center of polygon");
-    if (s.step === "radius") return P(`Specify radius (${s.inscribed ? "inscribed in circle" : "circumscribed about circle"}) or`, [{ key: "I", label: "Inscribed" }, { key: "C", label: "Circumscribed" }]);
+    if (s.step === "center") return P("Specify center of polygon or", [{ key: "E", label: "Edge" }]);
+    if (s.step === "type") return P(`Enter an option <${s.inscribed ? "I" : "C"}> or pick the radius`, [{ key: "I", label: "Inscribed in circle" }, { key: "C", label: "Circumscribed about circle" }]);
+    if (s.step === "radius") return P(`Specify radius of circle (${s.inscribed ? "inscribed · centre to vertex" : "circumscribed · centre to mid-side"})`);
+    if (s.step === "edge1") return P("Specify first endpoint of edge");
+    if (s.step === "edge2") return P("Specify second endpoint of edge");
     return P("Polygon done");
   },
   finish(s) {
-    return s.step === "sides" ? { state: next(s, { step: "center" }) } : null;
+    if (s.step === "sides") return { state: next(s, { step: "center" }) };
+    if (s.step === "type") return { state: next(s, { step: "radius" }) };
+    return null;
   },
 };
 
-// ── ellipse ─────────────────────────────────────────────────────────────────
-function ellipseDone(s, b) {
+// ── ellipse (AutoCAD ELLIPSE) ───────────────────────────────────────────────
+// Default: Axis endpoint → other endpoint of that axis → distance to other axis or [Rotation].
+// [Center]: centre → endpoint of the first axis → distance to other axis or [Rotation].
+// [Arc]: the same ellipse, then start angle or [Parameter] → end angle or [Parameter/Included].
+// The first axis may be the major or the minor axis. "Distance to other axis" is the second
+// semi-axis (centre to its end point; a picked point counts at right angles to the first axis).
+// Rotation turns a circle about the first axis: other semi-axis = first × cos(rotation),
+// 0 to 89.4° (AutoCAD's range). Arc angles are measured counter-clockwise from the first axis
+// (centre → its first end point picked); in Angle mode they are true polar angles, in
+// Parameter mode they are the u of p(u) = c + a·cos(u)·û + b·sin(u)·v̂. The arc always runs
+// counter-clockwise from start to end; a negative included angle runs clockwise.
+const RAD = Math.PI / 180;
+const ROTATION_MAX = 89.4;
+
+function ellipseFrame(s) {
+  const c = s.ec, a = dist(c, s.ea), th = angleOf(c, s.ea);
+  return { c, a, b: s.eb, th };
+}
+
+function ellipsePoint({ c, a, b, th }, uDeg) {
+  const u = uDeg * RAD, t = th * RAD;
+  const X = a * Math.cos(u) * Math.cos(t) - b * Math.sin(u) * Math.sin(t);
+  const Y = a * Math.cos(u) * Math.sin(t) + b * Math.sin(u) * Math.cos(t);
+  return pt(c.x + X, c.y - Y);
+}
+
+/** True polar angle (from the first axis) → parameter u, both in degrees, same quadrant. */
+function trueToParam(phiDeg, a, b) {
+  return norm360(Math.atan2(a * Math.sin(phiDeg * RAD), b * Math.cos(phiDeg * RAD)) / RAD);
+}
+
+/** Ramanujan's second approximation; error below 1e-9·perimeter for any practical ratio. */
+function ellipsePerimeter(a, b) {
+  const A = Math.max(a, b), B = Math.min(a, b), h = ((A - B) / (A + B)) ** 2;
+  return Math.PI * (A + B) * (1 + (3 * h) / (10 + Math.sqrt(4 - 3 * h)));
+}
+
+/** Arc length of the ellipse between parameters u0 and u0 + sweep (degrees), Simpson's rule. */
+function ellipseArcLength(a, b, u0Deg, sweepDeg) {
+  const N = 1024, h = (sweepDeg * RAD) / N, u0 = u0Deg * RAD;
+  const f = (u) => Math.hypot(a * Math.sin(u), b * Math.cos(u));
+  let sum = f(u0) + f(u0 + N * h);
+  for (let i = 1; i < N; i++) sum += (i % 2 ? 4 : 2) * f(u0 + i * h);
+  return Math.abs((h / 3) * sum);
+}
+
+function ellipseResult(s, b, arcSpec = null) {
   if (!(b > 1e-9)) return { state: s, error: "The other axis must be greater than 0" };
-  const [c, e] = s.points, a = dist(c, e), th = (angleOf(c, e) * Math.PI) / 180;
-  const v = Array.from({ length: ELLIPSE_SEGMENTS }, (_, i) => {
-    const t = (2 * Math.PI * i) / ELLIPSE_SEGMENTS;
-    const X = a * Math.cos(t) * Math.cos(th) - b * Math.sin(t) * Math.sin(th);
-    const Y = a * Math.cos(t) * Math.sin(th) + b * Math.sin(t) * Math.cos(th);
-    return pt(c.x + X, c.y - Y);
-  });
-  const segs = v.map((p, i) => lineSeg(p, v[(i + 1) % v.length]));
-  return { state: next(s, { step: "done" }), done: result("ellipse", segs, true, `Ellipse ${m3(2 * a)} × ${m3(2 * b)} m`) };
+  const f = { ...ellipseFrame(s), b };
+  const major = Math.max(f.a, b), minor = Math.min(f.a, b);
+  const majorDeg = norm360(f.a >= b ? f.th : f.th + 90) % 180;
+  const level = Math.abs(Math.sin(2 * f.th * RAD)) < 1e-9;
+  const info = { center: f.c, a: r9(f.a), b: r9(b), firstAxisDeg: r9(norm360(f.th)), majorRadius: r9(major), minorRadius: r9(minor), majorAxisDeg: r9(majorDeg),
+    axisAligned: level, rx: level ? r9(Math.abs(Math.cos(f.th * RAD)) > 0.5 ? f.a : b) : null, ry: level ? r9(Math.abs(Math.cos(f.th * RAD)) > 0.5 ? b : f.a) : null };
+  const size = `${m3(2 * major)} × ${m3(2 * minor)} m`;
+  if (!arcSpec) {
+    const v = Array.from({ length: ELLIPSE_SEGMENTS }, (_, i) => ellipsePoint(f, (360 * i) / ELLIPSE_SEGMENTS));
+    const res = result("ellipse", v.map((p, i) => lineSeg(p, v[(i + 1) % v.length])), true, "");
+    const area = Math.PI * f.a * b, per = ellipsePerimeter(f.a, b);
+    res.ellipse = { ...info, full: true, area: r9(area), perimeter: r9(per) };
+    res.summary = `Ellipse ${size} (major × minor) · area ${m3(area)} m² · perimeter ${m3(per)} m`;
+    res.measure = `${size}`;
+    return { state: next(s, { step: "done", eb: b }), done: res };
+  }
+  const { u0, sweep } = arcSpec;
+  const n = Math.max(2, Math.ceil((ELLIPSE_SEGMENTS * Math.abs(sweep)) / 360 - 1e-9));
+  const v = Array.from({ length: n + 1 }, (_, i) => ellipsePoint(f, u0 + (sweep * i) / n));
+  const segs = v.slice(1).map((p, i) => lineSeg(v[i], p));
+  if (s.closedOnly) segs.push(lineSeg(v[n], v[0]));
+  const res = result("ellipse", segs, s.closedOnly, "");
+  const len = ellipseArcLength(f.a, b, u0, sweep), chord = dist(v[0], v[n]);
+  const d = Math.abs(sweep) * RAD, segArea = ((f.a * b) / 2) * (d - Math.sin(d));
+  res.ellipse = { ...info, full: false, startParamDeg: r9(norm360(u0)), sweepParamDeg: r9(sweep), arcLength: r9(len), chord: r9(chord), area: s.closedOnly ? r9(segArea) : null };
+  res.summary = `Elliptical arc on ${size} · ${m3(Math.abs(sweep))}° (parameter) ${sweep > 0 ? "CCW" : "CW"} · length ${m3(len)} m · chord ${m3(chord)} m`
+    + (s.closedOnly ? ` · area ${m3(segArea)} m² (closed by its chord)` : "");
+  res.measure = `length ${m3(len)} m`;
+  const tail = ellipsePoint(f, u0 + sweep), before = ellipsePoint(f, u0 + sweep - Math.sign(sweep) * 1e-4);
+  res.tail = { point: v[n], tangentDeg: angleOf(before, tail) };
+  return { state: next(s, { step: "done", eb: b }), done: res };
+}
+
+function ellipseShaped(s, b) {
+  if (!(b > 1e-9)) return { state: s, error: "The other axis must be greater than 0" };
+  if (!s.eArc) return ellipseResult(s, b);
+  return { state: next(s, { step: "startAngle", eb: b }) };
+}
+
+/** Angle in the current mode (degrees from the first axis) → parameter u. */
+const toParam = (s, deg) => (s.eParam ? norm360(deg) : trueToParam(norm360(deg), dist(s.ec, s.ea), s.eb));
+const pickAngle = (s, p) => norm360(angleOf(s.ec, p) - angleOf(s.ec, s.ea));
+
+function ellipseEnd(s, endDeg) {
+  const u1 = toParam(s, endDeg), sweep = norm360(u1 - s.eU0);
+  if (sweep < 1e-9) return { state: s, error: "The end angle is the start angle · give a different end" };
+  return ellipseResult(s, s.eb, { u0: s.eU0, sweep });
+}
+
+function ellipseIncluded(s, inc) {
+  if (!inc || Math.abs(inc) >= 360) return { state: s, error: "Included angle must be between -360° and 360°, not 0" };
+  if (s.eParam) return ellipseResult(s, s.eb, { u0: s.eU0, sweep: inc });
+  const u1 = toParam(s, s.eStartDeg + inc);
+  const sweep = inc > 0 ? norm360(u1 - s.eU0) : -norm360(s.eU0 - u1);
+  return ellipseResult(s, s.eb, { u0: s.eU0, sweep });
 }
 
 const ellipse = {
   point(s, p) {
-    const c = s.points[0];
-    if (s.step === "center") return { state: next(s, { step: "axis", points: [p] }) };
-    if (s.step === "axis") return same(p, c) ? { state: s, error: "The axis needs a length" } : { state: next(s, { step: "other", points: [c, p] }) };
-    if (s.step === "other") {
-      const e = s.points[1], a = dist(c, e), ux = (e.x - c.x) / a, uy = (e.y - c.y) / a;
-      return ellipseDone(s, Math.abs(ux * (p.y - c.y) - uy * (p.x - c.x)));
+    switch (s.step) {
+      case "first": return { state: next(s, { step: "axis2", points: [p] }) };
+      case "axis2": {
+        const a = s.points[0];
+        if (same(p, a)) return { state: s, error: "The axis needs a length" };
+        return { state: next(s, { step: "other", points: [a, p], ec: mid(a, p), ea: a }) };
+      }
+      case "center": return { state: next(s, { step: "axisEnd", points: [p], ec: p }) };
+      case "axisEnd": return same(p, s.ec) ? { state: s, error: "The axis needs a length" } : { state: next(s, { step: "other", points: [s.ec, p], ea: p }) };
+      case "other": {
+        const c = s.ec, e = s.ea, a = dist(c, e), ux = (e.x - c.x) / a, uy = (e.y - c.y) / a;
+        return ellipseShaped(s, Math.abs(ux * (p.y - c.y) - uy * (p.x - c.x)));
+      }
+      case "rotation": return { state: s, error: `Type the rotation angle, 0 to ${ROTATION_MAX}°` };
+      case "startAngle": {
+        const deg = pickAngle(s, p);
+        return { state: next(s, { step: "endAngle", eStartDeg: deg, eU0: toParam(s, deg) }) };
+      }
+      case "endAngle": return ellipseEnd(s, pickAngle(s, p));
+      case "included": {
+        const inc = norm360(pickAngle(s, p) - s.eStartDeg);
+        return ellipseIncluded(s, inc);
+      }
+      default: return { state: s };
     }
-    return { state: s };
   },
   typed(s, t, opts) {
     const n = parseNum(t);
-    if (s.step === "other" && n !== null) return n > 0 ? ellipseDone(s, n) : { state: s, error: NEED_POSITIVE };
-    const r = resolveTyped(t, s.step === "center" ? null : s.points[0], opts.cursorAngleDeg ?? (opts.cursor && s.points[0] ? angleOf(s.points[0], opts.cursor) : 0));
+    if (s.step === "other" && n !== null) return n > 0 ? ellipseShaped(s, n) : { state: s, error: NEED_POSITIVE };
+    if (s.step === "rotation") {
+      if (n === null || n < 0 || n > ROTATION_MAX) return { state: s, error: `Rotation must be from 0 to ${ROTATION_MAX}°` };
+      return ellipseShaped(s, dist(s.ec, s.ea) * Math.cos(n * RAD));
+    }
+    if (s.step === "startAngle" && n !== null) return { state: next(s, { step: "endAngle", eStartDeg: norm360(n), eU0: toParam(s, n) }) };
+    if (s.step === "endAngle" && n !== null) return ellipseEnd(s, n);
+    if (s.step === "included") return n === null ? { state: s, error: "Enter the included angle in degrees" } : ellipseIncluded(s, n);
+    const from = s.step === "axis2" ? s.points[0] : s.step === "first" || s.step === "center" ? null : s.ec;
+    const angle = opts.cursorAngleDeg ?? (opts.cursor && from && !same(opts.cursor, from) ? angleOf(from, opts.cursor) : 0);
+    const r = resolveTyped(t, from, angle);
     return r.error ? { state: s, error: r.error } : ellipse.point(s, r.point);
   },
+  option(s, key) {
+    if (s.step === "first") return key === "A" ? { state: next(s, { eArc: true }) } : { state: next(s, { step: "center" }) };
+    if (s.step === "other") return { state: next(s, { step: "rotation" }) };
+    if (key === "P") return { state: next(s, { eParam: true }) };
+    if (key === "A") return { state: next(s, { eParam: false }) };
+    if (key === "I") return { state: next(s, { step: "included" }) };
+    return { state: s };
+  },
   prompt(s) {
-    return P({ center: "Specify center of ellipse", axis: "Specify endpoint of first axis", other: "Specify distance to other axis" }[s.step] || "Ellipse done");
+    const what = s.eArc ? "elliptical arc" : "ellipse";
+    const mode = s.eParam ? { key: "A", label: "Angle" } : { key: "P", label: "Parameter" };
+    switch (s.step) {
+      case "first": return P(`Specify axis endpoint of ${what} or`, s.eArc ? [{ key: "C", label: "Center" }] : [{ key: "A", label: "Arc" }, { key: "C", label: "Center" }]);
+      case "axis2": return P("Specify other endpoint of axis");
+      case "center": return P(`Specify center of ${what}`);
+      case "axisEnd": return P("Specify endpoint of axis");
+      case "other": return P("Specify distance to other axis or", [{ key: "R", label: "Rotation" }]);
+      case "rotation": return P(`Specify rotation around major axis (0–${ROTATION_MAX}°)`);
+      case "startAngle": return P(`Specify start ${s.eParam ? "parameter" : "angle"} or`, [mode]);
+      case "endAngle": return P(`Specify end ${s.eParam ? "parameter" : "angle"} or`, [mode, { key: "I", label: "Included angle" }]);
+      case "included": return P("Specify included angle for arc");
+      default: return P("Ellipse done");
+    }
   },
 };
 
-// ── arc ─────────────────────────────────────────────────────────────────────
+// ── arc (AutoCAD ARC) ───────────────────────────────────────────────────────
+// Start point or [Center] (Enter = continue tangent from the last line/arc)
+//   start → second point or [Center/End]
+//     point → end point                                    3-Point
+//     C → center → end point or [Angle/chord Length]       Start, Center, End / Angle / Length
+//     E → end point → center point or [Angle/Direction/Radius]
+//                                                          Start, End, Center / Angle / Direction / Radius
+//   C → center → start point → end point or [Angle/chord Length]   Center, Start, End / Angle / Length
+// AutoCAD rules kept exactly: arcs run counter-clockwise; holding Ctrl switches to clockwise.
+// Start-Center-End: the end point only sets the end ray (the arc need not pass through it).
+// A negative included angle draws clockwise. Chord length: + = minor arc, − = major arc
+// (both counter-clockwise). Radius: + = minor arc, − = major arc. Direction = the tangent at
+// the start point. "Length" is the CHORD, not the arc length.
+const flipSweep = (sw) => (sw > 0 ? sw - 360 : sw + 360);
+
+function arcFromCenter(c, start, sweep) {
+  const seg = arcSegAt(c, dist(c, start), angleOf(c, start), sweep);
+  return { ...seg, from: start };
+}
+
+function sweepToRay(c, start, through, ctrl) {
+  const sw = norm360(angleOf(c, through) - angleOf(c, start));
+  if (sw < 1e-9) return { error: "The end point is on the start ray · pick another end point" };
+  return { seg: arcFromCenter(c, start, ctrl ? flipSweep(sw) : sw) };
+}
+
+function includedAtCenter(c, start, angle, ctrl) {
+  if (!angle || Math.abs(angle) >= 360) return { error: "Included angle must be between -360° and 360°, not 0" };
+  return { seg: arcFromCenter(c, start, ctrl ? -angle : angle) };
+}
+
+function chordAtCenter(c, start, L, ctrl) {
+  const r = dist(c, start);
+  if (!L) return { error: "Chord length cannot be 0" };
+  if (Math.abs(L) > 2 * r + 1e-9) return { error: `Chord ${m3(Math.abs(L))} m is longer than the diameter ${m3(2 * r)} m` };
+  const minor = (2 * Math.asin(Math.min(1, Math.abs(L) / (2 * r)))) / RAD;
+  const sw = L > 0 ? minor : 360 - minor;
+  return { seg: arcFromCenter(c, start, ctrl ? -sw : sw) };
+}
+
+/** Arc from `a` to `b` turning `theta` degrees (+ CCW, − CW, |theta| < 360). */
+function arcBySweep(a, b, theta) {
+  if (!theta || Math.abs(theta) >= 360) return { error: "Included angle must be between -360° and 360°, not 0" };
+  const L = dist(a, b);
+  if (L < 1e-9) return { error: "Start and end points are the same" };
+  const d = (L / 2) / Math.tan((Math.abs(theta) * RAD) / 2), sg = theta > 0 ? 1 : -1;
+  const dx = b.x - a.x, dy = b.y - a.y, m = mid(a, b);
+  const c = pt(m.x + (sg * d * dy) / L, m.y - (sg * d * dx) / L);
+  return { seg: arcBetween(c, a, b, theta) };
+}
+
+function arcByRadius(a, b, r, ctrl) {
+  const L = dist(a, b);
+  if (!r) return { error: "Radius cannot be 0" };
+  if (Math.abs(r) < L / 2 - 1e-9) return { error: `Radius ${m3(Math.abs(r))} m is too small for that end point (needs ≥ ${m3(L / 2)} m)` };
+  const minor = (2 * Math.asin(Math.min(1, L / (2 * Math.abs(r))))) / RAD;
+  const theta = r > 0 ? minor : 360 - minor;
+  return arcBySweep(a, b, ctrl ? -theta : theta);
+}
+
+function arcByDirection(a, b, dirDeg) {
+  const r = tangentArc(a, dirDeg, b);
+  if (r.seg?.type === "line") return { error: "The end point is straight ahead of that direction · no arc" };
+  return r;
+}
+
+function arcResult(s, r, points) {
+  if (r.error) return { state: s, error: r.error };
+  const seg = r.seg;
+  const segs = s.closedOnly ? [seg, lineSeg(seg.to, seg.from)] : [seg];
+  const res = result("arc", segs, s.closedOnly, "");
+  const sw = Math.abs(seg.sweepDeg), len = segLength(seg), chord = dist(seg.from, seg.to);
+  const segArea = (seg.radius ** 2 / 2) * (sw * RAD - Math.sin(sw * RAD));
+  res.arc = { center: seg.center, radius: seg.radius, startDeg: seg.startDeg, sweepDeg: seg.sweepDeg, includedDeg: r9(sw),
+    direction: seg.sweepDeg > 0 ? "ccw" : "cw", length: r9(len), chord: r9(chord), area: s.closedOnly ? r9(segArea) : null };
+  res.summary = `Arc R ${m3(seg.radius)} m · ${m3(sw)}° ${seg.sweepDeg > 0 ? "CCW" : "CW"} · length ${m3(len)} m · chord ${m3(chord)} m`
+    + ` · centre ${m3(seg.center.x)}, ${m3(seg.center.y)}${s.closedOnly ? ` · area ${m3(segArea)} m² (closed by its chord)` : ""}`;
+  res.measure = `R ${m3(seg.radius)} m · ${m3(sw)}°`;
+  res.tail = { point: seg.to, tangentDeg: endTangent(seg) };
+  return { state: next(s, { step: "done", points }), done: res };
+}
+
+const ANGLE_STEPS = new Set(["scAngle", "seAngle"]);
+
 const arc = {
-  point(s, p) {
-    if (s.step === "start") return { state: next(s, { step: "second", points: [p] }) };
+  point(s, p, opts = {}) {
+    const ctrl = Boolean(opts.ctrl);
     const [a, b] = s.points;
-    if (same(p, s.points[s.points.length - 1])) return { state: s };
-    if (s.step === "second") return { state: next(s, { step: "end", points: [a, p] }) };
-    if (s.step !== "end") return { state: s };
-    const r = threePointArc(a, b, p);
-    if (r.error) return { state: s, error: r.error };
-    const segs = s.closedOnly ? [r.seg, lineSeg(r.seg.to, r.seg.from)] : [r.seg];
-    const summary = `Arc R ${m3(r.seg.radius)} m, ${m3(Math.abs(r.seg.sweepDeg))}°${s.closedOnly ? " (closed by its chord)" : ""}`;
-    return { state: next(s, { step: "done", points: [a, b, p] }), done: result("arc", segs, s.closedOnly, summary) };
+    switch (s.step) {
+      case "start": return { state: next(s, { step: "second", points: [p] }) };
+      case "second": return same(p, a) ? { state: s } : { state: next(s, { step: "end3p", points: [a, p] }) };
+      case "end3p": return same(p, b) ? { state: s } : arcResult(s, threePointArc(a, b, p), [a, b, p]);
+      case "center": return same(p, a) ? { state: s, error: "The centre cannot be the start point" } : { state: next(s, { step: "sc", points: [a, p] }) };
+      case "cCenter": return { state: next(s, { step: "cStart", points: [p] }) };
+      case "cStart": return same(p, a) ? { state: s, error: "The start point cannot be the centre" } : { state: next(s, { step: "sc", points: [p, a] }) };
+      case "sc": return arcResult(s, sweepToRay(b, a, p, ctrl), [a, b, p]);
+      case "scAngle": {
+        const A = norm360(angleOf(b, p) - angleOf(b, a));
+        return arcResult(s, includedAtCenter(b, a, A, ctrl), [a, b, p]);
+      }
+      case "scLength": return arcResult(s, chordAtCenter(b, a, dist(a, p), ctrl), [a, b, p]);
+      case "endpt": return same(p, a) ? { state: s, error: "The end point cannot be the start point" } : { state: next(s, { step: "se", points: [a, p] }) };
+      case "se": {
+        if (same(p, a)) return { state: s, error: "The centre cannot be the start point" };
+        return arcResult(s, sweepToRay(p, a, b, ctrl), [a, b, p]);
+      }
+      case "seAngle": return arcResult(s, arcBySweep(a, b, ctrl ? -norm360(angleOf(a, p)) : norm360(angleOf(a, p))), [a, b, p]);
+      case "seDir": return same(p, a) ? { state: s } : arcResult(s, arcByDirection(a, b, angleOf(a, p)), [a, b, p]);
+      case "seRadius": return arcResult(s, arcByRadius(a, b, dist(b, p), ctrl), [a, b, p]);
+      case "cont": return same(p, a) ? { state: s } : arcResult(s, arcByDirection(a, p, s.continueFrom.tangentDeg), [a, p]);
+      default: return { state: s };
+    }
   },
   typed(s, t, opts) {
-    const r = resolveTyped(t, s.points[s.points.length - 1] || null, opts.cursorAngleDeg);
-    return r.error ? { state: s, error: r.error } : arc.point(s, r.point);
+    const n = parseNum(t), ctrl = Boolean(opts.ctrl);
+    const [a, b] = s.points;
+    if (ANGLE_STEPS.has(s.step)) {
+      if (n === null) return { state: s, error: "Enter the included angle in degrees (negative = clockwise)" };
+      const A = ctrl ? -n : n;
+      return arcResult(s, s.step === "scAngle" ? includedAtCenter(b, a, A, false) : arcBySweep(a, b, A), [a, b]);
+    }
+    if (s.step === "scLength") return n === null ? { state: s, error: "Enter the chord length (negative = major arc)" } : arcResult(s, chordAtCenter(b, a, n, ctrl), [a, b]);
+    if (s.step === "seRadius") return n === null ? { state: s, error: "Enter the radius (negative = major arc)" } : arcResult(s, arcByRadius(a, b, n, ctrl), [a, b]);
+    if (s.step === "seDir" && n !== null) return arcResult(s, arcByDirection(a, b, n), [a, b]);
+    const from = draftAnchor(s);
+    const angle = opts.cursorAngleDeg ?? (opts.cursor && from && !same(opts.cursor, from) ? angleOf(from, opts.cursor) : 0);
+    const r = resolveTyped(t, from, angle);
+    return r.error ? { state: s, error: r.error } : arc.point(s, r.point, opts);
+  },
+  option(s, key) {
+    const to = {
+      start: { C: "cCenter" }, second: { C: "center", E: "endpt" },
+      sc: { A: "scAngle", L: "scLength" }, se: { A: "seAngle", D: "seDir", R: "seRadius" },
+    }[s.step]?.[key];
+    return to ? { state: next(s, { step: to }) } : { state: s };
   },
   prompt(s) {
-    return P({ start: "Specify start point of arc", second: "Specify second point of arc", end: "Specify end point of arc" }[s.step] || "Arc done");
+    const ctrl = " (hold Ctrl to switch direction)";
+    switch (s.step) {
+      case "start": return P(`Specify start point of arc${s.continueFrom ? " (Enter = continue from the last line/arc)" : ""} or`, [{ key: "C", label: "Center" }]);
+      case "second": return P("Specify second point of arc or", [{ key: "C", label: "Center" }, { key: "E", label: "End" }]);
+      case "end3p": return P("Specify end point of arc");
+      case "center": case "cCenter": return P("Specify center point of arc");
+      case "cStart": return P("Specify start point of arc");
+      case "sc": return P(`Specify end point of arc${ctrl} or`, [{ key: "A", label: "Angle" }, { key: "L", label: "chord Length" }]);
+      case "scAngle": case "seAngle": return P(`Specify included angle${ctrl}`);
+      case "scLength": return P(`Specify length of chord${ctrl} (negative = major arc)`);
+      case "endpt": return P("Specify end point of arc");
+      case "se": return P(`Specify center point of arc${ctrl} or`, [{ key: "A", label: "Angle" }, { key: "D", label: "Direction" }, { key: "R", label: "Radius" }]);
+      case "seDir": return P("Specify tangent direction for the start point of arc");
+      case "seRadius": return P(`Specify radius of arc${ctrl} (negative = major arc)`);
+      case "cont": return P("Specify end point of arc (tangent to the last line/arc)");
+      default: return P("Arc done");
+    }
+  },
+  finish(s) {
+    if (s.step !== "start") return null;
+    if (!s.continueFrom) return { state: s, error: "Nothing to continue from · draw an open line or arc first" };
+    return { state: next(s, { step: "cont", points: [s.continueFrom.point] }) };
   },
 };
 
 const HANDLERS = { pline, rect, circle, polygon, ellipse, arc };
+
+// ── AutoCAD drawing methods (the ribbon's Arc / Ellipse / Polygon drop-downs) ───────────────
+// Each method is the plain command with its options answered for you as the prompts come up,
+// so typing the options by hand gives exactly the same result.
+export const DRAW_METHODS = {
+  arc: [
+    { key: "3p", label: "3-Point", auto: {} },
+    { key: "sce", label: "Start, Center, End", auto: { second: "C" } },
+    { key: "sca", label: "Start, Center, Angle", auto: { second: "C", sc: "A" } },
+    { key: "scl", label: "Start, Center, Length", auto: { second: "C", sc: "L" } },
+    { key: "sea", label: "Start, End, Angle", auto: { second: "E", se: "A" } },
+    { key: "sed", label: "Start, End, Direction", auto: { second: "E", se: "D" } },
+    { key: "ser", label: "Start, End, Radius", auto: { second: "E", se: "R" } },
+    { key: "cse", label: "Center, Start, End", auto: { start: "C" } },
+    { key: "csa", label: "Center, Start, Angle", auto: { start: "C", sc: "A" } },
+    { key: "csl", label: "Center, Start, Length", auto: { start: "C", sc: "L" } },
+    { key: "cont", label: "Continue (tangent)", auto: {}, continueLast: true },
+  ],
+  ellipse: [
+    { key: "center", label: "Center", auto: { first: "C" } },
+    { key: "axis", label: "Axis, End", auto: {} },
+    { key: "arc", label: "Elliptical Arc", auto: { first: "A" } },
+  ],
+  polygon: [
+    { key: "inscribed", label: "Center · Inscribed", auto: { type: "I" } },
+    { key: "circumscribed", label: "Center · Circumscribed", auto: { type: "C" } },
+    { key: "edge", label: "Edge", auto: { center: "E" } },
+  ],
+};
+
+/** Answer the method's preset option for the step just reached (no extra undo step). */
+function autoAnswer(r) {
+  let out = r;
+  for (let guard = 0; guard < 4 && out.state && !out.done && !out.error; guard++) {
+    const s = out.state, key = s.auto?.[s.step];
+    if (!key || (s.autoUsed || []).includes(s.step)) break;
+    const o = HANDLERS[s.command].option(s, key, {});
+    if (!o?.state || o.error) break;
+    out = { ...out, state: { ...o.state, autoUsed: [...(s.autoUsed || []), s.step], history: s.history } };
+  }
+  return out;
+}
 
 // ── public API ──────────────────────────────────────────────────────────────
 export function commandForAlias(text) {
@@ -487,20 +854,32 @@ export function commandForAlias(text) {
   return c ? c.key : null;
 }
 
-export function createDraft(command, { closedOnly = true } = {}) {
+/**
+ * opts.closedOnly (default true): arcs are closed by their chord, polylines must close.
+ * opts.method: a DRAW_METHODS key for the command (e.g. "ser" = arc Start, End, Radius).
+ * opts.continueFrom: { point, tangentDeg } of the last open line/arc (ARC + Enter continues it).
+ */
+export function createDraft(command, { closedOnly = true, method = null, continueFrom = null } = {}) {
   const key = commandForAlias(command);
   if (!key) throw new Error(`Unknown drawing command: ${command}`);
-  return { command: key, closedOnly, step: FIRST_STEP[key], points: [], segments: [], mode: "line", arcSub: null, arcSecond: null, arcRadius: null,
-    sides: 6, inscribed: true, fillet: 0, width: null, length: null, dimFlow: false, returnStep: null, history: [] };
+  const m = method ? (DRAW_METHODS[key] || []).find((x) => x.key === method) : null;
+  if (method && !m) throw new Error(`Unknown ${key} method: ${method}`);
+  const cont = continueFrom && continueFrom.point ? { point: pt(continueFrom.point.x, continueFrom.point.y), tangentDeg: Number(continueFrom.tangentDeg) || 0 } : null;
+  let s = { command: key, closedOnly, step: FIRST_STEP[key], points: [], segments: [], mode: "line", arcSub: null, arcSecond: null, arcRadius: null,
+    sides: 6, inscribed: true, fillet: 0, width: null, length: null, dimFlow: false, returnStep: null, history: [],
+    method: m ? m.key : null, auto: m ? m.auto : null, autoUsed: [], continueFrom: cont,
+    ec: null, ea: null, eb: null, eArc: false, eParam: false, eU0: null, eStartDeg: null };
+  if (m?.continueLast && cont) s = { ...s, step: "cont", points: [cont.point] };
+  return autoAnswer({ state: s }).state;
 }
 
 export function draftPrompt(state) {
   return HANDLERS[state.command].prompt(state);
 }
 
-/** opts: { closeTolerance = 0.15 m (polyline click-to-close), tangentDeg (first polyline arc, default 90°) } */
+/** opts: { closeTolerance = 0.15 m (polyline click-to-close), tangentDeg (first polyline arc, default 90°), ctrl (arc: clockwise) } */
 export function draftClick(state, point, opts = {}) {
-  return HANDLERS[state.command].point(state, pt(point.x, point.y), opts);
+  return autoAnswer(HANDLERS[state.command].point(state, pt(point.x, point.y), opts));
 }
 
 export function draftTyped(state, text, opts = {}) {
@@ -509,13 +888,13 @@ export function draftTyped(state, text, opts = {}) {
   const key = t.toUpperCase();
   const option = draftPrompt(state).options.find((o) => o.key === key);
   const h = HANDLERS[state.command];
-  if (option && h.option) return h.option(state, option.key, opts);
-  return h.typed(state, t, opts);
+  if (option && h.option) return autoAnswer(h.option(state, option.key, opts));
+  return autoAnswer(h.typed(state, t, opts));
 }
 
 export function draftFinish(state) {
   const r = HANDLERS[state.command].finish?.(state);
-  if (r) return r;
+  if (r) return autoAnswer(r);
   const text = draftPrompt(state).text.replace(/ or$/, "");
   return { state, error: `Not finished · ${text.charAt(0).toLowerCase()}${text.slice(1)}` };
 }
@@ -528,21 +907,38 @@ export function draftUndo(state) {
 
 function currentPath(s) {
   if (s.command === "pline") return s.segments.length ? pathPoints(s.segments, false) : s.points.slice(0, 1);
+  if (s.command === "ellipse" && s.eb > 0 && s.ec && s.ea) {
+    const f = { ...ellipseFrame(s) };
+    return Array.from({ length: ELLIPSE_SEGMENTS + 1 }, (_, i) => ellipsePoint(f, (360 * i) / ELLIPSE_SEGMENTS));
+  }
   return s.points.slice();
 }
 
 /** The point the rubber band and polar tracking run from (null before the first point). */
 export function draftAnchor(s) {
   if (s.command === "pline") return s.step === "start" ? null : plineLast(s);
-  if (s.command === "ellipse" || s.command === "polygon" || (s.command === "circle" && (s.step === "radius" || s.step === "diameter"))) return s.points[0] || null;
+  if (s.command === "ellipse") return s.step === "axis2" ? s.points[0] : s.ec || null;
+  if (s.command === "polygon") return s.step === "edge1" || s.step === "sides" || s.step === "center" ? null : s.points[0] || null;
+  if (s.command === "circle" && (s.step === "radius" || s.step === "diameter")) return s.points[0] || null;
+  if (s.command === "arc") {
+    const [a, b] = s.points;
+    switch (s.step) {
+      case "start": case "cCenter": return null;
+      case "sc": case "scAngle": return b || null; // centre
+      case "scLength": case "seDir": case "endpt": case "center": case "second": return a || null; // start
+      case "cStart": return a || null; // centre
+      case "seRadius": case "se": case "seAngle": return b || null; // end point
+      default: return s.points[s.points.length - 1] || null;
+    }
+  }
   return s.points[s.points.length - 1] || null;
 }
 
 /** Rubber-band preview of what a click at `cursor` would draw, with live length/angle labels. */
-export function draftPreview(state, cursor, { cursorAngleDeg, tangentDeg } = {}) {
+export function draftPreview(state, cursor, { cursorAngleDeg, tangentDeg, ctrl = false } = {}) {
   if (!cursor) return { points: currentPath(state), closed: false, guides: [], labels: [] };
   const c = pt(cursor.x, cursor.y);
-  const sim = draftClick(state, c, { closeTolerance: 0, tangentDeg: tangentDeg ?? cursorAngleDeg });
+  const sim = draftClick(state, c, { closeTolerance: 0, tangentDeg: tangentDeg ?? cursorAngleDeg, ctrl });
   const shape = sim.done ? { points: sim.done.points, closed: sim.done.closed } : { points: currentPath(sim.state), closed: false };
   const anchor = draftAnchor(state);
   const guides = [], labels = [];
@@ -558,5 +954,17 @@ export function draftPreview(state, cursor, { cursorAngleDeg, tangentDeg } = {})
       labels.push({ x: c.x, y: c.y, text: `${Math.round(angleOf(anchor, c))}°` });
     }
   }
+  // Arc / ellipse / polygon: the live measurement of what the click would make.
+  if (sim.done?.measure && ["arc", "ellipse", "polygon"].includes(state.command)) {
+    const ctr = sim.done.arc?.center || sim.done.ellipse?.center;
+    const at = ctr || c;
+    labels.push({ x: at.x, y: at.y, text: sim.done.measure });
+  }
   return { ...shape, guides, labels };
+}
+
+/** Where ARC + Enter (Continue) carries on from after `done`; null when the shape has no open end. */
+export function draftTail(done) {
+  if (!done || !done.tail) return null;
+  return { point: { ...done.tail.point }, tangentDeg: r9(norm360(done.tail.tangentDeg)) };
 }

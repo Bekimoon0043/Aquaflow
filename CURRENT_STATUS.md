@@ -1,5 +1,37 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-09 (night): AutoCAD ARC / ELLIPSE / POLYGON methods with exact measurements; the Studio Pro Pen tool in AquaFlow**
+
+- **Research:** `docs/research/autocad-arc-ellipse-polygon.md`. It records each AutoCAD rule from the Autodesk 2025 help (ARC, ELLIPSE, POLYGON) and the two rules Autodesk leaves unstated, which AquaFlow decides: elliptical-arc angles are measured from the first axis, and an Edge polygon is built on the left of its edge.
+- **ARC** (`engineering/drafting/shapeDraft.js`): before, only 3-Point. Now all 11 AutoCAD methods:
+  - 3-Point; Start, Center, End / Angle / Length; Start, End, Angle / Direction / Radius / Center; Center, Start, End / Angle / Length; Continue (Enter at the first prompt, tangent to the last open line or arc).
+  - AutoCAD's sign rules: a negative angle draws clockwise; a negative chord or radius gives the major arc. "Length" is the chord. Ctrl on the click (and in the preview) switches the direction.
+  - The result reports radius, included angle and direction, arc length, chord and centre, plus the segment area when the arc is closed by its chord.
+- **ELLIPSE:**
+  - **Changed:** `EL` now starts with AutoCAD's default, Axis-End (two ends of one axis). Center is the `C` option or the Center method.
+  - New: Rotation (0–89.4°) and Elliptical Arc (Angle and Parameter modes, Included angle).
+  - The result reports major × minor, area πab, perimeter (Ramanujan II) and arc length (Simpson's rule).
+  - A level ellipse now becomes an exact *Elliptical* basin. Before, it became a 72-sided freeform outline.
+- **POLYGON:**
+  - AutoCAD prompt order: sides → center or [Edge] → [Inscribed/Circumscribed] → radius.
+  - New Edge method.
+  - **Changed:** a *typed* radius draws the bottom edge level, as in AutoCAD. Before, it followed the cursor. To set a rotation, type `2<90` or pick the radius.
+  - The result reports side, circumradius, apothem, perimeter and area, computed from the exact side length.
+- **Designer:**
+  - An "AutoCAD method…" list under every shape grid (pool, land, depth). It answers the options for you; typing the options by hand gives the same result.
+  - Ctrl+K entries such as "Arc: Start, End, Radius".
+  - A live radius/angle label in the preview.
+- **Pen tool from AquaFlow Studio Pro** (aquaflow-ui-pro `d3c27f4`):
+  - `freehand.js` and its 46 tests, `penOverlay.js`, `PenToolPanel.jsx` (native controls replace the Pro `ui/` kit), and the CSS block in `styles/globals.css`.
+  - Wiring as in Pro: Pen tool button, Shift+P, `PEN` command, Pen cell in the shape grids, Pen button in the command bar, Pen settings and the fix bar (smooth, perfect shape, straighten, as drawn, undo fix, accept).
+  - Ported with its 6 UI tests.
+- **Bug found by the new UI test and fixed:** after choosing from the method list, focus stayed on the list, and the designer ignores keys while a list has focus, so typed points were lost.
+- **Verified:**
+  - frontend 224 files / 2,208 tests pass (was 220 / 2,121). New: `autocadMethods.test.js` (31 tests, hand-computed values), `PoolGeometryDesigner.autocadMethods.test.js` (4), the pen tests (52). The production build passes.
+  - Headless Edge on the dev app: Ellipse ▸ Center gave an exact 12 × 7 m elliptical basin with area and perimeter; the Start, Center, End preview flips to clockwise with Ctrl; a freehand loop became a clean basin outline with the Pen bar. No page errors.
+- **Not verified:** the installed desktop app (it needs a rebuild); the pen with a real stylus or touch screen; Ctrl direction switching by hand (only scripted).
+- **Not done:** ARC Continue is offered only after an open line or arc drawn in this designer session, not from imported CAD entities; there is no isometric ellipse (AutoCAD's Isocircle).
+
 **2026-12-09 (evening): Show Studio logic out of components/; the three AI show generators merged into one**
 
 - **Show Studio:** `components/programmer/studio/` held 23 React components and 51 logic modules (an earlier note said about 100; it was 51). The logic now lives with its domain:

@@ -11,7 +11,7 @@ import { LAND_SURFACE_TYPES } from "../../../engineering/siteSurfaces";
 import { setUnderlayLayerVisible, setUnderlayVisible } from "../../../engineering/cadUnderlay";
 import { ICAN_SITE_PROJECT_NAME } from "../../../data/icanSiteEngineeringProject";
 import { PLACEMENT_TOOLS, POOL_TYPES, TOOLS, FIXTURE_TYPES } from "../../../engineering/drafting/designerCatalog";
-import { DRAFT_COMMANDS } from "../../../engineering/drafting/shapeDraft";
+import { DRAFT_COMMANDS, DRAW_METHODS } from "../../../engineering/drafting/shapeDraft";
 import PyroExportButton from "./PyroExportButton";
 
 /** One button per drawing command; the draft session draws the given target. */
@@ -28,6 +28,27 @@ export function DraftShapeButtons({ d, target, color = "#7dd3fc" }) {
           <span style={{ fontSize:13 }}>{cmd.icon}</span><br />{cmd.label.replace("Line / ", "")}
         </button>
       ))}
+      {d.startPen && (target === "pool" || target === "land" || target === "depth") && (
+        <button type="button" className={`draft-pen-cell${d.tool === "pen" ? " is-active" : ""}`} title="Pen — draw this shape freehand; it is cleaned up when you lift (Shift+P)"
+          onMouseDown={(e) => e.preventDefault()} onClick={() => d.startPen(target)}>
+          <span className="draft-pen-icon">✎</span><br />Pen
+        </button>
+      )}
+      {/* AutoCAD's ribbon drop-downs: every Arc / Ellipse / Polygon method, options answered for you. */}
+      <select aria-label="AutoCAD drawing method" value="" title="Arc, ellipse and polygon by any AutoCAD method"
+        onChange={(e) => {
+          const [cmd, method] = e.target.value.split(":");
+          e.target.blur(); // typed points must reach the command line, which ignores keys while a select has focus
+          if (cmd) d.startDraft(cmd, target, method);
+        }}
+        style={{ gridColumn:"1 / -1", padding:"3px 2px", background:"#08253a", color, border:"1px solid #1674a8", borderRadius:4, fontFamily:"monospace", fontSize:9 }}>
+        <option value="">AutoCAD method…</option>
+        {Object.entries(DRAW_METHODS).map(([cmd, methods]) => (
+          <optgroup key={cmd} label={DRAFT_COMMANDS.find((c) => c.key === cmd)?.label || cmd}>
+            {methods.map((m) => <option key={m.key} value={`${cmd}:${m.key}`}>{m.label}</option>)}
+          </optgroup>
+        ))}
+      </select>
     </div>
   );
 }
@@ -234,7 +255,7 @@ export function ToolsSection({ d }) {
           <div style={{ color:"#556677", fontSize:9, marginBottom:5 }}>TOOLS</div>
           <div style={{ display:"flex", gap:3, flexWrap:"wrap" }}>
             {TOOLS.map(t => (
-              <button key={t.key} onClick={()=>d.chooseTool(t.key)} style={{
+              <button key={t.key} onClick={()=>d.chooseTool(t.key)} title={t.shortcut ? `${t.label} (${t.shortcut})` : undefined} style={{
                 padding:"4px 7px", background: tool===t.key?"#003020":"#0a1825",
                 color: tool===t.key?"#00ccaa":"#556677",
                 border:`1px solid ${tool===t.key?"#00aa4444":"#0a2030"}`,
