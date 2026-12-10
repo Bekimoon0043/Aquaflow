@@ -1,10 +1,13 @@
 // The looks shelf: every ready-made wave and "My pattern" as a moving picture of this
 // fountain's own jets. Point at one and it plays in the 3D view; click and it is placed at
 // the playhead. It lies over the timeline lanes, so the 3D view stays free.
+// With `block` it chooses a layer for that pattern: pictures and 3D show the pattern with the look in it.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import useEngineeringStore from '../../../store/engineeringStore';
 import { useICANPreviewStore } from '../../../store/icanPreviewStore';
-import { drawLook, hardwareNote, lookList, lookPreview, lookStage, lookTarget } from '../../../show/patterns/looks';
+import { addLayer, blockLayers, layerFromLook, layerLights } from '../../../show/patterns/layers';
+import { MixButtons } from './LayersPanel';
+import { blockPreview, drawLook, hardwareNote, lookList, lookPreview, lookStage, lookTarget } from '../../../show/patterns/looks';
 
 const CARD_W = 128, CARD_H = 66, FRAME_MS = 66, HOVER_MS = 140;
 const COLOURS = [['#4f8cff', 'Blue'], ['#35d0c0', 'Turquoise'], ['#ffffff', 'White'], ['#ffb347', 'Amber'], ['#ff3b30', 'Red'], ['#ff4fd8', 'Pink']];
@@ -43,28 +46,42 @@ function LookPictures({ looks, stage, light, onLamps, host }) {
 /**
  * `choice`: { groupId, lightGroupId ('' = none), light: null | { color, colorMode } }, kept by the timeline.
  * `onPick(look, { target, onLamps, lights, light })` places the look.
+ * For a layer: `block` is the pattern, `choice` is { mix, amount, color } and `onPick(look)` adds it.
  */
-export default function LooksShelf({ studio, items, groups, choice, onChoice, at, playing, onPick, onClose }) {
+export default function LooksShelf({ studio, items, groups, choice, onChoice, at, playing, onPick, onClose, block = null }) {
   const fixtures = useEngineeringStore(s => s.fixtures);
-  const looks = useMemo(() => lookList(studio), [studio.presets]); // eslint-disable-line react-hooks/exhaustive-deps
+  const looks = useMemo(() => {
+    const all = lookList(studio);
+    return block ? [...all.filter(l => l.accent), ...all.filter(l => !l.accent && !l.motion)] : all;
+  }, [studio.presets, !block]); // eslint-disable-line react-hooks/exhaustive-deps
   const [over, setOver] = useState(null);
   const [trying, setTrying] = useState(null);
   const [problem, setProblem] = useState('');
   const root = useRef(null), list = useRef(null), timer = useRef(null);
   const held = useICANPreviewStore(s => !!s.held);
 
-  const onLamps = groups.lamps.some(g => g.id === choice.groupId);
-  const target = [...groups.jets, ...groups.lamps].find(g => g.id === choice.groupId) || null;
-  const lights = onLamps ? null : groups.lamps.find(g => g.id === choice.lightGroupId) || null;
-  const stage = useMemo(() => lookStage(target, items), [target?.id, items, studio.groups]); // eslint-disable-line react-hooks/exhaustive-deps
+  const groupId = block ? block.water.groupId : choice.groupId;
+  const onLamps = groups.lamps.some(g => g.id === groupId);
+  const target = block ? studio.groups.find(g => g.id === groupId) || null : [...groups.jets, ...groups.lamps].find(g => g.id === groupId) || null;
+  const lights = block ? layerLights(block) : onLamps ? null : groups.lamps.find(g => g.id === choice.lightGroupId) || null;
+  const stage = useMemo(() => lookStage(block?.water.frozenIds ? { memberFixtureIds: block.water.frozenIds } : target, items, block ? block.water.order || target?.orderMode : undefined),
+    [target?.id, items, studio.groups]); // eslint-disable-line react-hooks/exhaustive-deps
+  // What each picture shows: the look alone, or the pattern with the look as its new layer.
+  const pictures = useMemo(() => {
+    if (!block) return looks;
+    const own = block.water, lamp = lights || own, layers = blockLayers(block);
+    return looks.map(look => ({ ...look, light: { color: lamp.color || '#4f8cff', colorMode: lamp.field?.colorMode, colors: lamp.field?.colors },
+      field: { ...own.field, music: undefined, layers: [...layers, layerFromLook(look, choice, layers)] } }));
+  }, [looks, block, choice]); // eslint-disable-line react-hooks/exhaustive-deps
   const note = useMemo(() => target && !onLamps ? hardwareNote(target, items) : null, [target?.id, onLamps, items]); // eslint-disable-line react-hooks/exhaustive-deps
   const optionsFor = look => ({ target: onLamps && look.motion ? null : lookTarget(look, target, groups), onLamps, lights, light: choice.light });
 
-  const tryLook = look => {
+  const tryLook = (look, keep = false) => {
     const options = optionsFor(look);
     if (!options.target) return;
     try {
-      if (useICANPreviewStore.getState().audition(lookPreview(look, options, items, fixtures))) { setTrying(look.id); setProblem(''); }
+      const pattern = block ? blockPreview(addLayer(studio, block, look, choice), block, items, fixtures, `Trying: ${block.name} + ${look.name}`) : lookPreview(look, options, items, fixtures);
+      if (useICANPreviewStore.getState().audition(pattern, { keep })) { setTrying(look.id); setProblem(''); }
     } catch (error) { setProblem(error.message); }
   };
   const point = look => {
@@ -75,7 +92,13 @@ export default function LooksShelf({ studio, items, groups, choice, onChoice, at
   const leave = () => clearTimeout(timer.current);
   useEffect(() => { if (!held) setTrying(null); }, [held]);
   // A new group or colour: show the same look again with it.
-  useEffect(() => { const look = looks.find(l => l.id === trying); if (look) tryLook(look); }, [choice]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const look = looks.find(l => l.id === trying);
+    if (!look) return undefined;
+    if (!block) { tryLook(look); return undefined; }
+    const wait = setTimeout(() => tryLook(look, true), 60); // the amount slider sends many steps
+    return () => clearTimeout(wait);
+  }, [choice]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The look plays on while the camera is turned in the 3D view. Any button elsewhere (export,
   // another panel, the timeline) gets the real show back first.
@@ -102,10 +125,20 @@ export default function LooksShelf({ studio, items, groups, choice, onChoice, at
   const setLight = light => onChoice({ ...choice, light });
   const rainbow = choice.light?.colorMode === 'rainbow';
   const tip = problem || (playing ? 'The show is playing: pause it to see looks in the 3D view. Click adds one now.'
-    : over ? over.hint : 'Point at a look to see it on your fountain. Click to add it.');
+    : over ? over.hint : block ? 'Point at a look to see it mixed into this pattern. Click to add it.' : 'Point at a look to see it on your fountain. Click to add it.');
 
-  return <section className="looks" role="dialog" aria-label="Looks" ref={root} tabIndex={-1}>
+  return <section className="looks" role="dialog" aria-label={block ? 'Choose a layer' : 'Looks'} ref={root} tabIndex={-1}>
     <div className="looks-bar">
+      {block ? <>
+        <strong className="looks-layer" title={block.name}>Layer on “{block.name}”</strong>
+        <MixButtons value={choice.mix} onChange={mix => onChoice({ ...choice, mix })} />
+        <label>Amount <input type="range" min={0} max={100} value={choice.amount} aria-label="Amount of the new layer" onChange={e => onChoice({ ...choice, amount: Number(e.target.value) })} /><output>{choice.amount}%</output></label>
+        {(lights || onLamps) && choice.mix !== 'cut' && <span className="looks-colours" role="group" aria-label="Layer colour">
+          <button aria-pressed={!choice.color} onClick={() => onChoice({ ...choice, color: null })} title="Same colour as the pattern">Same</button>
+          {COLOURS.map(([color, name]) => <button key={color} className="looks-swatch" style={{ background: color }} aria-label={name} title={name}
+            aria-pressed={choice.color === color} onClick={() => onChoice({ ...choice, color })} />)}
+        </span>}
+      </> : <>
       <label>Who <select aria-label="Who plays the look" value={choice.groupId} onChange={e => onChoice({ ...choice, groupId: e.target.value })}>
         {!target && <option value="">Choose a group…</option>}
         {groups.jets.length > 0 && <optgroup label="Water">{groups.jets.map(option)}</optgroup>}
@@ -120,9 +153,10 @@ export default function LooksShelf({ studio, items, groups, choice, onChoice, at
           aria-pressed={!rainbow && choice.light?.color === color} onClick={() => setLight({ color, colorMode: 'solid' })} />)}
         <button className="looks-swatch looks-rainbow" aria-label="Rainbow" title="Moving rainbow" aria-pressed={rainbow} onClick={() => setLight({ color: '#ff66cc', colorMode: 'rainbow' })} />
       </span>}
+      </>}
       <span className="looks-tip" role="status">{over && !problem && !playing && <b>{over.name}: </b>}{tip}</span>
       {note && <span className="looks-valves" title={note.text}>ⓘ {note.short}</span>}
-      <span className="looks-at">Adds at <b>{at}</b></span>
+      {!block && <span className="looks-at">Adds at <b>{at}</b></span>}
       <button onClick={onClose} aria-label="Close looks">✕</button>
     </div>
     <div className="looks-list" ref={list}>
@@ -136,7 +170,7 @@ export default function LooksShelf({ studio, items, groups, choice, onChoice, at
           <span>{look.mine ? '★ ' : ''}{look.name}</span>
         </button>;
       })}
-      <LookPictures looks={looks} stage={stage} light={choice.light} onLamps={onLamps} host={list} />
+      <LookPictures looks={pictures} stage={stage} light={block ? null : choice.light} onLamps={onLamps} host={list} />
     </div>
   </section>;
 }

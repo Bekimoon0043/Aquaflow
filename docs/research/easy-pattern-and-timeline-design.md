@@ -4,7 +4,7 @@
 with `Lebu_Fountain_4_Stems_Live_Music.aquapkg` (422 items, 26 groups, 59 patterns), and read the documentation of
 comparable tools. No product code was changed. No other users were interviewed or observed.
 
-> **Update, 2026-12-10:** the five problems (wrong target, wrong time, covered buttons, lost undo, hidden patterns) are fixed, and looks that play on the real fountain are built in the 3D show timeline. The text below describes the app before that. Details: `CURRENT_STATUS.md`.
+> **Update, 2026-12-10:** the five problems (wrong target, wrong time, covered buttons, lost undo, hidden patterns) are fixed, and looks that play on the real fountain are built in the 3D show timeline. Layers (idea 3) are built for wave patterns. The text below describes the app before that. Details: `CURRENT_STATUS.md`.
 
 ## What gets in the way today
 

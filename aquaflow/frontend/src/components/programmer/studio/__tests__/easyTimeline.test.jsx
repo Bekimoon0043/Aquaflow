@@ -104,6 +104,68 @@ describe('looks shelf', () => {
   });
 });
 
+describe('layers', () => {
+  const select = name => fireEvent.keyDown(screen.getByRole('button', { name }), { key: 'Enter' });
+  const layers = () => studio().recipes.slice(0, 2).map(r => r.field.layers);
+
+  it('shows the mix in 3D on pointing and adds the look to the pattern, not to the timeline', () => {
+    vi.useFakeTimers();
+    render(<PreviewShowTimeline height={320} />);
+    act(() => preview().seek(5));
+    select('Opening');
+    fireEvent.click(screen.getByRole('button', { name: '＋ Add layer' }));
+    const shelf = screen.getByRole('dialog', { name: 'Choose a layer' });
+    fireEvent.click(within(shelf).getByRole('button', { name: 'Add' }));
+    fireEvent.click(within(shelf).getByRole('button', { name: 'White' }));
+    const card = within(shelf).getByRole('button', { name: 'Sparkle' });
+    fireEvent.pointerEnter(card);
+    act(() => vi.advanceTimersByTime(300));
+    expect(preview().plan.name).toBe('Trying: Opening + Sparkle');
+    expect(layers()).toEqual([undefined, undefined]);
+    fireEvent.click(card);
+    expect(preview().held).toBeNull();
+    expect(preview().position).toBe(5);
+    expect(studio().recipes).toHaveLength(4);
+    for (const list of layers()) expect(list).toMatchObject([{ name: 'Sparkle', mix: 'add', amount: 100, color: '#ffffff' }]);
+    fireEvent.click(screen.getByRole('button', { name: /Undo/ }));
+    expect(layers()).toEqual([undefined, undefined]);
+  });
+
+  it('watches the pattern while a layer is tuned, and gives the show back', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    render(<><PreviewShowTimeline height={320} /><button>Export video</button></>);
+    act(() => preview().seek(5));
+    select('Opening');
+    fireEvent.click(screen.getByRole('button', { name: '＋ Add layer' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Choose a layer' })).getByRole('button', { name: 'Sparkle' }));
+    fireEvent.click(screen.getByRole('button', { name: '▶ Watch' }));
+    expect(preview().plan.name).toBe('Watching: Opening');
+    const first = preview().plan;
+    act(() => useICANPreviewStore.setState({ anchorPosition: 8 }));
+    const amount = screen.getByLabelText('Amount of Sparkle');
+    fireEvent.pointerDown(amount);
+    fireEvent.change(amount, { target: { value: '60' } });
+    fireEvent.change(amount, { target: { value: '30' } });
+    expect(layers().map(l => l[0].amount)).toEqual([100, 100]); // the show waits for the release
+    act(() => vi.advanceTimersByTime(100));
+    expect(preview().plan).not.toBe(first);
+    expect(preview().position).toBeGreaterThanOrEqual(8); // goes on, does not start over
+    fireEvent.pointerUp(amount);
+    fireEvent.blur(amount);
+    expect(layers().map(l => l[0].amount)).toEqual([30, 30]);
+    fireEvent.pointerDown(screen.getByText('Export video'));
+    expect(preview().held).toBeNull();
+    expect(preview().position).toBe(5);
+    expect(screen.getByRole('button', { name: '▶ Watch' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Undo/ })); // the whole drag is one step
+    expect(layers().map(l => l[0].amount)).toEqual([100, 100]);
+    // A colour that was just chosen is kept when another pattern is selected.
+    fireEvent.change(screen.getByLabelText('Colour of Sparkle'), { target: { value: '#ff0000' } });
+    select('End');
+    expect(layers().map(l => l[0].color)).toEqual(['#ff0000', '#ff0000']);
+  });
+});
+
 describe('one undo history for both timelines', () => {
   it('undoes in Show Programming what the 3D timeline did, and redoes it in the 3D timeline', () => {
     const doc = renderHook(() => useShowDocument(items));

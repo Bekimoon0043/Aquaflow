@@ -5,10 +5,16 @@ import { fieldUnitRecipes } from '../showBlocks';
 import { compileStudio, orderMembers, readStudio, resolveMembers } from '../showModel';
 import { createFullShowPreview } from '../fullShowPreview';
 import { readFountainDesign } from '../generator/fountainDesign';
-import { FIELD_KINDS, defaultField, fieldLevel, memberGeometry } from './wavePatterns';
+import { FIELD_KINDS, defaultField, fieldGeometry, fieldLevel, hasLayerColour, layeredColour } from './wavePatterns';
 import { myTypes } from './customPatterns';
 import { motionAxesOf, motionPatternRecipes } from './motionPatterns';
 import { builderGroups, isJetItem, isLightItem, isWaterItem } from './patternPresets';
+
+// Small accents: good alone, made to go on top of a wave as a layer.
+const ACCENTS = [
+  { id: 'sparkle', name: 'Sparkle', hint: 'Single jets jump up here and there, like glitter', field: { shape: 'bump', width: 0.07, path: 'random', period: 3, low: 10, high: 85 } },
+  { id: 'pulse', name: 'Pulse', hint: 'All jets jump up together and fall back slowly', field: { shape: 'rise-fall', rise: 0.1, path: 'together', period: 2, low: 10, high: 85 } },
+];
 
 /** Every look: my patterns first, then the ready-made ones. */
 export function lookList(studio) {
@@ -16,6 +22,7 @@ export function lookList(studio) {
     ...myTypes(studio).map(t => ({ id: `my:${t.id}`, name: t.name, mine: true, hint: t.patternKind === 'motion' ? `Your moving-nozzle pattern (${t.motion?.axes || 1}D)` : 'Your own pattern',
       kind: 'custom', field: t.field, light: t.light, motion: t.patternKind === 'motion' ? t.motion : null })),
     ...FIELD_KINDS.map(k => ({ id: k.id, name: k.label, mine: false, hint: k.hint, kind: k.id, field: defaultField(k.id), light: null, motion: null })),
+    ...ACCENTS.map(a => ({ ...a, accent: true, mine: false, kind: 'custom', field: defaultField('custom', a.field), light: null, motion: null })),
   ];
 }
 
@@ -71,6 +78,14 @@ export function lookPreview(look, options, items, fixtures) {
   return createFullShowPreview(clips, fixtures, `Trying: ${look.name}`, { skipUnsupported: true });
 }
 
+/** One pattern of the show alone, from its start, as a 3D preview pattern. It plays also when it is muted. */
+export function blockPreview(studio, block, items, fixtures, name = `Watching: ${block.name}`) {
+  const recipes = studio.recipes.filter(r => block.recipeIds.includes(r.id)).map(r => ({ ...r, start: Math.max(0, r.start - block.start), muted: false, solo: false }));
+  const groups = studio.groups.map(g => ({ ...g, muted: false, solo: false }));
+  const { clips } = compileStudio({ ...studio, groups, recipes, legacyClips: [], markers: [] }, items);
+  return createFullShowPreview(clips, fixtures, name, { skipUnsupported: true });
+}
+
 /**
  * What the valves and pumps allow. Null when each jet has its own height control, else
  * { short, text }: the 3D view shows the programmed height, the real water may do less.
@@ -87,19 +102,20 @@ export function hardwareNote(target, items) {
 // ── Thumbnails: the group's real layout, seen a little from above ──────────────
 const MAX_DOTS = 72;
 
+const startKey = field => `${field?.origin || 'tip'}(${(field?.layers || []).map(l => startKey(l.field)).join()})`;
 /** Positions and wave geometry of a group's jets (or lamps), thinned for a small picture. */
-export function lookStage(target, items) {
-  const order = target?.orderMode === 'counter-clockwise' ? 'counter-clockwise' : 'clockwise';
+export function lookStage(target, items, order = target?.orderMode === 'counter-clockwise' ? 'counter-clockwise' : 'clockwise') {
   const members = target ? orderMembers(resolveMembers(target, items), items, order).filter(i => isJetItem(i) || isLightItem(i)) : [];
   const step = Math.max(1, members.length / MAX_DOTS);
   const keep = Array.from({ length: Math.min(members.length, MAX_DOTS) }, (_, i) => Math.floor(i * step));
   const cache = new Map();
   return {
     size: members.length,
-    /** Geometry for a wave that starts at `origin` (same numbers as the compiled show). */
-    dots(origin = 'tip') {
-      if (!cache.has(origin)) { const all = memberGeometry(members, { origin, ring: true }); cache.set(origin, keep.map(i => all[i])); }
-      return cache.get(origin);
+    /** Geometry for a wave and its layers (same numbers as the compiled show). */
+    dots(field) {
+      const key = startKey(field);
+      if (!cache.has(key)) { const all = fieldGeometry(members, field, { ring: /clockwise/.test(order) }); cache.set(key, keep.map(i => all[i])); }
+      return cache.get(key);
     },
   };
 }
@@ -111,7 +127,8 @@ export function drawLook(ctx, stage, look, { t, width, height, light = null, onL
   ctx.clearRect(0, 0, width, height);
   const L = { color: '#4f8cff', ...(look.light || {}), ...(light || {}) };
   const field = { ...look.field, ease: 0 };
-  const dots = stage.dots(field.origin || 'tip');
+  const tinted = hasLayerColour(field);
+  const dots = stage.dots(field);
   const rx = width / 2 - 8, tall = onLamps ? 0 : height * 0.4, ry = (height - tall) / 2 - 7, cy = height - 7 - ry;
   ctx.lineCap = 'round';
   // Far jets first, so near ones stand in front.
@@ -119,7 +136,8 @@ export function drawLook(ctx, stage, look, { t, width, height, light = null, onL
     const level = fieldLevel(field, g, t, 1e6) / 100;
     const x = width / 2 + g.nx * rx, y = cy + g.ny * ry;
     const colour = L.colorMode === 'rainbow' ? hue(g.p, t) : L.colorMode === 'sequence' && L.colors?.length ? L.colors[Math.floor(t / 2) % L.colors.length] : L.color;
-    ctx.strokeStyle = ctx.fillStyle = colour;
+    const mixed = tinted && /^#/.test(colour) ? `rgb(${layeredColour(field, g, t, 1e6, [1, 3, 5].map(k => parseInt(colour.slice(k, k + 2), 16) / 2.55)).map(v => Math.round(v * 2.55)).join()})` : colour;
+    ctx.strokeStyle = ctx.fillStyle = mixed;
     if (onLamps) {
       ctx.globalAlpha = 0.15 + 0.85 * level;
       ctx.beginPath(); ctx.arc(x, y, 1.6 + 2.4 * level, 0, Math.PI * 2); ctx.fill();

@@ -234,7 +234,60 @@ const finaleGain = (t, duration) => {
   return t < peak ? 0.4 + 0.6 * smooth(t / peak) : 1 - 0.5 * smooth((t - peak) / Math.max(0.1, duration - peak));
 };
 
-/** Level 0..100 of one member at local time t, with the ramp/stairs and the soft edges. */
+const builds = f => f.kind === 'finale' || (f.kind === 'custom' && f.grow);
+const ownWave = (f, g, t, duration) => { const w = fieldWave(f, g, t); return builds(f) ? 0.5 + (w - 0.5) * finaleGain(t, duration) : w; };
+const share = v => clamp(num(v, 100), 0, 100) / 100;
+
+// ── Layers: more waves mixed into one pattern ──────────────────────────────────
+// field.layers = [{ id, name, field, mix, amount, color, off }], field.mainAmount = the main wave's share (%).
+// The waves are mixed as 0..1 before low…high, so the result is one curve per jet or lamp and
+// never leaves the pattern's own lowest…highest.
+export const MIXES = [
+  ['max', 'Highest wins', 'Each jet follows the higher of the two waves'],
+  ['add', 'Add', 'The two waves are added together, up to the highest level of the pattern'],
+  ['cut', 'Cut out', 'Where this layer is high, the water goes down'],
+];
+
+/** memberGeometry for a field and its layers (each layer has its own starting point). */
+export function fieldGeometry(members, field, { ring = true } = {}) {
+  const own = memberGeometry(members, { origin: field?.origin || 'tip', ring });
+  if (!field?.layers?.length) return own;
+  const sets = field.layers.map(layer => fieldGeometry(members, layer.field, { ring }));
+  return own.map((g, i) => ({ ...g, layers: sets.map(set => set[i]) }));
+}
+
+/** The mixed wave 0..1 of a field with its layers. `onLayer(layer, part)`: how much of the result is this layer. */
+export function layeredWave(f, g, t, duration, onLayer = null) {
+  let w = ownWave(f, g, t, duration);
+  if (!f.layers?.length) return w;
+  w *= share(f.mainAmount);
+  f.layers.forEach((layer, k) => {
+    if (layer.off) return;
+    const v = layeredWave(layer.field || {}, g.layers?.[k] || g, t, duration) * share(layer.amount);
+    if (layer.mix === 'cut') { w *= 1 - v; return; }
+    // Its colour shows where the layer really rises, not in its faint edges.
+    onLayer?.(layer, v > 0 ? smooth(2 * v) * v * v / (v * v + w * w) : 0);
+    w = layer.mix === 'add' ? Math.min(1, w + v) : Math.max(w, v);
+  });
+  return w;
+}
+
+const rgbOf = hex => [1, 3, 5].map(k => parseInt(String(hex).slice(k, k + 2), 16) / 2.55);
+/** Does a layer bring its own light colour? */
+export const hasLayerColour = f => !!f?.layers?.some(l => !l.off && l.mix !== 'cut' && /^#[0-9a-f]{6}$/i.test(l.color || ''));
+/** The light colour [r, g, b] (0..100) once the coloured layers are mixed into `base`. */
+export function layeredColour(f, g, t, duration, base) {
+  let colour = base;
+  layeredWave(f, g, t, duration, (layer, part) => {
+    if (!hasLayerColour({ layers: [layer] })) return;
+    const own = rgbOf(layer.color);
+    colour = colour.map((v, c) => v + (own[c] - v) * part);
+  });
+  return colour;
+}
+const shortestPeriod = f => Math.min(num(f.period, 5), ...(f.layers || []).filter(l => !l.off).map(l => shortestPeriod(l.field || {})));
+
+/** Level 0..100 of one member at local time t, with the layers, the ramp/stairs and the soft edges. */
 export function fieldLevel(field, g, t, duration) {
   const f = field || {};
   const stairs = Math.round(num(f.stairs, 0));
@@ -242,8 +295,7 @@ export function fieldLevel(field, g, t, duration) {
   const low = num(f.low, 20), high = num(f.high, 80);
   const lo = low + (num(f.lowFar, low) - low) * ramp;
   const hi = high + (num(f.highFar, high) - high) * ramp;
-  let w = fieldWave(f, g, t);
-  if (f.kind === 'finale' || (f.kind === 'custom' && f.grow)) w = 0.5 + (w - 0.5) * finaleGain(t, duration);
+  const w = layeredWave(f, g, t, duration);
   let v = lo + (hi - lo) * w;
   const ease = Math.max(0, num(f.ease, 1));
   if (ease > 0) { // soft start/stop toward the middle level, so patterns hand over smoothly
@@ -292,6 +344,8 @@ export function sampleKeys(fn, duration, step, tolerance = 0.4, precision = 2) {
 
 const hsv = h => { const f = n => { const k = (n + h * 6) % 6; return 100 * (1 - Math.max(0, Math.min(k, 4 - k, 1))); }; return [f(5), f(3), f(1)]; };
 
+const sequenceColours = f => (Array.isArray(f.colors) && f.colors.length ? f.colors : ['#ff0000', '#00ff00', '#0000ff']).filter(c => /^#[0-9a-f]{6}$/i.test(c));
+
 /**
  * Channel curves for one member: [{ type, keys, color }]. Water and solid-colour lights
  * get one level curve; rainbow lights add red/green/blue curves that move around.
@@ -299,7 +353,7 @@ const hsv = h => { const f = n => { const k = (n + h * 6) % 6; return 100 * (1 -
 export function fieldChannels(recipe, g, item) {
   const f = recipe.field || {};
   const duration = num(recipe.duration, 10);
-  const step = f.music?.values ? 0.1 : clamp(Math.min(0.25, num(f.period, 5) / 16), 0.05, 0.25);
+  const step = f.music?.values ? 0.1 : clamp(Math.min(0.25, shortestPeriod(f) / 16), 0.05, 0.25);
   const levels = sampleKeys(t => fieldLevel(f, g, t, duration), duration, step);
   const tracks = item.tracks || [];
   // Waves drive jets and lights only; pumps and valves in the group keep their own clips.
@@ -309,9 +363,21 @@ export function fieldChannels(recipe, g, item) {
     || tracks.find(tr => tr.type === 'pump_speed') || null;
   if (!level) return [];
   const out = [{ type: level.type, trackId: level.id, keys: levels, color: recipe.color }];
+  if (level.type === 'lighting_master' && hasLayerColour(f)) {
+    // Layers with their own colour: the lamp's colour moves between the pattern's and the layers'.
+    const colors = sequenceColours(f), speed = Math.max(1, num(f.rainbowPeriod, 10));
+    const solid = rgbOf(/^#[0-9a-f]{6}$/i.test(recipe.color || '') ? recipe.color : '#ffffff');
+    const base = t => f.colorMode === 'rainbow' ? hsv(((g.p - t / speed) % 1 + 1) % 1)
+      : f.colorMode === 'sequence' ? rgbOf(colors[Math.min(colors.length - 1, Math.floor(t / duration * colors.length))]) : solid;
+    ['lighting_red', 'lighting_green', 'lighting_blue'].forEach((type, c) => {
+      const track = tracks.find(tr => tr.type === type);
+      if (track) out.push({ type, trackId: track.id, keys: sampleKeys(t => layeredColour(f, g, t, duration, base(t))[c], duration, step, 1), color: recipe.color });
+    });
+    return out;
+  }
   if (f.colorMode === 'sequence' && level.type === 'lighting_master') {
     // Colour sequence: the pattern's time is split evenly between the colours (held steps).
-    const colors = (Array.isArray(f.colors) && f.colors.length ? f.colors : ['#ff0000', '#00ff00', '#0000ff']).filter(c => /^#[0-9a-f]{6}$/i.test(c));
+    const colors = sequenceColours(f);
     const part = duration / colors.length;
     ['lighting_red', 'lighting_green', 'lighting_blue'].forEach((type, c) => {
       const track = tracks.find(tr => tr.type === type);

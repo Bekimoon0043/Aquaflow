@@ -13,6 +13,8 @@ import { useProgrammerSong } from '../../../music/musicSync';
 import { grid as beatGrid } from '../../../music/beatSync';
 import { placePattern, placementNote, snapToMusic } from '../../../show/placePattern';
 import { groupForStudio, lookGroups, lookRecipes } from '../../../show/patterns/looks';
+import { addLayer, canLayer, MAX_LAYERS, blockLayers } from '../../../show/patterns/layers';
+import LayersPanel from './LayersPanel';
 import LooksShelf from './LooksShelf';
 import PatternAssetBrowser from './PatternAssetBrowser';
 import ProjectPatternBrowser from './ProjectPatternBrowser';
@@ -57,21 +59,24 @@ function Num({ label, value, min, max, step = 1, onChange, suffix }) {
   </label>;
 }
 
-function FieldInspector({ block, studio, items, onPatch, onPatchLive }) {
+/** Does this pattern's wave run on lamps? Then its level is brightness and its colour is its own. */
+function runsOnLamps(block, groups, items) {
+  const lampIds = new Set(items.filter(isLightItem).map(i => i.id)), own = groups.find(g => g.id === block.water.groupId)?.memberFixtureIds || [];
+  return own.length > 0 && own.every(id => lampIds.has(id));
+}
+
+function FieldInspector({ block, groups, onLamps, onPatch, onPatchLive }) {
   const f = block.water.field || {};
   const lightField = block.lights?.field || {};
   const controls = new Set(FIELD_CONTROLS[f.kind] || []);
   const set = (key, live) => v => (live ? onPatchLive : onPatch)({ field: { [key]: v } });
   const num = (key, label, min, max, step, suffix) => <Num key={key} label={label} value={f[key]} min={min} max={max} step={step} suffix={suffix}
     onChange={(v, live) => (live ? onPatchLive : onPatch)({ field: { [key]: v } })} />;
-  const groups = builderGroups(studio, items);
-  // A wave that runs on lamps: its level is brightness and its colour is the pattern's own.
-  const lampIds = new Set(items.filter(isLightItem).map(i => i.id)), own = groups.find(g => g.id === block.water.groupId)?.memberFixtureIds || [];
-  const onLamps = own.length > 0 && own.every(id => lampIds.has(id));
   return <>
     <label className="seq-field"><span>Name</span><input value={block.name} onChange={e => onPatch({ name: e.target.value })} /></label>
     <label className="seq-field"><span>Pattern</span>
       <select value={f.kind} onChange={e => onPatch({ kind: e.target.value })}>
+        {f.kind === 'custom' && <option value="custom">Custom pattern</option>}
         {FIELD_KINDS.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}
       </select></label>
     <p className="seq-hint">{fieldKind(f.kind).hint}</p>
@@ -172,6 +177,8 @@ export default function PreviewSequence({ studio, items, definitions, time, play
   const [zoom, setZoom] = useState(0); // 0 = fit the whole show
   const [looksOpen, setLooksOpen] = useState(false);
   const [looksChoice, setLooksChoice] = useState(null); // { groupId, lightGroupId, light }: kept while this timeline is open
+  const [layerFor, setLayerFor] = useState(null); // the block that gets a new layer from the looks shelf
+  const [layerChoice, setLayerChoice] = useState({ mix: 'max', amount: 100, color: null });
   const [drag, setDrag] = useState(null);
   const [context, setContext] = useState(null); // { id, x, y }
   const [creator, setCreator] = useState(null); // null | { block }
@@ -215,6 +222,10 @@ export default function PreviewSequence({ studio, items, definitions, time, play
   const pps = zoom > 0 ? zoom : Math.max(2, (width - 24) / length);
   const lanes = Math.max(1, ...blocks.map(b => b.lane + 1));
   const selected = blocks.find(b => b.id === selectedId) || null;
+  // Worked out once per edit: this view renders on every step of the playhead.
+  const groups = useMemo(() => selectedId ? builderGroups(studio, items) : [], [!selectedId, studio, items]); // eslint-disable-line react-hooks/exhaustive-deps
+  const onLamps = useMemo(() => canLayer(selected) && runsOnLamps(selected, groups, items), [selected, groups, items]);
+  const layerBlock = blocks.find(b => b.id === layerFor) || null;
   const projectBlocks = useMemo(() => blocks.filter(b => !b.background), [blocks]);
   const revealProjectBlock = block => {
     setSelectedId(block.id);
@@ -269,9 +280,15 @@ export default function PreviewSequence({ studio, items, definitions, time, play
 
   // New patterns start at the playhead, on the beat.
   const place = (water, lights, length = null) => placePattern({ studio, items, blocks, time, water, lights, length, grid: beatGrid(music.analysis) });
-  const looksGroups = useMemo(() => looksOpen ? lookGroups(studio, items) : null, [looksOpen, studio, items]);
+  const looksGroups = useMemo(() => looksOpen || layerFor ? lookGroups(studio, items) : null, [looksOpen, layerFor, studio, items]);
+  const openLayers = block => { setLooksOpen(false); setAssetsOpen(false); setProjectOpen(false); setSelectedId(block.id); setLayerFor(block.id); };
+  const pickLayer = look => {
+    onChange(s => addLayer(s, layerBlock, look, layerChoice));
+    setLayerFor(null);
+    setNote(`Added “${look.name}” as a layer of “${layerBlock.name}”`);
+  };
   const openLooks = () => {
-    setAssetsOpen(false); setProjectOpen(false);
+    setAssetsOpen(false); setProjectOpen(false); setLayerFor(null);
     if (looksOpen) { setLooksOpen(false); return; }
     const groups = lookGroups(studio, items), all = [...groups.jets, ...groups.lamps];
     const usual = defaultFieldGroups(studio, items);
@@ -346,7 +363,7 @@ export default function PreviewSequence({ studio, items, definitions, time, play
       <div className="seq-add">
         <button aria-expanded={assetsOpen} onClick={e => {
           const r = e.currentTarget.getBoundingClientRect();
-          setLooksOpen(false); setProjectOpen(false);
+          setLooksOpen(false); setLayerFor(null); setProjectOpen(false);
           setAssetsOpen(open => open ? false : { left: Math.max(10, Math.min(r.left, window.innerWidth - 450)), bottom: window.innerHeight - r.top + 4, maxHeight: Math.max(220, r.top - 12) });
         }}>▦ Pattern assets ({PATTERN_ASSETS.length})</button>
         {assetsOpen && <PatternAssetBrowser style={assetsOpen} onUse={addAsset} onCustomize={asset => { setAssetsOpen(false); setCreator({ asset }); }} />}
@@ -354,7 +371,7 @@ export default function PreviewSequence({ studio, items, definitions, time, play
       <div className="seq-add">
         <button aria-expanded={projectOpen} title="Find and edit any pattern in this show, including blocks in later vertical lanes" onClick={e => {
           const r = e.currentTarget.getBoundingClientRect();
-          setLooksOpen(false); setAssetsOpen(false);
+          setLooksOpen(false); setLayerFor(null); setAssetsOpen(false);
           setProjectOpen(open => open ? false : { left: Math.max(10, Math.min(r.left, window.innerWidth - 450)), bottom: window.innerHeight - r.top + 4, maxHeight: Math.max(260, r.top - 12) });
         }}>▤ Project patterns ({projectBlocks.length})</button>
         {projectOpen && <ProjectPatternBrowser style={projectOpen} blocks={projectBlocks} onSelect={revealProjectBlock} />}
@@ -381,6 +398,8 @@ export default function PreviewSequence({ studio, items, definitions, time, play
     <div className="seq-body">
       {looksOpen && looksGroups && <LooksShelf studio={studio} items={items} groups={looksGroups} choice={looksChoice} onChoice={setLooksChoice}
         at={fmt(snapToMusic(time, beatGrid(music.analysis)))} playing={playing} onPick={addLook} onClose={() => setLooksOpen(false)} />}
+      {layerBlock && looksGroups && <LooksShelf key={layerBlock.id} studio={studio} items={items} groups={looksGroups} block={layerBlock} choice={layerChoice} onChoice={setLayerChoice}
+        playing={playing} onPick={pickLayer} onClose={() => setLayerFor(null)} />}
       <div className="seq-scroll" ref={scroller} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
         onDragOver={e => { if (e.dataTransfer?.types?.includes(PATTERN_ASSET_DRAG_MIME)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } }} onDrop={dropAsset}
         onScroll={e => setScrollLeft(e.currentTarget.scrollLeft)}>
@@ -411,6 +430,8 @@ export default function PreviewSequence({ studio, items, definitions, time, play
       {selected && <aside className="seq-inspector">
         <div className="seq-inspector-head"><strong>{selected.name}</strong><button onClick={() => setSelectedId(null)} title="Close">✕</button></div>
         <div className="seq-inspector-body">
+          {canLayer(selected) && <LayersPanel key={selected.id} studio={studio} items={items} block={selected} onLamps={onLamps}
+            playing={playing} onChange={onChange} onAdd={() => openLayers(selected)} />}
           <Num label="Start" value={selected.start} min={0} max={Math.max(0, 600 - selected.duration)} step={SNAP} suffix="s"
             onChange={(v, live) => (live ? onChangeLive : onChange)(s => moveBlock(s, selected, v))} />
           {selected.type !== 'recorded' && <Num label="Length" value={selected.duration} min={1} max={Math.max(1, 600 - selected.start)} step={SNAP} suffix="s"
@@ -421,14 +442,14 @@ export default function PreviewSequence({ studio, items, definitions, time, play
               if (selected.type === 'field') patch({ groupId });
               else if (selected.type === 'motion') onChange(s => updateMotionUnit(s, selected, { groupId }));
               else onChange(s => updateRecipeBlock(s, selected, { groupId }));
-            }}>{builderGroups(studio, items).map(group => <option key={group.id} value={group.id}>{group.name}</option>)}</select></label>}
+            }}>{groups.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}</select></label>}
           {selected.type === 'motion' && <>
             <button className="seq-creator-btn" onClick={() => setCreator({ block: selected })}>✎ Edit {selected.motion.motion?.axes || 1}D pattern</button>
             <p className="seq-hint">Coordinated water, {selected.motion.motion?.axes || 1}D motion{selected.lights ? ' and lights' : ''}. Open the creator to change every layer.</p>
           </>}
           {selected.type === 'field' && <button className="seq-creator-btn" onClick={() => setCreator({ block: selected })}>
             ✎ {selected.water.field?.kind === 'custom' ? 'Edit in pattern creator' : 'See how it is made (pattern creator)'}</button>}
-          {selected.type === 'field' && <FieldInspector block={selected} studio={studio} items={items}
+          {selected.type === 'field' && <FieldInspector block={selected} groups={groups} onLamps={onLamps}
             onPatch={p => patch(p)} onPatchLive={p => patch(p, true)} />}
           {selected.type === 'builder' && <button onClick={() => onEditInBuilder(selected.recipeIds[0])}>{selected.kindLabel === 'Beat pattern' ? '♩ Edit the beats' : '✦ Edit in builder'}</button>}
           {selected.type === 'recipe' && <RecipeInspector block={selected} onPatch={p => onChange(s => updateRecipeBlock(s, selected, p))} />}
@@ -448,6 +469,7 @@ export default function PreviewSequence({ studio, items, definitions, time, play
     {context && (() => { const b = blocks.find(x => x.id === context.id); if (!b) return null; const close = () => setContext(null);
       return <div className="seq-context" role="menu" style={{ left: context.x, top: Math.min(context.y, window.innerHeight - 140) }}>
         {b.type === 'builder' && <button role="menuitem" onClick={() => { close(); onEditInBuilder(b.recipeIds[0]); }}>✦ Edit in builder</button>}
+        {canLayer(b) && blockLayers(b).length < MAX_LAYERS && <button role="menuitem" onClick={() => { close(); openLayers(b); }}>＋ Add layer</button>}
         <button role="menuitem" onClick={() => { close(); onChange(s => duplicateBlock(s, b).studio); }}>Duplicate</button>
         <button role="menuitem" onClick={() => { close(); onChange(s => deleteBlock(s, b)); setSelectedId(null); }}>Delete</button>
       </div>; })()}

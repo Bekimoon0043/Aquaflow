@@ -2,6 +2,7 @@
 // project (legacy storage kind 'field-type') and this computer's library, and exchanged
 // as files ('aquaflow-pattern-types').
 import { CUSTOM_KIND, DEFAULT_DRAWN } from './wavePatterns';
+import { cleanLayers } from './layers';
 import { cleanMotion } from './motionPatterns';
 
 export const TYPES_FORMAT = 'aquaflow-pattern-types';
@@ -33,6 +34,8 @@ export function cleanField(raw = {}) {
       .sort((a, b) => a.time - b.time);
     f.points = pts.length > 1 ? pts : DEFAULT_DRAWN;
   }
+  const layers = cleanLayers(raw.layers);
+  if (layers.length) { f.layers = layers; f.mainAmount = Math.min(100, Math.max(0, num(raw.mainAmount, 100))); }
   return f;
 }
 

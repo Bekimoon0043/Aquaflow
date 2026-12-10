@@ -29,12 +29,14 @@ export const useICANPreviewStore = create((set, get) => ({
   },
   // Try a look in the 3D view: it loops, without the song, until endAudition() or any
   // transport action. Refused while the show plays. Preview only, like everything here.
-  audition: pattern => {
+  // `keep`: the same pattern with a small change goes on from where it is.
+  audition: (pattern, { keep = false } = {}) => {
     const state = get();
     if (!state.held && state.playback === "playing") return false;
     const plan = createICANPreviewPlan(pattern, 1);
     const held = state.held || { active: state.active, plan: state.plan, position: state.position, audioFile: state.audioFile, editPanel: state.editPanel };
-    set({ held, active: true, plan, position: 0, playback: "playing", anchorPosition: 0, anchorTime: now(), audioFile: null });
+    const position = keep && state.held ? positionAt(state, now()) % plan.duration : 0;
+    set({ held, active: true, plan, position, playback: "playing", anchorPosition: position, anchorTime: now(), audioFile: null });
     return true;
   },
   endAudition: () => { if (get().held) set(released(get())); },

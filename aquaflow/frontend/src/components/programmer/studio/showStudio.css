@@ -388,3 +388,25 @@
 .show-studio .look:disabled { opacity:.35; }
 .look span { max-width:126px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:10.5px; color:var(--text-primary); }
 .look canvas { display:block; }
+/* Layers of a pattern */
+.layers { display:grid; gap:6px; }
+.layers-head { display:flex; align-items:center; gap:5px; }
+.layers-head .seq-section { flex:1; margin:0; }
+.show-studio .layers-head button { min-height:24px; padding:0 8px; font-size:10.5px; }
+.layer { display:grid; gap:5px; padding:6px 7px; border:1px solid var(--border-mid); border-radius:6px; background:#08141f; }
+.layer.off > :not(.layer-head), .layer.off b { opacity:.4; }
+.layer-head { display:flex; align-items:center; gap:5px; font-size:11px; }
+.layer-head b { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.layer-head small { color:var(--sp-muted); }
+.show-studio .layer-head button { min-height:22px; padding:0 6px; }
+.show-studio .layer-head input[type=color] { width:30px; height:22px; min-height:22px; padding:1px; }
+.show-studio .layer-head input[type=color].same { opacity:.45; }
+.layer-mix { display:flex; flex-shrink:0; }
+.show-studio .layer-mix button { flex:1; min-height:24px; padding:0 7px; font-size:10.5px; border-radius:0; white-space:nowrap; }
+.show-studio .layer-mix button:first-child { border-radius:5px 0 0 5px; }
+.show-studio .layer-mix button:last-child { border-radius:0 5px 5px 0; }
+.show-studio .layer-mix button[aria-pressed=true] { border-color:var(--accent); background:var(--accent); color:#04121c; }
+.show-studio .layer-amount { display:flex; align-items:center; gap:6px; font-size:10.5px; }
+.show-studio .layer-amount input { flex:1; min-width:0; }
+.layer-amount output, .looks-bar output { min-width:32px; text-align:right; }
+.looks-layer { max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }

@@ -1,5 +1,17 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-10: Easier timeline, stage 2 (first part) - layers in a pattern**
+
+- **What:** select a wave pattern in the 3D show timeline and press **+ Add layer** (also on right-click). The looks shelf opens in layer mode: every picture, and the 3D view on pointing, shows this pattern with the look mixed in. Click adds it. Up to 4 layers on one pattern.
+- **Each layer:** Highest wins / Add / Cut out, an amount, its own light colour (for example white sparkle on a blue wave), on/off, remove. The main wave has an amount too. **Watch** loops only this pattern in 3D while it is tuned.
+- **New looks:** Sparkle and Pulse, also in "+ Add pattern".
+- **How** (`layeredWave` in `show/patterns/wavePatterns.js`, editing in `show/patterns/layers.js`, `studio/LayersPanel.jsx`): `field.layers` and `field.mainAmount` in the wave recipe. Waves are mixed as 0..1 before lowest…highest, so each jet or lamp gets one curve, the pattern's height limits hold, and layers add no overlapping clips for the PLC. Valve times and pump flow are worked out on the mixed curve as before. Patterns without layers compile as before.
+- **Kept in:** pattern files, My patterns, duplicate, the pattern creator, and a change of the main wave.
+- **Speed:** a moving slider works out only the selected pattern; the show is compiled once on release.
+- **Verified:** frontend 231 files / 2,274 passed. Production build in a headless browser with the Lebu 4-stems show: Rolling wave with white Sparkle tried, added, tuned, played, opened and updated in the pattern creator, undone to the original 59 patterns. On an existing on/off-valve pattern of that show the shortest valve opening stayed 1 s.
+- **Limits:** wave patterns only, not recorded cues, beat patterns or Pattern builder curves. Where the lights of a pattern have their own curve (most of the Lebu 4-stems show) a layer changes the water only. A layer uses the same jets as its pattern. Not in Show Programming. Not tried on real hardware. Not in an installer yet.
+- **Next:** idea 1 (one pattern maker) or idea 4 (every 2nd jet, the others, mirror) in `docs/research/easy-pattern-and-timeline-design.md`.
+
 **2026-12-10: AutoCAD plugin 1.1.1 - user guide (PDF), ZIP for other PCs, round depth areas fixed**
 
 - **Guide:** `aquaflow/docs/autocad-plugin-guide/` (`guide.html`, `build-pdf.py`, the PDF). 7 pages in simple English, with pictures of the real AF window and the real import of one worked example.

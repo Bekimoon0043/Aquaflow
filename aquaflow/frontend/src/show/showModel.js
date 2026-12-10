@@ -2,7 +2,7 @@ import { generateAutoTracks } from '../runtime/autoTrackGenerator';
 import { createSiteWaterTrack } from './siteShowCompiler';
 import { getFixtureInfo } from './fixtureTypeResolver';
 import { evaluateShowFrameAt, groupInherits, recipeAudible } from './evaluateShowFrame';
-import { fieldChannels, memberGeometry } from './patterns/wavePatterns';
+import { fieldChannels, fieldGeometry } from './patterns/wavePatterns';
 import { followHardware } from '../hardware/hardwareFollow';
 import { applySiteSync, buildSyncModel } from '../hardware/siteSync';
 import { compileLaserRecipe } from '../components/preview/laser/laserLooks';
@@ -229,7 +229,7 @@ export function compileStudio(studio, items) {
     if (recipe.effect === 'field') {
       // Wave field: one keyed clip per member and channel (wavePatterns.js).
       const order = recipe.order || group.orderMode;
-      const geometry = memberGeometry(members, { origin: recipe.field?.origin || 'tip', ring: /clockwise/.test(order || '') });
+      const geometry = fieldGeometry(members, recipe.field, { ring: /clockwise/.test(order || '') });
       const byId = new Map(items.map(i => [i.id, i]));
       const opened = new Set();
       members.forEach((item, index) => {

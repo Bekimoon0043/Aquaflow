@@ -13,6 +13,7 @@ import { BEAT_PRESET, resizeBeatUnit } from '../music/beatPattern';
 const r3 = v => Math.round(v * 1000) / 1000;
 const MAX_END = 600;
 
+const layerLabel = f => !f?.layers?.length ? '' : f.layers.length === 1 ? ` + ${f.layers[0].name}` : ` + ${f.layers.length} layers`;
 const recordedKey = clip => clip.patternBlockId || clip.pattern || null;
 
 /** Every block in the show, sorted by start, with lanes so overlapping blocks stack. */
@@ -36,7 +37,7 @@ export function showBlocks(studio, definitions = []) {
     const name = recipes.filter(r => !['lights', 'accent', 'motion'].includes(r.pattern?.role)).length > 1 ? water.name.replace(/ · (left|right|front|back)$/, '') : water.name;
     blocks.push({ id: key, type, name, start, duration: r3(end - start),
       color: (lights || water).color || '#65d9d0', muted: recipes.every(r => r.muted),
-      kindLabel: type === 'motion' ? `${motion.motion?.axes || 1}D motion` : type === 'field' ? fieldKind(water.field?.kind).label : type === 'builder' ? (water.pattern.preset === BEAT_PRESET ? 'Beat pattern' : 'Pattern builder') : water.effect,
+      kindLabel: type === 'motion' ? `${motion.motion?.axes || 1}D motion` : type === 'field' ? `${fieldKind(water.field?.kind).label}${layerLabel(water.field)}` : type === 'builder' ? (water.pattern.preset === BEAT_PRESET ? 'Beat pattern' : 'Pattern builder') : water.effect,
       recipeIds: recipes.map(r => r.id), legacyIds: [], water, lights, motion, unitId: water.pattern?.id || null });
   }
   const recorded = new Map();
@@ -159,7 +160,7 @@ export function updateFieldUnit(studio, block, patch) {
     if (x.effect !== 'field') return x;
     let field = { ...x.field };
     if (patch.kind && patch.kind !== field.kind) {
-      const keep = { low: field.low, high: field.high, lowFar: field.lowFar, highFar: field.highFar, stairs: field.stairs, ease: field.ease, colorMode: field.colorMode, rainbowPeriod: field.rainbowPeriod };
+      const keep = { low: field.low, high: field.high, lowFar: field.lowFar, highFar: field.highFar, stairs: field.stairs, ease: field.ease, colorMode: field.colorMode, rainbowPeriod: field.rainbowPeriod, layers: field.layers, mainAmount: field.mainAmount };
       field = { ...defaultField(patch.kind), ...Object.fromEntries(Object.entries(keep).filter(([, v]) => v !== undefined)) };
     }
     const shared = { ...(patch.field || {}) };

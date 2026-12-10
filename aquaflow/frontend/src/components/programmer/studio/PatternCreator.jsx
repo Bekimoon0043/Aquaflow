@@ -2,7 +2,7 @@
 // group timing, water and light layers. Assets open as independent remixes; custom types
 // stay in the project and computer library and use the existing portable type format.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ORIGINS, PATHS, SHAPES, fieldLevel, memberGeometry, shapeValue } from '../../../show/patterns/wavePatterns';
+import { ORIGINS, PATHS, SHAPES, fieldGeometry, fieldLevel, shapeValue } from '../../../show/patterns/wavePatterns';
 import { EXAMPLES, cleanType, exportTypes, importTypes, loadMyTypes, myTypes, saveMyTypes, saveTypeToProject, upsertType } from '../../../show/patterns/customPatterns';
 import { defaultFieldGroups, fieldUnitRecipes, resizeBlock, updateFieldUnit, updateMotionUnit } from '../../../show/showBlocks';
 import { MOTION_MODES, cleanMotion, motionAxesOf, motionPatternRecipes } from '../../../show/patterns/motionPatterns';
@@ -44,7 +44,7 @@ export function PatternPreview({ field, light, mode = 'water' }) {
     handle = raf(tick);
     return () => { alive = false; cancel(handle); };
   }, []);
-  const geo = useMemo(() => memberGeometry(previewMembers, { origin: field.origin || 'tip' }), [field.origin]);
+  const geo = useMemo(() => fieldGeometry(previewMembers, field), [field.origin, field.layers]); // eslint-disable-line react-hooks/exhaustive-deps
   const span = Math.max(4, field.period * 2);
   const local = 1.2 + (t % span);
   const levels = geo.map(g => fieldLevel({ ...field, ease: 0 }, g, local, local + 100));
@@ -73,11 +73,11 @@ export function creatorTypeFromBlock(block) {
   const w = block.water.field || {}, lights = block.lights;
   const light = { color: lights?.color || block.water.color, colorMode: lights?.field?.colorMode, colors: lights?.field?.colors, low: lights?.field?.low, high: lights?.field?.high };
   if (block.motion) return cleanType({ name: block.name, patternKind: 'motion', axes: block.motion.motion?.axes || 1,
-    field: block.motion.field || w, motion: block.motion.motion, light });
+    field: { ...(block.motion.field || w), layers: w.layers, mainAmount: w.mainAmount }, motion: block.motion.motion, light });
   if (w.kind === 'custom') return cleanType({ name: block.name, field: w, light });
   const example = EXAMPLES.find(x => x.name === EXAMPLE_FOR_KIND[w.kind]) || EXAMPLES[1];
   const same = {};
-  for (const k of ['period', 'crests', 'width', 'origin', 'direction', 'block', 'drift', 'low', 'high', 'lowFar', 'highFar', 'stairs', 'accel', 'ease']) if (w[k] !== undefined) same[k] = w[k];
+  for (const k of ['period', 'crests', 'width', 'origin', 'direction', 'block', 'drift', 'low', 'high', 'lowFar', 'highFar', 'stairs', 'accel', 'ease', 'layers', 'mainAmount']) if (w[k] !== undefined) same[k] = w[k];
   if (w.kind === 'swell') same.spread = (Number(w.lag) || 0) / Math.max(0.2, Number(w.period) || 5);
   if (w.kind === 'sweep' || w.kind === 'stadium') delete same.crests;
   return cleanType({ name: block.name, field: { ...example.field, ...same }, light: { ...example.light, ...light } });
@@ -145,7 +145,7 @@ export default function PatternCreator({ studio, items, start = 0, editBlock = n
     const order = selected.orderMode || 'engineering';
     if (editBlock) {
       onChange(s => {
-        const patch = { name: type.name, field: effective, groupId, lightGroupId: lightGroup?.id || null,
+        const patch = { name: type.name, field: { layers: undefined, mainAmount: undefined, ...effective }, groupId, lightGroupId: lightGroup?.id || null,
           light: { color: L.color, low: L.low, high: L.high, colorMode: L.colorMode, colors: L.colors } };
         let updated = editBlock.motion ? updateMotionUnit(s, editBlock, { ...patch, motion: type.motion, order })
           : updateFieldUnit(s, editBlock, { ...patch, kind: 'custom' });
