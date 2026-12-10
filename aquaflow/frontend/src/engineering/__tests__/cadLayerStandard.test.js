@@ -131,6 +131,16 @@ describe("importing a drawing made with AF layers (real backend response)", () =
     expect(p.guidePaths[0].points).toHaveLength(2);
   });
 
+  it("a depth zone drawn as a circle is imported too", () => {
+    const r = clone(importResponse);
+    r.entities.push({ handle: "DC1", layer: "AF-DEPTH-SHALLOW", kind: "circle", center: [1, 2], radius: 0.5, closed: true });
+    const p = previewCadImportResponse(r, { filename: "af.dxf" });
+    expect(p.depthZones).toHaveLength(2);
+    const round = p.depthZones.find(z => z.zone === "shallow");
+    const xs = round.points.map(q => q.x);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(1, 6);
+  });
+
   it("applies to a project with every item, zone, pipe, surface and guide", () => {
     const project = applyCadImport({}, preview(), { depth: 1.2 });
     expect(project.fixtures).toHaveLength(5);

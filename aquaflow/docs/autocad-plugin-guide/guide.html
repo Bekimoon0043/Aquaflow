@@ -1,0 +1,146 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>AquaFlow plugin for AutoCAD: how to use it</title>
+<style>
+@page{size:A4;margin:16mm 17mm 17mm;@bottom-center{content:counter(page) " / " counter(pages);font:9.5pt "Segoe UI",Arial,sans-serif;color:#4a5f6b}}
+*{box-sizing:border-box}
+body{font:11.5pt/1.5 "Segoe UI",Arial,sans-serif;color:#17242d;margin:0}
+h1{font-size:27pt;line-height:1.15;margin:0 0 3mm;color:#07506b}
+h2{font-size:17pt;line-height:1.25;margin:0 0 3mm;color:#07506b;break-after:avoid}
+h3{font-size:12.5pt;margin:5mm 0 1.5mm;break-after:avoid}
+p{margin:0 0 2.5mm} ol,ul{margin:0 0 3mm;padding-left:6.5mm} li{margin:0 0 1.6mm}
+.lead{font-size:13pt;color:#3b4f5b;margin-bottom:6mm}
+.page{break-before:page}
+.step{break-inside:avoid;display:grid;grid-template-columns:1fr auto;gap:7mm;align-items:start;padding:5mm 0;border-top:1px solid #cfdce3}
+.step h2{margin-bottom:2mm}
+img{display:block;max-width:100%}
+.win{border:1px solid #aebfc8;border-radius:2mm}
+kbd{font:600 10.5pt Consolas,monospace;border:1px solid #93a8b3;border-radius:1mm;padding:0 1.6mm;background:#f3f7f9}
+.note{background:#e9f4f8;padding:3mm 4mm;border-radius:2mm;margin:4mm 0;break-inside:avoid}
+.note p:last-child{margin:0}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:4mm;margin:0 0 8mm;padding:0;list-style:none}
+.flow li{background:#07506b;color:#fff;border-radius:2mm;padding:4mm;margin:0;font-size:11pt;line-height:1.4}
+.flow b{display:block;font-size:13pt;margin-bottom:1mm}
+table{border-collapse:collapse;width:100%;margin:0 0 5mm} th,td{text-align:left;vertical-align:top;padding:1.7mm 3mm 1.7mm 0;border-bottom:1px solid #cfdce3}
+th{color:#07506b;border-bottom:1.5px solid #07506b} tr{break-inside:avoid} td:first-child{font-weight:600;width:37%}
+table.b td:first-child{width:31%} table.b td,table.b th{padding-top:1.2mm;padding-bottom:1.2mm}
+figure{margin:3mm 0 5mm;break-inside:avoid} figcaption{font-size:10pt;color:#4a5f6b;margin-top:1.5mm}
+</style></head><body>
+
+<h1>AquaFlow plugin for AutoCAD</h1>
+<p class="lead">How to draw a fountain in AutoCAD and send it to AquaFlow.</p>
+<ol class="flow">
+<li><b>1. Type AF</b>A window with buttons opens.</li>
+<li><b>2. Basin</b>Press a shape and type its size.</li>
+<li><b>3. Items</b>Press Nozzle, Light or Pump and click where they go.</li>
+<li><b>4. Send</b>AquaFlow opens. Press Import.</li>
+</ol>
+<p>You do not need a template or layer names. The plugin does that for you.</p>
+
+<h3>What you need</h3>
+<ul>
+<li>Windows and the full AutoCAD, 2018 or newer. AutoCAD LT does not work. The plugin was tested with AutoCAD 2024.</li>
+<li>AquaFlow Studio 1.2.106 or newer on the same PC. When you install it, choose <b>Only for me</b> and keep the folder it suggests.</li>
+</ul>
+
+<h3>Install the plugin (one time)</h3>
+<ol>
+<li>Right-click the plugin ZIP file and choose <b>Extract All</b>.</li>
+<li>Close AutoCAD.</li>
+<li>Open the new folder and double-click <b>INSTALL</b>. If Windows asks, choose <b>Run</b>, or <b>More info</b> and then <b>Run anyway</b>. Wait until it says DONE.</li>
+<li>Open AutoCAD. It may ask about an “Unsigned Executable File”, more than once. Check that the location ends in <b>AquaFlow.bundle\Contents</b>, then choose <b>Always Load</b>.</li>
+</ol>
+
+<div class="page"></div>
+<h2>Draw your first fountain</h2>
+<p>Follow this example once. You will make a 20 × 10 m basin with 8 nozzles, 5 lights and 1 pump.</p>
+
+<section class="step"><div><h2>1. Open the AquaFlow window</h2>
+<ol><li>Open a new drawing in AutoCAD.</li><li>Type <kbd>AF</kbd> and press <kbd>Enter</kbd>.</li></ol>
+<p>You may not see the letters while you type. That is OK.</p>
+<p>This window opens. It closes while you draw and comes back after each step.</p></div>
+<img class="win" style="width:78mm" src="img/main0.png" alt="The AquaFlow window in AutoCAD"></section>
+
+<section class="step"><div><h2>2. Make the basin</h2>
+<ol><li>Press <b>Rectangle</b>.</li><li>Type the width, length and water depth in metres: 20, 10 and 0.8.</li><li>Press <b>OK</b>.</li></ol>
+<p>In an empty drawing the basin appears at once. If something is already drawn, click where the centre of the basin should be.</p></div>
+<img class="win" style="width:62mm" src="img/rect.png" alt="Size of the rectangle basin"></section>
+
+<div class="page"></div>
+<section class="step" style="border-top:0;padding-top:0"><div><h2>3. Add 8 nozzles in a circle</h2>
+<ol><li>Choose <b>In a circle</b>, then press <b>Nozzle</b>.</li><li>Pick a nozzle from the list and press <b>OK</b>. To find one quickly, type a word and press <b>Find</b>.</li>
+<li>Type how many (8) and the diameter of the circle (4 metres). Press <b>OK</b>.</li><li>Click the middle of the basin.</li></ol></div>
+<div><img class="win" style="width:68mm;margin-bottom:3mm" src="img/choose.png" alt="List of nozzles"><img class="win" style="width:50mm" src="img/ring.png" alt="How many, and circle diameter"></div></section>
+
+<section class="step"><div><h2>4. Add 5 lights in a line</h2>
+<ol><li>Choose <b>In a line</b>, then press <b>Light</b>.</li><li>Pick a light and press <b>OK</b>.</li><li>Type how many (5) and press <b>OK</b>.</li>
+<li>Click where the line starts, then click where it ends. The lights are spaced evenly.</li></ol></div>
+<img class="win" style="width:50mm" src="img/line.png" alt="How many lights"></section>
+
+<section class="step"><div><h2>5. Add 1 pump</h2>
+<ol><li>Choose <b>One by one</b>, then press <b>Pump</b>.</li><li>Pick a pump and press <b>OK</b>.</li><li>Click where the pump goes. You can click more places to add more pumps.</li><li>Press <kbd>Enter</kbd> when you are finished.</li></ol></div>
+<svg width="78mm" viewBox="0 0 312 188" font-family="Segoe UI" font-size="11.5" fill="#17242d" role="img" aria-label="Where to click in the drawing">
+<rect x="6" y="6" width="300" height="150" fill="#e9f4f8" stroke="#07506b" stroke-width="2"/>
+<g fill="#0a8f74"><circle cx="186" cy="81" r="4"/><circle cx="177.200" cy="59.800" r="4"/><circle cx="156" cy="51" r="4"/><circle cx="134.800" cy="59.800" r="4"/><circle cx="126" cy="81" r="4"/><circle cx="134.800" cy="102.200" r="4"/><circle cx="156" cy="111" r="4"/><circle cx="177.200" cy="102.200" r="4"/></g>
+<g fill="#d08a00"><circle cx="36" cy="141" r="4"/><circle cx="96" cy="141" r="4"/><circle cx="156" cy="141" r="4"/><circle cx="216" cy="141" r="4"/><circle cx="276" cy="141" r="4"/></g>
+<rect x="286" y="16" width="10" height="10" fill="#b3363e"/>
+<path d="M151 81h10M156 76v10" stroke="#17242d" stroke-width="1.8"/>
+<text x="207" y="62">nozzles: click here</text><path d="M204 60 L163 78" stroke="#17242d" stroke-width=".8"/>
+<text x="20" y="130">start</text><text x="266" y="130">end</text><text x="280" y="25" text-anchor="end">pump: click here</text>
+<text x="156" y="177" text-anchor="middle" fill="#4a5f6b">Where to click in this example</text></svg></section>
+
+<div class="page"></div>
+<section class="step" style="border-top:0;padding-top:0"><div><h2>6. Send it to AquaFlow</h2>
+<ol><li>Look at the top line of the window. It should say <b>1 basin, 14 items</b>.</li><li>Press <b>SEND TO AQUAFLOW</b>.</li><li>A message says that the drawing was sent. Press <b>OK</b>.</li></ol>
+<p>AquaFlow opens by itself. The sent file is kept in <b>Documents\AquaFlow Drawings</b>.</p></div>
+<img class="win" style="width:66mm" src="img/main1.png" alt="The window shows 1 basin and 14 items"></section>
+
+<section style="border-top:1px solid #cfdce3;padding-top:5mm"><h2>7. Import it in AquaFlow</h2>
+<ol><li>AquaFlow shows “Your drawing is ready” and a list of what is in it. Check the list.</li><li>Press the green <b>Import</b> button.</li><li>Press <b>SAVE PROJECT</b> in the left panel to keep your design. You may need to scroll down to see it.</li></ol>
+<figure><img src="img/import.png" style="width:100%" alt="AquaFlow: Your drawing is ready"></figure></section>
+<div class="page"></div>
+<h2>The result</h2>
+<figure><img src="img/result.png" style="width:100%" alt="The fountain in AquaFlow"><figcaption>The example in AquaFlow. Every nozzle (NOZ), light (LGT) and pump (PMP) is where you put it in AutoCAD.</figcaption></figure>
+
+<h2>Change the drawing later</h2>
+<ol><li>Open the same AutoCAD drawing and make your changes.</li><li>Type <kbd>AF</kbd> and press <b>SEND TO AQUAFLOW</b> again.</li><li>In AquaFlow, choose <b>Update my design</b> and press <b>Import</b>.</li></ol>
+<p>Items that you moved are moved in AquaFlow, and new items are added. Nothing is doubled, and your control settings stay.</p>
+<div class="note"><p><b>Two things to do in AquaFlow yourself:</b> if you delete an item in AutoCAD, delete it in AquaFlow too. If you change an item to another type, change it in AquaFlow too.</p></div>
+
+<div class="page"></div>
+<h2>If you already have a drawing</h2>
+<p>You do not have to draw it again. Open your drawing and type <kbd>AF</kbd>. First check the size at the bottom of the window. If it is wrong, change <b>This drawing is in</b> (for example from millimetres to metres).</p>
+<h3>Your pool is already drawn</h3>
+<ol><li>Press <b>I already drew it: click my outline</b>, then <b>OK</b>.</li><li>Click the line around the pool. If it is made of separate lines, click all of them. Press <kbd>Enter</kbd>.</li><li>Choose <b>Basin (the pool)</b>, press <b>OK</b>, and type the water depth.</li></ol>
+<section class="step" style="border:0;padding:0"><div><h3>Your nozzles or lights are already drawn</h3>
+<ol><li>Press <b>I already drew them: click one of my symbols</b>, then <b>OK</b>.</li><li>Click one symbol and press <kbd>Enter</kbd>.</li><li>Choose if you want all that look the same, or only the one you clicked.</li><li>Pick what it is, for example a nozzle, and press <b>OK</b>.</li></ol></div>
+<img class="win" style="width:66mm;margin-top:6mm" src="img/howmany.png" alt="Use all 3 that look the same"></section>
+<p>The plugin adds its own objects on top. Your own lines and symbols are not changed.</p>
+
+<h2 style="margin-top:5mm">All the buttons</h2>
+<table class="b"><tr><th>Button</th><th>What it does</th></tr>
+<tr><td>Rectangle, Circle</td><td>Makes a basin with the size you type.</td></tr>
+<tr><td>Free shape</td><td>Click the corners of the basin one by one, then press Enter. The last side is closed for you.</td></tr>
+<tr><td>Island</td><td>Makes a dry area inside the basin.</td></tr>
+<tr><td>Nozzle, Light, Pump, Valve, Laser, Fire, Fog</td><td>Adds that kind of item.</td></tr>
+<tr><td>More...</td><td>Shows all AquaFlow items.</td></tr>
+<tr><td>Pipe</td><td>Choose the kind and size, click along the pipe, then press Enter.</td></tr>
+<tr><td>Other depth</td><td>Marks a part of the basin that is deeper or less deep.</td></tr>
+<tr><td>Land</td><td>Adds grass, paving, soil, rock, sand or an audience area.</td></tr>
+<tr><td>Undo last step</td><td>Removes what you added in the last step.</td></tr></table>
+
+<div class="page"></div>
+<h2>If something goes wrong</h2>
+<table><tr><th>What you see</th><th>What to do</th></tr>
+<tr><td>Nothing happens when you type AF</td><td>Click once in the drawing area, press Esc, then type AF and press Enter. If it still does not work, close AutoCAD and run INSTALL again. When AutoCAD asks about the AquaFlow files, choose Always Load.</td></tr>
+<tr><td>You pressed a wrong button</td><td>Press Esc or Cancel. The window comes back.</td></tr>
+<tr><td>The window comes back before you could click</td><td>Press the same button again.</td></tr>
+<tr><td>“First choose the unit of this drawing”</td><td>Choose millimetres, metres or another unit in “This drawing is in”.</td></tr>
+<tr><td>“There is no basin yet”</td><td>Make a basin first. AquaFlow needs at least one.</td></tr>
+<tr><td>“This outline has a gap”</td><td>Select all the lines around the pool, or draw over it with Free shape.</td></tr>
+<tr><td>“AquaFlow Studio was not found on this PC”</td><td>Your drawing is still saved in Documents\AquaFlow Drawings. Open AquaFlow, choose Design, then Import CAD drawing, and pick that file.</td></tr>
+<tr><td>AquaFlow opens but does not show your drawing</td><td>In AquaFlow, choose Design, then Import CAD drawing, and pick the file in Documents\AquaFlow Drawings.</td></tr></table>
+
+<h3>Use AquaFlow on a different PC</h3>
+<p>Press SEND, then copy the file from <b>Documents\AquaFlow Drawings</b> to the other PC. In AquaFlow there, choose <b>Design</b>, then <b>Import CAD drawing</b>. That PC also needs AutoCAD 2018 or newer, or the ODA File Converter, because AquaFlow uses it to read DWG files.</p>
+<h3>Remove the plugin</h3>
+<p>Close AutoCAD. Open the plugin folder and double-click <b>UNINSTALL</b>.</p>
+</body></html>

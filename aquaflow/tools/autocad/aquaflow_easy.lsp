@@ -182,6 +182,13 @@
   (af:set-xdata e xdata)
   e)
 
+;; a round area as an outline of 72 short sides: AquaFlow up to 1.2.106 skips a CIRCLE on a depth layer
+(defun af:make-round-outline (layer c dia xdata / i r pts)
+  (setq i 0 r (/ (af:metres dia) 2.0))
+  (repeat 72
+    (setq pts (cons (trans (polar c (/ (* pi i) 36.0) r) 1 0) pts) i (1+ i)))
+  (af:add-outline layer (reverse pts) T xdata))
+
 ;; free shape: click the corners, Enter; closed for the user
 (defun af:make-free (layer xdata what / e)
   (af:hint (strcat "After OK: click the corners of the " what " one by one.\n\nPress ENTER when finished. The last side is closed for you."))
@@ -199,7 +206,9 @@
   (cond
     ((= shape 2) (setq e (af:make-free layer xdata what)))
     ((setq c (af:ask-centre what))
-     (setq e (if (= shape 0) (af:make-circle layer c w xdata) (af:make-rectangle layer c w l xdata)))))
+     (setq e (cond ((/= shape 0) (af:make-rectangle layer c w l xdata))
+                   ((wcmatch layer "AF-DEPTH-*") (af:make-round-outline layer c w xdata))
+                   (T (af:make-circle layer c w xdata))))))
   (if e (af:remember (list e)))
   (if (and e empty (/= shape 2)) (command "_.ZOOM" "_E" "_.ZOOM" "0.8x"))
   e)

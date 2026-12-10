@@ -1187,9 +1187,13 @@ export function previewCadImportResponse(rawResponse, options = {}) {
       label: [p.material, dn ? `DN${dn}` : ""].filter(Boolean).join(" ") || afPipeLabel(p.layer) || "Imported pipe", layer: "pipework",
       ...(p.source_handle ? { cadHandle: p.source_handle } : {}) };
   });
-  const depthZones = response.entities.filter(e => e.kind === "polyline" && e.closed && defaultCadRole(e.layer) === "depth" && e.points?.length >= 3)
+  // A depth zone may also be a plain circle.
+  const depthRing = e => e.kind === "polyline" && e.closed && e.points?.length >= 3 ? e.points
+    : e.kind === "circle" && Array.isArray(e.center) && e.radius > 0
+      ? Array.from({ length: 72 }, (_, i) => [e.center[0] + e.radius * Math.cos(i * Math.PI / 36), e.center[1] + e.radius * Math.sin(i * Math.PI / 36)]) : null;
+  const depthZones = response.entities.filter(e => defaultCadRole(e.layer) === "depth" && depthRing(e))
     .map(e => { const x = e.xdata?.AQUAFLOW?.kind === "depth" ? e.xdata.AQUAFLOW : null;
-      return { id: x?.id ? String(x.id) : `cad-depth-${e.handle}`, ...depthZoneFields(x, e.layer, options), points: e.points.map(toPlan) }; });
+      return { id: x?.id ? String(x.id) : `cad-depth-${e.handle}`, ...depthZoneFields(x, e.layer, options), points: depthRing(e).map(toPlan) }; });
   // Guide lines (AF-GUIDE) for the designer's array-along-path tools.
   const guidePaths = ensureEntityIdentities((response.recognition?.guides || []).filter(g => g?.points?.length >= 2).map((g, i) => ({
     id: `cad-guide-${String(g.source_handle ?? i).replace(/[^a-z\d-]/gi, "-")}`, kind: "guide", label: `CAD guide ${i + 1}`,

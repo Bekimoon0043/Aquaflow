@@ -1,0 +1,42 @@
+AQUAFLOW PLUGIN FOR AUTOCAD (version 1.1.1)
+
+You need: Windows and full AutoCAD 2018 or newer (not AutoCAD LT).
+Made and tested with AutoCAD 2024. Other versions are not tested yet.
+To use SEND, AquaFlow Studio 1.2.106 or newer must be on the same PC.
+When you install AquaFlow, choose "Only for me" and keep the folder it suggests.
+
+The PDF in this folder shows every step with pictures.
+
+
+INSTALL (one time)
+
+1. Right-click the ZIP file and choose "Extract All".
+2. Close AutoCAD.
+3. In the new folder, double-click INSTALL.
+   If Windows asks, choose "Run", or "More info" and then "Run anyway".
+   Wait until it says DONE.
+4. Open AutoCAD.
+   It may ask about an "Unsigned Executable File", more than once.
+   Check that the location ends in  AquaFlow.bundle\Contents
+   Then choose "Always Load".
+
+
+USE
+
+1. Type  AF  and press Enter. A window opens.
+2. Basin: press Rectangle or Circle and type the size in metres.
+   If the pool is already drawn, press "I already drew it" and click it.
+3. Items: press Nozzle, Light, Pump... and click where they go.
+   Press Enter to finish.
+4. Press SEND TO AQUAFLOW. In AquaFlow, press the green Import button.
+
+If AquaFlow is not on this PC, SEND still saves the drawing in
+Documents\AquaFlow Drawings. Copy that file to the PC with AquaFlow
+and open it there with Import CAD.
+(That PC also needs AutoCAD 2018 or newer, or the ODA File Converter,
+because AquaFlow uses it to read DWG files.)
+
+
+REMOVE
+
+Close AutoCAD and double-click UNINSTALL.

@@ -1,5 +1,14 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-10: AutoCAD plugin 1.1.1 - user guide (PDF), ZIP for other PCs, round depth areas fixed**
+
+- **Guide:** `aquaflow/docs/autocad-plugin-guide/` (`guide.html`, `build-pdf.py`, the PDF). 7 pages in simple English, with pictures of the real AF window and the real import of one worked example.
+- **ZIP:** INSTALL, UNINSTALL, READ ME FIRST (`aquaflow/tools/autocad/package/`), the plugin files and the PDF. On the user's Desktop.
+- **Fixed:** Other depth with the shape Circle was lost on import without a message (`cadExchange.js` read only polylines). The plugin now draws it as a closed outline, which 1.2.106 reads. The importer also accepts circles, from the next installer on.
+- **Verified:** Circle, Free shape, Island, Other depth and Land in real AutoCAD Electrical 2024 (exact areas), then imported in the installed 1.2.106 and sent again: 14 of 14 items matched. Plugin 1.1.1 installed on this PC from the ZIP. Tests for `src/engineering` pass.
+- **Seen once, cause not found:** in one test run the window came back before the circle and line clicks. The same step then worked in every later run, 20 of 20 in a repeat test. The guide says: press the button again.
+- **Not verified:** another PC, other AutoCAD versions.
+
 **2026-12-10: AquaFlow Studio 1.2.106 - AutoCAD made simple: type AF, press Send to AquaFlow**
 
 - **Why:** the plugin needed a template, layer names and a dozen commands. In the user's AutoCAD Electrical the template made an Electrical project, and the command line and cursor prompts were hidden, so printed instructions were never seen.
