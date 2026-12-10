@@ -493,7 +493,7 @@
         ((strcat (getenv "USERPROFILE") "\\Documents"))))
 
 (defun af:send-path (/ dir name path)
-  (setq dir (cond (*af:out-dir*) ((strcat (af:documents) "\\AquaFlow"))))
+  (setq dir (cond (*af:out-dir*) ((strcat (af:documents) "\\AquaFlow Drawings"))))
   (vl-mkdir dir)
   (setq name (vl-filename-base (getvar "DWGNAME")) path (strcat dir "\\" name " - AquaFlow.dwg"))
   (if (and (findfile path) (not (vl-file-delete path)))      ; still open somewhere

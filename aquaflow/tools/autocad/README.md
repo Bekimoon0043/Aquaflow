@@ -18,7 +18,7 @@ comes in as the exact AquaFlow item, with no mapping step.
 
 No template and no layer names are needed, and your own objects are not changed. Changed
 something? Type `AF`, send again, and choose *Update my design*: the same items are moved,
-nothing is doubled, and control settings stay. The sent file is kept in `Documents\AquaFlow`.
+nothing is doubled, and control settings stay. The sent file is kept in `Documents\AquaFlow Drawings`.
 
 Sending needs AquaFlow Studio 1.2.106 or later. With an older version, use Import CAD and pick
 that file.
