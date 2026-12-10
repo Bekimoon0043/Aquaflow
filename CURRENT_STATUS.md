@@ -1,5 +1,15 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-10: AquaFlow Studio 1.2.107 - installer built and installed on this PC**
+
+- **In it:** pattern layers, nozzles in a line, the 1D / 2D / 3D and light patterns (both below), and round depth areas in the CAD import.
+- **Fixed before the build:**
+  - The side panel says when a swing throws water outside the pool, with the button Make the swing smaller (`show/patterns/swingReach.js`; air drag is not counted). Only for moving patterns in the 3D show timeline.
+  - Changing a nozzle's kind in the 3D editor keeps its height and valve link, and a fixed kind loses the swing data (`changeNozzleKind`).
+  - A 3D head set to counter-clockwise turned clockwise.
+- **Verified:** frontend 234 files / 2,307 passed. The installed app started on a hidden desktop with separate data: 8 generic 1D nozzles placed in a line in Site Design, a 1D look tried in 3D and added, and the warning for water outside the pool. These nozzles are 9.8 m high by default: in the 12 x 8 m start pool no swing stays inside, and the panel then says to make the water lower.
+- **Not verified:** real hardware, another PC. Backend and desktop tests were not run again; their code did not change since 1.2.106.
+
 **2026-12-10: Nozzles in a line, patterns for 1D / 2D / 3D nozzles, more light patterns**
 
 - **Fixed, 8 nozzles in one line:** "clockwise" has no meaning on a line, so the jets ran in the order of their ids and the line closed like a ring. A line now has its own order and two ends, whichever way it lies (`show/patterns/lineGeometry.js`). Centre-out patterns move both sides together. The mirror pattern halves a line along the line.
@@ -10,7 +20,7 @@
 - **Site Design:** the 1D, 2D and 3D nozzles were under Equipment. They are now under Nozzle, with buttons All / Fixed / 1D / 2D / 3D. The three generic ones got height, flow and pressure (estimates). The 3D editor's list has them too; its "Jet (1D/2D/3D)" were fixed jets and have new names.
 - **3D head:** the turning head is now visible: three jets in the Studio look, a flat jet in the classic view.
 - **Verified:** frontend 233 files / 2,299 passed, production build OK. Tests play every water look on 8 jets in a line, left to right, front to back and diagonal, with mixed-up ids; every moving look on 8 nozzles of each kind that can play it; every light look on 8 lamps. Headless browser: a 2D nozzle placed in Site Design, and one look of each kind tried and added.
-- **Limits:** patterns already in a saved show on jets in a line will look different (the corrected order). Wide swings can throw water outside a small basin. Not tried on real hardware. Not in an installer yet.
+- **Limits:** patterns already in a saved show on jets in a line will look different (the corrected order). Not tried on real hardware.
 
 **2026-12-10: Easier timeline, stage 2 (first part) - layers in a pattern**
 
