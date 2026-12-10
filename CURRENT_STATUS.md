@@ -22,7 +22,7 @@
 - **Fix 4, undo:** one history for Show Programming and the 3D timeline (`store/studioHistory.js`), with Redo and Ctrl+Z / Ctrl+Y in the 3D timeline.
 - **Fix 5, visible patterns:** a low 3D timeline shows only the song line (the Music button changes it). Show Programming folds groups without patterns, and the camera lane opens by itself only when there are camera keys.
 - **Verified:** frontend 230 files / 2,262 passed, production build OK. Real UI with the Lebu 4-stems show at 1600 x 950: added at 60.07 s on the 134 perimeter jets (before: 256 s on the pumps), undo and redo across both views, 110 px of pattern lanes (before 14), 8 patterns in view in Show Programming (before 0).
-- **Not verified / limits:** not tried on real hardware. Not in an installer yet. The looks shelf is in the 3D show timeline only, not in Show Programming. Patterns added on top of others are not cut or replaced automatically.
+- **Not verified / limits:** not tried on real hardware. In installer 1.2.106, installed on this PC: its own web files were checked in a headless browser with the Lebu show (try a look, add at the playhead, undo). The looks shelf is in the 3D show timeline only, not in Show Programming. Patterns added on top of others are not cut or replaced automatically.
 - **Next:** the later stages in `docs/research/easy-pattern-and-timeline-design.md` (not started).
 
 **2026-12-10: Show Studio lights straight from the computer on a USB-DMX cable (no Art-Net node, no PLC)**
