@@ -1,5 +1,11 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-10: Research - easier water patterns, light patterns and timeline (no product code changed)**
+
+- Report: `docs/research/easy-pattern-and-timeline-design.md` (walkthrough of the dev build with the Lebu 4-stems show, comparison with other tools, 10 ideas, staged order).
+- **Found, not fixed:** "+ Add pattern" targets pumps and solenoids instead of jets; it places the pattern after the last one, not at the playhead; the guidance bar covers the pattern creator's name and Close button; undo is lost between Show Studio and the 3D timeline; the 3D timeline shows only 14 px of the pattern lanes at 1600 x 950 when the music lanes are open.
+- **Next:** choose the first stage (recommended: the five fixes, then looks that play on the real fountain).
+
 **2026-12-09 (late night): AquaFlow Studio 1.2.105 - AquaFlow CAD layer standard (AF- layers) and the AquaFlow AutoCAD plugin**
 
 - **Goal:** draw in AutoCAD on AquaFlow's layers, then import the DWG and get every item as the exact AquaFlow item with no mapping step. Before, import reduced everything to 8 coarse types (a geyser and a laminar jet were both "nozzle") unless the drawing came from AquaFlow.
