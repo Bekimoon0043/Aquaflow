@@ -6,7 +6,9 @@
 //
 // Geometry per jet (memberGeometry): p (0..1 along the path), s (0..1 distance from the start
 // jet along the path), i/n, and real plan geometry nx, ny (−1..1 about the group's centre),
-// r (0..1 from the centre), th (angle) and ro (0..1 real distance from the start jet).
+// r (0..1 from the centre), th (angle) and ro (0..1 real distance from the start jet). Jets on a
+// straight line also have `line` (−1..1 along it): the wave then runs along the line, whichever
+// way the line lies on the plan.
 
 const TAU = Math.PI * 2;
 const num = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
@@ -73,7 +75,9 @@ export function libraryWave(f, g, t) {
   const P = Math.max(0.2, num(f.period, 4));
   const dir = num(f.direction, 1) < 0 ? -1 : 1;
   const k = Math.max(0, num(f.crests, 1));
-  const nx = num(g.nx, 0), ny = num(g.ny, 0), r = num(g.r, 0), th = num(g.th, 0);
+  const line = g.line !== undefined;
+  const nx = line ? g.line : num(g.nx, 0), ny = line ? 0 : num(g.ny, 0), r = line ? Math.abs(g.line) : num(g.r, 0);
+  const th = line ? (g.line < 0 ? Math.PI : 0) : num(g.th, 0);
   const ro = f.origin === 'centre' ? r : num(g.ro, g.s ?? 0);
   const q = g.ring ? g.p : g.n > 1 ? g.i / (g.n - 1) : 0;          // 0..1 along the path
   switch (f.kind) {
@@ -82,8 +86,7 @@ export function libraryWave(f, g, t) {
     case 'spot': {
       const px = 0.85 * Math.sin(TAU * 2 * t / P), py = 0.85 * Math.sin(TAU * 3 * t / P + Math.PI / 2);
       // On a line the spot runs along it; on a ring or grid it traces the figure-of-eight.
-      const flat = Math.abs(ny) < 0.05 && Math.abs(py) > 0;
-      return gauss(Math.hypot(nx - px, flat ? 0 : ny - py), Math.max(0.05, num(f.width, 0.28)));
+      return gauss(Math.hypot(nx - px, line ? 0 : ny - py), Math.max(0.05, num(f.width, 0.28)));
     }
     case 'interference': {
       const d1 = Math.hypot(nx + 0.5, ny), d2 = Math.hypot(nx - 0.5, ny);
@@ -124,12 +127,14 @@ export function libraryWave(f, g, t) {
     }
     case 'bore': {
       const xi = ro - frac(t / P) * 1.4;
-      return xi > 0 ? Math.exp(-xi / 0.04) * 0.9 : clamp01(0.62 + 0.28 * Math.cos(TAU * xi * 7) * Math.exp(xi / 0.45));
+      const rollers = line ? Math.min(7, Math.max(1, (g.n - 1) / 4)) : 7; // a short line has too few jets for seven
+      return xi > 0 ? Math.exp(-xi / 0.04) * 0.9 : clamp01(0.62 + 0.28 * Math.cos(TAU * xi * rollers) * Math.exp(xi / 0.45));
     }
     case 'firework': {
       const tau = frac(t / P) * P;
       const radius = 1 - Math.exp(-tau / (0.12 * P));
-      return clamp01(gauss(ro - radius, 0.1) * Math.exp(-tau / Math.max(0.2, num(f.decay, 1.2))) * 1.05);
+      // On a short line the burst must be as wide as the space between two jets, or it falls between them.
+      return clamp01(gauss(ro - radius, line ? Math.max(0.1, 1.2 / Math.max(1, g.n - 1)) : 0.1) * Math.exp(-tau / Math.max(0.2, num(f.decay, 1.2))) * 1.05);
     }
     case 'flame': return clamp01(0.3 + 0.7 * flowNoise(nx * 3 + 5, ny * 3 + (t / P) * 0.6, t * 2.4 / P) ** 1.3);
     case 'heartbeat2': {

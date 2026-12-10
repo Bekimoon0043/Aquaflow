@@ -1,9 +1,14 @@
 // The 3D preview's show timeline: the patterns as they play, one block per pattern.
 // Drag a block to move it, drag its right edge to change its length, click it to edit.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FIELD_CONTROLS, FIELD_KINDS, ORIGINS, fieldKind } from '../../../show/patterns/wavePatterns';
-import { builderGroups, isLightItem } from '../../../show/patterns/patternPresets';
+import { FIELD_CONTROLS, FIELD_KINDS, ORIGINS, defaultField, fieldKind } from '../../../show/patterns/wavePatterns';
+import { builderGroups, isJetItem, isLightItem } from '../../../show/patterns/patternPresets';
+import { resolveMembers } from '../../../show/showModel';
 import PatternCreator from './PatternCreator';
+import { ColourControl, WavesNote } from './patternControls';
+import { directionNames } from '../../../show/patterns/lineGeometry';
+import { fitChanges, fitInfo } from '../../../show/patterns/fitPattern';
+import { MOTION_PATHS, MOTION_SIDES, cleanMotion, motionSpeedReport } from '../../../show/patterns/motionPatterns';
 import MusicLanes, { MUSIC_LANE_H, useMusicLanes } from './MusicLanes';
 import PlanStrip, { PLAN_STRIP_H } from './PlanStrip';
 import { applyMeter } from '../../../music/musicMeter';
@@ -65,7 +70,7 @@ function runsOnLamps(block, groups, items) {
   return own.length > 0 && own.every(id => lampIds.has(id));
 }
 
-function FieldInspector({ block, groups, onLamps, onPatch, onPatchLive }) {
+function FieldInspector({ block, groups, members, onLamps, onPatch, onPatchLive }) {
   const f = block.water.field || {};
   const lightField = block.lights?.field || {};
   const controls = new Set(FIELD_CONTROLS[f.kind] || []);
@@ -75,7 +80,7 @@ function FieldInspector({ block, groups, onLamps, onPatch, onPatchLive }) {
   return <>
     <label className="seq-field"><span>Name</span><input value={block.name} onChange={e => onPatch({ name: e.target.value })} /></label>
     <label className="seq-field"><span>Pattern</span>
-      <select value={f.kind} onChange={e => onPatch({ kind: e.target.value })}>
+      <select value={f.kind} onChange={e => onPatch({ kind: e.target.value, field: fitChanges(defaultField(e.target.value), fitInfo(members)) })}>
         {f.kind === 'custom' && <option value="custom">Custom pattern</option>}
         {FIELD_KINDS.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}
       </select></label>
@@ -91,6 +96,7 @@ function FieldInspector({ block, groups, onLamps, onPatch, onPatchLive }) {
     <div className="seq-section">Movement</div>
     {controls.has('period') && num('period', f.kind === 'stadium' ? 'Seconds per lap' : f.kind === 'sweep' ? 'Seconds per trip' : 'Seconds per wave', 0.5, 30, 0.1, 's')}
     {controls.has('crests') && num('crests', 'Waves', 1, 12, f.kind === 'rolling' ? 0.01 : 1)}
+    <WavesNote field={f} members={members} />
     {controls.has('block') && num('block', 'Jets per block', 1, 20, 1)}
     {controls.has('drift') && num('drift', 'Drift (seconds per step, 0 = still)', 0, 60, 0.5, 's')}
     {controls.has('lag') && num('lag', 'Front-to-back delay', 0, 3, 0.05, 's')}
@@ -102,28 +108,52 @@ function FieldInspector({ block, groups, onLamps, onPatch, onPatchLive }) {
     {controls.has('decay') && num('decay', 'Decay', 0.2, 10, 0.1, 's')}
     {controls.has('direction') && <label className="seq-field"><span>Direction</span>
       <select value={f.direction < 0 ? -1 : 1} onChange={e => set('direction')(Number(e.target.value))}>
-        <option value={1}>Clockwise</option><option value={-1}>Counter-clockwise</option></select></label>}
+        {directionNames(members, block.water.order).map((name, k) => <option key={k} value={k ? -1 : 1}>{name}</option>)}</select></label>}
     {controls.has('origin') && <label className="seq-field"><span>Starts from</span>
       <select value={f.origin || 'tip'} onChange={e => set('origin')(e.target.value)}>
         {ORIGINS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>}
     {num('ease', 'Soft start / stop', 0, 5, 0.1, 's')}
     <div className="seq-section">Lights</div>
     {block.lights ? <>
-      <label className="seq-field"><span>Colour</span>
-        <span className="seq-num"><input type="color" value={block.lights.color || '#4f8cff'} onChange={e => onPatchLive({ light: { color: e.target.value } })}
-          onBlur={e => onPatch({ light: { color: e.target.value } })} />
-          <select value={lightField.colorMode || 'solid'} onChange={e => onPatch({ light: { colorMode: e.target.value } })}>
-            <option value="solid">Solid colour</option><option value="rainbow">Moving rainbow</option></select></span></label>
+      <ColourControl className="seq-field" value={{ ...lightField, color: block.lights.color }} onChange={(light, live) => (live ? onPatchLive : onPatch)({ light })} />
       <Num label="Lights lowest" value={lightField.low} min={0} max={100} suffix="%" onChange={(v, live) => (live ? onPatchLive : onPatch)({ light: { low: v } })} />
       <Num label="Lights highest" value={lightField.high} min={0} max={100} suffix="%" onChange={(v, live) => (live ? onPatchLive : onPatch)({ light: { high: v } })} />
-    </> : onLamps ? <label className="seq-field"><span>Colour</span>
-      <span className="seq-num"><input type="color" aria-label="Colour" value={block.water.color || '#4f8cff'} onChange={e => onPatchLive({ light: { color: e.target.value } })}
-        onBlur={e => onPatch({ light: { color: e.target.value } })} />
-        <select aria-label="Colour mode" value={f.colorMode || 'solid'} onChange={e => onPatch({ field: { colorMode: e.target.value } })}>
-          <option value="solid">Solid colour</option><option value="rainbow">Moving rainbow</option></select></span></label>
+    </> : onLamps ? <ColourControl className="seq-field" label="Colour" value={{ ...f, color: block.water.color }}
+      onChange={({ color, ...field }, live) => (live ? onPatchLive : onPatch)({ field, ...(color ? { light: { color } } : {}) })} />
       : <p className="seq-hint">This pattern has no light layer.</p>}
     <p className="seq-hint">{onLamps ? 'Light' : 'Water'} group: {groups.find(g => g.id === block.water.groupId)?.name || block.water.groupId}
       {block.lights ? ` · Lights: ${groups.find(g => g.id === block.lights.groupId)?.name || block.lights.groupId}` : ''}</p>
+  </>;
+}
+
+/** The settings people change most on a moving-nozzle pattern; the creator has all of them. */
+function MotionInspector({ block, members, onPatch, onPatchLive }) {
+  const m = cleanMotion(block.motion.motion), f = block.water.field || {}, lightField = block.lights?.field || {};
+  const speed = useMemo(() => motionSpeedReport(block.motion.motion, { ...block.motion.field, order: block.motion.order }, members), [block.motion, members]);
+  const motion = key => (v, live) => (live ? onPatchLive : onPatch)({ motion: { ...m, [key]: v } });
+  const field = key => (v, live) => (live ? onPatchLive : onPatch)({ field: { ...f, [key]: v } });
+  return <>
+    <label className="seq-field"><span>Name</span><input value={block.name} onChange={e => onPatch({ name: e.target.value })} /></label>
+    <div className="seq-section">Movement</div>
+    {m.axes > 1 && <label className="seq-field"><span>Path in the air</span><select aria-label="Path in the air" value={m.path} onChange={e => motion('path')(e.target.value)}>
+      {MOTION_PATHS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}</select></label>}
+    <label className="seq-field"><span>Left and right side</span><select aria-label="Left and right side" value={m.sides} onChange={e => motion('sides')(e.target.value)}>
+      {MOTION_SIDES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
+    {m.axes === 1 ? <Num label="Swing to each side" value={m.amplitudeDeg} min={0} max={90} suffix="°" onChange={motion('amplitudeDeg')} /> : <>
+      <Num label="Swing left and right" value={m.panAmplitudeDeg} min={0} max={90} suffix="°" onChange={motion('panAmplitudeDeg')} />
+      <Num label="Swing forward and back" value={m.tiltAmplitudeDeg} min={0} max={90} suffix="°" onChange={motion('tiltAmplitudeDeg')} /></>}
+    {m.axes === 3 && m.rollMode === 'spin' && <Num label="Head turns per minute" value={Math.abs(m.rollRpm)} min={1} max={120} onChange={(v, live) => motion('rollRpm')(v * Math.sign(m.rollRpm || 1), live)} />}
+    <Num label="Seconds per movement" value={f.period} min={0.5} max={30} step={0.1} suffix="s" onChange={field('period')} />
+    <label className="seq-check"><input type="checkbox" checked={f.path === 'around'} onChange={e => onPatch({ field: { ...f, path: e.target.checked ? 'around' : 'together', ...(e.target.checked && !f.crests ? { crests: 1 } : {}) } })} /> One nozzle after another</label>
+    <label className="seq-check"><input type="checkbox" checked={!!f.opposite} onChange={e => field('opposite')(e.target.checked)} /> Neighbours move opposite</label>
+    {speed.limited && <p className="seq-hint seq-warn">These nozzles turn up to {speed.drive.toFixed(0)}° per second, so the movement runs {Math.round((1 - speed.scale) * 100)}% slower than set.</p>}
+    <div className="seq-section">Water height</div>
+    <Num label="Lowest" value={f.low} min={0} max={100} suffix="%" onChange={field('low')} />
+    <Num label="Highest" value={f.high} min={0} max={100} suffix="%" onChange={field('high')} />
+    {block.lights?.effect === 'field' && <><div className="seq-section">Lights</div>
+      <ColourControl className="seq-field" value={{ ...lightField, color: block.lights.color }} onChange={(light, live) => (live ? onPatchLive : onPatch)({ light })} />
+      <Num label="Lights lowest" value={lightField.low} min={0} max={100} suffix="%" onChange={(v, live) => (live ? onPatchLive : onPatch)({ light: { low: v } })} />
+      <Num label="Lights highest" value={lightField.high} min={0} max={100} suffix="%" onChange={(v, live) => (live ? onPatchLive : onPatch)({ light: { high: v } })} /></>}
   </>;
 }
 
@@ -225,6 +255,10 @@ export default function PreviewSequence({ studio, items, definitions, time, play
   // Worked out once per edit: this view renders on every step of the playhead.
   const groups = useMemo(() => selectedId ? builderGroups(studio, items) : [], [!selectedId, studio, items]); // eslint-disable-line react-hooks/exhaustive-deps
   const onLamps = useMemo(() => canLayer(selected) && runsOnLamps(selected, groups, items), [selected, groups, items]);
+  const members = useMemo(() => {
+    const group = groups.find(g => g.id === (selected?.motion || selected?.water)?.groupId), byId = new Map(items.map(i => [i.id, i]));
+    return group ? resolveMembers(group, items).map(id => byId.get(id)).filter(i => i && (isJetItem(i) || isLightItem(i))) : [];
+  }, [selected, groups, items]);
   const layerBlock = blocks.find(b => b.id === layerFor) || null;
   const projectBlocks = useMemo(() => blocks.filter(b => !b.background), [blocks]);
   const revealProjectBlock = block => {
@@ -347,6 +381,7 @@ export default function PreviewSequence({ studio, items, definitions, time, play
       setNote(`Imported ${result.added} pattern${result.added === 1 ? '' : 's'}${result.skipped ? ` · ${result.skipped} left out` : ''}${result.notes.length ? ` — ${result.notes[0]}` : ''}`);
     } catch (error) { setNote(error.message); }
   };
+  const patchMotion = (p, live = false) => selected && (live ? onChangeLive : onChange)(s => updateMotionUnit(s, selected, p));
   const patch = (p, live = false) => selected && (live ? onChangeLive : onChange)(s => updateFieldUnit(s, selected, p));
 
   const ticks = [];
@@ -444,12 +479,12 @@ export default function PreviewSequence({ studio, items, definitions, time, play
               else onChange(s => updateRecipeBlock(s, selected, { groupId }));
             }}>{groups.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}</select></label>}
           {selected.type === 'motion' && <>
-            <button className="seq-creator-btn" onClick={() => setCreator({ block: selected })}>✎ Edit {selected.motion.motion?.axes || 1}D pattern</button>
-            <p className="seq-hint">Coordinated water, {selected.motion.motion?.axes || 1}D motion{selected.lights ? ' and lights' : ''}. Open the creator to change every layer.</p>
+            <button className="seq-creator-btn" onClick={() => setCreator({ block: selected })}>✎ Edit {selected.motion.motion?.axes || 1}D pattern (all settings)</button>
+            <MotionInspector block={selected} members={members} onPatch={p => patchMotion(p)} onPatchLive={p => patchMotion(p, true)} />
           </>}
           {selected.type === 'field' && <button className="seq-creator-btn" onClick={() => setCreator({ block: selected })}>
             ✎ {selected.water.field?.kind === 'custom' ? 'Edit in pattern creator' : 'See how it is made (pattern creator)'}</button>}
-          {selected.type === 'field' && <FieldInspector block={selected} groups={groups} onLamps={onLamps}
+          {selected.type === 'field' && <FieldInspector block={selected} groups={groups} members={members} onLamps={onLamps}
             onPatch={p => patch(p)} onPatchLive={p => patch(p, true)} />}
           {selected.type === 'builder' && <button onClick={() => onEditInBuilder(selected.recipeIds[0])}>{selected.kindLabel === 'Beat pattern' ? '♩ Edit the beats' : '✦ Edit in builder'}</button>}
           {selected.type === 'recipe' && <RecipeInspector block={selected} onPatch={p => onChange(s => updateRecipeBlock(s, selected, p))} />}

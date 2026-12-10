@@ -1,5 +1,17 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-10: Nozzles in a line, patterns for 1D / 2D / 3D nozzles, more light patterns**
+
+- **Fixed, 8 nozzles in one line:** "clockwise" has no meaning on a line, so the jets ran in the order of their ids and the line closed like a ring. A line now has its own order and two ends, whichever way it lies (`show/patterns/lineGeometry.js`). Centre-out patterns move both sides together. The mirror pattern halves a line along the line.
+- **Fixed, too many waves:** a ready-made wave starts with no more waves than the group can show, at least 4 jets per wave (`fitPattern.js`), also in shows made from music. The user can still set more; the panel then gives a hint.
+- **New looks** (`readyLooks.js`): 11 for water (some for shooters, jumping jets, foam, mist, curtains), 9 for 1D, 9 for 2D, 6 for 3D nozzles and 13 for lights. The shelf has tabs, and looks that suit the chosen group come first. 1D looks also play on 2D and 3D nozzles.
+- **Change them:** swing, path, left and right side (same, mirrored, fan), speed, heights and colours in the side panel; everything in the pattern creator, which now also takes lamp groups and shows the user's own jets. Colours: one, rainbow, running, fading, every other lamp, by height, in order.
+- **Fixed, moving patterns:** a timing change now changes the movement too, not only the water.
+- **Site Design:** the 1D, 2D and 3D nozzles were under Equipment. They are now under Nozzle, with buttons All / Fixed / 1D / 2D / 3D. The three generic ones got height, flow and pressure (estimates). The 3D editor's list has them too; its "Jet (1D/2D/3D)" were fixed jets and have new names.
+- **3D head:** the turning head is now visible: three jets in the Studio look, a flat jet in the classic view.
+- **Verified:** frontend 233 files / 2,299 passed, production build OK. Tests play every water look on 8 jets in a line, left to right, front to back and diagonal, with mixed-up ids; every moving look on 8 nozzles of each kind that can play it; every light look on 8 lamps. Headless browser: a 2D nozzle placed in Site Design, and one look of each kind tried and added.
+- **Limits:** patterns already in a saved show on jets in a line will look different (the corrected order). Wide swings can throw water outside a small basin. Not tried on real hardware. Not in an installer yet.
+
 **2026-12-10: Easier timeline, stage 2 (first part) - layers in a pattern**
 
 - **What:** select a wave pattern in the 3D show timeline and press **+ Add layer** (also on right-click). The looks shelf opens in layer mode: every picture, and the 3D view on pointing, shows this pattern with the look mixed in. Click adds it. Up to 4 layers on one pattern.

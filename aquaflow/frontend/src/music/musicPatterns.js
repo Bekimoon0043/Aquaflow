@@ -31,6 +31,7 @@ import { availableSources, sourceById } from './stemProgram';
 import { MIRROR_OF } from '../show/generator/fountainDesign';
 import { famousFor } from '../show/patterns/famousPatterns';
 import { fieldUnitRecipes } from '../show/showBlocks';
+import { fitField, fitInfo } from '../show/patterns/fitPattern';
 import { bandMeans, brightness, readBands } from './stemBands';
 
 const G = 9.81;
@@ -305,7 +306,7 @@ function generateOnce(studio, { analysis, stems, rows, items, groups, design = n
       let ids;
       if (look?.field) {
         // A famous wave field: water + matching lights, levels and soft edges from the music.
-        const field = { ...look.field, low: pick.minLevel, high: pick.maxLevel, lowFar: pick.minLevel, highFar: pick.maxLevel, stairs: 0, ease: easeS, openValves: false,
+        const field = { ...fitField(look.field, fitInfo(memberItems(group))), low: pick.minLevel, high: pick.maxLevel, lowFar: pick.minLevel, highFar: pick.maxLevel, stairs: 0, ease: easeS, openValves: false,
           ...(flip ? { direction: -(look.field.direction || 1), ...(look.field.origin === 'left' ? { origin: 'right' } : {}) } : {}) };
         const w = ensureGroup(next, group);
         next = w.studio;

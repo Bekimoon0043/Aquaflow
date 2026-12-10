@@ -15,6 +15,7 @@
 import { NODE_TYPES } from "./sceneGraph";
 import { equipmentAssetForEngineeringType } from "../equipmentAssets";
 import { classifyFixtureType, resolveFixtureType } from "../../../hooks/fixtureTypeMap";
+import { FIXTURE_LIBRARY } from "../../../data/fixtureLibrary";
 import { engineeringToWorld, worldToEngineering } from "../../../engineering/geometryContract";
 
 const R2D = 180 / Math.PI;
@@ -376,9 +377,12 @@ export function graphToSiteModels(graph) {
  * Kept as data so the palette and the drop handler cannot disagree.
  */
 export const FIXTURE_PALETTE = [
-  { key: "jet_1d",   label: "Jet (1D)",     type: NODE_TYPES.NOZZLE, props: { nozzleType: "jet_1d", engineeringType: "nozzle_straight_dn15" } },
-  { key: "jet_2d",   label: "Jet (2D)",     type: NODE_TYPES.NOZZLE, props: { nozzleType: "jet_2d", engineeringType: "motion_nozzle_2d_pan_tilt" } },
-  { key: "jet_3d",   label: "Jet (3D)",     type: NODE_TYPES.NOZZLE, props: { nozzleType: "jet_3d", engineeringType: "nozzle_jet_3d" } },
+  { key: "jet_1d",   label: "Small jet",    type: NODE_TYPES.NOZZLE, props: { nozzleType: "jet_1d", engineeringType: "nozzle_straight_dn15" } },
+  { key: "jet_2d",   label: "Leaning jet",  type: NODE_TYPES.NOZZLE, props: { nozzleType: "jet_2d", engineeringType: "jet_2d" } },
+  { key: "jet_3d",   label: "Large jet",    type: NODE_TYPES.NOZZLE, props: { nozzleType: "jet_3d", engineeringType: "nozzle_jet_3d" } },
+  ...[["motion_1d", "1D moving nozzle", "motion_nozzle_1d_tilt_motor"], ["motion_2d", "2D moving nozzle", "motion_nozzle_2d_pan_tilt_motor"],
+    ["motion_3d", "3D moving nozzle", "motion_nozzle_3d_robotic_module"]].map(([key, label, engineeringType]) => ({ key, label, type: NODE_TYPES.NOZZLE,
+    props: { nozzleType: key, engineeringType, engineering: FIXTURE_LIBRARY.find(f => f.key === engineeringType)?.engineering || null } })),
   { key: "geyser",   label: "Geyser",       type: NODE_TYPES.NOZZLE, props: { nozzleType: "geyser", engineeringType: "nozzle_geyser" } },
   { key: "laminar",  label: "Laminar",      type: NODE_TYPES.NOZZLE, props: { nozzleType: "laminar", engineeringType: "nozzle_laminar" } },
   { key: "mist",     label: "Mist",         type: NODE_TYPES.NOZZLE, props: { nozzleType: "mist", engineeringType: "nozzle_mist" } },

@@ -22,11 +22,17 @@ export const MOTION_PATHS = [
   { id: 'dance', label: 'Free dance', hint: 'Layered smooth motion with less repetition', axes: 2 },
   { id: 'custom', label: 'Drawn path', hint: 'Your own draggable pan/tilt waypoints', axes: 2 },
 ];
+/** What the two sides of a group do. On a ring, "left" and "right" are the sides of the plan. */
+export const MOTION_SIDES = [
+  ['same', 'Same way', 'Every nozzle leans the same way'],
+  ['mirror', 'Mirrored', 'The left side does the opposite of the right side: the jets cross and open'],
+  ['fan', 'Fan', 'The further from the middle, the more a nozzle leans: the group opens like a fan'],
+];
 export const MOTION_DEFAULT_POINTS = [
   { x: 0, y: 0.8 }, { x: 0.8, y: 0 }, { x: 0, y: -0.8 }, { x: -0.8, y: 0 },
 ];
 export const MOTION_DEFAULTS = Object.freeze({
-  axes: 1, path: 'sweep', amplitudeDeg: 45, centreDeg: 0,
+  axes: 1, path: 'sweep', sides: 'same', amplitudeDeg: 45, centreDeg: 0,
   panAmplitudeDeg: 60, tiltAmplitudeDeg: 35, centrePanDeg: 0, centreTiltDeg: 15,
   points: MOTION_DEFAULT_POINTS, interpolation: 'smooth', closed: true, turns: 2,
   rollMode: 'spin', rollRpm: 24, rollAmplitudeDeg: 90, centreRollDeg: 0, rollDirection: 1, rollFollowGroup: false,
@@ -39,6 +45,7 @@ export function cleanMotion(raw = {}, axes = null) {
   const m = {
     axes: a,
     path: a === 1 ? 'sweep' : paths.includes(raw.path) ? raw.path : 'circle',
+    sides: MOTION_SIDES.some(([id]) => id === raw.sides) ? raw.sides : 'same',
     amplitudeDeg: clamp(num(raw.amplitudeDeg, 45), 0, 180),
     centreDeg: clamp(num(raw.centreDeg, 0), -180, 180),
     panAmplitudeDeg: clamp(num(raw.panAmplitudeDeg, 60), 0, 180),
@@ -75,7 +82,7 @@ function groupedMember(field, g) {
   const size = Math.max(1, Math.round(num(field.group, 1)));
   if (size === 1 || g.a === undefined) return g;
   const i = Math.floor(g.i / size) * size, d = Math.abs(i - g.a);
-  const s = g.n < 2 ? 0 : g.ring ? Math.min(d, g.n - d) / (g.n / 2) : d / Math.max(1, g.n - 1);
+  const s = g.n < 2 ? 0 : g.ring ? Math.min(d, g.n - d) / (g.n / 2) : d / Math.max(1, g.far ?? g.n - 1);
   return { ...g, i, p: i / g.n, s: clamp(s, 0, 1) };
 }
 
@@ -94,6 +101,13 @@ function customPoint(points, u, interpolation, closed) {
   return { x: catmull(before.x, a.x, b.x, after.x), y: catmull(before.y, a.y, b.y, after.y) };
 }
 
+/** How much of the movement a nozzle makes to its side: 1 = as it is, −1 = mirrored, between = a fan. */
+function sideOf(m, g) {
+  if (m.sides === 'same') return 1;
+  const x = num(g.line ?? g.nx);
+  return m.sides === 'fan' ? x : Math.abs(x) < 0.02 ? 0 : Math.sign(x); // the middle nozzle stays upright
+}
+
 /** Aim in degrees for one member. The returned roll is unwrapped so continuous spins stay continuous. */
 export function motionPoint(motion, field, g, t) {
   const m = cleanMotion(motion), f = field || {};
@@ -102,10 +116,10 @@ export function motionPoint(motion, field, g, t) {
   const phase = pathPhase(f, member, t) + opposite;
   const period = Math.max(0.2, num(f.period, 5));
   const clock = (t + num(f.offset, 0)) / period - phase;
-  const u = ((clock % 1) + 1) % 1;
+  const u = ((clock % 1) + 1) % 1, side = sideOf(m, g);
   if (m.axes === 1) {
     const value = shapeValue(f, clock);
-    return { pan: m.centreDeg + m.amplitudeDeg * (2 * value - 1), tilt: 0, roll: 0 };
+    return { pan: side * (m.centreDeg + m.amplitudeDeg * (2 * value - 1)), tilt: 0, roll: 0 };
   }
   const a = TAU * u * (num(f.direction, 1) < 0 ? -1 : 1);
   let x = 0, y = 0;
@@ -130,7 +144,7 @@ export function motionPoint(motion, field, g, t) {
   let roll = m.centreRollDeg;
   if (m.axes >= 3 && m.rollMode === 'spin') roll += m.rollDirection * m.rollRpm * 6 * t + (m.rollFollowGroup ? -phase * 360 : 0);
   if (m.axes >= 3 && m.rollMode === 'sway') roll += m.rollAmplitudeDeg * Math.sin(a - (m.rollFollowGroup ? phase * TAU : 0));
-  return { pan: m.centrePanDeg + x * m.panAmplitudeDeg, tilt: m.centreTiltDeg + y * m.tiltAmplitudeDeg, roll };
+  return { pan: side * (m.centrePanDeg + x * m.panAmplitudeDeg), tilt: m.centreTiltDeg + y * m.tiltAmplitudeDeg, roll: m.sides === 'mirror' && side < 0 ? -roll : roll };
 }
 
 /** Estimate and optionally limit the group's coherent pan/tilt speed to its slowest drive. */
@@ -138,7 +152,7 @@ export function motionSpeedReport(motion, field, members) {
   const m = cleanMotion(motion), f = field || {};
   if (!members.length) return { peak: 0, drive: 0, scale: 1, limited: false };
   const geo = memberGeometry(members, { origin: f.origin || 'tip', ring: /clockwise/.test(f.order || '') });
-  const drive = Math.max(1, Math.min(...members.map(item => num(item.engineering?.speedDegSec ?? item.engineering?.speedDegPerSec, 90))));
+  const drive = Math.max(1, Math.min(...members.map(item => num(item.engineering?.speedDegSec ?? item.engineering?.speedDegPerSec ?? item.engineering?.maxSpeedDegS, 90))));
   let peak = 0;
   const period = Math.max(0.2, num(f.period, 5)), steps = 72;
   for (const g of geo) {
@@ -172,7 +186,8 @@ export function compileMotionRecipe(recipe, orderedMembers) {
   orderedMembers.forEach((item, index) => {
     const axes = motionAxesOf(item), tracks = item.tracks || [];
     if (axes < m.axes) { issues.push(`${recipe.name}: ${item.label || item.id} needs a ${m.axes}D nozzle.`); return; }
-    const required = m.axes === 1 ? ['motion_angle'] : m.axes === 2 ? ['motion_pan', 'motion_tilt'] : ['motion_pan', 'motion_tilt', 'motion_roll'];
+    // A 2D or 3D nozzle swings in one plane by holding its second axis upright.
+    const required = m.axes === 1 ? (axes > 1 ? ['motion_pan', 'motion_tilt'] : ['motion_angle']) : m.axes === 2 ? ['motion_pan', 'motion_tilt'] : ['motion_pan', 'motion_tilt', 'motion_roll'];
     const missing = required.filter(type => !tracks.some(t => t.type === type));
     if (missing.length) { issues.push(`${recipe.name}: ${item.label || item.id} has no ${missing.join(' / ')} channel.`); return; }
     for (const type of required) {

@@ -8,6 +8,7 @@ import { syncPatternOptions } from '../../music/beatSync';
 import { resolveMembers, uid } from '../showModel';
 import { famousById } from '../patterns/famousPatterns';
 import { fieldUnitRecipes } from '../showBlocks';
+import { fitField, fitInfo } from '../patterns/fitPattern';
 import { lookById } from './lookLibrary';
 import { EASE_FLOOR, fitToControl, waterLead } from '../../music/musicPatterns';
 
@@ -109,7 +110,7 @@ export function renderPlan(studio, plan, { analysis, items, groups, design, scm,
         const easeS = r3(Math.min(barSec, opts.duration / 4));
         let ids;
         if (made?.field) {
-          const field = { ...made.field, low: pick.minLevel, high: pick.maxLevel, lowFar: pick.minLevel, highFar: pick.maxLevel, stairs: 0, ease: easeS, openValves: false,
+          const field = { ...fitField(made.field, fitInfo(resolveMembers(group, items).map((id) => itemById.get(id)).filter(Boolean))), low: pick.minLevel, high: pick.maxLevel, lowFar: pick.minLevel, highFar: pick.maxLevel, stairs: 0, ease: easeS, openValves: false,
             ...(v.mirrorOf ? { direction: -(made.field.direction || 1), ...(made.field.origin === 'left' ? { origin: 'right' } : {}) } : {}) };
           const w = ensureGroup(next, group); next = w.studio;
           let lightId = null;

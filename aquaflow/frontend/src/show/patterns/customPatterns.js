@@ -1,7 +1,7 @@
 // "My patterns": water and 1D/2D/3D types made in the pattern creator. Saved with the
 // project (legacy storage kind 'field-type') and this computer's library, and exchanged
 // as files ('aquaflow-pattern-types').
-import { CUSTOM_KIND, DEFAULT_DRAWN } from './wavePatterns';
+import { COLOR_MODES, CUSTOM_KIND, DEFAULT_DRAWN } from './wavePatterns';
 import { cleanLayers } from './layers';
 import { cleanMotion } from './motionPatterns';
 
@@ -19,7 +19,7 @@ export function cleanField(raw = {}) {
     motion: raw.motion === 'there-and-back' ? 'there-and-back' : 'repeat',
     period: pick('period', 0.5, 60), crests: pick('crests', 0, 12), width: pick('width', 0.02, 0.5), rise: pick('rise', 0.03, 0.6),
     spread: pick('spread', 0, 2), block: Math.round(pick('block', 1, 40)), drift: pick('drift', 0, 120),
-    direction: num(raw.direction, 1) < 0 ? -1 : 1, origin: ['tip', 'top', 'bottom', 'left', 'right', 'first'].includes(raw.origin) ? raw.origin : 'tip',
+    direction: num(raw.direction, 1) < 0 ? -1 : 1, origin: ['centre', 'tip', 'top', 'bottom', 'left', 'right', 'first'].includes(raw.origin) ? raw.origin : 'tip',
     bothWays: !!raw.bothWays, grow: !!raw.grow, accel: pick('accel', 0, 0.05),
     group: Math.round(Math.min(40, Math.max(1, num(raw.group, 1)))), opposite: !!raw.opposite, offset: pick('offset', 0, 60),
     low: pick('low', 0, 100), high: pick('high', 0, 100), ease: Math.min(5, Math.max(0, num(raw.ease, 1))),
@@ -34,6 +34,7 @@ export function cleanField(raw = {}) {
       .sort((a, b) => a.time - b.time);
     f.points = pts.length > 1 ? pts : DEFAULT_DRAWN;
   }
+  if (raw.inward) f.inward = true;
   const layers = cleanLayers(raw.layers);
   if (layers.length) { f.layers = layers; f.mainAmount = Math.min(100, Math.max(0, num(raw.mainAmount, 100))); }
   return f;
@@ -45,9 +46,11 @@ export function cleanType(raw = {}) {
     id: String(raw.id || `type-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`),
     name: String(raw.name || 'My pattern').slice(0, 60),
     patternKind: raw.patternKind === 'motion' || raw.motion ? 'motion' : 'water',
+    ...(raw.lamps && !raw.motion ? { lamps: true } : {}), // made for lamps, not for jets
     field: cleanField(raw.field),
     ...(raw.patternKind === 'motion' || raw.motion ? { motion: cleanMotion(raw.motion, num(raw.axes || raw.motion?.axes, 1)) } : {}),
-    light: { color: /^#[0-9a-f]{6}$/i.test(light.color || '') ? light.color : '#4f8cff', colorMode: ['rainbow', 'sequence'].includes(light.colorMode) ? light.colorMode : 'solid',
+    light: { color: /^#[0-9a-f]{6}$/i.test(light.color || '') ? light.color : '#4f8cff', colorMode: COLOR_MODES.some(([id]) => id === light.colorMode) ? light.colorMode : 'solid',
+      rainbowPeriod: Math.min(60, Math.max(0, num(light.rainbowPeriod, 10))),
       colors: (Array.isArray(light.colors) ? light.colors : ['#ff0000', '#00ff00', '#0000ff']).filter(c => /^#[0-9a-f]{6}$/i.test(c)).slice(0, 6),
       low: Math.min(100, Math.max(0, num(light.low, 6))), high: Math.min(100, Math.max(0, num(light.high, 20))) },
   };

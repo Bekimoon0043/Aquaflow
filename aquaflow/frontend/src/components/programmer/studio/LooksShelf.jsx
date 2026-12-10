@@ -7,12 +7,12 @@ import useEngineeringStore from '../../../store/engineeringStore';
 import { useICANPreviewStore } from '../../../store/icanPreviewStore';
 import { addLayer, blockLayers, layerFromLook, layerLights } from '../../../show/patterns/layers';
 import { MixButtons } from './LayersPanel';
-import { blockPreview, drawLook, hardwareNote, lookList, lookPreview, lookStage, lookTarget } from '../../../show/patterns/looks';
+import { LOOK_TABS, blockPreview, drawLook, hardwareNote, lookField, lookList, lookPreview, lookStage, lookTarget, suits } from '../../../show/patterns/looks';
 
 const CARD_W = 128, CARD_H = 66, FRAME_MS = 66, HOVER_MS = 140;
 const COLOURS = [['#4f8cff', 'Blue'], ['#35d0c0', 'Turquoise'], ['#ffffff', 'White'], ['#ffb347', 'Amber'], ['#ff3b30', 'Red'], ['#ff4fd8', 'Pink']];
 
-function LookPictures({ looks, stage, light, onLamps, host }) {
+function LookPictures({ looks, stage, lampStage, light, onLamps, host }) {
   useEffect(() => {
     const dpr = Math.min(2, globalThis.devicePixelRatio || 1);
     const cards = [...(host.current?.querySelectorAll('canvas[data-look]') || [])].map(canvas => {
@@ -28,7 +28,7 @@ function LookPictures({ looks, stage, light, onLamps, host }) {
       for (const { canvas, look, ctx } of cards) {
         const r = canvas.getBoundingClientRect();
         if (!all && box && (r.bottom < box.top || r.top > box.bottom)) continue; // scrolled out
-        drawLook(ctx, stage, look, { t, width: CARD_W, height: CARD_H, light, onLamps });
+        drawLook(ctx, look.lamps ? lampStage : stage, look, { t, width: CARD_W, height: CARD_H, light, onLamps: onLamps || !!look.lamps });
       }
     };
     draw(1.5, true);
@@ -39,7 +39,7 @@ function LookPictures({ looks, stage, light, onLamps, host }) {
       frame = requestAnimationFrame(tick);
     });
     return () => cancelAnimationFrame(frame);
-  }, [looks, stage, light, onLamps, host]);
+  }, [looks, stage, lampStage, light, onLamps, host]);
   return null;
 }
 
@@ -50,10 +50,7 @@ function LookPictures({ looks, stage, light, onLamps, host }) {
  */
 export default function LooksShelf({ studio, items, groups, choice, onChoice, at, playing, onPick, onClose, block = null }) {
   const fixtures = useEngineeringStore(s => s.fixtures);
-  const looks = useMemo(() => {
-    const all = lookList(studio);
-    return block ? [...all.filter(l => l.accent), ...all.filter(l => !l.accent && !l.motion)] : all;
-  }, [studio.presets, !block]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [tab, setTab] = useState('all');
   const [over, setOver] = useState(null);
   const [trying, setTrying] = useState(null);
   const [problem, setProblem] = useState('');
@@ -66,15 +63,27 @@ export default function LooksShelf({ studio, items, groups, choice, onChoice, at
   const lights = block ? layerLights(block) : onLamps ? null : groups.lamps.find(g => g.id === choice.lightGroupId) || null;
   const stage = useMemo(() => lookStage(block?.water.frozenIds ? { memberFixtureIds: block.water.frozenIds } : target, items, block ? block.water.order || target?.orderMode : undefined),
     [target?.id, items, studio.groups]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lampGroup = onLamps ? target : lights || groups.lamps[0] || null;
+  const lampStage = useMemo(() => (onLamps || !lampGroup ? stage : lookStage(lampGroup, items)), [stage, lampGroup?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Looks made for these nozzles come first. As a layer, a look gives only its movement.
+  const everything = useMemo(() => {
+    const all = lookList(studio);
+    if (block) return [...all.filter(l => l.accent), ...all.filter(l => !l.accent && !l.motion && (!l.lamps || (onLamps && l.field.high > l.field.low)))].map(l => ({ ...l, field: lookField(l, stage.info) }));
+    const first = l => (l.mine ? 0 : suits(l, target, onLamps) ? 1 : l.motion || l.lamps ? 3 : 2);
+    return all.map((l, i) => [first(l), i, l]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([, , l]) => l);
+  }, [studio.presets, !block, target?.id, onLamps, stage]); // eslint-disable-line react-hooks/exhaustive-deps
+  const looks = useMemo(() => (block || tab === 'all' ? everything : everything.filter(l => l.tab === tab)), [everything, tab, !block]);
   // What each picture shows: the look alone, or the pattern with the look as its new layer.
   const pictures = useMemo(() => {
     if (!block) return looks;
     const own = block.water, lamp = lights || own, layers = blockLayers(block);
-    return looks.map(look => ({ ...look, light: { color: lamp.color || '#4f8cff', colorMode: lamp.field?.colorMode, colors: lamp.field?.colors },
+    return looks.map(look => ({ ...look, mine: true, lamps: false, // drawn exactly as it is, on this pattern's own jets
+      light: { color: lamp.color || '#4f8cff', colorMode: lamp.field?.colorMode, colors: lamp.field?.colors, rainbowPeriod: lamp.field?.rainbowPeriod },
       field: { ...own.field, music: undefined, layers: [...layers, layerFromLook(look, choice, layers)] } }));
   }, [looks, block, choice]); // eslint-disable-line react-hooks/exhaustive-deps
+  const missing = /^[123]d$/.test(tab) && !groups.jets.some(g => g.axes >= Number(tab[0])) ? `${tab[0]}D` : null;
   const note = useMemo(() => target && !onLamps ? hardwareNote(target, items) : null, [target?.id, onLamps, items]); // eslint-disable-line react-hooks/exhaustive-deps
-  const optionsFor = look => ({ target: onLamps && look.motion ? null : lookTarget(look, target, groups), onLamps, lights, light: choice.light });
+  const optionsFor = look => ({ target: onLamps && look.motion ? null : lookTarget(look, target, groups, lights), onLamps: onLamps || !!look.lamps, lights: look.lamps ? null : lights, light: choice.light });
 
   const tryLook = (look, keep = false) => {
     const options = optionsFor(look);
@@ -159,18 +168,22 @@ export default function LooksShelf({ studio, items, groups, choice, onChoice, at
       {!block && <span className="looks-at">Adds at <b>{at}</b></span>}
       <button onClick={onClose} aria-label="Close looks">✕</button>
     </div>
+    {!block && <div className="looks-tabs" role="tablist" aria-label="Kinds of looks">
+      {LOOK_TABS.filter(([id]) => id !== 'mine' || everything.some(l => l.mine)).map(([id, name]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{name}</button>)}
+      {missing && <span className="looks-note">This design has no {missing} nozzles. Add them in Site Design: choose the Nozzle tool, then {missing}.</span>}
+    </div>}
     <div className="looks-list" ref={list}>
       {!target && <p className="looks-note">This design has no water jets or lights that can play a pattern. Add them in Engineering first.</p>}
       {target && looks.map(look => {
         const can = !!optionsFor(look).target;
         return <button key={look.id} className={`look${trying === look.id ? ' on' : ''}`} disabled={!can} aria-label={look.name}
-          title={can ? look.hint : 'This look needs moving nozzles; this group has none.'}
+          title={can ? look.hint : look.lamps ? 'This look needs lights; this design has none.' : 'This look needs moving nozzles; this group has none.'}
           onPointerEnter={() => can && point(look)} onPointerLeave={leave} onFocus={() => can && point(look)} onBlur={leave} onClick={() => pick(look)}>
           <canvas data-look={look.id} aria-hidden="true" style={{ width: CARD_W, height: CARD_H }} />
           <span>{look.mine ? '★ ' : ''}{look.name}</span>
         </button>;
       })}
-      <LookPictures looks={pictures} stage={stage} light={block ? null : choice.light} onLamps={onLamps} host={list} />
+      <LookPictures looks={pictures} stage={stage} lampStage={lampStage} light={block ? null : choice.light} onLamps={onLamps} host={list} />
     </div>
   </section>;
 }

@@ -425,7 +425,11 @@ function FixtureProps({ editor, node }) {
         <div style={label}>Nozzle</div>
         <select
           value={node.props.nozzleType || "jet_1d"}
-          onChange={e => set("nozzleType", e.target.value)}
+          onChange={e => {
+            // The kind, its channels and its data belong together: a swing nozzle needs all three.
+            const { nozzleType, engineeringType, engineering } = types.find(t => t.props.nozzleType === e.target.value).props;
+            editor.setNodeProps(node.id, { nozzleType, engineeringType, ...(engineering ? { engineering } : {}) }, "nozzleType");
+          }}
           style={{
             width: "100%", padding: "3px 4px", background: "#010409",
             border: `1px solid ${C.line}`, borderRadius: 3, color: C.bright,

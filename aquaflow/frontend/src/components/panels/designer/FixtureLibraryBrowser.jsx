@@ -14,13 +14,24 @@ export function fixtureToolForKey(key, fixtures = []) {
 const isLaserProduct = (fixture, key) => String(fixture?.category || "") === "Laser" || key === "laser" || key.startsWith("laser_");
 const isPyroProduct = (fixture, key) => String(fixture?.category || "").startsWith("Pyro") || key.startsWith("pyro_");
 
+/** Axes of a moving nozzle (1, 2 or 3); 0 = a fixed nozzle or no nozzle. */
+export const nozzleAxes = (fixture) => Number(/^motion_nozzle_([123])d/.exec(String(fixture?.key || "").toLowerCase())?.[1]) || 0;
+/** Kinds of nozzle to choose from: [axes, name, hint]. */
+export const NOZZLE_KINDS = [
+  ["all", "All", "Every nozzle"],
+  [0, "Fixed", "The jet does not move"],
+  [1, "1D", "Swings left and right"],
+  [2, "2D", "Aims in every direction"],
+  [3, "3D", "Aims in every direction and turns its head"],
+];
+
 export function fixtureMatchesTool(fixture, tool) {
   const key = String(fixture?.key || "").toLowerCase();
   const laser = isLaserProduct(fixture, key), pyro = isPyroProduct(fixture, key);
   if (tool === "laser") return laser;
   if (tool === "fireworks") return pyro;
   if (laser || pyro) return false;
-  if (tool === "nozzle") return key.startsWith("nozzle") || /jet|geyser|spray|mist|cascade/.test(key);
+  if (tool === "nozzle") return key.startsWith("nozzle") || nozzleAxes(fixture) > 0 || (!key.startsWith("motion_systems_") && /jet|geyser|spray|mist|cascade/.test(key));
   if (tool === "light") return key.startsWith("light");
   if (tool === "equipment") return !fixtureMatchesTool(fixture, "nozzle") && !fixtureMatchesTool(fixture, "light");
   return false;
@@ -30,10 +41,11 @@ export function fixtureMatchesTool(fixture, tool) {
 export const browseByFamily = (tool) => tool === "laser" || tool === "fireworks";
 const groupOf = (fixture, tool) => (browseByFamily(tool) ? fixture.family || fixture.category : fixture.category) || "Other";
 
-export function filterFixtureLibrary(fixtures, { tool, query = "", category = "all" } = {}) {
+export function filterFixtureLibrary(fixtures, { tool, query = "", category = "all", axes = "all" } = {}) {
   const q = query.trim().toLowerCase();
   return (fixtures || []).filter((fixture) => {
     if (!fixtureMatchesTool(fixture, tool)) return false;
+    if (tool === "nozzle" && axes !== "all" && nozzleAxes(fixture) !== axes) return false;
     if (category !== "all" && groupOf(fixture, tool) !== category) return false;
     if (!q) return true;
     const hay = [fixture.label, fixture.key, fixture.category, fixture.manufacturer, fixture.family, fixture.model,
@@ -45,6 +57,7 @@ export function filterFixtureLibrary(fixtures, { tool, query = "", category = "a
 export default function FixtureLibraryBrowser({ fixtures, tool, selectedKey, onSelect }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
+  const [axes, setAxes] = useState("all");
   const [limit, setLimit] = useState(PAGE_SIZE);
   const toolFixtures = useMemo(() => (fixtures || []).filter((fixture) => fixtureMatchesTool(fixture, tool)), [fixtures, tool]);
   const byFamily = browseByFamily(tool);
@@ -53,12 +66,12 @@ export default function FixtureLibraryBrowser({ fixtures, tool, selectedKey, onS
     [toolFixtures, tool]
   );
   const filtered = useMemo(() => {
-    const list = filterFixtureLibrary(fixtures, { tool, query, category });
+    const list = filterFixtureLibrary(fixtures, { tool, query, category, axes });
     // Families keep their catalogue order inside each group.
     if (!byFamily) return list;
     const order = [...new Set(list.map((f) => groupOf(f, tool)))];
     return [...list].sort((a, b) => order.indexOf(groupOf(a, tool)) - order.indexOf(groupOf(b, tool)));
-  }, [fixtures, tool, query, category, byFamily]);
+  }, [fixtures, tool, query, category, axes, byFamily]);
   const visible = filtered.slice(0, limit);
   // AF-NEXT-012 — trust summary for the list (library items without a verified
   // provenance are generic estimates and are labelled as such).
@@ -73,6 +86,18 @@ export default function FixtureLibraryBrowser({ fixtures, tool, selectedKey, onS
       {filtered.length > verifiedCount && (
         <div data-testid="library-generic-note" style={{ color: "#fbbf24", fontSize: 9, marginBottom: 5, lineHeight: 1.4 }}>
           {verifiedCount === 0 ? "All items: " : `${filtered.length - verifiedCount} item(s): `}{GENERIC_LABEL}
+        </div>
+      )}
+      {tool === "nozzle" && (
+        <div role="group" aria-label="Kind of nozzle" style={{ display: "flex", gap: 3, marginBottom: 5 }}>
+          {NOZZLE_KINDS.map(([id, name, hint]) => (
+            <button key={id} type="button" title={hint} aria-pressed={axes === id}
+              onClick={() => { setAxes(id); setCategory("all"); setLimit(PAGE_SIZE); }}
+              style={{ flex: 1, padding: "5px 2px", cursor: "pointer", borderRadius: 4, fontSize: 11, fontWeight: 700,
+                background: axes === id ? "#0d4a5c" : "#0a1825", color: axes === id ? "#d8fbff" : "#8aa4b5", border: `1px solid ${axes === id ? "#65d9d0" : "#16415a"}` }}>
+              {name}
+            </button>
+          ))}
         </div>
       )}
       <input
@@ -124,7 +149,7 @@ export default function FixtureLibraryBrowser({ fixtures, tool, selectedKey, onS
             <span style={{ minWidth: 0 }}>
               <span style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{fixture.label}</span>
               <span style={{ display: "flex", justifyContent: "space-between", gap: 4, color: "#587286", fontSize: 9 }}>
-                <span>{byFamily ? (fixture.summary || fixture.category || "Other") : (fixture.category || "Other")}</span>
+                <span>{byFamily ? (fixture.summary || fixture.category || "Other") : nozzleAxes(fixture) ? NOZZLE_KINDS[nozzleAxes(fixture) + 1][2] : (fixture.category || "Other")}</span>
                 <ProvenanceBadge provenance={fixture.provenance} compact />
               </span>
               {selectedKey === fixture.key && (

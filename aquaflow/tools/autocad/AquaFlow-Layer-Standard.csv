@@ -87,9 +87,9 @@ AF-VLV-MOTORIZED_BUTTERFLY_DN100,Valves,item,valve_motorized_butterfly_dn100,Mot
 AF-VLV-CHECK_DN50,Valves,item,valve_check_dn50,Check Valve DN50 PN16,"Block (AFITEM), circle or point",Check Valve DN50 PN16,3
 AF-VLV-ISOLATION_DN80,Valves,item,valve_isolation_dn80,Isolation Ball Valve DN80,"Block (AFITEM), circle or point",Isolation Ball Valve DN80,3
 AF-VLV-MANIFOLD_SOLENOID_8WAY_DN25,Valves,item,manifold_solenoid_8way_dn25,8-Way Solenoid Manifold DN25,"Block (AFITEM), circle or point",8-Way Solenoid Manifold DN25,3
-AF-MOT-NOZZLE_1D_TILT_MOTOR,Motion Systems,item,motion_nozzle_1d_tilt_motor,1D Moving Nozzle Tilt Motor,"Block (AFITEM), circle or point",1D Moving Nozzle Tilt Motor,140
-AF-MOT-NOZZLE_2D_PAN_TILT_MOTOR,Motion Systems,item,motion_nozzle_2d_pan_tilt_motor,2D Moving Nozzle Pan/Tilt Motor,"Block (AFITEM), circle or point",2D Moving Nozzle Pan/Tilt Motor,140
-AF-MOT-NOZZLE_3D_ROBOTIC_MODULE,Motion Systems,item,motion_nozzle_3d_robotic_module,3D Robotic Nozzle Module,"Block (AFITEM), circle or point",3D Robotic Nozzle Module,140
+AF-MOT-NOZZLE_1D_TILT_MOTOR,Motion Systems,item,motion_nozzle_1d_tilt_motor,1D Moving Nozzle,"Block (AFITEM), circle or point",1D Moving Nozzle,140
+AF-MOT-NOZZLE_2D_PAN_TILT_MOTOR,Motion Systems,item,motion_nozzle_2d_pan_tilt_motor,2D Moving Nozzle,"Block (AFITEM), circle or point",2D Moving Nozzle,140
+AF-MOT-NOZZLE_3D_ROBOTIC_MODULE,Motion Systems,item,motion_nozzle_3d_robotic_module,3D Moving Nozzle,"Block (AFITEM), circle or point",3D Moving Nozzle,140
 AF-LGT-UW_RGBW_72W,Lights,item,light_uw_rgbw_72w,UW RGBW 72W,"Block (AFITEM), circle or point",UW RGBW 72W,2
 AF-LGT-RING_RGB_24W,Lights,item,light_ring_rgb_24w,RGB Ring Light 24W,"Block (AFITEM), circle or point",RGB Ring Light 24W,2
 AF-LGT-LINEAR_RGBW_1M,Lights,item,light_linear_rgbw_1m,Linear RGBW Light 1m,"Block (AFITEM), circle or point",Linear RGBW Light 1m,2

@@ -157,10 +157,11 @@ export function updateFieldUnit(studio, block, patch) {
     const lights = x.pattern?.role === 'lights';
     if (lights && patch.lightGroupId) x = { ...x, groupId: patch.lightGroupId };
     if (patch.groupId && !lights) x = { ...x, groupId: patch.groupId };
+    if (patch.order && !lights) x = { ...x, order: patch.order };
     if (x.effect !== 'field') return x;
     let field = { ...x.field };
     if (patch.kind && patch.kind !== field.kind) {
-      const keep = { low: field.low, high: field.high, lowFar: field.lowFar, highFar: field.highFar, stairs: field.stairs, ease: field.ease, colorMode: field.colorMode, rainbowPeriod: field.rainbowPeriod, layers: field.layers, mainAmount: field.mainAmount };
+      const keep = { low: field.low, high: field.high, lowFar: field.lowFar, highFar: field.highFar, stairs: field.stairs, ease: field.ease, colorMode: field.colorMode, rainbowPeriod: field.rainbowPeriod, colors: field.colors, layers: field.layers, mainAmount: field.mainAmount };
       field = { ...defaultField(patch.kind), ...Object.fromEntries(Object.entries(keep).filter(([, v]) => v !== undefined)) };
     }
     const shared = { ...(patch.field || {}) };
@@ -173,6 +174,7 @@ export function updateFieldUnit(studio, block, patch) {
       if (L.high !== undefined) field = { ...field, high: L.high, highFar: L.high };
       if (L.colorMode) field = { ...field, colorMode: L.colorMode };
       if (L.colors) field = { ...field, colors: L.colors };
+      if (L.rainbowPeriod !== undefined) field = { ...field, rainbowPeriod: L.rainbowPeriod };
       if (L.color) color = L.color;
     }
     if (!lights && patch.light?.color) color = patch.light.color;
@@ -203,7 +205,10 @@ export function updateMotionUnit(studio, block, patch) {
     if (role === 'lights') {
       let field = { ...recipe.field };
       let color = recipe.color;
-      if (patch.field) field = { ...field, ...patch.field };
+      if (patch.field) {
+        const { low, high, lowFar, highFar, stairs, ...timing } = patch.field; // the water's heights are not the lamps' brightness
+        field = { ...field, ...timing };
+      }
       if (patch.light) {
         const light = patch.light;
         if (light.low !== undefined) field = { ...field, low: light.low, lowFar: light.low };
@@ -217,7 +222,11 @@ export function updateMotionUnit(studio, block, patch) {
     const next = { ...recipe, name: patch.name ?? recipe.name, groupId: patch.groupId || recipe.groupId,
       color: patch.light?.color || recipe.color, order: patch.order || recipe.order };
     if (recipe.effect === 'motion' && patch.motion) next.motion = patch.motion;
-    if (role === 'motion-water' && patch.field) next.field = patch.field;
+    // The movement and its water share one timing (period, waves, path). Layers are water only.
+    if (patch.field && (role === 'motion-water' || recipe.effect === 'motion')) {
+      const { layers, mainAmount, ...timing } = patch.field;
+      next.field = recipe.effect === 'motion' ? timing : patch.field;
+    }
     return next;
   }) };
 }

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import CurveGraph from './CurveGraph';
 import { Choice, Slider } from './patternControls';
-import { MOTION_PATHS, cleanMotion, motionPoint, motionSpeedReport } from '../../../show/patterns/motionPatterns';
+import { directionNames } from '../../../show/patterns/lineGeometry';
+import { MOTION_PATHS, MOTION_SIDES, cleanMotion, motionPoint, motionSpeedReport } from '../../../show/patterns/motionPatterns';
 import { ORIGINS, PATHS, SHAPES, memberGeometry } from '../../../show/patterns/wavePatterns';
 
 const TAU = Math.PI * 2;
@@ -79,7 +80,7 @@ function MotionPreview({ motion, field, members }) {
   </svg><small>Every nozzle has its own phase. The real 3D preview runs after adding the pattern.</small></div>;
 }
 
-export default function MotionDesigner({ motion, field, duration, members, onMotion, onField, onDuration }) {
+export default function MotionDesigner({ motion, field, duration, members, order = 'clockwise', onMotion, onField, onDuration }) {
   const m = cleanMotion(motion), axes = m.axes;
   const speed = useMemo(() => motionSpeedReport(m, field, members), [m, field, members]);
   const set = patch => onMotion(cleanMotion({ ...m, ...patch }, axes));
@@ -101,11 +102,13 @@ export default function MotionDesigner({ motion, field, duration, members, onMot
       </>}
     </section>
     <section><h4>2 · How the group moves</h4>
+      <Choice label="Left and right side" options={MOTION_SIDES} value={m.sides} onChange={sides => set({ sides })} />
       <Choice label="Group phase path" options={PATHS} value={field.path} onChange={path => onField({ path })} />
       {['around', 'from-point'].includes(field.path) && <Slider label="Phase waves" value={field.crests} min={field.path === 'from-point' ? 0.25 : 1} max={12} step={field.path === 'from-point' ? 0.25 : 1} onChange={crests => onField({ crests })} />}
       {['from-point', 'together'].includes(field.path) && <label className="pc-field"><span>Starts from</span><select aria-label="Motion starts from" value={field.origin} onChange={e => onField({ origin: e.target.value })}>{ORIGINS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>}
       {field.path === 'together' && <Slider label="Phase delay" value={field.spread} min={0} max={2} step={0.05} onChange={spread => onField({ spread })} />}
-      {field.path === 'around' && <label className="pc-field"><span>Direction</span><select aria-label="Motion direction" value={field.direction} onChange={e => onField({ direction: Number(e.target.value) })}><option value={1}>Forward</option><option value={-1}>Reverse</option></select></label>}
+      {field.path === 'around' && <label className="pc-field"><span>Direction</span><select aria-label="Motion direction" value={field.direction} onChange={e => onField({ direction: Number(e.target.value) })}>{directionNames(members, order).map((name, k) => <option key={k} value={k ? -1 : 1}>{name}</option>)}</select></label>}
+      {field.path === 'from-point' && <label className="pc-check"><input type="checkbox" checked={!!field.inward} onChange={e => onField({ inward: e.target.checked })} /> Run inwards, to the starting point</label>}
       <Slider label="Nozzles per group" value={field.group} min={1} max={20} onChange={group => onField({ group })} />
       <label className="pc-check"><input type="checkbox" checked={field.opposite} onChange={e => onField({ opposite: e.target.checked })} /> Every other group opposite</label>
     </section>

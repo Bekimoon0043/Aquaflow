@@ -73,6 +73,6 @@ export function showJets(fixtures) {
       bell: /mushroom|bell|umbrella/i.test(String(e.nozzleStyle || "")),
       // An air cannon / air shooter throws a thick, foaming column, much wider than a water jet.
       blast: /air_?shooter|air_?burst|cannon|blast/i.test(String(f.type || "")),
-      outlets: Math.max(1, Math.round(Number(e.outletCount) || 1)), lightId: pairedTo.get(f.id) || nearestLight(f) };
+      outlets: motion?.outlets || Math.max(1, Math.round(Number(e.outletCount) || 1)), lightId: pairedTo.get(f.id) || nearestLight(f) };
   });
 }

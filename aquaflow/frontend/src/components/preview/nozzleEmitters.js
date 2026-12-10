@@ -133,6 +133,24 @@ export function motionDirectionOf(cfg) {
   return [x0 * Math.cos(rot) - z0 * Math.sin(rot), y, x0 * Math.sin(rot) + z0 * Math.cos(rot)];
 }
 
+/** Half the width of the flat jet on a turning (3D) head. */
+const HEAD_FAN_HALF = 14 * DEG;
+/**
+ * The flat side of a 3D nozzle's jet when the show turns its head (motionOverride.roll), else null.
+ * A round jet looks the same at every head angle, so the turning head carries a small flat fan.
+ */
+export function headFanAxis(cfg, dir = motionDirectionOf(cfg)) {
+  if (!dir || cfg.type !== "motion_3d" || !Number.isFinite(cfg.motionOverride.roll)) return null;
+  const rot = (Number(cfg.rotation) || 0) * DEG, roll = cfg.motionOverride.roll * DEG;
+  const n = Math.hypot(...dir) || 1, d = dir.map((v) => v / n);
+  const beside = (a) => { const k = a[0] * d[0] + a[1] * d[1] + a[2] * d[2]; return a.map((v, i) => v - k * d[i]); };
+  let u = beside([Math.cos(rot), 0, Math.sin(rot)]);
+  if (Math.hypot(...u) < 0.1) u = beside([0, 1, 0]); // the jet lies along its own side axis
+  const m = Math.hypot(...u); u = u.map((v) => v / m);
+  const v = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]];
+  return u.map((x, i) => x * Math.cos(roll) + v[i] * Math.sin(roll));
+}
+
 export function describeNozzleEmitters(cfg, ix, elapsed, wind, tintColor, launchSpeed) {
   if (cfg.advancedNozzleModel && filmKindFor(cfg)) return [];
   const descs = cfg.advancedNozzleModel
@@ -157,6 +175,10 @@ export function describeNozzleEmitters(cfg, ix, elapsed, wind, tintColor, launch
   // exactly the per-type behaviour above. A crystal ball sizes itself (sphere case).
   const designed = cfg.advancedNozzleModel || designHeightOf(cfg) == null || cfg?.type === SPHERE_TYPE
     ? descs : applyDesign(descs, cfg, ix, launchSpeed);
+  const flat = headFanAxis(cfg, swing);
+  if (flat) for (const e of designed) if (e.mode === EMIT_MODE.CONE) {
+    Object.assign(e, { mode: EMIT_MODE.AIM_FAN, ux: flat[0], uy: flat[1], uz: flat[2], p1: -HEAD_FAN_HALF, p2: HEAD_FAN_HALF });
+  }
   // Mount height / aim / catch tray (elevatedNozzles.js) — only when the fixture has them.
   const placed = hasSpatialFeatures(cfg) ? applySpatial(designed, cfg, ix, launchSpeed) : designed;
   // Lit band / apex head / crown — real-world (realWorldLook.js) or artistic (jetLook.js).

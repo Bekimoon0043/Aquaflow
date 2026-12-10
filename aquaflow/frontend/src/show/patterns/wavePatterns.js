@@ -6,11 +6,14 @@
 //   i  rank, p = i / n          position around the group (0..1)
 //   s  0..1                     distance from the origin member along the group; on a
 //                               closed ring both directions are mirrored (front → back)
+//   line                        place along a straight line (−1..1), when the jets stand on one:
+//                               a line has two ends and never closes like a ring
 // Each kind returns w(member, t) in 0..1; the level is lo + (hi - lo) · w where lo/hi
 // ramp from the origin values (low/high) to the far-end values (lowFar/highFar),
 // optionally in `stairs` steps.
 
 import { WAVE_KINDS, libraryWave } from './waveLibrary';
+import { lineOf } from './lineGeometry';
 
 const TAU = Math.PI * 2;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -105,7 +108,7 @@ export function pathPhase(f, g, t) {
   const crests = Math.max(0, num(f.crests, 1));
   switch (f.path) {
     case 'together': return num(f.spread, 0) * g.s;
-    case 'from-point': return crests * g.s;
+    case 'from-point': return crests * (f.inward ? 1 - g.s : g.s);
     case 'alternate': { const block = Math.max(1, num(f.block, 4)), drift = num(f.drift, 0);
       return 0.5 * (0.5 - 0.5 * Math.cos(Math.PI * (g.i + (drift > 0 ? t * block / drift : 0)) / block)); }
     case 'random': return hash01(g.i);
@@ -122,7 +125,7 @@ function grouped(f, g) {
   const size = Math.max(1, Math.round(num(f.group, 1)));
   if (size === 1 || g.a === undefined) return { g, shift: f.opposite && g.i % 2 ? 0.5 : 0 };
   const k = Math.floor(g.i / size), i = k * size, d = Math.abs(i - g.a);
-  const s = g.n < 2 ? 0 : g.ring ? Math.min(d, g.n - d) / (g.n / 2) : d / Math.max(1, g.n - 1);
+  const s = g.n < 2 ? 0 : g.ring ? Math.min(d, g.n - d) / (g.n / 2) : d / Math.max(1, g.far ?? g.n - 1);
   return { g: { ...g, i, p: i / g.n, s: clamp(s, 0, 1) }, shift: f.opposite && k % 2 ? 0.5 : 0 };
 }
 
@@ -167,6 +170,8 @@ export function defaultField(kind, extra = {}) {
 export function memberGeometry(members, { origin = 'tip', ring = true } = {}) {
   const n = members.length;
   if (!n) return [];
+  const line = lineOf(members);
+  if (line) ring = false;
   const cx = members.reduce((s, m) => s + num(m.x), 0) / n, cy = members.reduce((s, m) => s + num(m.y), 0) / n;
   const score = m => origin === 'top' ? num(m.y) : origin === 'bottom' ? -num(m.y) : origin === 'left' ? -num(m.x)
     : origin === 'right' ? num(m.x) : Math.hypot(num(m.x) - cx, num(m.y) - cy);
@@ -177,20 +182,28 @@ export function memberGeometry(members, { origin = 'tip', ring = true } = {}) {
     const span = Math.max(...scores) - Math.min(...scores) || 1;
     const top = scores.map((v, i) => [v, i]).filter(([v]) => best - v <= span * 0.01).map(([, i]) => i);
     a = top[Math.floor(top.length / 2)];
+    // On a line the "tip" is its first end, and a start in the middle lies between the two middle jets.
+    const across = { top: 'uy', bottom: 'uy', left: 'ux', right: 'ux' }[origin]; // "plan top" of a line that lies left–right: its middle
+    if (line) a = origin === 'tip' ? 0 : origin === 'centre' || (across && Math.abs(line[across]) < 0.2) ? (n - 1) / 2 : a;
   }
+  const far = line ? Math.max(a, n - 1 - a) : n - 1;
   const half = n / 2;
   // Real plan geometry for the wave library: position about the group's centre (−1..1), radius,
   // angle, and the real distance from the start jet (0..1).
   const xs = members.map(m => num(m.x)), ys = members.map(m => num(m.y));
   const mx = (Math.min(...xs) + Math.max(...xs)) / 2, my = (Math.min(...ys) + Math.max(...ys)) / 2;
   const R = Math.max(1e-6, ...members.map(m => Math.hypot(num(m.x) - mx, num(m.y) - my)));
-  const ax = num(members[a].x), ay = num(members[a].y);
+  const from = members[Math.floor(a)], to = members[Math.ceil(a)];
+  const ax = (num(from.x) + num(to.x)) / 2, ay = (num(from.y) + num(to.y)) / 2;
   const RO = Math.max(1e-6, ...members.map(m => Math.hypot(num(m.x) - ax, num(m.y) - ay)));
+  // "Centre of the group" on several rings or a field of jets: the real distance from the centre.
+  const radii = members.map(m => Math.hypot(num(m.x) - mx, num(m.y) - my) / R), inner = Math.min(...radii);
+  const radial = origin === 'centre' && !line && 1 - inner > 0.2;
   return members.map((m, i) => {
     const d = Math.abs(i - a);
-    const s = n < 2 ? 0 : ring ? Math.min(d, n - d) / half : d / Math.max(1, n - 1);
+    const s = n < 2 ? 0 : radial ? (radii[i] - inner) / (1 - inner) : ring ? Math.min(d, n - d) / half : d / Math.max(1, far);
     const nx = (num(m.x) - mx) / R, ny = (num(m.y) - my) / R;
-    return { id: m.id, i, n, p: i / n, s: clamp(s, 0, 1), a, ring,
+    return { id: m.id, i, n, p: i / n, s: clamp(s, 0, 1), a, far, ring, ...(line ? { line: Math.round(line.at(m) * 1e4) / 1e4 } : {}),
       nx: Math.round(nx * 1e4) / 1e4, ny: Math.round(ny * 1e4) / 1e4, r: Math.round(Math.hypot(nx, ny) * 1e4) / 1e4,
       th: Math.atan2(ny, nx), ro: Math.round((Math.hypot(num(m.x) - ax, num(m.y) - ay) / RO) * 1e4) / 1e4 };
   });
@@ -344,6 +357,44 @@ export function sampleKeys(fn, duration, step, tolerance = 0.4, precision = 2) {
 
 const hsv = h => { const f = n => { const k = (n + h * 6) % 6; return 100 * (1 - Math.max(0, Math.min(k, 4 - k, 1))); }; return [f(5), f(3), f(1)]; };
 
+// ── Light colours ───────────────────────────────────────────────────────────────
+// `field.colors` are the colours, `field.rainbowPeriod` the seconds for one round (0 = they stand still).
+export const COLOR_MODES = [
+  ['solid', 'One colour', 'Every lamp has the same colour'],
+  ['rainbow', 'Moving rainbow', 'All colours of the rainbow run along the lamps'],
+  ['run', 'Colours running along', 'Your colours stand next to each other and run along the lamps'],
+  ['fade', 'Colours fading', 'All lamps change softly from one of your colours to the next'],
+  ['alternate', 'Every other lamp', 'Neighbouring lamps have different colours and swap them'],
+  ['height', 'Colour follows the height', 'Low water has the first colour, high water the last one'],
+  ['sequence', 'Colour sequence', "The pattern's time is shared equally between your colours"],
+];
+export const usesColours = mode => ['run', 'fade', 'alternate', 'height', 'sequence'].includes(mode);
+export const usesColourSpeed = mode => ['rainbow', 'run', 'fade', 'alternate'].includes(mode);
+const mod1 = x => ((x % 1) + 1) % 1;
+const mixRgb = (a, b, u) => a.map((v, c) => v + (b[c] - v) * u);
+/** Place x (0..1, round) in a ring of colours; each colour is held, then blends into the next. */
+const ringColour = (colours, x, blend) => {
+  const at = mod1(x) * colours.length, k = Math.floor(at) % colours.length;
+  return mixRgb(colours[k], colours[(k + 1) % colours.length], smooth((at - Math.floor(at) - (1 - blend)) / blend));
+};
+
+/** Light colour [r, g, b] (0..100) of one lamp at local time t, before the layers. `solid`: its own colour. */
+export function lampColour(f, g, t, duration, solid) {
+  const speed = num(f.rainbowPeriod, 10), turn = speed > 0 ? t / Math.max(1, speed) : 0;
+  const colours = usesColours(f.colorMode) ? sequenceColours(f).map(rgbOf) : [];
+  if (usesColours(f.colorMode) && !colours.length) return solid;
+  switch (f.colorMode) {
+    case 'rainbow': return hsv(mod1(g.p - turn));
+    case 'run': return ringColour(colours, g.p - turn, 0.35);
+    case 'fade': return ringColour(colours, turn, 0.6);
+    case 'alternate': return ringColour(colours, g.i / colours.length + turn, 0.15);
+    case 'height': { const x = clamp(layeredWave(f, g, t, duration), 0, 1) * (colours.length - 1), k = Math.min(colours.length - 1, Math.floor(x));
+      return mixRgb(colours[k], colours[Math.min(colours.length - 1, k + 1)], x - k); }
+    case 'sequence': return colours[Math.min(colours.length - 1, Math.floor(t / duration * colours.length))];
+    default: return solid;
+  }
+}
+
 const sequenceColours = f => (Array.isArray(f.colors) && f.colors.length ? f.colors : ['#ff0000', '#00ff00', '#0000ff']).filter(c => /^#[0-9a-f]{6}$/i.test(c));
 
 /**
@@ -363,12 +414,10 @@ export function fieldChannels(recipe, g, item) {
     || tracks.find(tr => tr.type === 'pump_speed') || null;
   if (!level) return [];
   const out = [{ type: level.type, trackId: level.id, keys: levels, color: recipe.color }];
-  if (level.type === 'lighting_master' && hasLayerColour(f)) {
+  if (level.type === 'lighting_master' && (hasLayerColour(f) || ['run', 'fade', 'alternate', 'height'].includes(f.colorMode))) {
     // Layers with their own colour: the lamp's colour moves between the pattern's and the layers'.
-    const colors = sequenceColours(f), speed = Math.max(1, num(f.rainbowPeriod, 10));
     const solid = rgbOf(/^#[0-9a-f]{6}$/i.test(recipe.color || '') ? recipe.color : '#ffffff');
-    const base = t => f.colorMode === 'rainbow' ? hsv(((g.p - t / speed) % 1 + 1) % 1)
-      : f.colorMode === 'sequence' ? rgbOf(colors[Math.min(colors.length - 1, Math.floor(t / duration * colors.length))]) : solid;
+    const base = t => lampColour(f, g, t, duration, solid);
     ['lighting_red', 'lighting_green', 'lighting_blue'].forEach((type, c) => {
       const track = tracks.find(tr => tr.type === type);
       if (track) out.push({ type, trackId: track.id, keys: sampleKeys(t => layeredColour(f, g, t, duration, base(t))[c], duration, step, 1), color: recipe.color });
@@ -387,10 +436,9 @@ export function fieldChannels(recipe, g, item) {
     });
   }
   if (f.colorMode === 'rainbow' && level.type === 'lighting_master') {
-    const speed = Math.max(1, num(f.rainbowPeriod, 10));
     ['lighting_red', 'lighting_green', 'lighting_blue'].forEach((type, c) => {
       const track = tracks.find(tr => tr.type === type);
-      if (track) out.push({ type, trackId: track.id, keys: sampleKeys(t => hsv(((g.p - t / speed) % 1 + 1) % 1)[c], duration, 0.5, 1), color: recipe.color });
+      if (track) out.push({ type, trackId: track.id, keys: sampleKeys(t => lampColour(f, g, t, duration)[c], duration, 0.5, 1), color: recipe.color });
     });
   }
   return out;

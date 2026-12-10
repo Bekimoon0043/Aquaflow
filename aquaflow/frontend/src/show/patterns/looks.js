@@ -4,26 +4,35 @@
 import { fieldUnitRecipes } from '../showBlocks';
 import { compileStudio, orderMembers, readStudio, resolveMembers } from '../showModel';
 import { createFullShowPreview } from '../fullShowPreview';
-import { readFountainDesign } from '../generator/fountainDesign';
-import { FIELD_KINDS, defaultField, fieldGeometry, fieldLevel, hasLayerColour, layeredColour } from './wavePatterns';
+import { nozzleKind, readFountainDesign } from '../generator/fountainDesign';
+import { FIELD_KINDS, defaultField, fieldGeometry, fieldLevel, lampColour, layeredColour } from './wavePatterns';
 import { myTypes } from './customPatterns';
-import { motionAxesOf, motionPatternRecipes } from './motionPatterns';
+import { cleanMotion, motionAxesOf, motionPatternRecipes, motionPoint } from './motionPatterns';
+import { fitField, fitInfo } from './fitPattern';
+import { LIGHT_LOOKS, MOTION_LOOKS, WATER_LOOKS } from './readyLooks';
 import { builderGroups, isJetItem, isLightItem, isWaterItem } from './patternPresets';
 
-// Small accents: good alone, made to go on top of a wave as a layer.
-const ACCENTS = [
-  { id: 'sparkle', name: 'Sparkle', hint: 'Single jets jump up here and there, like glitter', field: { shape: 'bump', width: 0.07, path: 'random', period: 3, low: 10, high: 85 } },
-  { id: 'pulse', name: 'Pulse', hint: 'All jets jump up together and fall back slowly', field: { shape: 'rise-fall', rise: 0.1, path: 'together', period: 2, low: 10, high: 85 } },
-];
+/** The shelf's tabs. A look is in one of them (`look.tab`). */
+export const LOOK_TABS = [['all', 'All'], ['mine', '★ Mine'], ['water', 'Water'], ['1d', '1D swing'], ['2d', '2D aim'], ['3d', '3D head'], ['lights', 'Lights']];
+
+const ready = l => { const kind = l.field.kind || 'custom'; return { light: null, accent: false, ...l, mine: false, kind, field: defaultField(kind, l.field), motion: l.motion ? cleanMotion(l.motion) : null }; };
+const READY = [...WATER_LOOKS, ...MOTION_LOOKS, ...LIGHT_LOOKS].map(ready);
 
 /** Every look: my patterns first, then the ready-made ones. */
 export function lookList(studio) {
   return [
-    ...myTypes(studio).map(t => ({ id: `my:${t.id}`, name: t.name, mine: true, hint: t.patternKind === 'motion' ? `Your moving-nozzle pattern (${t.motion?.axes || 1}D)` : 'Your own pattern',
-      kind: 'custom', field: t.field, light: t.light, motion: t.patternKind === 'motion' ? t.motion : null })),
-    ...FIELD_KINDS.map(k => ({ id: k.id, name: k.label, mine: false, hint: k.hint, kind: k.id, field: defaultField(k.id), light: null, motion: null })),
-    ...ACCENTS.map(a => ({ ...a, accent: true, mine: false, kind: 'custom', field: defaultField('custom', a.field), light: null, motion: null })),
+    ...myTypes(studio).map(t => ({ id: `my:${t.id}`, name: t.name, mine: true, hint: t.patternKind === 'motion' ? `Your moving-nozzle pattern (${t.motion?.axes || 1}D)` : t.lamps ? 'Your own light pattern' : 'Your own pattern', tab: 'mine',
+      kind: 'custom', field: t.field, light: t.light, lamps: !!t.lamps, motion: t.patternKind === 'motion' ? t.motion : null })),
+    ...FIELD_KINDS.map(k => ({ id: k.id, name: k.label, mine: false, hint: k.hint, tab: 'water', kind: k.id, field: defaultField(k.id), light: null, motion: null })),
+    ...READY,
   ];
+}
+
+/** Is this look made for these nozzles (or lamps)? Such looks come first on the shelf. */
+export function suits(look, target, onLamps) {
+  if (onLamps) return !!look.lamps;
+  if (look.lamps) return false;
+  return target?.axes ? look.motion?.axes === target.axes : !!look.for?.includes(target?.nozzle);
 }
 
 /** Groups a look can go to: { jets, lamps }, each group with `count` fixtures. */
@@ -33,20 +42,27 @@ export function lookGroups(studio, items) {
   for (const g of builderGroups(studio, items)) {
     const members = resolveMembers(g, items).map(id => byId.get(id)).filter(Boolean);
     if (!members.length) continue;
-    if (members.every(isLightItem)) lamps.push({ ...g, count: members.length });
-    else if (members.every(isWaterItem) && members.some(isJetItem)) jets.push({ ...g, count: members.filter(isJetItem).length, axes: Math.min(...members.map(motionAxesOf)) });
+    if (members.every(isLightItem)) lamps.push({ ...g, ...fitInfo(members) });
+    else if (members.every(isWaterItem) && members.some(isJetItem)) {
+      const kinds = [...new Set(members.filter(isJetItem).map(i => nozzleKind(i).id))];
+      jets.push({ ...g, ...fitInfo(members.filter(isJetItem)), axes: Math.min(...members.map(motionAxesOf)), nozzle: kinds.length === 1 ? kinds[0] : null });
+    }
   }
   return { jets, lamps };
 }
 
-export const groupForStudio = ({ source, quick, count, axes, ...group }) => group;
+export const groupForStudio = ({ source, quick, count, line, axes, nozzle, ...group }) => group;
 
-/** The group a look really uses: a moving look needs nozzles that can move. Null = it cannot run here. */
-export function lookTarget(look, target, groups) {
+/** The group a look really uses: a moving look needs nozzles that can move, a light look needs lamps. Null = it cannot run here. */
+export function lookTarget(look, target, groups, lights = null) {
+  if (look.lamps) return groups.lamps.find(g => g.id === target?.id) || lights || groups.lamps[0] || null;
   if (!look.motion) return target;
   const need = look.motion.axes || 1;
   return target?.axes >= need ? target : groups.jets.find(g => g.axes >= need) || null;
 }
+
+/** A ready-made look with as many waves as this group can show. The user's own looks stay as they are. */
+export const lookField = (look, info) => (look.mine ? look.field : fitField(look.field, info));
 
 const LAMP_LEVELS = { low: 10, high: 100, lowFar: 10, highFar: 100, stairs: 0 };
 
@@ -58,12 +74,14 @@ export function lookRecipes(look, { target, onLamps = false, lights = null, ligh
   const L = { ...(look.light || {}), ...(light || {}) };
   const order = target.orderMode === 'counter-clockwise' ? 'counter-clockwise' : 'clockwise';
   const common = { start, duration, name: look.name };
-  if (look.motion) return motionPatternRecipes({ ...common, groupId: target.id, lightGroupId: lights?.id, field: { ...look.field, ...field }, motion: look.motion, light: L, order: target.orderMode || 'engineering' });
+  look = { ...look, field: lookField(look, target) };
+  if (look.motion) return motionPatternRecipes({ ...common, groupId: target.id, lightGroupId: lights?.id, field: { ...look.field, ...field }, motion: look.motion, light: L, order });
   if (onLamps) {
     // Lights only: the wave runs over the lamps' brightness.
-    const colour = { colorMode: L.colorMode || 'solid', ...(L.colors ? { colors: L.colors } : {}) };
+    const colour = { colorMode: L.colorMode || 'solid', ...(L.colors ? { colors: L.colors } : {}), ...(L.rainbowPeriod !== undefined ? { rainbowPeriod: L.rainbowPeriod } : {}) };
+    const levels = look.lamps && look.mine ? {} : look.lamps ? { lowFar: look.field.low, highFar: look.field.high, stairs: 0 } : LAMP_LEVELS;
     return fieldUnitRecipes({ ...common, kind: look.kind, waterGroupId: target.id, lightGroupId: null, order,
-      field: { ...look.field, ...LAMP_LEVELS, ...colour, ...field }, light: { color: L.color || '#4f8cff' } });
+      field: { ...look.field, ...levels, ...colour, ...field }, light: { color: L.color || '#4f8cff' } });
   }
   return fieldUnitRecipes({ ...common, kind: look.kind, waterGroupId: target.id, lightGroupId: lights?.id, order, field: { ...look.field, ...field }, light: L });
 }
@@ -111,6 +129,7 @@ export function lookStage(target, items, order = target?.orderMode === 'counter-
   const cache = new Map();
   return {
     size: members.length,
+    info: fitInfo(members),
     /** Geometry for a wave and its layers (same numbers as the compiled show). */
     dots(field) {
       const key = startKey(field);
@@ -120,14 +139,20 @@ export function lookStage(target, items, order = target?.orderMode === 'counter-
   };
 }
 
-const hue = (p, t) => `hsl(${Math.round((((p - t / 10) % 1) + 1) % 1 * 360)} 90% 62%)`;
+const hexRgb = hex => [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16) / 2.55);
+/** The lamp colour of a wave at time t as a CSS colour (same colours as the compiled lights). */
+export function cssColour(field, light, g, t, duration = 1e6) {
+  const f = { ...field, colorMode: light.colorMode || 'solid', colors: light.colors, rainbowPeriod: light.rainbowPeriod ?? 10 };
+  // A colour sequence shares the pattern's length; a picture has none, so it takes 12 seconds.
+  const lamp = lampColour(f, g, f.colorMode === 'sequence' ? t % 12 : t, f.colorMode === 'sequence' ? 12 : duration, hexRgb(/^#[0-9a-f]{6}$/i.test(light.color || '') ? light.color : '#4f8cff'));
+  return `rgb(${layeredColour(f, g, t, duration, lamp).map(v => Math.round(v * 2.55)).join()})`;
+}
 
 /** Draw one frame of a look. Plain canvas calls, in CSS pixels. */
 export function drawLook(ctx, stage, look, { t, width, height, light = null, onLamps = false }) {
   ctx.clearRect(0, 0, width, height);
-  const L = { color: '#4f8cff', ...(look.light || {}), ...(light || {}) };
-  const field = { ...look.field, ease: 0 };
-  const tinted = hasLayerColour(field);
+  const L = { ...(look.light || {}), ...(light || {}) };
+  const field = { ...lookField(look, stage.info), ease: 0 };
   const dots = stage.dots(field);
   const rx = width / 2 - 8, tall = onLamps ? 0 : height * 0.4, ry = (height - tall) / 2 - 7, cy = height - 7 - ry;
   ctx.lineCap = 'round';
@@ -135,15 +160,19 @@ export function drawLook(ctx, stage, look, { t, width, height, light = null, onL
   for (const g of [...dots].sort((a, b) => a.ny - b.ny)) {
     const level = fieldLevel(field, g, t, 1e6) / 100;
     const x = width / 2 + g.nx * rx, y = cy + g.ny * ry;
-    const colour = L.colorMode === 'rainbow' ? hue(g.p, t) : L.colorMode === 'sequence' && L.colors?.length ? L.colors[Math.floor(t / 2) % L.colors.length] : L.color;
-    const mixed = tinted && /^#/.test(colour) ? `rgb(${layeredColour(field, g, t, 1e6, [1, 3, 5].map(k => parseInt(colour.slice(k, k + 2), 16) / 2.55)).map(v => Math.round(v * 2.55)).join()})` : colour;
-    ctx.strokeStyle = ctx.fillStyle = mixed;
+    ctx.strokeStyle = ctx.fillStyle = cssColour(field, L, g, t);
     if (onLamps) {
       ctx.globalAlpha = 0.15 + 0.85 * level;
       ctx.beginPath(); ctx.arc(x, y, 1.6 + 2.4 * level, 0, Math.PI * 2); ctx.fill();
-    } else {
-      ctx.globalAlpha = 0.4 + 0.6 * level; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - Math.max(1, level * tall)); ctx.stroke();
+      continue;
+    }
+    ctx.globalAlpha = 0.4 + 0.6 * level; ctx.lineWidth = 2;
+    const tip = Math.max(1, level * tall), aim = look.motion ? motionPoint(look.motion, field, g, t) : null, rad = Math.PI / 180;
+    const top = aim ? [x + Math.sin(aim.pan * rad) * tip, y - Math.cos(aim.pan * rad) * tip + Math.sin(aim.tilt * rad) * tip * 0.5] : [x, y - tip];
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(...top); ctx.stroke();
+    if (look.motion?.axes === 3) { // its turning head
+      const r = 4 * Math.cos(aim.roll * rad);
+      ctx.beginPath(); ctx.moveTo(top[0] - r, top[1]); ctx.lineTo(top[0] + r, top[1]); ctx.stroke();
     }
   }
   ctx.globalAlpha = 1;

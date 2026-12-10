@@ -8,6 +8,7 @@ import { applySiteSync, buildSyncModel } from '../hardware/siteSync';
 import { compileLaserRecipe } from '../components/preview/laser/laserLooks';
 import { compilePyroRecipe, isPyroClip, isPyroType, validatePyroCues } from './pyro';
 import { compileMotionRecipe } from './patterns/motionPatterns';
+import { centreOutPhases, lineOf, lineOrder } from './patterns/lineGeometry';
 
 export const EFFECTS = ['wave', 'chase', 'ripple', 'pulse', 'static', 'staircase', 'sparkle', 'color', 'curve', 'field', 'motion', 'laser', 'pyro'];
 export const ORDERS = ['engineering', 'left-to-right', 'right-to-left', 'front-to-back', 'clockwise', 'counter-clockwise', 'center-out'];
@@ -69,6 +70,9 @@ export function orderMembers(ids, items, order = 'engineering') {
   if (order === 'engineering') return members;
   const cx = members.reduce((s, f) => s + num(f.x), 0) / (members.length || 1);
   const cy = members.reduce((s, f) => s + num(f.y), 0) / (members.length || 1);
+  const line = order === 'center-out' ? null : lineOf(members);
+  const along = line && lineOrder(line, order);
+  if (along) return members.sort((a, b) => along(a) - along(b) || String(a.id).localeCompare(String(b.id)));
   const value = f => order === 'left-to-right' ? num(f.x) : order === 'right-to-left' ? -num(f.x)
     : order === 'front-to-back' ? num(f.y) : order === 'center-out' ? Math.hypot(num(f.x) - cx, num(f.y) - cy)
       : Math.atan2(num(f.y) - cy, num(f.x) - cx) * (order === 'counter-clockwise' ? -1 : 1);
@@ -254,10 +258,11 @@ export function compileStudio(studio, items) {
       });
       continue;
     }
+    const turns = (recipe.effect === 'ripple' || (recipe.order || group.orderMode) === 'center-out') ? centreOutPhases(members) : null;
     members.forEach((item, index) => {
       const track = primaryTrack(item, recipe.attribute);
       if (!track) { issues.push(`${recipe.name}: ${item.label} has no compatible ${recipe.attribute || 'level'} channel.`); return; }
-      const phase = members.length > 1 ? index / members.length : 0;
+      const phase = turns ? turns[index] : members.length > 1 ? index / members.length : 0;
       const emit = (offset, span, level, fade = false, n = 0) => {
         if (clips.length >= 50000) {
           if (!issues.includes('Show exceeds 50,000 resolved clips. Reduce cycles or split the show.')) issues.push('Show exceeds 50,000 resolved clips. Reduce cycles or split the show.');

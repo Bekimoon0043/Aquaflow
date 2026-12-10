@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { filterFixtureLibrary, fixtureMatchesTool, fixtureToolForKey } from "../FixtureLibraryBrowser.jsx";
+import { filterFixtureLibrary, fixtureMatchesTool, fixtureToolForKey, nozzleAxes } from "../FixtureLibraryBrowser.jsx";
+import { FIXTURE_LIBRARY } from "../../../../data/fixtureLibrary";
 import { FIXTURE_TYPES } from "../../../../engineering/drafting/designerCatalog";
 
 const fixtures = [
@@ -39,5 +40,17 @@ describe("searchable categorized fixture library", () => {
     expect(hits.length).toBeGreaterThanOrEqual(6);
     expect(hits.map((f) => f.key)).toContain("nozzle_twister_g3_saferain");
     expect(filterFixtureLibrary(FIXTURE_TYPES, { tool: "nozzle", query: "rotating nozzles" }).length).toBeGreaterThanOrEqual(6);
+  });
+
+  it("lists the 1D, 2D and 3D moving nozzles as nozzles, each with a jet height", () => {
+    for (const axes of [1, 2, 3]) {
+      const hits = filterFixtureLibrary(FIXTURE_TYPES, { tool: "nozzle", axes });
+      expect(hits.length).toBeGreaterThanOrEqual(4);
+      expect(hits.every((f) => nozzleAxes(f) === axes && f.key.includes(`${axes}d`))).toBe(true);
+      expect(hits.every((f) => fixtureToolForKey(f.key, FIXTURE_TYPES) === "nozzle")).toBe(true);
+      for (const f of hits) expect(FIXTURE_LIBRARY.find((x) => x.key === f.key).engineering.jetHeightM, f.key).toBeGreaterThan(0);
+    }
+    expect(filterFixtureLibrary(FIXTURE_TYPES, { tool: "nozzle", axes: 0 }).some((f) => f.key.startsWith("motion_"))).toBe(false);
+    expect(filterFixtureLibrary(FIXTURE_TYPES, { tool: "equipment" }).some((f) => f.key.startsWith("motion_nozzle_"))).toBe(false);
   });
 });

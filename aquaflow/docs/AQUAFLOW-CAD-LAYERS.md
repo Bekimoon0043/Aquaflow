@@ -777,9 +777,9 @@ one of the 893 catalogue items has its own layer.
 
 | Layer | Item | Key |
 |---|---|---|
-| `AF-MOT-NOZZLE_1D_TILT_MOTOR` | 1D Moving Nozzle Tilt Motor | `motion_nozzle_1d_tilt_motor` |
-| `AF-MOT-NOZZLE_2D_PAN_TILT_MOTOR` | 2D Moving Nozzle Pan/Tilt Motor | `motion_nozzle_2d_pan_tilt_motor` |
-| `AF-MOT-NOZZLE_3D_ROBOTIC_MODULE` | 3D Robotic Nozzle Module | `motion_nozzle_3d_robotic_module` |
+| `AF-MOT-NOZZLE_1D_TILT_MOTOR` | 1D Moving Nozzle | `motion_nozzle_1d_tilt_motor` |
+| `AF-MOT-NOZZLE_2D_PAN_TILT_MOTOR` | 2D Moving Nozzle | `motion_nozzle_2d_pan_tilt_motor` |
+| `AF-MOT-NOZZLE_3D_ROBOTIC_MODULE` | 3D Moving Nozzle | `motion_nozzle_3d_robotic_module` |
 | `AF-MOT-1D_LINEAR_ACTUATOR` | 1D Linear Actuator | `motion_systems_1d_linear_actuator` |
 | `AF-MOT-2D_PAN_TILT_HEAD` | 2D Pan-Tilt Head | `motion_systems_2d_pan_tilt_head` |
 | `AF-MOT-3D_MOTION_PLATFORM` | 3D Motion Platform | `motion_systems_3d_motion_platform` |

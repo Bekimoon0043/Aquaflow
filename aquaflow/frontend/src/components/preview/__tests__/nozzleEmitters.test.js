@@ -164,3 +164,22 @@ describe("moving nozzles follow the show's swing in every jet model", () => {
     expect(main.dx).toBeGreaterThan(0.3);
   });
 });
+
+describe("3D nozzle with a turning head", () => {
+  const jet = (roll, extra = {}) => describeNozzleEmitters({ id: "n", type: "motion_3d", x: 0, z: 0, motionOverride: { pan: 20, tilt: 10, roll }, ...extra }, 0.8, 1, null, null)
+    .find((e) => e.mode === EMIT_MODE.AIM_FAN);
+  it("draws a flat jet that turns with the head and stays across the jet", () => {
+    const [a, b, c] = [0, 90, 180].map((r) => jet(r));
+    const dot = (p, q) => p.ux * q.ux + p.uy * q.uy + p.uz * q.uz;
+    for (const e of [a, b, c]) {
+      expect(dot(e, e)).toBeCloseTo(1, 5);
+      expect(Math.abs(e.ux * e.dx + e.uy * e.dy + e.uz * e.dz)).toBeLessThan(0.03);
+    }
+    expect(dot(a, b)).toBeCloseTo(0, 5);
+    expect(dot(a, c)).toBeCloseTo(-1, 5);
+  });
+  it("keeps the round jet without a head angle and on 2D nozzles", () => {
+    expect(jet(undefined)).toBeUndefined();
+    expect(jet(30, { type: "motion_2d" })).toBeUndefined();
+  });
+});

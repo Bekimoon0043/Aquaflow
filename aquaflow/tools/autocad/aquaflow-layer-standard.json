@@ -680,21 +680,21 @@
       "key": "motion_nozzle_1d_tilt_motor",
       "code": "MOT",
       "category": "Motion Systems",
-      "label": "1D Moving Nozzle Tilt Motor"
+      "label": "1D Moving Nozzle"
     },
     {
       "name": "AF-MOT-NOZZLE_2D_PAN_TILT_MOTOR",
       "key": "motion_nozzle_2d_pan_tilt_motor",
       "code": "MOT",
       "category": "Motion Systems",
-      "label": "2D Moving Nozzle Pan/Tilt Motor"
+      "label": "2D Moving Nozzle"
     },
     {
       "name": "AF-MOT-NOZZLE_3D_ROBOTIC_MODULE",
       "key": "motion_nozzle_3d_robotic_module",
       "code": "MOT",
       "category": "Motion Systems",
-      "label": "3D Robotic Nozzle Module"
+      "label": "3D Moving Nozzle"
     },
     {
       "name": "AF-LGT-UW_RGBW_72W",

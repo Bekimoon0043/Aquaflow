@@ -72,7 +72,7 @@ describe('placing a new pattern', () => {
 describe('looks', () => {
   const studio = studioWith([]);
   it('every look moves water on the chosen jets only, the same as it is placed', () => {
-    for (const look of lookList(studio).filter(l => !l.mine)) {
+    for (const look of lookList(studio).filter(l => !l.mine && !l.motion && !l.lamps)) {
       const plan = createICANPreviewPlan(lookPreview(look, { target: jets, lights: lamps, light: { color: '#ff3b30', colorMode: 'solid' } }, items, fixtures));
       const seen = [1, 2.3, 3.9, 6.1, 9].map(t => evaluateICANPreview(plan, t, fixtures));
       expect(seen.some(s => s.active > 0), look.id).toBe(true);

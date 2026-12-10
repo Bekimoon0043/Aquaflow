@@ -9,7 +9,11 @@ import { MOTION_MODES, cleanMotion, motionAxesOf, motionPatternRecipes } from '.
 import { placementNote } from '../../../show/placePattern';
 import MotionDesigner from './MotionDesigner';
 import CurveGraph from './CurveGraph';
-import { Choice, Slider } from './patternControls';
+import { Choice, ColourControl, Slider, WavesNote } from './patternControls';
+import { cssColour } from '../../../show/patterns/looks';
+import { directionNames } from '../../../show/patterns/lineGeometry';
+import { fitChanges, fitInfo } from '../../../show/patterns/fitPattern';
+import { orderMembers } from '../../../show/showModel';
 import { builderGroups, isJetItem, isLightItem, isWaterItem } from '../../../show/patterns/patternPresets';
 
 const PREVIEW_JETS = 48;
@@ -34,7 +38,20 @@ function resample(points) {
   });
 }
 
-export function PatternPreview({ field, light, mode = 'water' }) {
+const PREVIEW_LIMIT = 60;
+/** A group without a special order: along the line, or around the ring, as the ready-made looks do. */
+const runOrder = group => (!group?.orderMode || group.orderMode === 'engineering' ? 'clockwise' : group.orderMode);
+/** Real jets on the picture: centred, as wide as the picture allows. */
+function picture(members) {
+  const xs = members.map(m => Number(m.x) || 0), ys = members.map(m => Number(m.y) || 0);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const size = Math.max(1e-6, (Math.max(...xs) - Math.min(...xs)) / 2, (Math.max(...ys) - Math.min(...ys)) / 2);
+  return members.map(m => ({ id: m.id, x: ((Number(m.x) || 0) - cx) / size, y: ((Number(m.y) || 0) - cy) / size }));
+}
+
+export function PatternPreview({ field, light, mode = 'water', members = null, order = 'clockwise' }) {
+  const real = members?.length > 1 && members.length <= PREVIEW_LIMIT;
+  const jets = useMemo(() => (real ? picture(members) : previewMembers), [real, members]);
   const [t, setT] = useState(1.2);
   useEffect(() => {
     let alive = true, last = performance.now(), handle;
@@ -44,16 +61,15 @@ export function PatternPreview({ field, light, mode = 'water' }) {
     handle = raf(tick);
     return () => { alive = false; cancel(handle); };
   }, []);
-  const geo = useMemo(() => fieldGeometry(previewMembers, field), [field.origin, field.layers]); // eslint-disable-line react-hooks/exhaustive-deps
+  const geo = useMemo(() => fieldGeometry(jets, field, { ring: /clockwise/.test(order) }), [jets, order, field.origin, field.layers]); // eslint-disable-line react-hooks/exhaustive-deps
   const span = Math.max(4, field.period * 2);
   const local = 1.2 + (t % span);
   const levels = geo.map(g => fieldLevel({ ...field, ease: 0 }, g, local, local + 100));
   const W = 300, H = 120;
-  const colour = i => light.colorMode === 'sequence' && light.colors?.length ? light.colors[Math.min(light.colors.length - 1, Math.floor(((t % 12) / 12) * light.colors.length))]
-    : light.colorMode === 'rainbow' ? `hsl(${Math.round(((i / PREVIEW_JETS - local / 10) % 1 + 1) % 1 * 360)} 90% 60%)` : light.color;
+  const colour = i => cssColour(field, light, geo[i], local);
   return <div className="pc-preview">
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={mode === 'light' ? 'Live preview of the lights' : 'Live preview of the jets'}>
-      {previewMembers.map((m, i) => {
+      {jets.map((m, i) => {
         const cx = W / 2 + m.x * 120, cy = 58 + m.y * 46, h = levels[i] / 100 * 34;
         return <g key={m.id}>{mode === 'light'
           ? <circle cx={cx} cy={cy} r={3 + levels[i] / 28} fill={colour(i)} opacity={0.2 + levels[i] / 125} />
@@ -61,7 +77,7 @@ export function PatternPreview({ field, light, mode = 'water' }) {
             <circle cx={cx} cy={cy} r="1.6" fill="#7f95a8" /></>}</g>;
       })}
     </svg>
-    <small>{mode === 'light' ? 'Live light preview: dot size and opacity show brightness and colour' : `Live preview: ${PREVIEW_JETS} jets around a triangle (tip at the top) — taller line = higher water`}</small>
+    <small>{mode === 'light' ? 'Live light preview: dot size and opacity show brightness and colour' : real ? `Live preview: your ${jets.length} jets — taller line = higher water` : `Live preview: ${PREVIEW_JETS} jets around a triangle (tip at the top) — taller line = higher water`}</small>
   </div>;
 }
 
@@ -71,7 +87,8 @@ const EXAMPLE_FOR_KIND = { rolling: 'Rolling wave', travelling: 'Travelling wave
 /** The pattern creator's version of a block: custom blocks as they are, ready-made ones as their recipe. */
 export function creatorTypeFromBlock(block) {
   const w = block.water.field || {}, lights = block.lights;
-  const light = { color: lights?.color || block.water.color, colorMode: lights?.field?.colorMode, colors: lights?.field?.colors, low: lights?.field?.low, high: lights?.field?.high };
+  const lamp = lights?.field || w; // a wave on lamps keeps its colours itself
+  const light = { color: lights?.color || block.water.color, colorMode: lamp.colorMode, colors: lamp.colors, rainbowPeriod: lamp.rainbowPeriod, low: lights?.field?.low, high: lights?.field?.high };
   if (block.motion) return cleanType({ name: block.name, patternKind: 'motion', axes: block.motion.motion?.axes || 1,
     field: { ...(block.motion.field || w), layers: w.layers, mainAmount: w.mainAmount }, motion: block.motion.motion, light });
   if (w.kind === 'custom') return cleanType({ name: block.name, field: w, light });
@@ -134,21 +151,27 @@ export default function PatternCreator({ studio, items, start = 0, editBlock = n
     }
   };
 
-  const load = example => { setType(cleanType({ ...example, name: example.name })); setFarEnd(example.field.lowFar !== undefined && example.field.lowFar !== example.field.low); setNote(`Loaded “${example.name}” — change any piece to make it yours.`); };
+  const onLamps = !axes && lightGroups.some(g => g.id === groupId);
+  // The jets in the order the pattern will run over them.
+  const edited = editBlock?.motion || editBlock?.water;
+  const order = (edited && groupId === edited.groupId && edited.order) || runOrder(targetGroup);
+  const pictured = useMemo(() => orderMembers(targetMembers.filter(i => isJetItem(i) || isLightItem(i)).map(i => i.id), items, order), [groupId, items, order]); // eslint-disable-line react-hooks/exhaustive-deps
+  const load = example => { setType(cleanType({ ...example, field: EXAMPLES.includes(example) ? { ...example.field, ...fitChanges(example.field, fitInfo(pictured)) } : example.field })); setFarEnd(example.field.lowFar !== undefined && example.field.lowFar !== example.field.low); setNote(`Loaded “${example.name}” — change any piece to make it yours.`); };
   const add = () => {
     const motionMode = type.patternKind === 'motion';
     const selected = allGroups.find(g => g.id === groupId);
-    if (!selected || !(motionMode ? motionGroups : waterGroups).some(g => g.id === groupId)) {
-      setNote(motionMode ? `Choose a compatible ${axes}D moving-nozzle group.` : 'Choose a water group for this pattern.'); return;
+    if (!selected || !(motionMode ? motionGroups : [...waterGroups, ...lightGroups]).some(g => g.id === groupId)) {
+      setNote(motionMode ? `Choose a compatible ${axes}D moving-nozzle group.` : 'Choose a group of jets or lights for this pattern.'); return;
     }
-    const lightGroup = includeLights ? allGroups.find(g => g.id === lightGroupId) : null;
-    const order = selected.orderMode || 'engineering';
+    const lightGroup = includeLights && !onLamps ? allGroups.find(g => g.id === lightGroupId) : null;
+    // A pattern on lamps keeps its colours itself; on jets they belong to the matching lights.
+    const field = onLamps ? { ...effective, colorMode: L.colorMode, colors: L.colors, rainbowPeriod: L.rainbowPeriod } : effective;
     if (editBlock) {
       onChange(s => {
-        const patch = { name: type.name, field: { layers: undefined, mainAmount: undefined, ...effective }, groupId, lightGroupId: lightGroup?.id || null,
-          light: { color: L.color, low: L.low, high: L.high, colorMode: L.colorMode, colors: L.colors } };
+        const patch = { name: type.name, field: { layers: undefined, mainAmount: undefined, ...field }, groupId, lightGroupId: lightGroup?.id || null,
+          light: { color: L.color, low: L.low, high: L.high, colorMode: L.colorMode, colors: L.colors, rainbowPeriod: L.rainbowPeriod } };
         let updated = editBlock.motion ? updateMotionUnit(s, editBlock, { ...patch, motion: type.motion, order })
-          : updateFieldUnit(s, editBlock, { ...patch, kind: 'custom' });
+          : updateFieldUnit(s, editBlock, { ...patch, kind: 'custom', order });
         if (lightGroup && !editBlock.lights) {
           const addedLight = fieldUnitRecipes({ kind: 'custom', start: editBlock.start, duration, name: type.name, waterGroupId: null,
             lightGroupId: lightGroup.id, field: effective, light: L, order, unitId: editBlock.unitId });
@@ -164,7 +187,7 @@ export default function PatternCreator({ studio, items, start = 0, editBlock = n
     if (spot) start = spot.start;
     const made = motionMode ? motionPatternRecipes({ start, duration, name: type.name, groupId, lightGroupId: lightGroup?.id,
       field: effective, motion: type.motion, light: L, order })
-      : fieldUnitRecipes({ kind: 'custom', start, duration, name: type.name, field: effective,
+      : fieldUnitRecipes({ kind: 'custom', start, duration, name: type.name, field,
         waterGroupId: groupId, lightGroupId: lightGroup?.id, light: L, order });
     const missing = [selected, lightGroup].filter(g => g && !studio.groups.some(x => x.id === g.id)).map(({ source, quick, ...g }) => g);
     onChange(s => ({ ...s, groups: [...s.groups, ...missing], recipes: [...s.recipes, ...made.recipes] }));
@@ -172,7 +195,7 @@ export default function PatternCreator({ studio, items, start = 0, editBlock = n
     setNote(spot ? placementNote(type.name, spot) : `Added “${type.name}” to the timeline at ${start.toFixed(1)} s`);
   };
   const save = () => {
-    const clean = cleanType({ ...type, field: effective });
+    const clean = cleanType({ ...type, field: effective, lamps: onLamps });
     onChange(s => saveTypeToProject(s, clean));
     const lib = upsertType(loadMyTypes(), clean); saveMyTypes(lib);
     setLibrary([...myTypes({ presets: [...(studio.presets || []).filter(p => !(p.kind === 'field-type' && p.name === clean.name)), { ...clean, kind: 'field-type' }] })]);
@@ -214,13 +237,14 @@ export default function PatternCreator({ studio, items, start = 0, editBlock = n
           <Choice label="Pattern type" value={axes ? `${axes}d` : 'water'} onChange={setMode} options={MOTION_MODES.map(m => [m.id, m.label, m.hint])} />
           <p className="pc-hint">Start with a simple look, then change any curve, path, group or timing value. Nothing is locked after you add it.</p>
           <div className="pc-targets">
-            <label className="pc-field"><span>{axes ? `${axes}D nozzle group` : 'Water group'}</span><select aria-label="Pattern target group" value={groupId} onChange={e => setGroupId(e.target.value)}>
+            <label className="pc-field"><span>{axes ? `${axes}D nozzle group` : 'Jets or lights'}</span><select aria-label="Pattern target group" value={groupId} onChange={e => setGroupId(e.target.value)}>
               <option value="">Choose a group…</option>{(axes ? motionGroups : waterGroups).map(g => <option key={g.id} value={g.id}>{g.name} · {membersOf(g).length}</option>)}
+              {!axes && lightGroups.length > 0 && <optgroup label="Lights only">{lightGroups.map(g => <option key={g.id} value={g.id}>{g.name} · {membersOf(g).length}</option>)}</optgroup>}
             </select></label>
             <label className="pc-field"><span>Pattern length</span><input type="number" min={1} max={120} step={0.5} value={duration} onChange={e => setDuration(Math.max(1, Math.min(120, Number(e.target.value) || 1)))} aria-label="Pattern length value" /></label>
           </div>
         </section>
-        {axes > 0 && <MotionDesigner motion={type.motion} field={f} duration={duration} members={targetMembers} onMotion={motion => setType(t => cleanType({ ...t, motion }))} onField={set} onDuration={setDuration} />}
+        {axes > 0 && <MotionDesigner motion={type.motion} field={f} duration={duration} members={pictured} order={order} onMotion={motion => setType(t => cleanType({ ...t, motion }))} onField={set} onDuration={setDuration} />}
         {!axes && <>
         <section><h4>1 · How one jet moves</h4>
           <Choice label="Shape" options={SHAPES} value={f.shape} onChange={shape => set(shape === 'drawn' && !f.points ? { shape, points: resample(undefined) } : { shape })} />
@@ -233,7 +257,9 @@ export default function PatternCreator({ studio, items, start = 0, editBlock = n
         <section><h4>2 · How it spreads across the jets</h4>
           <Choice label="Path" options={PATHS} value={f.path} onChange={path => set({ path })} />
           {['around', 'from-point'].includes(f.path) && <Slider label="Waves" value={f.crests} min={f.path === 'from-point' ? 0.25 : 1} max={12} step={f.path === 'from-point' ? 0.01 : 1} onChange={crests => set({ crests })} hint="How many crests are on the jets at the same time" />}
-          {f.path === 'around' && <label className="pc-field"><span>Direction</span><select aria-label="Direction" value={f.direction} onChange={e => set({ direction: Number(e.target.value) })}><option value={1}>Clockwise</option><option value={-1}>Counter-clockwise</option></select></label>}
+          <WavesNote field={{ ...f, kind: 'custom' }} members={pictured} className="pc-hint" />
+          {f.path === 'from-point' && <label className="pc-check"><input type="checkbox" checked={!!f.inward} onChange={e => set({ inward: e.target.checked })} /> Run inwards, to the starting point</label>}
+          {f.path === 'around' && <label className="pc-field"><span>Direction</span><select aria-label="Direction" value={f.direction} onChange={e => set({ direction: Number(e.target.value) })}>{directionNames(pictured, order).map((name, k) => <option key={k} value={k ? -1 : 1}>{name}</option>)}</select></label>}
           {['from-point', 'together'].includes(f.path) && <label className="pc-field"><span>Starts from</span><select aria-label="Starts from" value={f.origin} onChange={e => set({ origin: e.target.value })}>{ORIGINS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>}
           {f.path === 'together' && <Slider label="Delay to the far end" value={f.spread} min={0} max={1} step={0.01} onChange={spread => set({ spread })} hint="0 = every jet exactly together; higher = the far end follows a little later" />}
           {f.path === 'alternate' && <><Slider label="Jets per block" value={f.block} min={1} max={20} onChange={block => set({ block })} />
@@ -249,7 +275,7 @@ export default function PatternCreator({ studio, items, start = 0, editBlock = n
           <label className="pc-check"><input type="checkbox" checked={f.grow} onChange={e => set({ grow: e.target.checked, accel: e.target.checked && !f.accel ? 0.00375 : f.accel })} /> Build up (grows taller and faster, then settles)</label>
         </section>
         </>}
-        <section><h4>{axes ? 'Water layer' : '4 · Water height'}</h4>
+        <section><h4>{axes ? 'Water layer' : onLamps ? '4 · Brightness' : '4 · Water height'}</h4>
           <Slider label="Lowest" value={f.low} min={0} max={100} suffix="%" onChange={low => set({ low })} />
           <Slider label="Highest" value={f.high} min={0} max={100} suffix="%" onChange={high => set({ high })} />
           <label className="pc-check"><input type="checkbox" checked={farEnd} onChange={e => { setFarEnd(e.target.checked); if (e.target.checked && f.lowFar === undefined) set({ lowFar: f.low, highFar: f.high, stairs: 0 }); }} /> Different height at the far end (slope or stairs)</label>
@@ -258,23 +284,19 @@ export default function PatternCreator({ studio, items, start = 0, editBlock = n
             <Slider label="Stair steps (0 = smooth slope)" value={f.stairs ?? 0} min={0} max={12} onChange={stairs => set({ stairs })} /></>}
         </section>
         <section><h4>{axes ? 'Light layer (optional)' : '5 · Lights'}</h4>
-          <label className="pc-check"><input type="checkbox" checked={includeLights} onChange={e => setIncludeLights(e.target.checked)} /> Include a matching light pattern</label>
-          {includeLights && <>
+          {onLamps && <ColourControl value={L} onChange={setLight} />}
+          {!onLamps && <label className="pc-check"><input type="checkbox" checked={includeLights} onChange={e => setIncludeLights(e.target.checked)} /> Include a matching light pattern</label>}
+          {includeLights && !onLamps && <>
           <label className="pc-field"><span>Light group</span><select aria-label="Pattern light group" value={lightGroupId} onChange={e => setLightGroupId(e.target.value)}>
             <option value="">No light group</option>{lightGroups.map(g => <option key={g.id} value={g.id}>{g.name} · {membersOf(g).length}</option>)}</select></label>
-          <label className="pc-field"><span>Colour</span><span className="pc-num"><input type="color" aria-label="Light colour" value={L.color} onChange={e => setLight({ color: e.target.value })} />
-            <select aria-label="Colour mode" value={L.colorMode} onChange={e => setLight({ colorMode: e.target.value })}><option value="solid">Solid colour</option><option value="rainbow">Moving rainbow</option><option value="sequence">Colour sequence</option></select></span></label>
-          {L.colorMode === 'sequence' && <div className="pc-field"><span>Colours in order (the pattern's time is shared equally)</span><span className="pc-num">
-            {L.colors.map((c, k) => <input key={k} type="color" aria-label={`Sequence colour ${k + 1}`} value={c} onChange={e => setLight({ colors: L.colors.map((x, m) => m === k ? e.target.value : x) })} />)}
-            <button onClick={() => setLight({ colors: [...L.colors, '#ffffff'].slice(0, 6) })} disabled={L.colors.length >= 6} aria-label="Add colour">+</button>
-            <button onClick={() => setLight({ colors: L.colors.slice(0, -1) })} disabled={L.colors.length <= 2} aria-label="Remove colour">−</button></span></div>}
+          <ColourControl value={L} onChange={setLight} />
           <Slider label="Lights lowest" value={L.low} min={0} max={100} suffix="%" onChange={low => setLight({ low })} />
           <Slider label="Lights highest" value={L.high} min={0} max={100} suffix="%" onChange={high => setLight({ high })} />
           </>}
         </section>
       </div>
       <aside className="pc-side">
-        <PatternPreview field={effective} light={L} />
+        <PatternPreview field={effective} light={L} mode={onLamps ? 'light' : 'water'} members={pictured} order={order} />
         <div className="pc-actions">
           <button className="sp-primary" onClick={add}>{editBlock ? 'Update pattern' : '+ Add to timeline'}</button>
           <button onClick={save} title="Keep this pattern type in this project and on this computer">★ Save as my pattern</button>

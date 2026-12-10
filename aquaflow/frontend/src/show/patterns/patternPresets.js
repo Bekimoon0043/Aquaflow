@@ -3,6 +3,7 @@
 // Nothing here touches fixture data; the output is committed through the normal
 // studio change → compile → 3D preview path, so it is editable and undoable like any
 // hand-made pattern.
+import { lineOf } from './lineGeometry';
 import { getFixtureInfo } from '../fixtureTypeResolver';
 import { autoGroups, newRecipe, orderMembers, primaryTrack, resolveMembers, uid } from '../showModel';
 
@@ -207,12 +208,14 @@ export function ensureGroup(studio, group) {
 export function mirrorHalves(memberIds, items, { axis = 'sides', direction = 'inward' } = {}) {
   const members = orderMembers(memberIds, items, 'engineering');
   const key = axis === 'front-back' ? 'y' : 'x';
-  const centre = members.reduce((s, m) => s + num(m[key]), 0) / (members.length || 1);
-  const sorted = [...members].sort((a, b) => num(a[key]) - num(b[key]) || String(a.id).localeCompare(String(b.id)));
+  // Jets in one line are halved along the line, whichever way it lies.
+  const line = lineOf(members), at = line ? line.at : m => num(m[key]);
+  const centre = line ? 0 : members.reduce((s, m) => s + at(m), 0) / (members.length || 1);
+  const sorted = [...members].sort((a, b) => at(a) - at(b) || String(a.id).localeCompare(String(b.id)));
   const half = Math.ceil(sorted.length / 2);
   const first = sorted.slice(0, half), second = sorted.slice(half);
   const byDistance = list => [...list].sort((a, b) => {
-    const d = Math.abs(num(b[key]) - centre) - Math.abs(num(a[key]) - centre);
+    const d = Math.round((Math.abs(at(b) - centre) - Math.abs(at(a) - centre)) * 1e6);
     return (direction === 'outward' ? -d : d) || String(a.id).localeCompare(String(b.id));
   }).map(m => m.id);
   const names = axis === 'front-back' ? ['front', 'back'] : ['left', 'right'];
