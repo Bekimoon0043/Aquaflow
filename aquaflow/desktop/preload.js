@@ -25,6 +25,12 @@ contextBridge.exposeInMainWorld("aquaflow", {
     ipcRenderer.on("open-show", handler);
     return () => ipcRenderer.removeListener("open-show", handler);
   },
+  // An AutoCAD drawing opened with AquaFlow (plugin "Send to AquaFlow"): callback({ name, bytes }).
+  onOpenDrawing(callback) {
+    const handler = (_e, drawing) => callback(drawing);
+    ipcRenderer.on("open-drawing", handler);
+    return () => ipcRenderer.removeListener("open-drawing", handler);
+  },
   // The renderer calls this once its open-show handler is mounted (after the license gate).
   // Until then the main process queues launch/second-instance opens instead of dropping them.
   signalReadyForOpen() { ipcRenderer.send("renderer:ready-for-open"); },

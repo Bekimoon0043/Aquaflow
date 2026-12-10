@@ -265,7 +265,7 @@ function StudioApp() {
           onClose={() => guided.setStartOpen(false)}
         />
       )}
-      <ProjectRecoveryHost />
+      <ProjectRecoveryHost onOpenDrawing={(file) => { guided.setStartOpen(false); guided.selectWorkspace("design"); guided.open({ panel: "geometry", action: "cad-import", detail: { file } }); }} />
     </div>
   );
 }

@@ -4,7 +4,7 @@
 ;;; Needs aquaflow_items.lsp (the generated layer table) loaded first; the
 ;;; AquaFlow.bundle installer loads both at AutoCAD startup.
 ;;;
-;;; Commands
+;;; Commands (AF, in aquaflow_easy.lsp, is the simple window that covers them all)
 ;;;   AFLAYERS   create the AquaFlow layers (site + item families; "All" adds all item layers)
 ;;;   AFITEM     pick a catalogue item from a list and place it (repeat points, Enter ends)
 ;;;   -AFITEM    the same from the command line (item key or AF- layer name)
@@ -467,12 +467,12 @@
 
 (defun c:AFHELP ()
   (princ (strcat
-    "\nAquaFlow plugin (layer standard v" (itoa *af:version*) ", " (itoa (length *af:items*)) " items)"
+    "\nType AF for the AquaFlow window: it does everything, step by step."
+    "\n\nSingle commands (layer standard v" (itoa *af:version*) ", " (itoa (length *af:items*)) " items)"
     "\n  AFLAYERS  create layers       AFITEM / -AFITEM  place items     AFCHANGE  change items"
     "\n  AFBASIN   basin outline       AFISLAND  island                  AFDEPTH   depth zone"
     "\n  AFLAND    land surface        AFPIPE    pipe (type + DN)        AFGUIDE   guide line"
     "\n  AFMEASURE measurement         AFCHECK   check before import     AQFEXPORT JSON export"))
   (princ))
 
-(if *af:items* (princ "\nAquaFlow plugin loaded. Type AFHELP for the commands."))
 (princ)

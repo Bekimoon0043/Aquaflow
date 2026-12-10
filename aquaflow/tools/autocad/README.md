@@ -5,10 +5,29 @@ item for item: every basin, island, depth zone, land surface, pipe, guide line a
 one of the catalogue items (nozzles, lights, lasers, pumps, valves, fog, flame, pyro …)
 comes in as the exact AquaFlow item, with no mapping step.
 
+## The simple way: type `AF`
+
+1. Open any drawing in AutoCAD (a new one or your own).
+2. Type `AF` and press Enter. A window opens. After each step it comes back.
+3. **Basin:** press Rectangle, Circle or Free shape and type the size in metres.
+   If the pool is already drawn, press *I already drew it* and click its outline.
+4. **Items:** choose *One by one*, *In a circle* or *In a line*, then press Nozzle, Light,
+   Pump … and click where they go. If your drawing already has symbols, press
+   *I already drew them* and click one; AquaFlow finds the others that look the same.
+5. Press **SEND TO AQUAFLOW**. AquaFlow opens and shows what is in the drawing. Press **Import**.
+
+No template and no layer names are needed, and your own objects are not changed. Changed
+something? Type `AF`, send again, and choose *Update my design*: the same items are moved,
+nothing is doubled, and control settings stay. The sent file is kept in `Documents\AquaFlow`.
+
+Sending needs AquaFlow Studio 1.2.106 or later. With an older version, use Import CAD and pick
+that file.
+
 | File | What it is |
 |---|---|
 | `install-autocad-plugin.cmd` | Installs the plugin for the current Windows user (run it once) |
-| `aquaflow_tools.lsp` | The plugin commands (AFLAYERS, AFITEM, AFCHECK, …) |
+| `aquaflow_easy.lsp` | `AF`, the window with all steps |
+| `aquaflow_tools.lsp` | The single plugin commands (AFLAYERS, AFITEM, AFCHECK, …) |
 | `aquaflow_items.lsp` | The layer table the plugin uses (generated) |
 | `aquaflow_export.lsp` | `AQFEXPORT`, the JSON block export (see the end of this page) |
 | `PackageContents.xml` | AutoCAD Autoloader manifest |
@@ -25,14 +44,19 @@ The full layer list with explanations is in [docs/AQUAFLOW-CAD-LAYERS.md](../../
 
 1. Double-click `install-autocad-plugin.cmd` (or run it from a command prompt).
    It copies the plugin to `%APPDATA%\Autodesk\ApplicationPlugins\AquaFlow.bundle`.
-   AutoCAD trusts that folder, so there is no Secure Load warning.
-2. Restart AutoCAD and type `AFHELP`.
+2. Restart AutoCAD. It asks whether to load the AquaFlow files (*Unsigned Executable File*),
+   because the plugin has no paid publisher signature. Check that the location shown is
+   `…\ApplicationPlugins\AquaFlow.bundle\Contents`, then choose **Always Load**. It asks
+   again after a plugin update.
+3. Type `AF` and press Enter.
 
 Remove it with `install-autocad-plugin.cmd /uninstall`.
 
-Without installing: `APPLOAD` `aquaflow_items.lsp` first, then `aquaflow_tools.lsp`.
+Without installing: `APPLOAD` `aquaflow_items.lsp` first, then `aquaflow_tools.lsp` and `aquaflow_easy.lsp`.
 
-## Commands
+## Single commands
+
+`AF` covers all of these. They are for people who prefer the command line.
 
 | Command | Does |
 |---|---|
@@ -70,8 +94,8 @@ The plugin is a convenience. Any drawing works if it uses the layer names:
 ## Import into AquaFlow
 
 In AquaFlow's designer click **IMPORT AUTOCAD DWG / DXF** and pick the `.dwg` (AutoCAD
-on this PC converts it) or a `.dxf`. Each item shows **AquaFlow item: …** in the review;
-press **Import**.
+on this PC converts it) or a `.dxf`. A drawing made only with AF- layers shows a short list
+of what you get (**Show details** opens the full review); press **Import**.
 
 ## Regenerating
 

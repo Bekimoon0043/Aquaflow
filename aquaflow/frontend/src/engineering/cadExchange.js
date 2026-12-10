@@ -418,6 +418,14 @@ export function clientCadUnderlay(parsed, options = {}) {
   return createCadUnderlayFromEntities(entities, { frame: options.frame || cadFrame(options), filename: options.filename, layers, units });
 }
 
+const PLUGIN_ID = /^cad-[0-9a-f]{8}-[0-9a-f]+$/i; // stamped by "Send to AquaFlow": cad-<drawing>-<handle>
+
+/** The current fixture id an imported AQUAFLOW id belongs to (items added by an update are "import-<id>"). */
+export function matchCadIdentity(aquaflowId, currentIds) {
+  if (aquaflowId == null || aquaflowId === "") return null;
+  return [String(aquaflowId), `import-${aquaflowId}`].find(id => currentIds.has(id)) || null;
+}
+
 /**
  * applyCadImport(current, preview, { mode, name, depth, hydraulicGroups? })
  *
@@ -1131,8 +1139,9 @@ export function previewCadImportResponse(rawResponse, options = {}) {
     // AF- layer standard: the exact catalogue item (backend `af_item`, else resolved here).
     const afItem = knownTypes.has(c.af_item) ? c.af_item : afItemForSymbol({ layer: c.layer, attribs: c.attribs })?.key || null;
     return { ...c, groupKey, effectiveType: type, afItem, excluded: type === "ignore" || !CAD_CANDIDATE_TYPES.includes(type), overridden: !!override,
-      matchedId: c.aquaflow_id && currentIds.has(String(c.aquaflow_id)) ? String(c.aquaflow_id)
-        : (c.source_handle && byHandle.has(String(c.source_handle)) ? String(byHandle.get(String(c.source_handle)).id) : null) };
+      matchedId: matchCadIdentity(c.aquaflow_id, currentIds)
+        // A drawing sent by the AutoCAD plugin is a new DWG each time: its handles mean nothing here.
+        || (!PLUGIN_ID.test(c.aquaflow_id || "") && c.source_handle && byHandle.has(String(c.source_handle)) ? String(byHandle.get(String(c.source_handle)).id) : null) };
   });
   const groups = [...reviewCandidates.reduce((m, c) => {
     if (!m.has(c.groupKey)) m.set(c.groupKey, { key: c.groupKey, type: c.effectiveType, count: 0, confidenceSum: 0, layer: c.layer, block: c.block });

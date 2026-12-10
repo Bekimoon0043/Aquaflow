@@ -55,6 +55,21 @@ describe("ProjectRecoveryHost", () => {
     expect(openProjectPath).toHaveBeenCalledWith("C:\\shows\\Lebu.aquapkg");
   });
 
+  it("hands a drawing sent from AutoCAD on as a File, subscribed before the ready signal", async () => {
+    const order = [], onOpenDrawing = vi.fn();
+    let deliver = null;
+    window.aquaflow = {
+      onOpenDrawing: (cb) => { order.push("drawing"); deliver = cb; return () => {}; },
+      signalReadyForOpen: () => order.push("ready"),
+    };
+    render(<ProjectRecoveryHost onOpenDrawing={onOpenDrawing} />);
+    expect(order).toEqual(["drawing", "ready"]);
+    deliver({ name: "Plaza - AquaFlow.dwg", bytes: new Uint8Array([65, 67]) });
+    const file = onOpenDrawing.mock.calls[0][0];
+    expect(file.name).toBe("Plaza - AquaFlow.dwg");
+    expect(file.size).toBe(2);
+  });
+
   it("works with an older shell that has no ready signal", () => {
     window.aquaflow = { onOpenShow: () => () => {} };
     expect(() => render(<ProjectRecoveryHost />)).not.toThrow();

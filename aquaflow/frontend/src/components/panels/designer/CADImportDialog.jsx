@@ -23,6 +23,7 @@ import { CAD_FRAME_DEFAULTS, cadFrame, planToCad, edgeAlignRotation } from "../.
 import { buildUnderlayIndex, drawCadUnderlay, fitPlanView, nearestUnderlaySegment, underlayLayerVisibility } from "../../../engineering/cadUnderlay";
 import { FIXTURE_LIBRARY, getFixtureLibraryEntry } from "../../../data/fixtureLibrary";
 import { afItemForSymbol } from "../../../engineering/cadLayerStandard";
+import { cadReadySummary, drawingAlreadyInDesign } from "../../../engineering/cadReadySummary";
 import { apiGet } from "../../../api/apiClient";
 
 const field = { background: "#0a1825", border: "1px solid #31536a", color: "#d9edf7", borderRadius: 4, padding: "7px 9px", font: "inherit" };
@@ -152,7 +153,27 @@ function fixtureChoices(category) {
 }
 
 // `initialImport` ({ response, fileName }) pre-loads a backend import response (tests / re-open); normally null.
-export default function CADImportDialog({ currentProject, onApply, onClose, initialImport = null }) {
+/** Drawing made with the AquaFlow plugin: what you get, and where it goes. No recognition review. */
+function ReadyToImport({ summary, hasDesign, known, choice, onChoose }) {
+  const option = (value, title, text) => <label style={{ display: "flex", gap: 10, padding: 10, marginTop: 8, borderRadius: 6, cursor: "pointer", lineHeight: 1.45, border: `1px solid ${choice === value ? "#36e3a0" : "#31536a"}`, background: choice === value ? "#0b2c26" : "#0a1825" }}>
+    <input type="radio" name="cad-target" checked={choice === value} onChange={() => onChoose(value)} />
+    <span><strong>{title}</strong><br /><span style={{ color: "#a9c2d3" }}>{text}</span></span></label>;
+  return <div>
+    <h3 style={{ margin: "0 0 8px", fontSize: 18, color: "#b8ffe4" }}>Your drawing is ready</h3>
+    <ul style={{ margin: 0, paddingLeft: 20, fontSize: 15, lineHeight: 1.7 }}>{summary.lines.map(l => <li key={l}>{l}</li>)}</ul>
+    {!summary.itemCount && <p style={{ color: "#ffd58b" }}>There are no fountain items in this drawing yet, only the basin.</p>}
+    {hasDesign && <div style={{ marginTop: 14 }}>
+      <strong>Where should it go?</strong>
+      {option("update", known ? "Update my design" : "Add to the design that is open now",
+        known ? "Moves and adds items from the drawing. Your control settings stay." : "The basin comes from this drawing. The items you already have stay.")}
+      {option("new", "Start a new design", "Only this drawing. It replaces the design on the screen; you can press Undo.")}
+    </div>}
+  </div>;
+}
+
+const designNameFromFile = fileName => fileName.replace(/\.(dxf|dwg|json)$/i, "").replace(/ - AquaFlow( \d+)?$/i, "");
+
+export default function CADImportDialog({ currentProject, onApply, onClose, initialImport = null, initialFile = null }) {
   const [fileName, setFileName] = useState(initialImport?.fileName || "");
   const [fileError, setFileError] = useState("");
   const [notice, setNotice] = useState("");
@@ -189,7 +210,10 @@ export default function CADImportDialog({ currentProject, onApply, onClose, init
   const [topologyStatus, setTopologyStatus] = useState("");
   const unitsRevision = useRef(0);
   const [licenseEdition, setLicenseEdition] = useState("UNKNOWN");
+  const [target, setTarget] = useState(null); // plugin drawings: "update" | "new" once the user chose
+  const [showDetails, setShowDetails] = useState(false);
   const readRevision = useRef(0);
+  const openedFile = useRef(null);
   const lastFile = useRef(null);
   const lastUpload = useRef(null); // the file actually sent (a converted DWG → DXF), for unit re-imports
 
@@ -257,7 +281,7 @@ export default function CADImportDialog({ currentProject, onApply, onClose, init
   const resetReview = () => {
     setResponse(null); setParsed(null); setSource(null); setDiff(null); setOutlineRoles({}); setGroupTypes({}); setCandidateTypes({});
     setFixtureTypes({}); setBoundaryId(""); setPickMode(null); setNotice(""); setOdaPrompt(null);
-    setTopology(null); setHydraulicGroups([]); setTopologyStatus("");
+    setTopology(null); setHydraulicGroups([]); setTopologyStatus(""); setTarget(null); setShowDetails(false);
   };
 
   // Units: the backend applied units.name already. Choosing a different unit re-imports with
@@ -333,10 +357,17 @@ export default function CADImportDialog({ currentProject, onApply, onClose, init
         setParsed(drawing); setRoles(drawing.roles); setLayerFixtureTypes({}); setUnits(drawing.units ? "auto" : ""); setSource("client");
         setNotice(n => `${n ? `${n} ` : ""}The AquaFlow CAD service is not running, so the basic built-in reader was used (ASCII DXF up to 10 MB, mapped layers only).`);
       }
-      if (mode === "new") setName(file.name.replace(/\.(dxf|dwg|json)$/i, ""));
+      if (mode === "new") setName(designNameFromFile(file.name));
     } catch (e) { if (revision === readRevision.current) setFileError(e.message); }
     finally { if (revision === readRevision.current) setLoading(""); }
   };
+
+  // A drawing handed over by the desktop app (AutoCAD "Send to AquaFlow") is read at once.
+  useEffect(() => {
+    if (!initialFile || openedFile.current === initialFile) return;
+    openedFile.current = initialFile;
+    importFile(initialFile);
+  }, [initialFile]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onPick = pick => {
     if (pick.kind === "origin") {
@@ -375,8 +406,20 @@ export default function CADImportDialog({ currentProject, onApply, onClose, init
     } catch (e) { setFileError(e.message); }
   };
 
+  const ready = useMemo(() => (source === "backend" && preview ? cadReadySummary(preview) : null), [source, preview]);
+  const hasDesign = !!currentProject.fixtures?.length;
+  const known = useMemo(() => !!ready && hasDesign && drawingAlreadyInDesign(preview, currentProject.fixtures), [ready, hasDesign, preview, currentProject.fixtures]);
+  // Sent before: update it. A design the drawing does not belong to: the user decides.
+  const choice = target || (known ? "update" : null);
+  const chooseTarget = value => {
+    setTarget(value); setMode(value);
+    setName(value === "new" ? designNameFromFile(fileName) : currentProject.name || "Imported CAD design");
+  };
+  const simple = !!ready && !showDetails;
+
   // Fixtures-only drawings (AutoLISP export) may update a design that already has a basin.
-  const canApply = (!!preview?.boundary || !!preview?.basins?.length || (mode === "update" && !!currentProject.geometry)) && !loading && !result.error && !needsUnits;
+  const canApply = (!!preview?.boundary || !!preview?.basins?.length || (mode === "update" && !!currentProject.geometry)) && !loading && !result.error && !needsUnits
+    && !(simple && hasDesign && !choice);
   const counts = preview ? {
     fixtures: preview.fixtures.length, pipes: preview.pipes.length, islands: preview.islands?.length || 0,
     land: preview.landSurfaces?.length || 0, layers: preview.underlay?.layers?.length || 0,
@@ -397,8 +440,9 @@ export default function CADImportDialog({ currentProject, onApply, onClose, init
         <h2 id="cad-import-title" style={{ margin: 0, fontSize: 21, color: "#65d8ff" }}>Import AutoCAD drawing</h2>
         <button style={button} onClick={onClose} aria-label="Close CAD import">Close</button>
       </div>
-      <p style={{ color: "#a9c2d3", lineHeight: 1.5 }}>Choose a DWG, a DXF (ASCII or binary, up to 100 MB) or an AquaFlow AutoLISP export (.json). AquaFlow reads the whole drawing as a locked reference and recognises fountain components for you to review.</p>
-      <label style={{ display: "block", marginBottom: 12 }}>Drawing file
+      {!simple && !initialFile && <p style={{ color: "#a9c2d3", lineHeight: 1.5 }}>Choose a DWG, a DXF (ASCII or binary, up to 100 MB) or an AquaFlow AutoLISP export (.json). AquaFlow reads the whole drawing as a locked reference and recognises fountain components for you to review.</p>}
+      {initialFile && <p style={{ color: "#a9c2d3" }}>From AutoCAD: <strong>{fileName}</strong></p>}
+      <label style={{ display: initialFile && !fileError ? "none" : "block", marginBottom: 12 }}>Drawing file
         <input autoFocus type="file" accept=".dxf,.dwg,.json" onChange={e => importFile(e.target.files?.[0])} aria-label="AutoCAD drawing file" style={{ display: "block", marginTop: 7 }} />
       </label>
       {odaActive && <p style={{ fontSize: 12, color: "#ffd58b", background: "#352e18", padding: 10, borderRadius: 4, lineHeight: 1.5 }}>
@@ -428,7 +472,15 @@ export default function CADImportDialog({ currentProject, onApply, onClose, init
           </div>
         </div>}
 
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(300px,1.15fr) minmax(280px,1fr)", gap: 18 }}>
+        {simple && <div style={{ display: "grid", gridTemplateColumns: "minmax(300px,1.15fr) minmax(280px,1fr)", gap: 18 }}>
+          <ReviewCanvas preview={preview} pickMode={null} onPick={onPick} />
+          <div style={{ minWidth: 0 }}>
+            <ReadyToImport summary={ready} hasDesign={hasDesign} known={known} choice={choice} onChoose={chooseTarget} />
+            {preview.warnings.map(w => <p key={w} style={{ color: "#ffd58b", fontSize: 12, lineHeight: 1.45, margin: "8px 0 0" }}>{w}</p>)}
+            <button type="button" onClick={() => setShowDetails(true)} style={{ ...small, marginTop: 14 }}>Show details</button>
+          </div>
+        </div>}
+        {!simple && <div style={{ display: "grid", gridTemplateColumns: "minmax(300px,1.15fr) minmax(280px,1fr)", gap: 18 }}>
           <div style={{ minWidth: 0 }}>
             <ReviewCanvas preview={preview} pickMode={pickMode} onPick={onPick} />
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "8px 0", fontSize: 12, color: "#91adc0" }}>
@@ -596,8 +648,8 @@ export default function CADImportDialog({ currentProject, onApply, onClose, init
               </div>}
             </Section>
           </div>
-        </div>
-        <p style={{ lineHeight: 1.5, color: "#ffd58b", background: "#352e18", padding: 10, borderRadius: 4, fontSize: 12 }}>CAD import updates design data only and sends nothing to the fountain hardware. Matching fixture IDs keep their AquaFlow control settings; new fixtures get no PLC/I-CAN/DMX address. Pipes, depth zones and measurements come from the drawing, and hydraulics must be recalculated.</p>
+        </div>}
+        {!simple && <p style={{ lineHeight: 1.5, color: "#ffd58b", background: "#352e18", padding: 10, borderRadius: 4, fontSize: 12 }}>CAD import updates design data only and sends nothing to the fountain hardware. Matching fixture IDs keep their AquaFlow control settings; new fixtures get no PLC/I-CAN/DMX address. Pipes, depth zones and measurements come from the drawing, and hydraulics must be recalculated.</p>}
       </>}
       <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 14 }}>
         <button style={button} onClick={onClose}>Cancel</button>

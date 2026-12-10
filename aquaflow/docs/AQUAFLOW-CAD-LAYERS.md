@@ -6,8 +6,8 @@ Draw in AutoCAD on these layers and AquaFlow imports the drawing item for item, 
 mapping step: every basin, island, depth zone, land surface, pipe, guide line and every
 one of the 893 catalogue items has its own layer.
 
-- **Easiest:** load the AquaFlow AutoCAD plugin (`tools/autocad`, see its README) and use
-  `AFLAYERS` to create the layers and `AFITEM` to place items. The plugin puts each item on
+- **Easiest:** load the AquaFlow AutoCAD plugin (`tools/autocad`, see its README) and type
+  `AF`: one window with every step, and a button that sends the drawing to AquaFlow. It puts each item on
   its layer and stores the item key in the block attribute `AF_ITEM`.
 - **Without the plugin:** put any block, circle or point on an item layer. The insertion
   point or centre is the item's position; block rotation is kept.

@@ -8,8 +8,32 @@
 // until the renderer explicitly signals "renderer:ready-for-open"; a reload or renderer
 // crash puts the queue back into "not ready" until the next signal.
 
+const fs = require("fs");
+const path = require("path");
+
 const READY_CHANNEL = "renderer:ready-for-open";
 const OPEN_CHANNEL = "open-show";
+// AutoCAD drawings (the plugin's "Send to AquaFlow") use the same queue, but the main process
+// reads the file and sends { name, bytes }: the renderer gets no general file access.
+const DRAWING_CHANNEL = "open-drawing";
+const PROJECT_FILE = /\.(aquashow|aqua|aquapkg)$/i;
+const DRAWING_FILE = /\.(dwg|dxf)$/i;
+
+const isDrawingPath = (p) => typeof p === "string" && DRAWING_FILE.test(p);
+
+/** First project or drawing path in a launch/second-instance argv that exists, or null. */
+function openPathFromArgv(argv, exists = fs.existsSync) {
+  return (argv || []).find((a) => typeof a === "string" && !a.startsWith("--")
+    && (PROJECT_FILE.test(a) || DRAWING_FILE.test(a)) && exists(a)) || null;
+}
+
+/** Read a drawing for DRAWING_CHANNEL; throws a user-readable error. */
+function readDrawing(filePath, maxBytes) {
+  const { size } = fs.statSync(filePath);
+  if (!size) throw new Error("The drawing is empty.");
+  if (size > maxBytes) throw new Error(`The drawing is larger than ${Math.round(maxBytes / 1048576)} MB.`);
+  return { name: path.basename(filePath), bytes: new Uint8Array(fs.readFileSync(filePath)) };
+}
 
 /**
  * @param {{ send: (filePath: string) => boolean|void, log?: (msg: string) => void }} opts
@@ -51,4 +75,4 @@ function createOpenQueue({ send, log = () => {} } = {}) {
   };
 }
 
-module.exports = { createOpenQueue, READY_CHANNEL, OPEN_CHANNEL };
+module.exports = { createOpenQueue, openPathFromArgv, isDrawingPath, readDrawing, READY_CHANNEL, OPEN_CHANNEL, DRAWING_CHANNEL };

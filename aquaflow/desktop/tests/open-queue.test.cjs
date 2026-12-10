@@ -4,7 +4,8 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
-const { createOpenQueue, READY_CHANNEL, OPEN_CHANNEL } = require("../open-queue");
+const os = require("os");
+const { createOpenQueue, openPathFromArgv, isDrawingPath, readDrawing, READY_CHANNEL, OPEN_CHANNEL, DRAWING_CHANNEL } = require("../open-queue");
 
 const harness = () => {
   const sent = [];
@@ -73,4 +74,38 @@ test("main.js and preload.js are wired to the ready signal (no send on did-finis
   assert.match(builder, /- open-queue\.js/);
   const host = fs.readFileSync(path.join(dir, "..", "frontend", "src", "components", "ProjectRecoveryHost.jsx"), "utf8");
   assert.match(host, /signalReadyForOpen/);
+});
+
+test("argv: projects and AutoCAD drawings are found; switches and missing files are not", () => {
+  const exists = (p) => !p.includes("missing");
+  assert.equal(openPathFromArgv(["AquaFlow Studio.exe", "--flag=C:\\x.dwg", "C:\\My docs\\Plaza - AquaFlow.DWG"], exists), "C:\\My docs\\Plaza - AquaFlow.DWG");
+  assert.equal(openPathFromArgv(["app.exe", "C:\\a.dxf"], exists), "C:\\a.dxf");
+  assert.equal(openPathFromArgv(["app.exe", "C:\\a.aquapkg"], exists), "C:\\a.aquapkg");
+  assert.equal(openPathFromArgv(["app.exe", "C:\\missing.dwg"], exists), null);
+  assert.equal(openPathFromArgv(["app.exe", "C:\\a.png"], exists), null);
+  assert.equal(openPathFromArgv(undefined, exists), null);
+  assert.equal(isDrawingPath("C:\\a.dwg"), true);
+  assert.equal(isDrawingPath("C:\\a.aqua"), false);
+});
+
+test("readDrawing sends only the name and bytes, and refuses empty or oversized files", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aquaflow-open-"));
+  try {
+    const file = path.join(dir, "Plaza - AquaFlow.dwg");
+    fs.writeFileSync(file, "AC1032xx");
+    const got = readDrawing(file, 100);
+    assert.deepEqual(Object.keys(got), ["name", "bytes"]);
+    assert.equal(got.name, "Plaza - AquaFlow.dwg");
+    assert.equal(Buffer.from(got.bytes).toString(), "AC1032xx");
+    assert.throws(() => readDrawing(file, 4), /larger/);
+    fs.writeFileSync(file, "");
+    assert.throws(() => readDrawing(file, 100), /empty/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("main.js and preload.js agree on the drawing channel", () => {
+  const dir = path.join(__dirname, "..");
+  assert.equal(DRAWING_CHANNEL, "open-drawing");
+  assert.match(fs.readFileSync(path.join(dir, "main.js"), "utf8"), /send\(DRAWING_CHANNEL, readDrawing\(filePath, MAX_CAD_BYTES\)\)/);
+  assert.match(fs.readFileSync(path.join(dir, "preload.js"), "utf8"), /ipcRenderer\.on\("open-drawing"/);
 });

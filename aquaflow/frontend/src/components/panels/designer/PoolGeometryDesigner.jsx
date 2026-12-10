@@ -88,7 +88,16 @@ export default function PoolGeometryDesigner() {
   const updateCadUnderlay = useCallback((next) => useEngineeringStore.getState().updateEngineering({ cadUnderlay: next }), []);
   const [showCADImport, setShowCADImport] = useState(false);
   // AF-NEXT-014: "Import CAD" from the Design workspace guidance opens the existing dialog.
-  usePanelAction("geometry", ({ action }) => { if (action === "cad-import") setShowCADImport(true); });
+  // A drawing sent from AutoCAD arrives as detail.file and is read at once.
+  const [cadImportFile, setCadImportFile] = useState(null);
+  const cadImportKey = useRef(0);
+  usePanelAction("geometry", ({ action, detail }) => {
+    if (action !== "cad-import") return;
+    if (detail?.file) cadImportKey.current += 1; // a newly sent drawing restarts an open dialog
+    setCadImportFile(detail?.file || null);
+    setShowCADImport(true);
+  });
+  const closeCADImport = () => { setShowCADImport(false); setCadImportFile(null); };
   const [cadExportBusy, setCadExportBusy] = useState(false);
   const [fitAfterCADImport, setFitAfterCADImport] = useState(false);
   const [tool, setTool] = useState("select");
@@ -1627,7 +1636,7 @@ export default function PoolGeometryDesigner() {
     restoreEngineeringSnapshot(next);
     // The underlay is a reference drawing kept outside undo history (it can be 50k+ entities).
     updateCadUnderlay(project.cad_underlay ?? null);
-    setShowCADImport(false);
+    closeCADImport();
     setFitAfterCADImport(true);
     setSaved(false);
     setSaveStatus(`Imported ${report.fileName}: ${report.imported} CAD fixtures, ${report.mode === "update" ? report.matched : 0} matched control records. Review the design, then SAVE PROJECT. Undo is available.`);
@@ -1904,7 +1913,7 @@ export default function PoolGeometryDesigner() {
     <div style={{ display:"flex", height:"100%", background:"#040810", color:"#cce8ff", fontFamily:"monospace", fontSize:"11px", overflow:"hidden" }}>
 
       {/* Left toolbar */}
-      {showCADImport && <CADImportDialog currentProject={buildProjectPayload()} onApply={applyCADDesign} onClose={() => setShowCADImport(false)} />}
+      {showCADImport && <CADImportDialog key={cadImportKey.current} initialFile={cadImportFile} currentProject={buildProjectPayload()} onApply={applyCADDesign} onClose={closeCADImport} />}
       <div style={{ width:220, flexShrink:0, borderRight:"1px solid #0a2030", display:"flex", flexDirection:"column", overflow:"auto" }}>
         <ProjectHeaderSection d={d} />
         <PoolTypeSection d={d} />

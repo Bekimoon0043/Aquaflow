@@ -17,10 +17,10 @@ const { resolveConfig } = require("./app-config");
 const { buildMenu, setCheckForUpdatesHook, setOpenShowHook } = require("./menu");
 const { initAutoUpdate, checkForUpdates } = require("./updater");
 const { startUiServer } = require("./ui-server");
-const { registerCadIpc } = require("./cad-native");
+const { registerCadIpc, MAX_CAD_BYTES } = require("./cad-native");
 // AF-NEXT-006 — atomic project save/open, autosave snapshots, unclean-exit detection.
 const { registerProjectIpc, acquireSessionLock, releaseSessionLock } = require("./project-files");
-const { createOpenQueue, READY_CHANNEL, OPEN_CHANNEL } = require("./open-queue");
+const { createOpenQueue, openPathFromArgv, isDrawingPath, readDrawing, READY_CHANNEL, OPEN_CHANNEL, DRAWING_CHANNEL } = require("./open-queue");
 const { registerRenderExportIpc, consumeVideoDestination } = require("./render-export");
 // Durable main-process log + crash records (Help → Open Logs Folder) and the startup
 // page-file / commit check shown as a banner in the UI.
@@ -115,14 +115,6 @@ function directorKeyEnv() {
   } catch { return {}; }
 }
 
-// AF-PKG-006 — extract a .aquashow path from a launch/second-instance argv.
-function showPathFromArgv(argv) {
-  const arg = (argv || []).find(
-    (a) => typeof a === "string" && /\.(aquashow|aqua|aquapkg)$/i.test(a)
-  );
-  return arg && fs.existsSync(arg) ? arg : null;
-}
-
 // Deliver an .aquashow to the renderer once it exists; queue it otherwise. A basic
 // readability check turns a corrupted/missing file into a dialog rather than a crash.
 function handleOpenShow(filePath) {
@@ -145,7 +137,10 @@ const openQueue = createOpenQueue({
   log: (m) => dbg(m),
   send: (filePath) => {
     if (!mainWindow || mainWindow.isDestroyed() || mainWindow.webContents.isDestroyed()) return false;
-    mainWindow.webContents.send(OPEN_CHANNEL, filePath);
+    if (isDrawingPath(filePath)) {
+      try { mainWindow.webContents.send(DRAWING_CHANNEL, readDrawing(filePath, MAX_CAD_BYTES)); }
+      catch (e) { dialog.showErrorBox("Cannot open drawing", `${e.message}\n${filePath}`); return true; }
+    } else mainWindow.webContents.send(OPEN_CHANNEL, filePath);
     if (mainWindow.isMinimized()) mainWindow.restore();
     mainWindow.focus();
     return true;
@@ -173,7 +168,7 @@ if (!gotLock) {
       if (mainWindow.isMinimized()) mainWindow.restore();
       mainWindow.focus();
     }
-    handleOpenShow(showPathFromArgv(argv));
+    handleOpenShow(openPathFromArgv(argv));
   });
   // macOS delivers file opens via this event (kept for a future Tier B mac build).
   app.on("open-file", (e, filePath) => { e.preventDefault(); handleOpenShow(filePath); });
@@ -463,7 +458,7 @@ async function boot() {
   registerRenderExportIpc({ ipcMain, dialog, getMainWindow });   // AF-3D-VID-002 PNG sequence
   installDownloadHandler();
   // AF-PKG-006 — capture a .aquashow passed on the initial launch command line.
-  handleOpenShow(showPathFromArgv(process.argv.slice(1)));
+  handleOpenShow(openPathFromArgv(process.argv.slice(1)));
   createSplash();
   try {
     const cfg = resolveConfig();

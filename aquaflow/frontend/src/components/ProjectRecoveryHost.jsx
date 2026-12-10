@@ -51,7 +51,7 @@ function pickBrowserFile(extensions) {
   });
 }
 
-export default function ProjectRecoveryHost() {
+export default function ProjectRecoveryHost({ onOpenDrawing } = {}) {
   const [recovery, setRecovery] = useState(null);
   const [assetReport, setAssetReport] = useState(null);
   const [toasts, setToasts] = useState([]);
@@ -113,6 +113,8 @@ export default function ProjectRecoveryHost() {
     return () => window.removeEventListener("keydown", block, true);
   }, [assetReport, recovery]);
 
+  const openDrawing = useRef(onOpenDrawing);
+  openDrawing.current = onOpenDrawing;
   // Desktop menu: Save / Save As / Package / Open.
   useEffect(() => {
     const api = typeof window !== "undefined" ? window.aquaflow : null;
@@ -123,6 +125,8 @@ export default function ProjectRecoveryHost() {
       api.onSaveAs?.(run(() => saveProject({ saveAs: true }))),
       api.onPackage?.(run(() => packageProject())),
       api.onOpenShow?.((filePath) => { openProjectPath(filePath).catch(() => {}); }),
+      // An AutoCAD drawing ("Send to AquaFlow"): the shell read it; hand it on as a File.
+      api.onOpenDrawing?.(({ name, bytes }) => openDrawing.current?.(new File([bytes], name))),
     ];
     // Only now can an OS-opened project be loaded: tell the main process to deliver any
     // file it queued at launch (or from a second instance) while the license gate was up.
