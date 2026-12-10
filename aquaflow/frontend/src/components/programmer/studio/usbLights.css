@@ -1,0 +1,11 @@
+/* USB lights dialog (UsbLightsButton.jsx) — builds on .pattern-builder and .site-sync. */
+.pattern-builder.usb-lights { top:132px; width:min(760px, 96vw); max-height:calc(100vh - 156px); overflow:auto; }
+.usb-lights .ul-row { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; flex-basis:100%; }
+.usb-lights .ul-row label { display:flex; align-items:center; gap:6px; color:var(--text-muted); }
+.usb-lights .ul-row select { max-width:290px; }
+.usb-lights input[type="number"] { width:64px; }
+.usb-lights .ul-layout { display:inline-flex; gap:4px; }
+.usb-lights .ul-layout input { width:110px; }
+.usb-lights .ul-list { flex-basis:100%; max-height:270px; overflow:auto; }
+.usb-lights .ss-table thead th { position:sticky; top:0; background:var(--bg-raised); }
+.usb-lights .ul-wrong, .usb-lights .ss-result .ul-wrong { color:#fbbf24; }

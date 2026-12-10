@@ -37,6 +37,13 @@ export const ARTICLES = [
     "Output must not exceed 44 Hz per universe (the DMX512 physical frame floor is ~22.7 ms). " +
     "The hardware verification tool confirms the exact bytes leaving the socket against a " +
     "simulated node."),
+  a("usb-lights", "Lights on a USB-DMX Cable", "Hardware",
+    ["usb", "dmx", "cable", "enttec", "lights", "address", "direct"], ["show_programmer"],
+    "Show Studio can play lights straight from the computer: USB-DMX cable, then the lights, with no " +
+    "Art-Net node and no PLC. Open USB lights in the Show Studio toolbar, choose the cable, set the " +
+    "lights' channels and addresses (the same address as on the real light), then Connect. The lights " +
+    "follow the playhead. They go dark on Blackout, on E-stop and when Show Studio closes. One cable " +
+    "carries 512 channels, up to 4 cables; only lights are sent, never pumps, valves, flame or lasers."),
   a("safety", "Safety System", "Hardware",
     ["safety", "estop", "permit", "interlock", "gate"], ["safety", "operator"],
     "Every hardware emit passes the output-path safety gate: without a master permit ALL channels " +

@@ -44,6 +44,7 @@ hiddenimports += collect_submodules("snap7")
 hiddenimports += collect_submodules("asyncua")
 hiddenimports += collect_submodules("pycomm3")
 hiddenimports += collect_submodules("cryptography")
+hiddenimports += collect_submodules("serial")     # USB-DMX cables; platform back-ends load by name
 hiddenimports += ["OpenSSL", "OpenSSL.crypto", "sortedcontainers", "dateutil", "pytz", "aiosqlite"]
 # AF-CAD-010/020: ezdxf (MIT) — services/cad/importer.py + exporter.py. ezdxf loads entity
 # classes, the recover module and its fonts/pattern data by name at runtime. The add-ons

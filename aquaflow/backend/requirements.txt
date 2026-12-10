@@ -16,6 +16,8 @@ python-snap7>=3.0
 asyncua>=1.1
 pycomm3>=1.2
 aiomqtt>=1.2.0
+# USB-DMX cables (protocols/usb_dmx.py): pyserial, BSD-3-Clause. Bundled into the engine.
+pyserial>=3.5,<4
 # Core numeric layer
 numpy>=1.26.0
 # CAD import/export (AF-CAD-010/020): ezdxf — MIT licence (github.com/mozman/ezdxf).

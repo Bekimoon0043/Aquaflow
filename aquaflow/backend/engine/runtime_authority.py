@@ -38,12 +38,13 @@ class RuntimeAuthority:
         self._device_manager = None
         self._siemens_sites = None
         self._vfd = None
+        self._usb_lights = None
         self._last_trip: dict | None = None
         self._last_recovery: dict | None = None
 
     def register(self, *, safety=None, show_engine=None, protocol_bus=None,
                  hardware_output=None, device_manager=None, siemens_sites=None,
-                 vfd=None) -> "RuntimeAuthority":
+                 vfd=None, usb_lights=None) -> "RuntimeAuthority":
         """Register output actors. Idempotent; only non-None args overwrite."""
         if safety is not None:
             self._safety = safety
@@ -59,6 +60,8 @@ class RuntimeAuthority:
             self._siemens_sites = siemens_sites
         if vfd is not None:
             self._vfd = vfd
+        if usb_lights is not None:
+            self._usb_lights = usb_lights
         return self
 
     async def _invoke(self, results: dict, name: str, target, method: str, *args,
@@ -92,6 +95,8 @@ class RuntimeAuthority:
         await self._invoke(results, "protocol_bus", self._protocol_bus, "emergency_stop")
         # 4. zero the hardware output manager
         await self._invoke(results, "hardware_output", self._hardware_output, "blackout_all")
+        if self._usb_lights is not None:
+            await self._invoke(results, "usb_lights", self._usb_lights, "emergency_stop")
         # 5. best-effort device-manager safe stop (no-op if it exposes no E-stop —
         #    this is what previously crashed the WS handler with AttributeError)
         await self._invoke(results, "device_manager", self._device_manager, "emergency_stop")
@@ -114,6 +119,8 @@ class RuntimeAuthority:
         results: dict = {}
         await self._invoke(results, "protocol_bus", self._protocol_bus, "blackout")
         await self._invoke(results, "hardware_output", self._hardware_output, "blackout_all")
+        if self._usb_lights is not None:
+            await self._invoke(results, "usb_lights", self._usb_lights, "blackout")
         if self._siemens_sites is not None:
             await self._invoke(results, "siemens_sites", self._siemens_sites, "blackout")
         trip = {"kind": "blackout", "source": source, "at": time.time(), "results": results}

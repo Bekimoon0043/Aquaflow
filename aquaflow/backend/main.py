@@ -49,6 +49,7 @@ from api.routes.weather import router as weather_router
 from api.routes.mobile import router as mobile_router
 from api.routes.collab import router as collab_router
 from api.routes.dmx import router as dmx_router
+from api.routes.usb_dmx import router as usb_dmx_router, usb_lights
 from api.routes.hardware import router as hardware_router
 from api.routes.deploy import router as deploy_router
 from api.routes.cue import router as cue_router
@@ -246,7 +247,8 @@ async def lifespan(app: FastAPI):
     # AF-HUB-006B — register the live safety kernel + hardware output with the single
     # runtime authority so every E-stop path halts the complete set (idempotent).
     from engine.runtime_authority import runtime_authority
-    runtime_authority.register(safety=safety, hardware_output=hardware_output)
+    runtime_authority.register(safety=safety, hardware_output=hardware_output, usb_lights=usb_lights)
+    usb_lights.set_safety_kernel(safety)
 
     # AF-HUB-007B — register the live safety kernel with the runtime health monitor.
     from services.operations.runtime_health import runtime_health
@@ -291,6 +293,7 @@ async def lifespan(app: FastAPI):
     from api.routes.ican import shutdown_ican
     await shutdown_ican()
     await siemens_runtime.close()
+    await asyncio.to_thread(usb_lights.disconnect)   # sends darkness, then frees the port
     await safety.stop()
     await transport.stop_loop()
     await show_engine.stop()
@@ -482,6 +485,7 @@ app.include_router(weather_router,          prefix="/api/weather",    tags=["Wea
 app.include_router(mobile_router,           prefix="/api/mobile",     tags=["Mobile"])
 app.include_router(collab_router,           prefix="/api/collab",     tags=["Collaboration"])
 app.include_router(dmx_router,              prefix="/api/dmx",        tags=["DMX"])
+app.include_router(usb_dmx_router,          prefix="/api/usb-dmx",    tags=["USB-DMX"])
 app.include_router(hardware_router,         prefix="/api/hardware",   tags=["Hardware"])
 app.include_router(deploy_router,           prefix="/api/deploy",     tags=["Deploy"])
 app.include_router(cue_router,              prefix="/api/cues",       tags=["Cues"])

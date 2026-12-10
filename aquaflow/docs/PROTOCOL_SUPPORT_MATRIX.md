@@ -25,6 +25,17 @@ match it (and the live `GET /api/hardware/protocols` endpoint).
 | OPC UA | **UNSUPPORTED** (as a bus transport) | No protocol-bus transport exists. The separate **PLC subsystem** drives OPC UA servers for real since 1.2.5: `plc/plc_engine.py::OPCUADriver` on the bundled `asyncua` library, typed reads/writes by NodeId, tested against an asyncua server (`tests/test_plc_libraries.py`). That PLC tag client is not a show-output transport and does not change this row. |
 | BACnet | **UNSUPPORTED** | No implementation exists. |
 
+### USB-DMX cables (Show Studio lights only, not a protocol-bus transport)
+
+| Cable | Tier | Notes |
+| --- | --- | --- |
+| ENTTEC DMX USB Pro and compatibles | **REAL** | `protocols/usb_dmx.py` + `engine/usb_lights.py`. Message format tested against a simulated box; not yet run on a physical cable. |
+| ENTTEC Open DMX USB / FTDI RS485 cables | **REAL** | Same files; the computer makes the break and 250 kbit/s 8N2. Order and timing unit-tested; not yet run on a physical cable. |
+
+Lights only (other fixtures are refused). Gated by the safety kernel's `lighting_enable`, not by the
+master permit, so using it never arms the water. Dark on E-stop, blackout, dry run, or 3 s without a
+playhead report from Show Studio.
+
 ### Discovery-only protocols (read-only identification, not show transports)
 
 | Protocol | Tier | Notes |

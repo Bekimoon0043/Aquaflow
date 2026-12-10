@@ -1,5 +1,16 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-10: Show Studio lights straight from the computer on a USB-DMX cable (no Art-Net node, no PLC)**
+
+- **Found:** Show Studio light programming never reached any PC light output. Studio clips live in `programmer.timelineClips`, which is not sent to the show engine, and the Art-Net path drops the type `lighting_master`. The site sync option "Art-Net from the AquaFlow PC" only changes timing.
+- **New:** toolbar button **USB lights** (`studio/UsbLightsButton.jsx`, rules in `hardware/usbDmx.js`, saved in `studio.site.usbDmx`): choose the cable, channels and address of each light, "Give every light its own address", test colours, blackout. The lights follow the playhead and hold the look when paused.
+- **Engine:** `protocols/usb_dmx.py` (DMX USB Pro type and Open DMX / FTDI type, found automatically), `engine/usb_lights.py` (the canonical show frame at 40 Hz, channel layouts with D R G B W and fixed values), `/api/usb-dmx/*`. New dependency: pyserial (requirements and engine spec).
+- **Safety:** lights only. Dark on E-stop, blackout (held until "Lights on again"), dry run, 3 s without Show Studio, and on exit. Uses `lighting_enable`, not the master permit, so it never arms the water.
+- **Limits:** 4 cables (about 512 four-channel lights). No pan / tilt / gobo. Show Studio must stay open; scheduled shows do not use the cable.
+- **Verified:** backend 1,572 passed, frontend 226 files / 2,230 passed, production build OK. The real UI and API with the Lebu 4-groups show and a simulated Pro box: 128 lights, every channel equal to the app's own evaluator at three paused times, about 38 frames/s.
+- **Not verified:** no physical cable or light. The Open DMX timing on real hardware. Not in an installer yet.
+- **Not done:** Art-Net output of Show Studio lights (same cause as above); Art-Net channel layouts and universe numbering.
+
 **2026-12-10: Research - easier water patterns, light patterns and timeline (no product code changed)**
 
 - Report: `docs/research/easy-pattern-and-timeline-design.md` (walkthrough of the dev build with the Lebu 4-stems show, comparison with other tools, 10 ideas, staged order).
