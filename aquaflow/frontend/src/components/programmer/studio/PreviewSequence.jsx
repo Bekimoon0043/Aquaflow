@@ -8,6 +8,8 @@ import PatternCreator from './PatternCreator';
 import { ColourControl, WavesNote } from './patternControls';
 import { directionNames } from '../../../show/patterns/lineGeometry';
 import { fitChanges, fitInfo } from '../../../show/patterns/fitPattern';
+import useEngineeringStore from '../../../store/engineeringStore';
+import { outsideCount, swingInside } from '../../../show/patterns/swingReach';
 import { MOTION_PATHS, MOTION_SIDES, cleanMotion, motionSpeedReport } from '../../../show/patterns/motionPatterns';
 import MusicLanes, { MUSIC_LANE_H, useMusicLanes } from './MusicLanes';
 import PlanStrip, { PLAN_STRIP_H } from './PlanStrip';
@@ -130,6 +132,10 @@ function FieldInspector({ block, groups, members, onLamps, onPatch, onPatchLive 
 function MotionInspector({ block, members, onPatch, onPatchLive }) {
   const m = cleanMotion(block.motion.motion), f = block.water.field || {}, lightField = block.lights?.field || {};
   const speed = useMemo(() => motionSpeedReport(block.motion.motion, { ...block.motion.field, order: block.motion.order }, members), [block.motion, members]);
+  const basins = useEngineeringStore(s => s.basins);
+  const outside = useMemo(() => outsideCount(m, f, members, basins, block.motion.order), [block, members, basins]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [tooNear, setTooNear] = useState(false); // not even a small swing stays inside
+  useEffect(() => setTooNear(false), [block.motion, block.water]);
   const motion = key => (v, live) => (live ? onPatchLive : onPatch)({ motion: { ...m, [key]: v } });
   const field = key => (v, live) => (live ? onPatchLive : onPatch)({ field: { ...f, [key]: v } });
   return <>
@@ -146,6 +152,9 @@ function MotionInspector({ block, members, onPatch, onPatchLive }) {
     <Num label="Seconds per movement" value={f.period} min={0.5} max={30} step={0.1} suffix="s" onChange={field('period')} />
     <label className="seq-check"><input type="checkbox" checked={f.path === 'around'} onChange={e => onPatch({ field: { ...f, path: e.target.checked ? 'around' : 'together', ...(e.target.checked && !f.crests ? { crests: 1 } : {}) } })} /> One nozzle after another</label>
     <label className="seq-check"><input type="checkbox" checked={!!f.opposite} onChange={e => field('opposite')(e.target.checked)} /> Neighbours move opposite</label>
+    {outside > 0 && <p className="seq-hint seq-warn" role="status">{outside === 1 ? '1 nozzle throws' : `${outside} nozzles throw`} water outside the pool.{' '}
+      {tooNear ? 'They stand too near the edge for this height: make the water lower too.'
+        : <button type="button" onClick={() => { const inside = swingInside(m, f, members, basins, block.motion.order); if (inside) onPatch({ motion: inside }); else setTooNear(true); }}>Make the swing smaller</button>}</p>}
     {speed.limited && <p className="seq-hint seq-warn">These nozzles turn up to {speed.drive.toFixed(0)}° per second, so the movement runs {Math.round((1 - speed.scale) * 100)}% slower than set.</p>}
     <div className="seq-section">Water height</div>
     <Num label="Lowest" value={f.low} min={0} max={100} suffix="%" onChange={field('low')} />

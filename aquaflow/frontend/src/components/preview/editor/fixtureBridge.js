@@ -395,6 +395,19 @@ export const FIXTURE_PALETTE = [
   { key: "distributor", label: "Distributor", type: NODE_TYPES.DISTRIBUTOR, props: { engineeringType: "distributor" } },
 ];
 
+const MOTION_KEYS = ["axisCount", "motionAxis", "motionPattern", "angleRangeDeg", "swingRangeDeg", "panRangeDeg", "tiltRangeDeg", "liftStrokeMm", "speedDegSec", "maxSpeedDegS"];
+/**
+ * Props for a nozzle that changes to another kind. Its own height, valve and pump links stay;
+ * the swing data comes with a moving kind and leaves with it.
+ */
+export function changeNozzleKind(props, nozzleType) {
+  const next = FIXTURE_PALETTE.find(f => f.type === NODE_TYPES.NOZZLE && f.props.nozzleType === nozzleType)?.props;
+  if (!next) return {};
+  const own = Object.fromEntries(Object.entries(props?.engineering || {}).filter(([key]) => !MOTION_KEYS.includes(key)));
+  return { nozzleType, engineeringType: next.engineeringType, assetId: equipmentAssetForEngineeringType(next.engineeringType)?.id || null,
+    engineering: { ...(next.engineering || {}), ...own } };
+}
+
 /** Look up a palette entry and turn it into a node spec ready for SceneEditor.dropAt. */
 export function paletteSpec(key, index = 0) {
   const item = FIXTURE_PALETTE.find(f => f.key === key);

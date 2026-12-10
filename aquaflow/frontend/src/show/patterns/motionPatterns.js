@@ -142,7 +142,7 @@ export function motionPoint(motion, field, g, t) {
     default: x = Math.cos(a); y = Math.sin(a);
   }
   let roll = m.centreRollDeg;
-  if (m.axes >= 3 && m.rollMode === 'spin') roll += m.rollDirection * m.rollRpm * 6 * t + (m.rollFollowGroup ? -phase * 360 : 0);
+  if (m.axes >= 3 && m.rollMode === 'spin') roll += (m.rollDirection < 0 || m.rollRpm < 0 ? -1 : 1) * Math.abs(m.rollRpm) * 6 * t + (m.rollFollowGroup ? -phase * 360 : 0);
   if (m.axes >= 3 && m.rollMode === 'sway') roll += m.rollAmplitudeDeg * Math.sin(a - (m.rollFollowGroup ? phase * TAU : 0));
   return { pan: side * (m.centrePanDeg + x * m.panAmplitudeDeg), tilt: m.centreTiltDeg + y * m.tiltAmplitudeDeg, roll: m.sides === 'mirror' && side < 0 ? -roll : roll };
 }

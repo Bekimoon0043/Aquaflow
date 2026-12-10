@@ -4,7 +4,7 @@ import {
   graphToNozzles, graphToLights, importDesign, exportDesign,
   importEngineeringFixtures, importSiteModels, graphToEngineeringFixtures, graphToSiteModels,
   reconcileEngineeringGraph,
-  FIXTURE_PALETTE, paletteSpec,
+  FIXTURE_PALETTE, changeNozzleKind, paletteSpec,
 } from "../fixtureBridge";
 
 beforeEach(() => __resetIds());
@@ -352,5 +352,20 @@ describe("fixture palette", () => {
     const b = paletteSpec("light");
     a.props.intensity = 0.1;
     expect(b.props.intensity).toBe(0.85);
+  });
+});
+
+describe("changing the kind of a nozzle", () => {
+  const own = { jetHeightM: 2.5, solenoidValveId: "valve-3" };
+  it("gives a moving kind its swing data and keeps the nozzle's own height and valve", () => {
+    const moving = changeNozzleKind({ nozzleType: "jet_1d", engineering: own }, "motion_2d");
+    expect(moving).toMatchObject({ nozzleType: "motion_2d", engineeringType: "motion_nozzle_2d_pan_tilt_motor", engineering: { ...own, axisCount: 2, panRangeDeg: 360 } });
+    const three = changeNozzleKind(moving, "motion_3d");
+    expect(three.engineering).toMatchObject({ ...own, axisCount: 3 });
+  });
+  it("takes the swing data away again for a fixed kind", () => {
+    const fixed = changeNozzleKind(changeNozzleKind({ engineering: own }, "motion_2d"), "geyser");
+    expect(fixed).toMatchObject({ engineeringType: "nozzle_geyser", engineering: own });
+    expect(fixed.engineering.axisCount).toBeUndefined();
   });
 });

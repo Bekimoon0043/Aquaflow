@@ -58,6 +58,15 @@ describe('patterns for each kind of nozzle', () => {
     fireEvent.click(screen.getByLabelText(/One nozzle after another/));
     expect(motion().field.path).toBe('around');
   });
+  it('says when a swing throws water outside the pool, and makes it smaller on request', () => {
+    act(() => useEngineeringStore.setState({ basins: [{ id: 'a', outer: [{ x: 2, y: 0 }, { x: 13, y: 0 }, { x: 13, y: 12 }, { x: 2, y: 12 }], holes: [] }] }));
+    add('one', '1D', 'Swing together');
+    expect(screen.getByText(/nozzles throw water outside the pool/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Make the swing smaller' }));
+    expect(recipes().find(r => r.effect === 'motion').motion.amplitudeDeg).toBeLessThan(35);
+    expect(screen.queryByText(/outside the pool/)).toBeNull();
+    act(() => useEngineeringStore.setState({ basins: [] }));
+  });
   it('a 3D look goes to the 3D nozzles', () => {
     add('three', '3D', 'Propeller');
     expect(recipes().find(r => r.effect === 'motion')).toMatchObject({ groupId: 'three', motion: { axes: 3, rollMode: 'spin' } });

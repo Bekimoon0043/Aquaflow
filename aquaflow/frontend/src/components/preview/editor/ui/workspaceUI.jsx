@@ -13,7 +13,7 @@
 
 import { useEffect, useState, useCallback, useRef } from "react";
 import { NODE_TYPES } from "../sceneGraph";
-import { FIXTURE_PALETTE, paletteSpec } from "../fixtureBridge";
+import { FIXTURE_PALETTE, changeNozzleKind, paletteSpec } from "../fixtureBridge";
 import { TOOLS, SHORTCUTS } from "../editorSnapping";
 import { BUILTIN_MODELS, importGlb, listImportedModels } from "../../modelLibrary";
 
@@ -425,11 +425,7 @@ function FixtureProps({ editor, node }) {
         <div style={label}>Nozzle</div>
         <select
           value={node.props.nozzleType || "jet_1d"}
-          onChange={e => {
-            // The kind, its channels and its data belong together: a swing nozzle needs all three.
-            const { nozzleType, engineeringType, engineering } = types.find(t => t.props.nozzleType === e.target.value).props;
-            editor.setNodeProps(node.id, { nozzleType, engineeringType, ...(engineering ? { engineering } : {}) }, "nozzleType");
-          }}
+          onChange={e => editor.setNodeProps(node.id, changeNozzleKind(node.props, e.target.value), "nozzleType")}
           style={{
             width: "100%", padding: "3px 4px", background: "#010409",
             border: `1px solid ${C.line}`, borderRadius: 3, color: C.bright,
