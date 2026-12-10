@@ -1,5 +1,17 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-10: AquaFlow Studio 1.2.106 - AutoCAD made simple: type AF, press Send to AquaFlow**
+
+- **Why:** the plugin needed a template, layer names and a dozen commands. In the user's AutoCAD Electrical the template made an Electrical project, and the command line and cursor prompts were hidden, so printed instructions were never seen.
+- **Plugin** (`aquaflow/tools/autocad/aquaflow_easy.lsp`): `AF` opens one window in any drawing. Basin (rectangle, circle, free shape, island), items (one by one, in a circle, in a line), outlines and symbols that are already drawn, pipe, other depth, land, undo, Send. Sizes in metres. Prompts show at the cursor while it runs. The user's own objects are not changed.
+- **Send:** writes only the AF- objects to `Documents\AquaFlow\<drawing> - AquaFlow.dwg` and starts AquaFlow with it. Items carry a permanent id (`cad-<drawing>-<handle>`), so sending again updates the same items.
+- **Desktop:** `.dwg` / `.dxf` on the command line or from a second instance go through the open queue. The main process reads the file and sends `{ name, bytes }` (`open-drawing`).
+- **Import:** a drawing made only with AF- layers shows a short list (`engineering/cadReadySummary.js`) and, when a design is open, asks: update / add, or start new. The full review is behind Show details and unchanged for other drawings.
+- **Verified:** frontend 230 files / 2,262, desktop 61 and the full backend suite passed. Most of the AF window in real AutoCAD Electrical 2024 (rectangle, circle and line placement, one by one, undo, Esc, pipe, existing symbols, outline from separate lines, Send). That sent DWG in the installed 1.2.106: opened at start, imported 17 items, sent again to the running app, 17 of 17 matched.
+- **Not verified:** Circle, Free shape, Island, Other depth and Land buttons were not pressed in AutoCAD. The Send button and the installed app were tested one after the other with the same file, not in one click. AutoCAD versions other than 2024.
+- **Know:** AutoCAD asks about unsigned files in the plugin folder after each plugin update; the user chooses Always Load. An update keeps items that were deleted in AutoCAD, and keeps the AquaFlow type when an item was changed to another type in AutoCAD.
+- **Also in 1.2.106:** the USB-DMX lights and the live looks below (first installer with them).
+
 **2026-12-10: Easier timeline, stage 1 - the five fixes and live looks on the real fountain**
 
 - **Live looks** (`studio/LooksShelf.jsx`, `show/patterns/looks.js`): "+ Add pattern" in the 3D show timeline opens a shelf over the lanes. Every ready-made wave and "My pattern" is a moving picture of the project's own jets. Point at one: it plays in the 3D view without the song, and the playhead stays where it is. Click: it is added at the playhead. Choose the group, the lights, the colour, or lights only. A label says when on/off valves or a shared pump limit the real water.
