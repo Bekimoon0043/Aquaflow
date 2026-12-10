@@ -156,11 +156,18 @@ export function isWaterItem(item) {
   const track = primaryTrack(item, 'level');
   return !!track && WATER_TRACKS.test(track.type) && !['fire', 'fog', 'laser'].includes(info?.category);
 }
+/**
+ * A jet people see: water, but not the pump, valve or solenoid behind it. Waves move jets only
+ * (fieldChannels gives pumps and valves nothing; their valves and pumps follow the jets).
+ */
+export const isJetItem = item => isWaterItem(item) && !/pump|valve|solenoid/i.test(String(item.type || ''));
 const programmable = item => (item.tracks || []).length > 0;
 
 export const QUICK_WATER = 'quick:water', QUICK_LIGHTS = 'quick:lights';
 export function quickGroups(items) {
-  const water = items.filter(i => isWaterItem(i) && programmable(i));
+  // Jets only: a design without jets (pumps or valves alone) still gets them as a group.
+  const jets = items.filter(i => isJetItem(i) && programmable(i));
+  const water = jets.length ? jets : items.filter(i => isWaterItem(i) && programmable(i));
   const lights = items.filter(i => isLightItem(i) && programmable(i));
   return [
     { id: QUICK_WATER, name: 'All water jets', quick: true, memberFixtureIds: orderMembers(water.map(i => i.id), items, 'clockwise').map(i => i.id), orderMode: 'clockwise', color: '#65d9d0' },

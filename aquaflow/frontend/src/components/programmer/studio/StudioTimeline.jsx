@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, useEffect } from 'react';
+import useProjectStore from '../../../store/projectStore';
 import { groupFlag, snapBeat } from '../../../show/showModel';
 import { deviceRows, worstLevel } from '../../../hardware/plcLimits';
 import { CAMERA_ROW_HEIGHT, CameraLaneControls, CameraLaneRow } from '../../preview/camera/CameraLane';
@@ -38,7 +39,10 @@ export default function StudioTimeline({ studio, items, time, audioBuffer, selec
     window.addEventListener('keydown', close);
     return () => { window.removeEventListener('pointerdown', close); window.removeEventListener('keydown', close); };
   }, [menu]);
-  const [cameraOpen, setCameraOpen] = useState(true);
+  // Open from the start only when the show has camera moves: the room belongs to the patterns.
+  const hasCameraKeys = useProjectStore(s => (s.render?.cameraTrack?.keys?.length || 0) > 0);
+  const [cameraChoice, setCameraOpen] = useState(null);
+  const cameraOpen = cameraChoice ?? hasCameraKeys;
   const [cameraKeyId, setCameraKeyId] = useState(null);
   const selection = useMemo(() => new Set(selectedIds), [selectedIds]);
   const laneTop = HEADER + (audioBuffer ? 44 : 0);
@@ -46,15 +50,28 @@ export default function StudioTimeline({ studio, items, time, audioBuffer, selec
   const end = Math.max(30, audioBuffer?.duration || 0, ...studio.recipes.map(r => r.start + r.duration), ...studio.legacyClips.map(c => c.startTime + c.duration));
   const duration = Math.ceil((end + 5) / 10) * 10;
   const groupById = useMemo(() => new Map(studio.groups.map(g => [g.id, g])), [studio.groups]);
+  // Groups without patterns are folded away under one row. Groups made while this timeline is
+  // open stay in view, ready for their first pattern.
+  const [showEmpty, setShowEmpty] = useState(false);
+  const firstGroups = useRef(null);
+  const firstIds = firstGroups.current;
+  if (!firstIds || (studio.groups.length && !studio.groups.some(g => firstIds.has(g.id)))) firstGroups.current = new Set(studio.groups.map(g => g.id));
   const rows = useMemo(() => {
     const result = [], visited = new Set();
+    const busy = new Set();
+    const keep = id => { for (let g = groupById.get(id); g && !busy.has(g.id); g = groupById.get(g.parentId)) busy.add(g.id); };
+    studio.recipes.forEach(r => keep(r.groupId));
+    studio.groups.forEach(g => { if (!firstGroups.current.has(g.id)) keep(g.id); });
+    const hasShow = studio.recipes.length > 0 || studio.legacyClips.length > 0;
+    // Folded at every level: an empty group under a busy one would push the patterns out of view too.
+    const folded = new Set(hasShow ? studio.groups.filter(g => !busy.has(g.id)).map(g => g.id) : []);
     const visit = (group, depth = 0) => {
       if (visited.has(group.id)) return;
       visited.add(group.id);
       result.push({ ...group, key: group.id, depth, clips: studio.recipes.filter(r => r.groupId === group.id), group: true });
-      if (!collapsed.has(group.id)) studio.groups.filter(g => g.parentId === group.id).forEach(g => visit(g, depth + 1));
+      if (!collapsed.has(group.id)) studio.groups.filter(g => g.parentId === group.id && !folded.has(g.id)).forEach(g => visit(g, depth + 1));
     };
-    studio.groups.filter(g => !groupById.has(g.parentId)).forEach(g => visit(g));
+    studio.groups.filter(g => !groupById.has(g.parentId) && !folded.has(g.id)).forEach(g => visit(g));
     const hidden = group => {
       const seen = new Set(); let parent = groupById.get(group.parentId);
       while (parent && !seen.has(parent.id)) {
@@ -63,13 +80,17 @@ export default function StudioTimeline({ studio, items, time, audioBuffer, selec
       }
       return false;
     };
-    studio.groups.forEach(g => { if (!visited.has(g.id) && !hidden(g)) visit(g); });
+    studio.groups.forEach(g => { if (!visited.has(g.id) && !folded.has(g.id) && !hidden(g)) visit(g); });
+    if (folded.size) {
+      result.push({ key: 'empty-groups', name: `Groups without patterns (${folded.size})`, clips: [], emptyGroups: true });
+      if (showEmpty) studio.groups.filter(g => folded.has(g.id)).forEach(g => result.push({ ...g, key: g.id, depth: 1, clips: [], group: true, plain: true }));
+    }
     if (studio.legacyClips.length) {
       result.push({ key: 'legacy', name: details ? `Fixture clips (${studio.legacyClips.length}) · one row per device` : `Fixture clips (${studio.legacyClips.length})`, clips: details ? [] : studio.legacyClips, legacy: true, heading: details });
       if (details) for (const row of deviceRows(studio.legacyClips, items)) result.push({ ...row, legacy: true, depth: 1 });
     }
     return result;
-  }, [studio, collapsed, details, items, groupById]);
+  }, [studio, collapsed, details, items, groupById, showEmpty]);
   useEffect(() => { const o = new ResizeObserver(() => setScroll(s => ({ ...s, width: ref.current.clientWidth, height: ref.current.clientHeight }))); o.observe(ref.current); return () => o.disconnect(); }, []);
   const start = Math.max(0, Math.floor((scroll.y - rowTop) / ROW) - 2);
   const visible = rows.slice(start, start + Math.ceil(scroll.height / ROW) + 5);
@@ -141,7 +162,8 @@ export default function StudioTimeline({ studio, items, time, audioBuffer, selec
         {visible.map((row, offset) => <div key={row.key} className={`sp-track ${row.group ? 'sp-track-group' : ''}`} style={{ top: rowTop + (start + offset) * ROW, height: ROW, width: LABEL + duration * zoom }}
           onDoubleClick={e => { if (!row.group || !onAddPattern || e.target.closest('.sp-clip,.sp-track-label')) return; onAddPattern(row.id, snap(timeAt(e))); }}>
           <div className="sp-track-label" style={{ left: scroll.x, width: LABEL, paddingLeft: 8 + (row.depth || 0) * 12 }}>
-            {row.group && <button aria-label={`Fold ${row.name}`} onClick={() => setCollapsed(old => { const s = new Set(old); s.has(row.id) ? s.delete(row.id) : s.add(row.id); return s; })}>{collapsed.has(row.id) ? '▸' : '▾'}</button>}
+            {row.group && !row.plain && <button aria-label={`Fold ${row.name}`} onClick={() => setCollapsed(old => { const s = new Set(old); s.has(row.id) ? s.delete(row.id) : s.add(row.id); return s; })}>{collapsed.has(row.id) ? '▸' : '▾'}</button>}
+            {row.emptyGroups && <button aria-expanded={showEmpty} aria-label={`${showEmpty ? 'Hide' : 'Show'} groups without patterns`} onClick={() => setShowEmpty(v => !v)}>{showEmpty ? '▾' : '▸'}</button>}
             <span title={row.name}>{row.name}</span>
             {row.group && onAddPattern && <button className="sp-track-add" aria-label={`Add a pattern to ${row.name}`} title="Add a pattern for this group at the playhead (or double-click the row)" onClick={() => onAddPattern(row.id, snap(time))}>＋</button>}
             {row.group && <div className="sp-track-toggles">{[['muted', 'M'], ['solo', 'S'], ['locked', 'L']].map(([key, label]) => <button key={key} aria-label={`${key} ${row.name}`} aria-pressed={!!row[key]} onClick={() => onGroupPatch(row.id, { [key]: !row[key] })}>{label}</button>)}</div>}

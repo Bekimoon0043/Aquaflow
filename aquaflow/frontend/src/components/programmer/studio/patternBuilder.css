@@ -1,5 +1,5 @@
 /* Pattern builder — non-modal floating panel so the 3D preview stays visible. */
-.pattern-builder { position:fixed; top:72px; right:16px; z-index:60; width:min(372px, calc(100vw - 32px)); max-height:calc(100vh - 96px); overflow:auto;
+.pattern-builder { position:fixed; top:72px; right:16px; z-index:600; width:min(372px, calc(100vw - 32px)); max-height:calc(100vh - 96px); overflow:auto;
   display:flex; flex-direction:column; gap:8px; padding:12px; border:1px solid var(--border-accent, var(--border-mid)); border-radius:8px;
   background:var(--bg-panel); color:var(--text-primary); box-shadow:0 14px 40px rgba(0,0,0,.45); font:12px/1.4 var(--font-body); }
 .pattern-builder button, .pattern-builder input, .pattern-builder select { font:inherit; color:var(--text-button); border:1px solid var(--border-mid); border-radius:5px; background:var(--bg-raised); min-height:27px; }
@@ -73,7 +73,7 @@
 .pb-sync-hint { color:var(--brand-gold-pale, var(--accent)); }
 .pb-error { color:var(--amber, #e9a23b); font-size:10.5px; }
 .sp-marker.section { background:color-mix(in srgb, var(--accent) 28%, transparent); font-weight:700; }
-.sp-clip-menu { position:fixed; z-index:70; display:flex; flex-direction:column; min-width:150px; padding:4px; border:1px solid var(--border-mid); border-radius:6px; background:var(--bg-panel); box-shadow:0 10px 30px rgba(0,0,0,.45); }
+.sp-clip-menu { position:fixed; z-index:620; display:flex; flex-direction:column; min-width:150px; padding:4px; border:1px solid var(--border-mid); border-radius:6px; background:var(--bg-panel); box-shadow:0 10px 30px rgba(0,0,0,.45); }
 .sp-clip-menu button { text-align:left; border:0; background:none; color:var(--text-button); padding:5px 8px; border-radius:4px; cursor:pointer; font:inherit; font-size:12px; }
 .sp-clip-menu button:hover { background:var(--bg-raised); }
 .preview-timeline-song { font-size:10.5px; color:var(--text-muted); max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:help; }

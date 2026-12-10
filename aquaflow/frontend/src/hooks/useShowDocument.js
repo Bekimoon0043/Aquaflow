@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import useProjectStore from '../store/projectStore';
+import { useStudioHistory } from '../store/studioHistory';
 import { compileStudio, readStudio } from '../show/showModel';
 
 export default function useShowDocument(items) {
@@ -7,7 +8,8 @@ export default function useShowDocument(items) {
   const savedProgrammer = useProjectStore(s => s.programmer);
   const [studio, setStudio] = useState(() => readStudio(useProjectStore.getState().programmer));
   const [resolved, setResolved] = useState({ clips: [], issues: [], pending: true });
-  const history = useRef({ undo: [], redo: [] });
+  // Undo steps are shared with the 3D show timeline (studioHistory.js).
+  const canUndo = useStudioHistory(s => s.undo.length > 0), canRedo = useStudioHistory(s => s.redo.length > 0);
   const current = useRef(studio);
   current.current = studio;
   const loaded = useRef(revision);
@@ -24,7 +26,6 @@ export default function useShowDocument(items) {
     if (loaded.current === revision) return;
     loaded.current = revision;
     request.current++;
-    history.current = { undo: [], redo: [] };
     const next = readStudio(useProjectStore.getState().programmer);
     current.current = next;
     setStudio(next);
@@ -34,9 +35,10 @@ export default function useShowDocument(items) {
   // hydrate that external edit instead of letting this local draft overwrite it.
   useEffect(() => {
     const next = readStudio(savedProgrammer);
+    // Edits from the 3D show timeline keep their undo steps; any other change starts afresh.
+    useStudioHistory.getState().follow(savedProgrammer);
     if (JSON.stringify(next) === JSON.stringify(current.current)) return;
     request.current++;
-    history.current = { undo: [], redo: [] };
     current.current = next;
     setStudio(next);
   }, [savedProgrammer]);
@@ -66,8 +68,9 @@ export default function useShowDocument(items) {
     return () => { active = false; clearTimeout(timer); };
   }, [studio, items, workerReady]);
 
-  const persist = next => {
+  const persist = (next, previous = null) => {
     current.current = next;
+    useStudioHistory.getState().wrote(next, previous);
     const project = useProjectStore.getState();
     project.rememberProgrammer({ ...project.programmer, studio: next });
     setStudio(next);
@@ -75,24 +78,15 @@ export default function useShowDocument(items) {
   const change = action => {
     const previous = current.current;
     const next = typeof action === 'function' ? action(previous) : action;
-    history.current.undo.push(previous);
-    if (history.current.undo.length > 60) history.current.undo.shift();
-    history.current.redo = [];
     // Persist editable sources immediately; resolved clips follow from the worker.
-    persist(next);
+    persist(next, previous);
   };
-  const undo = () => {
-    const next = history.current.undo.pop();
-    if (!next) return;
-    history.current.redo.push(current.current);
-    persist(next);
+  const step = direction => {
+    const next = useStudioHistory.getState().step(direction, current.current);
+    if (next) persist(next);
   };
-  const redo = () => {
-    const next = history.current.redo.pop();
-    if (!next) return;
-    history.current.undo.push(current.current);
-    persist(next);
-  };
+  const undo = () => step('undo');
+  const redo = () => step('redo');
   const layout = patch => setStudio(previous => ({ ...previous, layout: { ...previous.layout, ...patch } }));
-  return { studio, change, layout, undo, redo, canUndo: !!history.current.undo.length, canRedo: !!history.current.redo.length, ...resolved };
+  return { studio, change, layout, undo, redo, canUndo, canRedo, ...resolved };
 }

@@ -6,10 +6,11 @@ import { ORIGINS, PATHS, SHAPES, fieldLevel, memberGeometry, shapeValue } from '
 import { EXAMPLES, cleanType, exportTypes, importTypes, loadMyTypes, myTypes, saveMyTypes, saveTypeToProject, upsertType } from '../../../show/patterns/customPatterns';
 import { defaultFieldGroups, fieldUnitRecipes, resizeBlock, updateFieldUnit, updateMotionUnit } from '../../../show/showBlocks';
 import { MOTION_MODES, cleanMotion, motionAxesOf, motionPatternRecipes } from '../../../show/patterns/motionPatterns';
+import { placementNote } from '../../../show/placePattern';
 import MotionDesigner from './MotionDesigner';
 import CurveGraph from './CurveGraph';
 import { Choice, Slider } from './patternControls';
-import { builderGroups, isLightItem, isWaterItem } from '../../../show/patterns/patternPresets';
+import { builderGroups, isJetItem, isLightItem, isWaterItem } from '../../../show/patterns/patternPresets';
 
 const PREVIEW_JETS = 48;
 const DRAW_POINTS = 9;
@@ -100,7 +101,7 @@ export function creatorTypeFromAsset(asset) {
     low: 0, high: water?.intensity || 100, ease: 0 }, light: { color: lights?.color || asset.color } });
 }
 
-export default function PatternCreator({ studio, items, start = 0, editBlock = null, asset = null, onChange, onAdded, onClose, onExportFile }) {
+export default function PatternCreator({ studio, items, start = 0, editBlock = null, asset = null, place = null, onChange, onAdded, onClose, onExportFile }) {
   const initial = editBlock ? creatorTypeFromBlock(editBlock) : asset ? creatorTypeFromAsset(asset) : cleanType({ name: 'My pattern', field: { shape: 'sine', path: 'around' } });
   const [type, setType] = useState(initial);
   const [farEnd, setFarEnd] = useState(initial.field.lowFar !== undefined && (initial.field.lowFar !== initial.field.low || initial.field.highFar !== initial.field.high));
@@ -117,7 +118,7 @@ export default function PatternCreator({ studio, items, start = 0, editBlock = n
   const [includeLights, setIncludeLights] = useState(() => !!editBlock?.lights || !!defaultFieldGroups(studio, items).lights);
   const allGroups = builderGroups(studio, items), byId = new Map(items.map(i => [i.id, i]));
   const membersOf = group => (group?.memberFixtureIds || []).map(id => byId.get(id)).filter(Boolean);
-  const waterGroups = allGroups.filter(g => { const m = membersOf(g); return m.length && m.every(isWaterItem); });
+  const waterGroups = allGroups.filter(g => { const m = membersOf(g); return m.every(isWaterItem) && m.some(isJetItem); });
   const lightGroups = allGroups.filter(g => { const m = membersOf(g); return m.length && m.every(isLightItem); });
   const axes = type.patternKind === 'motion' ? type.motion?.axes || 1 : 0;
   const motionGroups = waterGroups.filter(g => { const m = membersOf(g); return m.every(item => motionAxesOf(item) >= axes); });
@@ -159,6 +160,8 @@ export default function PatternCreator({ studio, items, start = 0, editBlock = n
       });
       setNote('Pattern updated'); return;
     }
+    const spot = place?.(selected, lightGroup, duration);
+    if (spot) start = spot.start;
     const made = motionMode ? motionPatternRecipes({ start, duration, name: type.name, groupId, lightGroupId: lightGroup?.id,
       field: effective, motion: type.motion, light: L, order })
       : fieldUnitRecipes({ kind: 'custom', start, duration, name: type.name, field: effective,
@@ -166,7 +169,7 @@ export default function PatternCreator({ studio, items, start = 0, editBlock = n
     const missing = [selected, lightGroup].filter(g => g && !studio.groups.some(x => x.id === g.id)).map(({ source, quick, ...g }) => g);
     onChange(s => ({ ...s, groups: [...s.groups, ...missing], recipes: [...s.recipes, ...made.recipes] }));
     onAdded?.(made.unitId);
-    setNote(`Added “${type.name}” to the timeline at ${start.toFixed(1)} s`);
+    setNote(spot ? placementNote(type.name, spot) : `Added “${type.name}” to the timeline at ${start.toFixed(1)} s`);
   };
   const save = () => {
     const clean = cleanType({ ...type, field: effective });

@@ -52,7 +52,8 @@ export function usePreviewSongPlayback(file, { yieldTo = () => false } = {}) {
     const audio = new Audio(url);
     audio.preload = 'auto';
     const sync = state => {
-      if (yieldTo(state)) { if (!audio.paused) audio.pause(); return; }
+      // A look tried on the fountain plays without the song.
+      if (state.held || yieldTo(state)) { if (!audio.paused) audio.pause(); return; }
       const delay = heardDelayS();
       syncAudioElement(audio, delay ? { ...state, position: (Number(state.position) || 0) - delay } : state, delay ? { tolerance: .04 } : undefined);
     };

@@ -1,5 +1,5 @@
 /* Beat pad — docked over the timeline so the 3D view above stays visible. */
-.beat-pad { position:fixed; left:50%; bottom:12px; transform:translateX(-50%); z-index:60; width:min(1080px, calc(100vw - 24px)); max-height:min(56vh, 520px); overflow:auto;
+.beat-pad { position:fixed; left:50%; bottom:12px; transform:translateX(-50%); z-index:600; width:min(1080px, calc(100vw - 24px)); max-height:min(56vh, 520px); overflow:auto;
   display:flex; flex-direction:column; gap:8px; padding:12px 14px; border:1px solid var(--border-accent, var(--border-mid)); border-radius:8px;
   background:var(--bg-panel); color:var(--text-primary); box-shadow:0 -10px 40px rgba(0,0,0,.5); font:12px/1.4 var(--font-body); }
 .beat-pad.beat-pad button, .beat-pad.beat-pad input, .beat-pad.beat-pad select { font:inherit; padding:0 6px; max-width:none; color:var(--text-button); border:1px solid var(--border-mid); border-radius:5px; background:var(--bg-raised); min-height:27px; }

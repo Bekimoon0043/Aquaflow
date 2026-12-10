@@ -2,9 +2,8 @@
 // Drag a block to move it, drag its right edge to change its length, click it to edit.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FIELD_CONTROLS, FIELD_KINDS, ORIGINS, fieldKind } from '../../../show/patterns/wavePatterns';
-import { builderGroups } from '../../../show/patterns/patternPresets';
+import { builderGroups, isLightItem } from '../../../show/patterns/patternPresets';
 import PatternCreator from './PatternCreator';
-import { motionAxesOf, motionPatternRecipes } from '../../../show/patterns/motionPatterns';
 import MusicLanes, { MUSIC_LANE_H, useMusicLanes } from './MusicLanes';
 import PlanStrip, { PLAN_STRIP_H } from './PlanStrip';
 import { applyMeter } from '../../../music/musicMeter';
@@ -12,20 +11,17 @@ import { songAnalysis } from '../../../music/deepMerge';
 import { useStems } from '../../../music/stemSync';
 import { useProgrammerSong } from '../../../music/musicSync';
 import { grid as beatGrid } from '../../../music/beatSync';
-
-/** Snap a time to the song's beats (when the music has a beat grid), else to quarter seconds. */
-export function snapToMusic(t, g) {
-  if (!g) return snap(t);
-  return Math.round((g.beatOrigin + Math.round((t - g.beatOrigin) / g.beatSec) * g.beatSec) * 1000) / 1000;
-}
-import { myTypes } from '../../../show/patterns/customPatterns';
+import { placePattern, placementNote, snapToMusic } from '../../../show/placePattern';
+import { groupForStudio, lookGroups, lookRecipes } from '../../../show/patterns/looks';
+import LooksShelf from './LooksShelf';
 import PatternAssetBrowser from './PatternAssetBrowser';
 import ProjectPatternBrowser from './ProjectPatternBrowser';
 import { PATTERN_ASSETS, PATTERN_ASSET_DRAG_MIME, patternAssetById, patternAssetFile } from '../../../show/patterns/patternAssets';
 import {
-  defaultFieldGroups, deleteBlock, duplicateBlock, exportPatterns, fieldUnitRecipes, importPatterns, moveBlock, resizeBlock, showBlocks, updateFieldUnit, updateMotionUnit, updateRecipeBlock,
+  defaultFieldGroups, deleteBlock, duplicateBlock, exportPatterns, importPatterns, moveBlock, resizeBlock, showBlocks, updateFieldUnit, updateMotionUnit, updateRecipeBlock,
 } from '../../../show/showBlocks';
 
+export { snapToMusic };
 const fileName = text => `${String(text || 'patterns').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_').slice(0, 60) || 'patterns'}.aqpattern.json`;
 function download(name, text) {
   try {
@@ -41,7 +37,6 @@ const readText = file => (typeof file.text === 'function' ? file.text() : new Pr
 
 const SNAP = 0.25;
 const LANE_H = 46;
-const snap = v => Math.round(v / SNAP) * SNAP;
 const fmt = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 
 function Num({ label, value, min, max, step = 1, onChange, suffix }) {
@@ -70,6 +65,9 @@ function FieldInspector({ block, studio, items, onPatch, onPatchLive }) {
   const num = (key, label, min, max, step, suffix) => <Num key={key} label={label} value={f[key]} min={min} max={max} step={step} suffix={suffix}
     onChange={(v, live) => (live ? onPatchLive : onPatch)({ field: { [key]: v } })} />;
   const groups = builderGroups(studio, items);
+  // A wave that runs on lamps: its level is brightness and its colour is the pattern's own.
+  const lampIds = new Set(items.filter(isLightItem).map(i => i.id)), own = groups.find(g => g.id === block.water.groupId)?.memberFixtureIds || [];
+  const onLamps = own.length > 0 && own.every(id => lampIds.has(id));
   return <>
     <label className="seq-field"><span>Name</span><input value={block.name} onChange={e => onPatch({ name: e.target.value })} /></label>
     <label className="seq-field"><span>Pattern</span>
@@ -77,7 +75,7 @@ function FieldInspector({ block, studio, items, onPatch, onPatchLive }) {
         {FIELD_KINDS.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}
       </select></label>
     <p className="seq-hint">{fieldKind(f.kind).hint}</p>
-    <div className="seq-section">Water height</div>
+    <div className="seq-section">{onLamps ? 'Brightness' : 'Water height'}</div>
     {num('low', 'Lowest', 0, 100, 1, '%')}
     {num('high', 'Highest', 0, 100, 1, '%')}
     {controls.has('ramp') && <>
@@ -113,8 +111,13 @@ function FieldInspector({ block, studio, items, onPatch, onPatchLive }) {
             <option value="solid">Solid colour</option><option value="rainbow">Moving rainbow</option></select></span></label>
       <Num label="Lights lowest" value={lightField.low} min={0} max={100} suffix="%" onChange={(v, live) => (live ? onPatchLive : onPatch)({ light: { low: v } })} />
       <Num label="Lights highest" value={lightField.high} min={0} max={100} suffix="%" onChange={(v, live) => (live ? onPatchLive : onPatch)({ light: { high: v } })} />
-    </> : <p className="seq-hint">This pattern has no light layer.</p>}
-    <p className="seq-hint">Water group: {groups.find(g => g.id === block.water.groupId)?.name || block.water.groupId}
+    </> : onLamps ? <label className="seq-field"><span>Colour</span>
+      <span className="seq-num"><input type="color" aria-label="Colour" value={block.water.color || '#4f8cff'} onChange={e => onPatchLive({ light: { color: e.target.value } })}
+        onBlur={e => onPatch({ light: { color: e.target.value } })} />
+        <select aria-label="Colour mode" value={f.colorMode || 'solid'} onChange={e => onPatch({ field: { colorMode: e.target.value } })}>
+          <option value="solid">Solid colour</option><option value="rainbow">Moving rainbow</option></select></span></label>
+      : <p className="seq-hint">This pattern has no light layer.</p>}
+    <p className="seq-hint">{onLamps ? 'Light' : 'Water'} group: {groups.find(g => g.id === block.water.groupId)?.name || block.water.groupId}
       {block.lights ? ` · Lights: ${groups.find(g => g.id === block.lights.groupId)?.name || block.lights.groupId}` : ''}</p>
   </>;
 }
@@ -163,14 +166,14 @@ function RecipeInspector({ block, onPatch }) {
   </>;
 }
 
-export default function PreviewSequence({ studio, items, definitions, time, playing, showLength, onSeek, onChange, onChangeLive, onEditInBuilder, onPatternBuilder, onBeatPad = null, onProgrammingView, extras = null, onExportFile = download }) {
+export default function PreviewSequence({ studio, items, definitions, time, playing, showLength, onSeek, onChange, onChangeLive, onEditInBuilder, onPatternBuilder, onBeatPad = null, onProgrammingView, onNote: setNote = () => {}, extras = null, onExportFile = download }) {
   const blocks = useMemo(() => showBlocks(studio, definitions), [studio, definitions]);
   const [selectedId, setSelectedId] = useState(null);
   const [zoom, setZoom] = useState(0); // 0 = fit the whole show
-  const [menu, setMenu] = useState(false);
+  const [looksOpen, setLooksOpen] = useState(false);
+  const [looksChoice, setLooksChoice] = useState(null); // { groupId, lightGroupId, light }: kept while this timeline is open
   const [drag, setDrag] = useState(null);
   const [context, setContext] = useState(null); // { id, x, y }
-  const [note, setNote] = useState('');
   const [creator, setCreator] = useState(null); // null | { block }
   const [assetsOpen, setAssetsOpen] = useState(false);
   const [projectOpen, setProjectOpen] = useState(false);
@@ -178,27 +181,34 @@ export default function PreviewSequence({ studio, items, definitions, time, play
   const music = useMusicLanes();
   const stemsApi = useStems();
   const song = useProgrammerSong();
-  const [showMusic, setShowMusic] = useState(true);
+  const [musicChoice, setMusicChoice] = useState(null); // null = what fits; 'all' | 'song' | 'off' = the user's choice
   const [scrollLeft, setScrollLeft] = useState(0);
-  const musicH = (showMusic ? music.lanes.length * MUSIC_LANE_H : 0) + (studio.plan?.sections?.length ? PLAN_STRIP_H : 0);
+  const [view, setView] = useState({ width: 800, height: 0 });
+  const width = view.width;
+  const planH = studio.plan?.sections?.length ? PLAN_STRIP_H : 0;
+  // A low timeline shows the song line only, so at least two lanes of patterns stay in view.
+  const crowded = music.lanes.length > 1 && view.height > 0 && view.height - 26 - planH - music.lanes.length * MUSIC_LANE_H < 2 * LANE_H;
+  const musicMode = musicChoice || (crowded ? 'song' : 'all');
+  const musicLanes = useMemo(() => musicMode === 'off' ? [] : musicMode === 'song' ? music.lanes.slice(0, 1) : music.lanes, [music.lanes, musicMode]);
+  const nextMusicMode = { all: 'off', off: music.lanes.length > 1 ? 'song' : 'all', song: 'all' }[musicMode];
+  const musicH = musicLanes.length * MUSIC_LANE_H + planH;
   // The graph shows the same sections the plan uses (deep analysis when the song has it).
   const songGrid = useMemo(() => applyMeter(songAnalysis(music.analysis), studio.meter), [music.analysis, studio.meter]);
   const importRef = useRef(null);
   // Menus close on any click outside them, or on Escape.
   useEffect(() => {
-    if (!menu && !context && !assetsOpen && !projectOpen) return undefined;
-    const close = e => { if (e.type === 'keydown' ? e.key === 'Escape' : !e.target.closest?.('.seq-add, .seq-context')) { setMenu(false); setContext(null); setAssetsOpen(false); setProjectOpen(false); } };
+    if (!context && !assetsOpen && !projectOpen) return undefined;
+    const close = e => { if (e.type === 'keydown' ? e.key === 'Escape' : !e.target.closest?.('.seq-add, .seq-context')) { setContext(null); setAssetsOpen(false); setProjectOpen(false); } };
     document.addEventListener('pointerdown', close);
     document.addEventListener('keydown', close);
     return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', close); };
-  }, [menu, context, assetsOpen, projectOpen]);
+  }, [context, assetsOpen, projectOpen]);
   const scroller = useRef(null);
-  const [width, setWidth] = useState(800);
   useEffect(() => {
     const el = scroller.current;
     if (!el) return undefined;
-    const ro = new ResizeObserver(() => setWidth(el.clientWidth));
-    ro.observe(el); setWidth(el.clientWidth);
+    const ro = new ResizeObserver(() => setView({ width: el.clientWidth, height: el.clientHeight }));
+    ro.observe(el); setView({ width: el.clientWidth, height: el.clientHeight });
     return () => ro.disconnect();
   }, []);
   const length = Math.max(10, showLength, ...blocks.map(b => b.start + b.duration));
@@ -257,32 +267,33 @@ export default function PreviewSequence({ studio, items, definitions, time, play
     setDrag(null);
   };
 
-  const nextStart = () => Math.min(590, snap(Math.max(0, ...blocks.filter(b => !b.background).map(b => b.start + b.duration))));
-  const add = (kind, type = null) => {
-    setMenu(false);
-    const groups = defaultFieldGroups(studio, items);
-    const start = nextStart();
-    if (type?.patternKind === 'motion') {
-      const axes = type.motion?.axes || 1, byId = new Map(items.map(i => [i.id, i]));
-      const compatible = g => (g?.memberFixtureIds || []).map(id => byId.get(id)).filter(Boolean).every(item => motionAxesOf(item) >= axes);
-      const water = compatible(groups.motion) && groups.motion.memberFixtureIds.length ? groups.motion
-        : builderGroups(studio, items).find(g => g.memberFixtureIds?.length && compatible(g));
-      if (!water) { setNote(`This design has no compatible ${axes}D moving-nozzle group.`); return; }
-      const made = motionPatternRecipes({ start, duration: 15, name: type.name, groupId: water.id, lightGroupId: groups.lights?.id,
-        field: type.field, motion: type.motion, light: type.light, order: water.orderMode || 'engineering' });
-      const missing = [water, groups.lights].filter(g => g && !studio.groups.some(x => x.id === g.id)).map(({ source, quick, ...g }) => g);
-      onChange(s => ({ ...s, groups: [...s.groups, ...missing], recipes: [...s.recipes, ...made.recipes] }));
-      setSelectedId(`unit:${made.unitId}`); return;
-    }
-    if (!groups.water) return;
-    const { recipes, unitId } = fieldUnitRecipes({ kind, start, duration: 15, waterGroupId: groups.water.id, lightGroupId: groups.lights?.id,
-      order: groups.water.orderMode === 'counter-clockwise' ? 'counter-clockwise' : 'clockwise',
-      ...(type ? { name: type.name, field: type.field, light: type.light } : {}) });
-    const missing = [groups.water, groups.lights].filter(g => g && !studio.groups.some(x => x.id === g.id)).map(({ source, quick, ...g }) => g);
-    onChange(s => ({ ...s, groups: [...s.groups, ...missing], recipes: [...s.recipes, ...recipes] }));
-    setSelectedId(`unit:${unitId}`);
+  // New patterns start at the playhead, on the beat.
+  const place = (water, lights, length = null) => placePattern({ studio, items, blocks, time, water, lights, length, grid: beatGrid(music.analysis) });
+  const looksGroups = useMemo(() => looksOpen ? lookGroups(studio, items) : null, [looksOpen, studio, items]);
+  const openLooks = () => {
+    setAssetsOpen(false); setProjectOpen(false);
+    if (looksOpen) { setLooksOpen(false); return; }
+    const groups = lookGroups(studio, items), all = [...groups.jets, ...groups.lamps];
+    const usual = defaultFieldGroups(studio, items);
+    const known = (id, list) => list.some(g => g.id === id);
+    setLooksChoice(old => ({
+      groupId: known(old?.groupId, all) ? old.groupId : known(usual.water?.id, groups.jets) ? usual.water.id : all[0]?.id || '',
+      lightGroupId: old && (!old.lightGroupId || known(old.lightGroupId, groups.lamps)) ? old.lightGroupId : usual.lights?.id || '',
+      light: old?.light || null,
+    }));
+    setLooksOpen(true);
   };
-  const addAsset = (asset, at = time) => {
+  const addLook = (look, options) => {
+    setLooksOpen(false);
+    const { target, onLamps, lights } = options;
+    const spot = place(onLamps ? null : target, onLamps ? target : lights);
+    const { recipes, unitId } = lookRecipes(look, { ...options, start: spot.start, duration: spot.duration });
+    onChange(s => ({ ...s, recipes: [...s.recipes, ...recipes],
+      groups: [...s.groups, ...[target, lights].filter(g => g && !s.groups.some(x => x.id === g.id)).map(groupForStudio)] }));
+    setSelectedId(`unit:${unitId}`);
+    setNote(placementNote(look.name, spot));
+  };
+  const addAsset = (asset, at = snapToMusic(time, beatGrid(music.analysis))) => {
     let result = null;
     onChange(s => { result = importPatterns(s, patternAssetFile(asset), items, { at }); return result.studio; });
     setAssetsOpen(false);
@@ -330,25 +341,12 @@ export default function PreviewSequence({ studio, items, definitions, time, play
       <strong>SHOW</strong>
       <span className="seq-muted">{blocks.filter(b => !b.background).length} patterns · {fmt(length)}</span>
       <div className="seq-add">
-        <button className="sp-primary" aria-expanded={!!menu} onClick={e => {
-          // Fixed position above the button: the timeline panel clips anything inside it.
-          const r = e.currentTarget.getBoundingClientRect();
-          setMenu(m => m ? false : { left: r.left, bottom: window.innerHeight - r.top + 4, maxHeight: Math.max(160, r.top - 12) });
-        }}>+ Add pattern</button>
-        {menu && <div className="seq-menu" role="menu" style={menu}>
-          {onBeatPad && <button role="menuitem" className="seq-menu-create" onClick={() => { setMenu(false); onBeatPad(); }}><b>♩ Beat pattern…</b><small>Tick what the water and lights do on beats 1 · 2 · 3 · 4 and watch the beats move</small></button>}
-          <button role="menuitem" className="seq-menu-create" onClick={() => { setMenu(false); setCreator({ block: null }); }}><b>✎ Create your own pattern…</b><small>Build a pattern from a movement shape, a path, timing, height and lights</small></button>
-          {myTypes(studio).length > 0 && <div className="seq-menu-head">MY PATTERNS</div>}
-          {myTypes(studio).map(t => <button key={t.id} role="menuitem" onClick={() => add('custom', t)}><b>★ {t.name}</b><small>Your pattern type</small></button>)}
-          <div className="seq-menu-head">READY-MADE</div>
-          {FIELD_KINDS.map(k => <button key={k.id} role="menuitem" onClick={() => add(k.id)}><b>{k.label}</b><small>{k.hint}</small></button>)}
-          <button role="menuitem" onClick={() => { setMenu(false); onPatternBuilder(); }}><b>Pattern builder…</b><small>Chase, ripple, sparkle, pulse and music-synced patterns</small></button>
-        </div>}
+        <button className="sp-primary" aria-expanded={looksOpen} onClick={openLooks} title="Choose a look: it plays on your fountain while you point at it">+ Add pattern</button>
       </div>
       <div className="seq-add">
         <button aria-expanded={assetsOpen} onClick={e => {
           const r = e.currentTarget.getBoundingClientRect();
-          setMenu(false); setProjectOpen(false);
+          setLooksOpen(false); setProjectOpen(false);
           setAssetsOpen(open => open ? false : { left: Math.max(10, Math.min(r.left, window.innerWidth - 450)), bottom: window.innerHeight - r.top + 4, maxHeight: Math.max(220, r.top - 12) });
         }}>▦ Pattern assets ({PATTERN_ASSETS.length})</button>
         {assetsOpen && <PatternAssetBrowser style={assetsOpen} onUse={addAsset} onCustomize={asset => { setAssetsOpen(false); setCreator({ asset }); }} />}
@@ -356,7 +354,7 @@ export default function PreviewSequence({ studio, items, definitions, time, play
       <div className="seq-add">
         <button aria-expanded={projectOpen} title="Find and edit any pattern in this show, including blocks in later vertical lanes" onClick={e => {
           const r = e.currentTarget.getBoundingClientRect();
-          setMenu(false); setAssetsOpen(false);
+          setLooksOpen(false); setAssetsOpen(false);
           setProjectOpen(open => open ? false : { left: Math.max(10, Math.min(r.left, window.innerWidth - 450)), bottom: window.innerHeight - r.top + 4, maxHeight: Math.max(260, r.top - 12) });
         }}>▤ Project patterns ({projectBlocks.length})</button>
         {projectOpen && <ProjectPatternBrowser style={projectOpen} blocks={projectBlocks} onSelect={revealProjectBlock} />}
@@ -368,10 +366,10 @@ export default function PreviewSequence({ studio, items, definitions, time, play
       <button onClick={() => importRef.current?.click()} title="Add patterns from a pattern file">⤒ Import</button>
       <input ref={importRef} type="file" accept=".json,application/json" hidden aria-label="Import patterns file" onChange={e => { importFile(e.target.files?.[0]); e.target.value = ''; }} />
       {extras}
-      {note && <span className="seq-muted seq-note">{note}</span>}
       <span className="sp-grow" />
       {music.lanes.length > 0
-        ? <button onClick={() => setShowMusic(v => !v)} aria-pressed={showMusic} title="Show or hide the music graph (frequency bands per stem, bars, beats, sections)">♫ Music</button>
+        ? <button onClick={() => setMusicChoice(nextMusicMode)} aria-pressed={musicMode !== 'off'}
+          title={`Music graph: ${{ all: 'every part', song: 'the song only', off: 'hidden' }[musicMode]}. Click for ${{ all: 'every part', song: 'the song only', off: 'hidden' }[nextMusicMode]}.`}>♫ Music{music.lanes.length > 1 && musicMode !== 'off' ? `: ${musicMode === 'song' ? 'song' : 'all parts'}` : ''}</button>
         : <button onClick={() => stemsApi.split(song)} disabled={!song || stemsApi.status === 'working'}
           title={song ? 'Analyse the song: frequency graph of the whole song and of its drums, bass and vocals (estimated), shown above the patterns' : 'Load the show song first'}>
           {stemsApi.status === 'working' ? `♫ Analysing… ${stemsApi.done}%` : '♫ Music graph'}</button>}
@@ -381,6 +379,8 @@ export default function PreviewSequence({ studio, items, definitions, time, play
       <button onClick={onProgrammingView} title="Show the group / channel rows used in Show Programming">Programming view</button>
     </div>
     <div className="seq-body">
+      {looksOpen && looksGroups && <LooksShelf studio={studio} items={items} groups={looksGroups} choice={looksChoice} onChoice={setLooksChoice}
+        at={fmt(snapToMusic(time, beatGrid(music.analysis)))} playing={playing} onPick={addLook} onClose={() => setLooksOpen(false)} />}
       <div className="seq-scroll" ref={scroller} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
         onDragOver={e => { if (e.dataTransfer?.types?.includes(PATTERN_ASSET_DRAG_MIME)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } }} onDrop={dropAsset}
         onScroll={e => setScrollLeft(e.currentTarget.scrollLeft)}>
@@ -390,7 +390,7 @@ export default function PreviewSequence({ studio, items, definitions, time, play
             {(studio.markers || []).map(m => <i key={m.id} className="seq-marker" style={{ left: 12 + m.time * pps }} title={m.name} />)}
           </div>
           <PlanStrip studio={studio} items={items} analysis={music.analysis} pps={pps} onChange={onChange} />
-          {showMusic && <MusicLanes lanes={music.lanes} analysis={songGrid} pps={pps} scrollLeft={scrollLeft} viewWidth={width} onSeek={seekAt} />}
+          {musicLanes.length > 0 && <MusicLanes lanes={musicLanes} analysis={songGrid} pps={pps} scrollLeft={scrollLeft} viewWidth={width} onSeek={seekAt} />}
           <div className="seq-lanes" onPointerDown={e => { if (e.target === e.currentTarget) { setSelectedId(null); seekAt(e); } }}>
             {blocks.map(raw => { const b = dragged(raw); return <div key={b.id}
               className={`seq-block ${b.type}${b.id === selectedId ? ' selected' : ''}${b.background ? ' background' : ''}${b.muted ? ' muted' : ''}`}
@@ -442,7 +442,7 @@ export default function PreviewSequence({ studio, items, definitions, time, play
         </div>
       </aside>}
     </div>
-    {creator && <PatternCreator key={creator.block?.id || creator.asset?.id || 'new'} studio={studio} items={items} start={creator.block ? creator.block.start : nextStart()}
+    {creator && <PatternCreator key={creator.block?.id || creator.asset?.id || 'new'} studio={studio} items={items} start={creator.block ? creator.block.start : time} place={place}
       editBlock={creator.block} asset={creator.asset} onChange={onChange} onAdded={unitId => setSelectedId(`unit:${unitId}`)}
       onClose={() => setCreator(null)} onExportFile={onExportFile} />}
     {context && (() => { const b = blocks.find(x => x.id === context.id); if (!b) return null; const close = () => setContext(null);

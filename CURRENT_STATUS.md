@@ -1,5 +1,18 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-10: Easier timeline, stage 1 - the five fixes and live looks on the real fountain**
+
+- **Live looks** (`studio/LooksShelf.jsx`, `show/patterns/looks.js`): "+ Add pattern" in the 3D show timeline opens a shelf over the lanes. Every ready-made wave and "My pattern" is a moving picture of the project's own jets. Point at one: it plays in the 3D view without the song, and the playhead stays where it is. Click: it is added at the playhead. Choose the group, the lights, the colour, or lights only. A label says when on/off valves or a shared pump limit the real water.
+- **Trying a look** is `audition()` / `endAudition()` in `icanPreviewStore.js`: the show waits in `held` and comes back on close, on any transport action, on a button elsewhere and on leaving the panel. It is refused while the show plays. Preview only, no hardware output.
+- **Fix 1, target:** waves and "All water jets" use jets only (`isJetItem`), never the pump and solenoid group.
+- **Fix 2, time:** new patterns start at the playhead on the beat, and stop at the next pattern on the same jets (`show/placePattern.js`). A message says what plays at the same time.
+- **Fix 3, covered buttons:** the pattern creator, builder, beat pad and menus are above the guidance bar.
+- **Fix 4, undo:** one history for Show Programming and the 3D timeline (`store/studioHistory.js`), with Redo and Ctrl+Z / Ctrl+Y in the 3D timeline.
+- **Fix 5, visible patterns:** a low 3D timeline shows only the song line (the Music button changes it). Show Programming folds groups without patterns, and the camera lane opens by itself only when there are camera keys.
+- **Verified:** frontend 230 files / 2,262 passed, production build OK. Real UI with the Lebu 4-stems show at 1600 x 950: added at 60.07 s on the 134 perimeter jets (before: 256 s on the pumps), undo and redo across both views, 110 px of pattern lanes (before 14), 8 patterns in view in Show Programming (before 0).
+- **Not verified / limits:** not tried on real hardware. Not in an installer yet. The looks shelf is in the 3D show timeline only, not in Show Programming. Patterns added on top of others are not cut or replaced automatically.
+- **Next:** the later stages in `docs/research/easy-pattern-and-timeline-design.md` (not started).
+
 **2026-12-10: Show Studio lights straight from the computer on a USB-DMX cable (no Art-Net node, no PLC)**
 
 - **Found:** Show Studio light programming never reached any PC light output. Studio clips live in `programmer.timelineClips`, which is not sent to the show engine, and the Art-Net path drops the type `lighting_master`. The site sync option "Art-Net from the AquaFlow PC" only changes timing.

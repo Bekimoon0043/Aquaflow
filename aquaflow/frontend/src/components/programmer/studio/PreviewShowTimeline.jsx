@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import useEngineeringStore from '../../../store/engineeringStore';
 import useProjectStore from '../../../store/projectStore';
+import { useStudioHistory } from '../../../store/studioHistory';
 import { useICANPreviewStore } from '../../../store/icanPreviewStore';
 import { poolCenter } from '../../../engineering/geometryContract';
 import { createFullShowPreview } from '../../../show/fullShowPreview';
@@ -33,9 +34,13 @@ export default function PreviewShowTimeline({ height = 300 }) {
   const rememberProgrammer = useProjectStore(s => s.rememberProgrammer);
   const navigate = useProjectStore(s => s.setActivePanel);
   const preview = useICANPreviewStore();
+  // While a look is tried on the fountain, the show waits at its own position.
+  const position = preview.held ? preview.held.position : preview.position;
+  const playing = !preview.held && preview.playback === 'playing';
   const [selectedIds, setSelectedIds] = useState([]);
   const [loop, setLoop] = useState(true);
   const [message, setMessage] = useState('');
+  const [note, setNote] = useState(''); // what the last add / import / export did
   // 'sequence' = the patterns as they play (default); 'programming' = group/channel rows.
   const [view, setView] = useState('sequence');
   // null = closed; { key, editId } = open (editId reopens a builder-made pattern).
@@ -52,11 +57,9 @@ export default function PreviewShowTimeline({ height = 300 }) {
   const song = useProgrammerSong();
   usePreviewSongPlayback(song, { yieldTo: state => state.audioFile === song && useProjectStore.getState().render?.sidebarOpen !== false });
   const clipboard = useRef(null);
-  // Undo history for edits made from this timeline (one entry per commit).
-  const history = useRef([]);
-  const [undoDepth, setUndoDepth] = useState(0);
-  const revision = useProjectStore(s => s.loadRevision);
-  useEffect(() => { history.current = []; setUndoDepth(0); }, [revision]);
+  // Undo steps are shared with Show Programming (studioHistory.js): one entry per commit.
+  const canUndo = useStudioHistory(s => s.undo.length > 0), canRedo = useStudioHistory(s => s.redo.length > 0);
+  useEffect(() => { useStudioHistory.getState().follow(programmer); }, [programmer]);
 
   const studio = useMemo(() => readStudio(programmer), [programmer]);
   const isBeatRecipe = id => studio.recipes.find(r => r.id === id)?.pattern?.preset === BEAT_PRESET;
@@ -67,11 +70,10 @@ export default function PreviewShowTimeline({ height = 300 }) {
   const resolved = useMemo(() => compileStudio(studio, items), [studio, items]);
   const end = Math.max(1, ...resolved.clips.map(c => c.startTime + c.duration));
 
+  // Always edit the saved document, so two edits in one click both count.
+  const latest = () => readStudio(useProjectStore.getState().programmer);
   const commit = (next, record = true) => {
-    if (record) {
-      history.current = [...history.current.slice(-59), studio];
-      setUndoDepth(history.current.length);
-    }
+    useStudioHistory.getState().wrote(next, record ? latest() : null);
     const compiled = compileStudio(next, items);
     rememberProgrammer({
       ...(useProjectStore.getState().programmer || {}),
@@ -82,22 +84,30 @@ export default function PreviewShowTimeline({ height = 300 }) {
     setMessage(compiled.issues.length ? `${compiled.issues.length} programming issue(s)` : '3D preview updated');
   };
   const change = action => {
-    const next = typeof action === 'function' ? action(studio) : action;
+    const next = typeof action === 'function' ? action(latest()) : action;
     if (gesture.current) { gesture.current = false; commit(next, false); } else commit(next);
   };
   // Slider drags: the first live step records one undo entry, later steps and the release don't.
   const gesture = useRef(false);
   const changeLive = action => {
-    const next = typeof action === 'function' ? action(studio) : action;
+    const next = typeof action === 'function' ? action(latest()) : action;
     commit(next, !gesture.current);
     gesture.current = true;
   };
-  const undo = () => {
-    const previous = history.current.at(-1);
-    if (!previous) return;
-    history.current = history.current.slice(0, -1);
-    setUndoDepth(history.current.length);
-    commit(previous, false);
+  const step = direction => {
+    const next = useStudioHistory.getState().step(direction, latest());
+    gesture.current = false;
+    setNote('');
+    if (next) commit(next, false);
+  };
+  const undo = () => step('undo');
+  const redo = () => step('redo');
+  const onKeyDown = e => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.target.closest?.('input:not([type=range]), textarea, select')) return;
+    const key = e.key.toLowerCase(), back = key === 'z' && !e.shiftKey, forward = key === 'y' || (key === 'z' && e.shiftKey);
+    if (!back && !forward) return;
+    e.preventDefault(); e.stopPropagation();
+    back ? undo() : redo();
   };
   const showLength = Math.round(Math.max(30, ...studio.recipes.map(r => r.start + r.duration),
     ...studio.legacyClips.map(c => c.startTime + c.duration)) * 10) / 10;
@@ -133,7 +143,7 @@ export default function PreviewShowTimeline({ height = 300 }) {
     legacyClips: s.legacyClips.filter(c => !selectedIds.includes(c.id) || !editableClip(s, c)),
   }));
   const copy = () => { clipboard.current = copyStudioClips(studio, selectedIds); };
-  const paste = (source = clipboard.current, at = preview.position) => {
+  const paste = (source = clipboard.current, at = position) => {
     const result = pasteStudioClips(studio, source, at);
     if (!result.selectedIds.length) return;
     commit(result.studio);
@@ -144,7 +154,7 @@ export default function PreviewShowTimeline({ height = 300 }) {
     const clips = [...source.recipes, ...source.legacyClips];
     if (clips.length) paste(source, Math.max(...clips.map(c => (c.start ?? c.startTime) + c.duration)));
   };
-  const addPattern = (groupId, start = preview.position) => {
+  const addPattern = (groupId, start = position) => {
     const group = studio.groups.find(g => g.id === groupId);
     if (!group || groupFlag(studio.groups, groupId, 'locked')) return;
     const recipe = { ...newRecipe(groupId, Math.min(592, start)), order: group.orderMode || 'left-to-right' };
@@ -160,22 +170,24 @@ export default function PreviewShowTimeline({ height = 300 }) {
   const patchGroup = (id, patch) => change(s => ({ ...s, groups: s.groups.map(group => group.id === id ? { ...group, ...patch } : group) }));
 
   const editable = selectedIds.length === 1 ? studio.recipes.find(r => r.id === selectedIds[0] && r.pattern) : null;
+  const showPlan = preview.held ? preview.held.plan : preview.plan;
   const play = () => {
-    if (!canPlayPreview(resolved, preview.plan)) return;
-    if (preview.position >= end || preview.playback === 'complete') preview.seek(0);
-    preview.playback === 'playing' ? preview.pause() : preview.play();
+    if (!canPlayPreview(resolved, showPlan)) return;
+    if (position >= end || preview.playback === 'complete') preview.seek(0);
+    playing ? preview.pause() : preview.play();
   };
 
-  return <div className="show-studio preview-show-timeline" style={{ height, '--sp-timeline': `${Math.max(160, height - 45)}px` }}>
+  return <div className="show-studio preview-show-timeline" style={{ height, '--sp-timeline': `${Math.max(160, height - 45)}px` }} onKeyDown={onKeyDown}>
     <div className="sp-transport preview-timeline-transport">
       <span className="preview-timeline-title"><i />3D SHOW TIMELINE</span>
       <button onClick={() => preview.stop()} title="Stop preview">■</button>
-      <button className="sp-play" onClick={play} disabled={!canPlayPreview(resolved, preview.plan)}>
-        {preview.playback === 'playing' ? 'Ⅱ Pause' : '▶ Play preview'}
+      <button className="sp-play" onClick={play} disabled={!canPlayPreview(resolved, showPlan)}>
+        {playing ? 'Ⅱ Pause' : '▶ Play preview'}
       </button>
-      <output>{clock(preview.position)}</output>
-      <TransportBeat studio={studio} time={preview.position} />
-      <button onClick={undo} disabled={!undoDepth} title="Undo last timeline edit">↶ Undo</button>
+      <output>{clock(position)}</output>
+      <TransportBeat studio={studio} time={position} />
+      <button onClick={undo} disabled={!canUndo} title="Undo the last show edit, also one made in Show Programming (Ctrl+Z)">↶ Undo</button>
+      <button onClick={redo} disabled={!canRedo} title="Redo (Ctrl+Y)">↷ Redo</button>
       <button aria-pressed={loop} onClick={() => setLoop(value => !value)}>Loop</button>
       <span className="sp-divider" />
       <span className="preview-timeline-cues">{resolved.clips.length} resolved cues</span>
@@ -183,20 +195,20 @@ export default function PreviewShowTimeline({ height = 300 }) {
       {editable && <button onClick={() => openBuilder(editable.id)} title="Open this pattern in the editor that made it">✦ Edit pattern</button>}
       {resolved.issues.length > 0 && <span className="preview-timeline-error">{resolved.issues.length} issue(s)</span>}
       {message && <span className="preview-timeline-message">{message}</span>}
-      <span className="sp-grow" />
+      {note ? <span className="preview-timeline-note" role="status" title={note}>{note}</span> : <span className="sp-grow" />}
       <button onClick={() => navigate('show_programmer')}>Open full Show Programming ↗</button>
     </div>
     {view === 'sequence' ? <PreviewSequence
-      studio={studio} items={items} definitions={programmer?.patternDefinitions || []} time={preview.position}
-      playing={preview.playback === 'playing'} showLength={showLength} onSeek={preview.seek}
+      studio={studio} items={items} definitions={programmer?.patternDefinitions || []} time={position}
+      playing={playing} showLength={showLength} onSeek={preview.seek}
       onChange={change} onChangeLive={changeLive}
-      onEditInBuilder={id => openBuilder(id)} onPatternBuilder={() => openBuilder()} onBeatPad={() => openBeatPad()} onProgrammingView={() => setView('programming')}
+      onEditInBuilder={id => openBuilder(id)} onPatternBuilder={() => openBuilder()} onBeatPad={() => openBeatPad()} onProgrammingView={() => setView('programming')} onNote={setNote}
       extras={<VisibilityBadge studio={studio} items={items} params={params} />}
     /> : <>
     <div className="seq-bar"><strong>PROGRAMMING VIEW</strong><span className="seq-muted">Group / channel rows, as in Show Programming</span>
       <span className="sp-grow" /><button onClick={() => setView('sequence')}>← Show patterns</button></div>
     <StudioTimeline
-      studio={studio} items={items} time={preview.position} audioBuffer={null} selectedIds={selectedIds}
+      studio={studio} items={items} time={position} audioBuffer={null} selectedIds={selectedIds}
       onSelect={select}
       onSelectMany={(ids, additive) => setSelectedIds(old => additive ? [...new Set([...old, ...ids])] : ids)}
       onMoveSelection={(ids, delta) => change(s => moveStudioClips(s, ids, delta))}
@@ -212,7 +224,7 @@ export default function PreviewShowTimeline({ height = 300 }) {
     {builder && <PatternBuilder key={builder.key} editRecipeId={builder.editId} studio={studio} items={items} params={params} showLength={showLength}
       onChange={next => change(next)} onUndo={undo} onClose={() => setBuilder(null)} />}
     {beatPad && <BeatPad key={beatPad.key} editRecipeId={beatPad.editId} studio={studio} items={items} showLength={showLength}
-      time={preview.position} playing={preview.playback === 'playing'} onSeek={preview.seek} onTogglePlay={play}
+      time={position} playing={playing} onSeek={preview.seek} onTogglePlay={play}
       onChange={next => change(next)} onUndo={undo} onClose={() => setBeatPad(null)} />}
   </div>;
 }

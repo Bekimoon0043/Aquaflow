@@ -121,7 +121,7 @@ describe('pattern creator in the 3D show timeline', () => {
     expect(JSON.parse(localStorage.getItem('aquaflow.myPatternTypes.v1'))[0].name).toBe('Quick lap');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close pattern creator' }));
     fireEvent.click(screen.getByRole('button', { name: '+ Add pattern' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: /★ Quick lap/ }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Looks' })).getByRole('button', { name: 'Quick lap' }));
     expect(studio().recipes.filter(r => r.pattern?.role === 'water')).toHaveLength(2);
   });
 
@@ -138,7 +138,7 @@ describe('pattern creator in the 3D show timeline', () => {
   it('opens a ready-made pattern as its recipe and Update turns it into a custom pattern', () => {
     render(<PreviewShowTimeline height={320} />);
     fireEvent.click(screen.getByRole('button', { name: '+ Add pattern' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: /Converge & split/ }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Looks' })).getByRole('button', { name: 'Converge & split' }));
     fireEvent.click(screen.getByRole('button', { name: /See how it is made/ }));
     const dialog = screen.getByRole('dialog', { name: 'Pattern creator' });
     expect(within(dialog).getByRole('radio', { name: /Single crest/ }).getAttribute('aria-checked')).toBe('true');

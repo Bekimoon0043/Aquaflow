@@ -183,7 +183,7 @@ describe('3D show timeline (sequence view)', () => {
   it('adds a wave pattern, shows it as a block, edits it live in the inspector and undoes', () => {
     render(<PreviewShowTimeline height={320} />);
     fireEvent.click(screen.getByRole('button', { name: '+ Add pattern' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: /Travelling wave/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Travelling wave' }));
     expect(studio().recipes).toHaveLength(2);
     expect(replace).toHaveBeenCalled();
     const block = screen.getByRole('button', { name: 'Travelling wave' });
@@ -200,7 +200,7 @@ describe('3D show timeline (sequence view)', () => {
     const files = [];
     render(<PreviewShowTimeline height={320} />);
     fireEvent.click(screen.getByRole('button', { name: '+ Add pattern' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: /Grand swell/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Grand swell' }));
     URL.createObjectURL ??= () => ''; URL.revokeObjectURL ??= () => {};
     const blob = vi.spyOn(URL, 'createObjectURL').mockImplementation(b => { files.push(b); return 'blob:x'; });
     fireEvent.click(screen.getAllByRole('button', { name: /⤓ Export/ })[0]);

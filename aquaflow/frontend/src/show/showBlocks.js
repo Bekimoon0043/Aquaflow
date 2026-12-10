@@ -6,7 +6,7 @@
 //   recorded  imported/recorded clips grouped by patternBlockId (move or delete only)
 import { newRecipe, uid } from './showModel';
 import { defaultField, fieldKind } from './patterns/wavePatterns';
-import { builderGroups, isLightItem, isWaterItem } from './patterns/patternPresets';
+import { builderGroups, isJetItem, isLightItem, isWaterItem } from './patterns/patternPresets';
 import { motionAxesOf } from './patterns/motionPatterns';
 import { BEAT_PRESET, resizeBeatUnit } from '../music/beatPattern';
 
@@ -121,9 +121,10 @@ export function defaultFieldGroups(studio, items) {
     .map(g => ({ g, members: (g.memberFixtureIds || []).map(id => byId.get(id)).filter(Boolean) }))
     .filter(({ members }) => members.length && members.every(test))
     .sort((a, b) => (a.g.quick ? 2 : a.g.linkedQuery ? 1 : 0) - (b.g.quick ? 2 : b.g.linkedQuery ? 1 : 0) || b.members.length - a.members.length)[0]?.g || null;
-  const jet = i => isWaterItem(i) && (i.tracks || []).some(t => t.type === 'device_intensity');
+  // Never a pump or solenoid group while the design has jets: a wave on those moves no water.
+  const still = i => isJetItem(i) && !motionAxesOf(i);
   const moving = i => isWaterItem(i) && motionAxesOf(i) > 0;
-  return { water: pick(jet) || pick(isWaterItem), lights: pick(isLightItem), motion: pick(moving),
+  return { water: pick(still) || pick(isJetItem) || pick(isWaterItem), lights: pick(isLightItem), motion: pick(moving),
     motionByAxes: { 1: pick(i => motionAxesOf(i) >= 1), 2: pick(i => motionAxesOf(i) >= 2), 3: pick(i => motionAxesOf(i) >= 3) } };
 }
 
