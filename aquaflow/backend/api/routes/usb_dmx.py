@@ -1,5 +1,6 @@
 """
-usb_dmx.py — Show Studio lights on a USB-DMX cable (mounted at /api/usb-dmx).
+usb_dmx.py — the Show Studio show on DMX from this computer (mounted at /api/usb-dmx):
+USB-DMX cables and Art-Net / sACN nodes; lights, and DMX pumps / valves / nozzles.
 
 The handlers are plain `def`: opening a serial port can block, so FastAPI runs them in its
 thread pool and the event loop (safety kernel, show engine) is never held up.
@@ -16,9 +17,14 @@ router = APIRouter()
 
 
 class Cable(BaseModel):
-    port: str = Field(min_length=1, max_length=200)
-    type: Literal["auto", "pro", "open"] = "auto"
+    """One universe's output. USB cable: `port`. Network node: `host` (empty = everyone),
+    `net_universe` (the number on the wire; empty = Art-Net universe - 1, sACN universe)."""
+    port: str = Field(default="", max_length=200)
+    type: Literal["auto", "pro", "open", "artnet", "sacn"] = "auto"
     universe: int = 1
+    host: str = Field(default="", max_length=64)
+    net_universe: Optional[int] = None
+    bind: str = Field(default="", max_length=64)
 
 
 class ConnectRequest(BaseModel):
@@ -41,6 +47,13 @@ class SyncRequest(BaseModel):
 class TestRequest(BaseModel):
     light_ids: Optional[list[str]] = None
     color: str = "#ffffff"
+    level: float = 1.0
+
+
+class ChannelsRequest(BaseModel):
+    universe: int
+    values: dict[int, Optional[int]]
+    unpatched_ok: bool = False
 
 
 def _run(call, *args):
@@ -95,5 +108,23 @@ def resume():
 
 @router.post("/test")
 def test(body: TestRequest):
-    _run(usb_lights.test, body.light_ids, body.color)
+    _run(usb_lights.test, body.light_ids, body.color, body.level)
+    return usb_lights.status()
+
+
+@router.get("/frames")
+def frames():
+    """The 512 values every connected universe is sending now."""
+    return usb_lights.frames()
+
+
+@router.post("/channels")
+def channels(body: ChannelsRequest):
+    _run(usb_lights.set_channels, body.universe, body.values, body.unpatched_ok)
+    return usb_lights.status()
+
+
+@router.post("/channels/clear")
+def channels_clear():
+    usb_lights.clear_channels()
     return usb_lights.status()

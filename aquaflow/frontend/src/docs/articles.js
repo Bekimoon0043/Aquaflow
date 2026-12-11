@@ -37,13 +37,17 @@ export const ARTICLES = [
     "Output must not exceed 44 Hz per universe (the DMX512 physical frame floor is ~22.7 ms). " +
     "The hardware verification tool confirms the exact bytes leaving the socket against a " +
     "simulated node."),
-  a("usb-lights", "Lights on a USB-DMX Cable", "Hardware",
-    ["usb", "dmx", "cable", "enttec", "lights", "address", "direct"], ["show_programmer"],
-    "Show Studio can play lights straight from the computer: USB-DMX cable, then the lights, with no " +
-    "Art-Net node and no PLC. Open USB lights in the Show Studio toolbar, choose the cable, set the " +
-    "lights' channels and addresses (the same address as on the real light), then Connect. The lights " +
-    "follow the playhead. They go dark on Blackout, on E-stop and when Show Studio closes. One cable " +
-    "carries 512 channels, up to 4 cables; only lights are sent, never pumps, valves, flame or lasers."),
+  a("usb-lights", "DMX Output from This Computer", "Hardware",
+    ["usb", "dmx", "cable", "enttec", "artnet", "art-net", "sacn", "node", "lights", "pump", "valve", "address", "direct"], ["show_programmer"],
+    "Show Studio can play the show on DMX straight from the computer, with no PLC. Open DMX output in " +
+    "the Show Studio toolbar and add one output per universe: a USB-DMX cable, or an Art-Net / sACN " +
+    "node on the network (type the node's address; Art-Net counts universes from 0, sACN from 1). Set " +
+    "each light's channels and address (the same address as on the real light), then Connect. The " +
+    "lights follow the playhead. Pumps, valves and nozzles that are wired to DMX get an address in " +
+    "Water on DMX; they run only while the safety system gives the water permit. Channels shows what " +
+    "every channel sends and sets one channel by hand, to find out what is on an address. Everything " +
+    "goes to 0 on Blackout, on E-stop and when Show Studio closes. Flame, fog, lasers and fireworks " +
+    "are never sent. A network node does not answer, so check the result with a real light."),
   a("safety", "Safety System", "Hardware",
     ["safety", "estop", "permit", "interlock", "gate"], ["safety", "operator"],
     "Every hardware emit passes the output-path safety gate: without a master permit ALL channels " +

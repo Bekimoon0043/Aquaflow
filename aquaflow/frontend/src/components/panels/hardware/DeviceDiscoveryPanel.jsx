@@ -508,13 +508,23 @@ function DMXMonitorTab() {
     setChannels(Array(512).fill(0));
   };
 
-  const fullOn = () => {
-    const all = Array(512).fill(255);
-    setChannels(all);
+  const fullOn = async () => {
+    try {
+      const res = await fetch(`${API}/dmx/range`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ universe, start_channel: 0, values: Array(512).fill(255) }),
+      });
+      if (res.ok) setChannels(Array(512).fill(255));
+    } catch {}
   };
 
   return (
     <div style={{ padding: 12 }}>
+      <div style={{ fontSize: 9, color: "var(--text-muted)", marginBottom: 8 }}>
+        Quick Art-Net broadcast test (universe 0 here = Art-Net universe 0). It shows what this panel sent, not what a node received.
+        To run a show on a USB-DMX cable, Art-Net or sACN, use Show Studio → DMX output.
+      </div>
       <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 10 }}>
         <span style={{ fontSize: 10, color: "var(--text-muted)", fontFamily: "var(--font-mono)" }}>UNIVERSE</span>
         <select className="select" value={universe} onChange={(e) => setUniverse(parseInt(e.target.value))}
@@ -582,10 +592,16 @@ function HardwareTestTab({ devices, addServerLog }) {
     setSelectedDevice(device);
     addServerLog({ level: "info", msg: `Testing ${device.label}...` });
     try {
-      await fetch(`${API}/${device.id}/test`, { method: "POST" });
-      await new Promise((r) => setTimeout(r, 1500));
-      setTestResult({ success: true, msg: `${device.label} responded OK` });
-      addServerLog({ level: "info", msg: `✓ ${device.label} test passed` });
+      const res = await fetch(`${API}/${device.id}/test`, { method: "POST" });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        const why = body.detail || `HTTP ${res.status}`;
+        setTestResult({ success: false, msg: `${device.label}: test not started — ${why}` });
+        addServerLog({ level: "warn", msg: `${device.label} test refused: ${why}` });
+        return;
+      }
+      setTestResult({ success: true, msg: `${device.label}: test command accepted` });
+      addServerLog({ level: "info", msg: `${device.label} test command accepted` });
     } catch {
       setTestResult({ success: false, msg: "Backend offline — test skipped" });
     } finally {

@@ -9,3 +9,11 @@
 .usb-lights .ul-list { flex-basis:100%; max-height:270px; overflow:auto; }
 .usb-lights .ss-table thead th { position:sticky; top:0; background:var(--bg-raised); }
 .usb-lights .ul-wrong, .usb-lights .ss-result .ul-wrong { color:#fbbf24; }
+.usb-lights .ul-ip { width:190px; }
+.usb-lights .ss-result strong { display:block; }
+.usb-lights .ul-grid { display:grid; grid-template-columns:repeat(32, 1fr); gap:1px; flex-basis:100%; }
+.usb-lights .ul-grid button { height:12px; min-width:0; padding:0; border:1px solid transparent; border-radius:1px;
+  background:color-mix(in srgb, var(--accent, #00d4ff) calc(var(--v) * 100%), var(--bg-raised, #1b2330)); }
+.usb-lights .ul-grid button.ul-hand { border-color:#fbbf24; }
+.usb-lights .ul-grid button[aria-pressed="true"] { border-color:#fff; }
+.usb-lights .ul-row input[type="range"] { width:220px; }
