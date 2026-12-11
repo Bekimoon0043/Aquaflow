@@ -14,7 +14,8 @@
 - **New** (`show/patterns/readyLooks.js`): water 13 (Domino, Zipper, Crossfire, Ping-pong, Rain, Build-up, Echo, Threes, Two running gaps, Pyramid, Valley, Staircase, Heartbeat), 1D 8 (Metronome, Gate, Ripple fan, Rowing, Pendulum chain, Swinging pairs, Shiver, Breathing fan), 2D 10 (Lighthouse, Blooming circles, Square, Triangle, Nod, Diagonal, Gears, Snakes, Flower, Wild dance), 3D 7 (Drill, Whirlpool, Fan dance, Twin propellers, Helix, Rocking heads, Box step), lights 14 (Red and blue, Sunrise, Sunset, Aurora, Lightning, Strobe, Candle, Red heartbeat, Scanner, Three-colour step, Breathing rainbow, Ice crystals, Party, Forest). 126 looks in all. Each is changed like the others, in the side panel or the pattern creator.
 - **Shelf** (`studio/LooksShelf.jsx`): a Find box (name and text, inside the chosen tab) and the number of looks on each tab.
 - **Verified:** frontend 234 files / 2,308 passed; the new looks are in the tests for 8 jets in a line, 8 nozzles of each kind and 8 lamps. Dev build in a headless browser: one new look of each kind tried in 3D, and the search.
-- **Not verified:** real hardware. Not in an installer yet.
+- **Installed:** AquaFlow Studio 1.2.108 on this PC. The installed app started on a hidden desktop with separate data: 126 looks on the shelf, Rowing added on 8 placed 1D nozzles.
+- **Not verified:** real hardware.
 
 **2026-12-10: AquaFlow Studio 1.2.107 - installer built and installed on this PC**
 
