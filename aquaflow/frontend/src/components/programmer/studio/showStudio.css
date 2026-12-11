@@ -385,6 +385,8 @@
 .looks-tip { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--sp-muted); }
 .looks-tip b { color:var(--text-primary); }
 .looks-at { white-space:nowrap; color:var(--text-accent); }
+.show-studio .looks-tabs button small { opacity:.6; font-size:10px; }
+.looks-find { margin-left:auto; width:190px; min-height:24px; padding:0 8px; font-size:11px; }
 .looks-note { margin:0; padding:4px 12px; font-size:10.5px; color:var(--brand-gold-light, #f5c86b); flex-shrink:0; }
 .looks-valves { white-space:nowrap; font-size:10.5px; color:var(--brand-gold-light, #f5c86b); cursor:help; }
 .looks-list { flex:1; min-height:0; overflow:auto; display:grid; grid-template-columns:repeat(auto-fill, 138px); grid-auto-rows:92px; gap:6px; padding:7px 12px; align-content:start; }

@@ -39,6 +39,18 @@ const add = (who, tab, name) => {
 };
 
 describe('patterns for each kind of nozzle', () => {
+  it('finds looks by a word, inside the chosen tab', () => {
+    fireEvent.click(screen.getByRole('button', { name: '+ Add pattern' }));
+    const shelf = screen.getByRole('dialog', { name: 'Looks' });
+    const find = within(shelf).getByLabelText('Find a look');
+    fireEvent.change(find, { target: { value: 'red' } });
+    expect(within(shelf).getByRole('button', { name: 'Red heartbeat' })).toBeTruthy();
+    expect(within(shelf).queryByRole('button', { name: 'Domino' })).toBeNull();
+    fireEvent.click(within(shelf).getByRole('tab', { name: /^Water/ }));
+    expect(within(shelf).queryByRole('button', { name: 'Red heartbeat' })).toBeNull();
+    fireEvent.change(find, { target: { value: 'zzz' } });
+    expect(within(shelf).getByText(/No look has “zzz”/)).toBeTruthy();
+  });
   it('a travelling wave on 8 jets starts with two waves and warns when there are too many', () => {
     add('jet', 'Water', 'Travelling wave');
     const water = () => recipes().find(r => r.pattern.role === 'water');

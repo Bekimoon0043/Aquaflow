@@ -9,6 +9,13 @@
 - **Limits:** an item deleted in AutoCAD stays in AquaFlow after an update (delete it there too). Existing pipes and depth areas are drawn over, not converted. Items drawn as loose lines do not follow. Not tested: other AutoCAD versions, another PC, XREFs.
 - **Note for tests:** a test AutoCAD stopped inside AF leaves DYNMODE at 3 in the user's profile; the test drawing script now sets it to 0 first, and the last run ended with 0.
 
+**2026-12-11: 54 more ready-made patterns, and a search on the looks shelf**
+
+- **New** (`show/patterns/readyLooks.js`): water 13 (Domino, Zipper, Crossfire, Ping-pong, Rain, Build-up, Echo, Threes, Two running gaps, Pyramid, Valley, Staircase, Heartbeat), 1D 8 (Metronome, Gate, Ripple fan, Rowing, Pendulum chain, Swinging pairs, Shiver, Breathing fan), 2D 10 (Lighthouse, Blooming circles, Square, Triangle, Nod, Diagonal, Gears, Snakes, Flower, Wild dance), 3D 7 (Drill, Whirlpool, Fan dance, Twin propellers, Helix, Rocking heads, Box step), lights 14 (Red and blue, Sunrise, Sunset, Aurora, Lightning, Strobe, Candle, Red heartbeat, Scanner, Three-colour step, Breathing rainbow, Ice crystals, Party, Forest). 126 looks in all. Each is changed like the others, in the side panel or the pattern creator.
+- **Shelf** (`studio/LooksShelf.jsx`): a Find box (name and text, inside the chosen tab) and the number of looks on each tab.
+- **Verified:** frontend 234 files / 2,308 passed; the new looks are in the tests for 8 jets in a line, 8 nozzles of each kind and 8 lamps. Dev build in a headless browser: one new look of each kind tried in 3D, and the search.
+- **Not verified:** real hardware. Not in an installer yet.
+
 **2026-12-10: AquaFlow Studio 1.2.107 - installer built and installed on this PC**
 
 - **In it:** pattern layers, nozzles in a line, the 1D / 2D / 3D and light patterns (both below), and round depth areas in the CAD import.

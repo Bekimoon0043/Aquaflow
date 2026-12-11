@@ -51,6 +51,7 @@ function LookPictures({ looks, stage, lampStage, light, onLamps, host }) {
 export default function LooksShelf({ studio, items, groups, choice, onChoice, at, playing, onPick, onClose, block = null }) {
   const fixtures = useEngineeringStore(s => s.fixtures);
   const [tab, setTab] = useState('all');
+  const [find, setFind] = useState('');
   const [over, setOver] = useState(null);
   const [trying, setTrying] = useState(null);
   const [problem, setProblem] = useState('');
@@ -72,7 +73,10 @@ export default function LooksShelf({ studio, items, groups, choice, onChoice, at
     const first = l => (l.mine ? 0 : suits(l, target, onLamps) ? 1 : l.motion || l.lamps ? 3 : 2);
     return all.map((l, i) => [first(l), i, l]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([, , l]) => l);
   }, [studio.presets, !block, target?.id, onLamps, stage]); // eslint-disable-line react-hooks/exhaustive-deps
-  const looks = useMemo(() => (block || tab === 'all' ? everything : everything.filter(l => l.tab === tab)), [everything, tab, !block]);
+  const looks = useMemo(() => {
+    const words = find.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return everything.filter(l => (block || tab === 'all' || l.tab === tab) && words.every(w => `${l.name} ${l.hint || ''}`.toLowerCase().includes(w)));
+  }, [everything, tab, find, !block]);
   // What each picture shows: the look alone, or the pattern with the look as its new layer.
   const pictures = useMemo(() => {
     if (!block) return looks;
@@ -169,10 +173,12 @@ export default function LooksShelf({ studio, items, groups, choice, onChoice, at
       <button onClick={onClose} aria-label="Close looks">✕</button>
     </div>
     {!block && <div className="looks-tabs" role="tablist" aria-label="Kinds of looks">
-      {LOOK_TABS.filter(([id]) => id !== 'mine' || everything.some(l => l.mine)).map(([id, name]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{name}</button>)}
+      {LOOK_TABS.filter(([id]) => id !== 'mine' || everything.some(l => l.mine)).map(([id, name]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{name} <small>{id === 'all' ? everything.length : everything.filter(l => l.tab === id).length}</small></button>)}
+      <input type="search" className="looks-find" aria-label="Find a look" placeholder="Find: wave, red, circle…" value={find} onChange={e => setFind(e.target.value)} />
       {missing && <span className="looks-note">This design has no {missing} nozzles. Add them in Site Design: choose the Nozzle tool, then {missing}.</span>}
     </div>}
     <div className="looks-list" ref={list}>
+      {find.trim() && !looks.length && <p className="looks-note">No look has “{find.trim()}” in its name or text. Try another word, or press All.</p>}
       {!target && <p className="looks-note">This design has no water jets or lights that can play a pattern. Add them in Engineering first.</p>}
       {target && looks.map(look => {
         const can = !!optionsFor(look).target;
