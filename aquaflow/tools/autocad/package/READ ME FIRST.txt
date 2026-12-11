@@ -1,11 +1,12 @@
-AQUAFLOW PLUGIN FOR AUTOCAD (version 1.1.1)
+AQUAFLOW PLUGIN FOR AUTOCAD (version 1.1.2)
 
 You need: Windows and full AutoCAD 2018 or newer (not AutoCAD LT).
 Made and tested with AutoCAD 2024. Other versions are not tested yet.
 To use SEND, AquaFlow Studio 1.2.106 or newer must be on the same PC.
 When you install AquaFlow, choose "Only for me" and keep the folder it suggests.
 
-The PDF in this folder shows every step with pictures.
+The two PDFs in this folder show every step with pictures:
+how to use the plugin, and how to use a drawing you already have.
 
 
 INSTALL (one time)

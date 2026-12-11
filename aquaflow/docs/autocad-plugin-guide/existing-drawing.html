@@ -1,0 +1,133 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>AquaFlow plugin for AutoCAD: use your existing drawing</title>
+<style>
+@page{size:A4;margin:16mm 17mm 17mm;@bottom-center{content:counter(page) " / " counter(pages);font:9.5pt "Segoe UI",Arial,sans-serif;color:#4a5f6b}}
+*{box-sizing:border-box}
+body{font:11.5pt/1.5 "Segoe UI",Arial,sans-serif;color:#17242d;margin:0}
+h1{font-size:27pt;line-height:1.15;margin:0 0 3mm;color:#07506b}
+h2{font-size:17pt;line-height:1.25;margin:0 0 3mm;color:#07506b;break-after:avoid}
+h3{font-size:12.5pt;margin:5mm 0 1.5mm;break-after:avoid}
+p{margin:0 0 2.5mm} ol,ul{margin:0 0 3mm;padding-left:6.5mm} li{margin:0 0 1.6mm}
+.lead{font-size:13pt;color:#3b4f5b;margin-bottom:6mm}
+.page{break-before:page}
+.step{break-inside:avoid;display:grid;grid-template-columns:1fr auto;gap:7mm;align-items:start;padding:5mm 0;border-top:1px solid #cfdce3}
+.step h2{margin-bottom:2mm}
+img{display:block;max-width:100%}
+.win{border:1px solid #aebfc8;border-radius:2mm}
+kbd{font:600 10.5pt Consolas,monospace;border:1px solid #93a8b3;border-radius:1mm;padding:0 1.6mm;background:#f3f7f9}
+.note{background:#e9f4f8;padding:3mm 4mm;border-radius:2mm;margin:4mm 0;break-inside:avoid}
+.note p:last-child{margin:0}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:4mm;margin:0 0 8mm;padding:0;list-style:none}
+.flow li{background:#07506b;color:#fff;border-radius:2mm;padding:4mm;margin:0;font-size:11pt;line-height:1.4}
+.flow b{display:block;font-size:13pt;margin-bottom:1mm}
+table{border-collapse:collapse;width:100%;margin:0 0 5mm} th,td{text-align:left;vertical-align:top;padding:1.7mm 3mm 1.7mm 0;border-bottom:1px solid #cfdce3}
+th{color:#07506b;border-bottom:1.5px solid #07506b} tr{break-inside:avoid} td:first-child{font-weight:600;width:37%}
+table.b td:first-child{width:31%} table.b td,table.b th{padding-top:1.2mm;padding-bottom:1.2mm}
+figure{margin:3mm 0 5mm;break-inside:avoid} figcaption{font-size:10pt;color:#4a5f6b;margin-top:1.5mm}
+</style></head><body>
+
+<h1>Use your existing AutoCAD drawing with AquaFlow</h1>
+<p class="lead">How to get a fountain you already drew in AutoCAD into AquaFlow, and how to change it later.</p>
+<ol class="flow">
+<li><b>1. Type AF</b>Open your drawing and check its size.</li>
+<li><b>2. Pool</b>Click the lines around your pool.</li>
+<li><b>3. Items</b>Click one of your nozzles, lights or pumps.</li>
+<li><b>4. Send</b>AquaFlow opens. Press Import.</li>
+</ol>
+<p>You do not have to draw anything again. The plugin puts an AquaFlow object on top of your pool lines and on top of each of your symbols. Your own lines, blocks and layers are not changed.</p>
+<p>Later, you change your drawing the normal way: move, copy or delete your own symbols, or change your pool lines. When you press <b>SEND TO AQUAFLOW</b>, the plugin does the same to the AquaFlow objects.</p>
+
+<h3>Before you start</h3>
+<ul>
+<li>Install the plugin, version 1.1.2 or newer. See the guide <i>How to use the plugin</i>.</li>
+<li>If you want to keep the drawing as it is now, save a copy first with <b>Save As</b>.</li>
+<li>Your items must be blocks, circles or points. If they are drawn as loose lines, see page 6.</li>
+</ul>
+
+<h3>The example in this guide</h3>
+<p>A lake fountain drawn without AquaFlow:</p>
+<ul>
+<li>a 24 × 12 m pool made of 4 separate lines, with a round island</li>
+<li>12 nozzle blocks in a circle, 6 light blocks and 2 pump blocks</li>
+<li>a pipe and a grass area</li>
+</ul>
+
+<div class="page"></div>
+<section class="step" style="border-top:0;padding-top:0"><div><h2>1. Open your drawing and check its size</h2>
+<ol><li>Open your drawing in AutoCAD.</li><li>Type <kbd>AF</kbd> and press <kbd>Enter</kbd>.</li>
+<li>Look at the line at the bottom of the window: <i>The whole drawing is 30 x 18 metres</i>.</li></ol>
+<p>If the size is wrong, for example 30000 metres, change <b>This drawing is in</b>. Most drawings are in millimetres.</p></div>
+<img class="win" style="width:72mm" src="img/ex_main_existing.png" alt="The AquaFlow window with the size of the drawing"></section>
+
+<section class="step"><div><h2>2. Show the plugin your pool</h2>
+<ol><li>Press <b>I already drew it: click my outline</b>, then <b>OK</b>.</li>
+<li>Click the line around your pool. If it is made of separate lines, click all of them. Press <kbd>Enter</kbd>.</li>
+<li>Choose <b>Basin (the pool)</b> and press <b>OK</b>.</li><li>Type the water depth in metres and press <b>OK</b>.</li></ol>
+<p>The message <i>Done: Basin (the pool)</i> shows that it worked.</p></div>
+<div><img class="win" style="width:56mm;margin-bottom:3mm" src="img/ex_whatis.png" alt="What is this outline? Basin (the pool)"><img class="win" style="width:44mm" src="img/ex_depthform.png" alt="Water depth"></div></section>
+
+<section class="step"><div><h2>3. Islands and land</h2>
+<p>Use the same button for every other area you already drew:</p>
+<ol><li>Press <b>I already drew it: click my outline</b>.</li><li>Click the lines of the area and press <kbd>Enter</kbd>.</li>
+<li>Choose what it is, for example <b>Island inside a basin</b> or <b>Grass</b>, and press <b>OK</b>.</li></ol></div></section>
+
+<div class="page"></div>
+<section class="step" style="border-top:0;padding-top:0"><div><h2>4. Show the plugin your items</h2>
+<ol><li>Press <b>I already drew them: click one of my symbols</b>, then <b>OK</b>.</li>
+<li>Click on a line of one nozzle symbol and press <kbd>Enter</kbd>.</li>
+<li>Choose <b>All 12 that look the same</b> and press <b>OK</b>.</li>
+<li>In <b>Kind</b>, choose what it is, for example Nozzles. To find one quickly, type a word in <b>Search</b> and press <b>Find</b>.</li>
+<li>Pick the exact item and press <b>OK</b>.</li></ol>
+<p>Do the same for your lights, pumps and every other kind of symbol.</p>
+<div class="note"><p>Choose <b>All that look the same</b> when you can. Then nozzles you copy later are added by themselves.</p></div></div>
+<div><img class="win" style="width:56mm;margin-bottom:3mm" src="img/ex_howmany_jet.png" alt="All 12 that look the same"><img class="win" style="width:70mm" src="img/ex_choose_jet.png" alt="Choose the item, with Search"></div></section>
+
+<section class="step"><div><h2>5. Pipes and areas with another depth</h2>
+<p>The plugin cannot use pipes and depth areas you already drew, so draw over them:</p>
+<ol><li>Press <kbd>F3</kbd> to turn on Object Snap. Your clicks then land exactly on your lines.</li>
+<li>Press <b>Pipe</b>, choose the kind and size, and click along your pipe. Press <kbd>Enter</kbd>.</li>
+<li>For an area with another depth, press <b>Other depth</b>, choose <b>Free shape</b>, and click its corners. Press <kbd>Enter</kbd>.</li></ol>
+<p>You can skip this step if you do not need pipes or depth areas in AquaFlow.</p></div></section>
+
+<div class="page"></div>
+<section class="step" style="border-top:0;padding-top:0"><div><h2>6. Send it to AquaFlow</h2>
+<ol><li>Check the top line of the window. In the example it says <b>1 basin, 20 items, 3 extras</b>.</li>
+<li>Press <b>SEND TO AQUAFLOW</b>, then <b>OK</b>.</li>
+<li>In AquaFlow, check the list and press the green <b>Import</b> button.</li>
+<li>Press <b>SAVE PROJECT</b> in the left panel.</li></ol>
+<p>The file for AquaFlow is kept in <b>Documents\AquaFlow Drawings</b>. Save your AutoCAD drawing too, so the plugin remembers what you did.</p></div>
+<img class="win" style="width:66mm" src="img/ex_main_ready.png" alt="The window shows 1 basin, 20 items and 3 extras"></section>
+
+<section style="border-top:1px solid #cfdce3;padding-top:5mm"><h2>Change the drawing later</h2>
+<p>Change your own drawing the normal way, then type <kbd>AF</kbd> and press <b>SEND TO AQUAFLOW</b>. The plugin follows your changes:</p>
+<table><tr><th>You do this in AutoCAD</th><th>What happens when you press SEND</th></tr>
+<tr><td>Move or turn one of your symbols</td><td>Its AquaFlow item moves and turns with it.</td></tr>
+<tr><td>Copy one of your symbols</td><td>A new AquaFlow item is added on the copy, if you chose <i>All that look the same</i> in step 4. Otherwise, do step 4 again.</td></tr>
+<tr><td>Delete one of your symbols</td><td>Its AquaFlow item is deleted in AutoCAD. <b>Delete it in AquaFlow too</b>: an update does not delete items there.</td></tr>
+<tr><td>Change the lines of the pool, an island or a land area</td><td>The AquaFlow outline is made again from your lines.</td></tr>
+<tr><td>Delete the lines of an island or a land area</td><td>Its AquaFlow outline is deleted.</td></tr>
+<tr><td>Add a new kind of symbol</td><td>Nothing yet. Do step 4 for it.</td></tr></table>
+</section>
+
+<div class="page"></div>
+<h2>What you see after SEND</h2>
+<p>The message says what the plugin followed. In the example, one nozzle was moved, a pump was turned, a nozzle was copied, a light was deleted, the pool was made 1 m longer and the island was deleted:</p>
+<figure><img class="win" style="width:110mm" src="img/ex_sent2.png" alt="Your changes in the drawing were followed: 2 moved, 1 removed, 1 added, 1 outline updated, 1 outline removed"></figure>
+<p>AquaFlow then shows what is in the drawing now. Keep <b>Update my design</b> chosen and press <b>Import</b>. Items keep their settings in AquaFlow, and only their place changes.</p>
+<figure><img src="img/ex_update.png" style="width:100%" alt="AquaFlow: Update my design"><figcaption>The pool is now 24 × 13 m, there are 13 nozzles and 5 lights, and the island is gone.</figcaption></figure>
+
+<div class="page"></div>
+<h2>Good to know</h2>
+<table><tr><th>Situation</th><th>What to do</th></tr>
+<tr><td>You want to change something</td><td>Change your own lines and symbols, not the AquaFlow objects on top. If you move an AquaFlow object by itself, SEND puts it back on your symbol.</td></tr>
+<tr><td>“No symbol was selected”</td><td>Click on a line of the symbol, not on the empty space inside it.</td></tr>
+<tr><td>“This outline has a gap”</td><td>Your pool lines do not meet. Select all the lines around the pool. If there really is a gap, close it with a line, or draw over the pool with Free shape.</td></tr>
+<tr><td>“outline(s) could not be updated because of a gap”</td><td>You changed the pool lines and now they do not meet. Close the gap and press SEND again.</td></tr>
+<tr><td>Your items are drawn as loose lines, not blocks</td><td>Use the normal Nozzle, Light or Pump buttons with Object Snap (<kbd>F3</kbd>) on, and click the centre of each of your items. Those items do not follow your drawing later; move them yourself.</td></tr>
+<tr><td>The pool is in an attached drawing (XREF)</td><td>Open that drawing itself and use the plugin there.</td></tr>
+<tr><td>The size at the bottom of the window is wrong</td><td>Change <b>This drawing is in</b> before you do anything else.</td></tr>
+<tr><td>You clicked the wrong thing</td><td>Press <b>Undo last step</b> in the window.</td></tr></table>
+
+<h3>What is added to your drawing</h3>
+<p>The plugin adds its objects on layers that start with <b>AF-</b>, for example <b>AF-BASIN</b> and <b>AF-NOZ-STRAIGHT_DN15</b>. Each item gets a tag such as NOZ-001. SEND puts only these AF- objects in the file for AquaFlow.</p>
+<p>To hide them while you work, turn off the AF- layers. Turn them on again before you press SEND.</p>
+</body></html>

@@ -1,5 +1,14 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-11: AutoCAD plugin 1.1.2 - existing drawings follow the user's edits; second PDF guide**
+
+- **Why:** the user asked how to edit an existing AutoCAD design for AquaFlow. The AquaFlow objects the plugin puts on top of the user's symbols and lines did not follow later edits: a moved symbol left its item behind, a copied one needed converting again, a changed pool kept the old outline.
+- **Plugin** (`aquaflow_easy.lsp`, `af:follow`): items made with "I already drew them" carry `src=<handle>`, `sym=` and `all=` in AQUAFLOW XDATA; outlines made with "I already drew it" carry `src=` handles and `fp=` (size and place). On Send the plugin moves and turns items to their symbol, removes items whose symbol was deleted, adds items on new copies (when "all that look the same" was chosen), and copies changed outlines again. The Send message says what it followed. Clicking an AquaFlow item on top now counts as clicking the user's symbol. Ids keep the other XDATA strings.
+- **Guide:** `docs/autocad-plugin-guide/existing-drawing.html` and its PDF (6 pages, real pictures). ZIP 1.1.2 with both PDFs on the user's Desktop; plugin 1.1.2 installed on this PC.
+- **Verified:** real AutoCAD Electrical 2024, hidden: an existing drawing (pool of 4 separate lines, island, grass, 12 + 6 + 2 own blocks, pipe). Converted, sent, then edited (move, copy, delete, rotate, pool 1 m longer, island deleted): "2 moved, 1 removed, 1 added, 1 outline updated, 1 outline removed", every item on its symbol, basin 288 to 312 m2; a send without changes changed nothing; converting again added 0. Both sends imported in the installed 1.2.106: update matched 19 of 20 (the copy is new), basin 24 x 13 m.
+- **Limits:** an item deleted in AutoCAD stays in AquaFlow after an update (delete it there too). Existing pipes and depth areas are drawn over, not converted. Items drawn as loose lines do not follow. Not tested: other AutoCAD versions, another PC, XREFs.
+- **Note for tests:** a test AutoCAD stopped inside AF leaves DYNMODE at 3 in the user's profile; the test drawing script now sets it to 0 first, and the last run ended with 0.
+
 **2026-12-10: AquaFlow Studio 1.2.107 - installer built and installed on this PC**
 
 - **In it:** pattern layers, nozzles in a line, the 1D / 2D / 3D and light patterns (both below), and round depth areas in the CAD import.

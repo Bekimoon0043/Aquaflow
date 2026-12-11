@@ -16,9 +16,13 @@ comes in as the exact AquaFlow item, with no mapping step.
    *I already drew them* and click one; AquaFlow finds the others that look the same.
 5. Press **SEND TO AQUAFLOW**. AquaFlow opens and shows what is in the drawing. Press **Import**.
 
-No template and no layer names are needed, and your own objects are not changed. Changed
-something? Type `AF`, send again, and choose *Update my design*: the same items are moved,
+No template and no layer names are needed. In a drawing you
+already have, the AquaFlow items and outlines stay tied to your own symbols and lines: when you
+move, turn, copy or delete them, or change the pool lines, Send does the same to the AquaFlow objects.
+Changed something? Type `AF`, send again, and choose *Update my design*: the same items are moved,
 nothing is doubled, and control settings stay. The sent file is kept in `Documents\AquaFlow Drawings`.
+
+Step by step with pictures: the two PDFs in `docs/autocad-plugin-guide/`.
 
 Sending needs AquaFlow Studio 1.2.106 or later. With an older version, use Import CAD and pick
 that file.

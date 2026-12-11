@@ -3,7 +3,7 @@
      and the .lsp files into %APPDATA%\Autodesk\ApplicationPlugins\AquaFlow.bundle, which
      AutoCAD loads at every start (it asks once per new file: Always Load). -->
 <ApplicationPackage SchemaVersion="1.0" AutodeskProduct="AutoCAD" ProductType="Application"
-                    Name="AquaFlow CAD Tools" AppVersion="1.1.1"
+                    Name="AquaFlow CAD Tools" AppVersion="1.1.2"
                     Description="AquaFlow layer standard: AF- layers, item placement and drawing check for AquaFlow import"
                     Author="AquaFlow" Icon="" HelpFile=""
                     ProductCode="{C036FBA4-4FA7-46AB-8B93-78544E8B4FC5}"
@@ -11,13 +11,13 @@
   <CompanyDetails Name="AquaFlow" />
   <Components Description="AutoLISP">
     <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R19.0" />
-    <ComponentEntry AppName="AquaFlowItems" Version="1.1.1" ModuleName="./Contents/aquaflow_items.lsp"
+    <ComponentEntry AppName="AquaFlowItems" Version="1.1.2" ModuleName="./Contents/aquaflow_items.lsp"
                     AppDescription="AquaFlow layer table" LoadOnAutoCADStartup="True" PerDocument="True" />
-    <ComponentEntry AppName="AquaFlowTools" Version="1.1.1" ModuleName="./Contents/aquaflow_tools.lsp"
+    <ComponentEntry AppName="AquaFlowTools" Version="1.1.2" ModuleName="./Contents/aquaflow_tools.lsp"
                     AppDescription="AFLAYERS, AFITEM, AFCHECK and drawing commands" LoadOnAutoCADStartup="True" PerDocument="True" />
-    <ComponentEntry AppName="AquaFlowEasy" Version="1.1.1" ModuleName="./Contents/aquaflow_easy.lsp"
+    <ComponentEntry AppName="AquaFlowEasy" Version="1.1.2" ModuleName="./Contents/aquaflow_easy.lsp"
                     AppDescription="AF: the AquaFlow window" LoadOnAutoCADStartup="True" PerDocument="True" />
-    <ComponentEntry AppName="AquaFlowExport" Version="1.1.1" ModuleName="./Contents/aquaflow_export.lsp"
+    <ComponentEntry AppName="AquaFlowExport" Version="1.1.2" ModuleName="./Contents/aquaflow_export.lsp"
                     AppDescription="AQFEXPORT block export" LoadOnAutoCADStartup="True" PerDocument="True" />
   </Components>
 </ApplicationPackage>

@@ -240,7 +240,8 @@
       (setq skipped (1+ skipped))
       (progn
         (setq made (cons (af:place-item (cadr it) (car p) (cadr p) (strcat (caddr it) "-" (af:pad3 n))) made)
-              taken (cons key taken) n (1+ n)))))
+              taken (cons key taken) n (1+ n))
+        (if (and (car made) (caddr p)) (af:xset (car made) (caddr p))))))
   (af:remember made)
   (list (length made) skipped))
 
@@ -302,10 +303,15 @@
   (list (if (= (cdr (assoc 0 ed)) "POINT") (cdr (assoc 10 ed)) (trans (cdr (assoc 10 ed)) e 0))
         (if (= (cdr (assoc 0 ed)) "INSERT") (* 180.0 (/ (cdr (assoc 50 ed)) pi)) 0.0)))
 
-(defun af:do-convert (/ picked ids same use it r filter)
+;; AQUAFLOW strings that tie an item to the user's own symbol (see af:follow)
+(defun af:link (e all) (list (strcat "src=" (cdr (assoc 5 (entget e)))) (strcat "sym=" (af:symbol-id e)) (if all "all=1" "all=0")))
+
+(defun af:do-convert (/ picked ids same use it r filter linked chosen all)
+  (af:follow)
   (setq filter '((0 . "INSERT,CIRCLE,POINT")))
   (af:hint "After OK: click ONE of your symbols (for example one nozzle), then press ENTER.\n\nAquaFlow finds the others that look the same.")
-  (setq picked (vl-remove-if-not 'af:own-object-p (af:ss-list (ssget filter))))
+  ;; an AquaFlow item on top of the user's symbol stands for that symbol
+  (setq picked (vl-remove nil (mapcar '(lambda (e) (if (af:own-object-p e) e (af:alive (af:xget e "src")))) (af:ss-list (ssget filter)))))
   (if (not picked)
     (alert "No symbol was selected.\n\nClick a block, a circle or a point that shows where an item is.")
     (progn
@@ -320,9 +326,12 @@
                   '(("w" . 1))))
       (if (and use (setq it (af:choose nil)))
         (progn
-          (setq r (af:place-many it (mapcar 'af:symbol-place (if (= 0 (af:val "w" use)) same picked))))
+          (setq all (= 0 (af:val "w" use)) chosen (if all same picked) linked (af:linked-sources))
+          (setq r (af:place-many it (mapcar '(lambda (e) (append (af:symbol-place e) (list (af:link e all))))
+                                            (vl-remove-if '(lambda (e) (member (cdr (assoc 5 (entget e))) linked)) chosen))))
+          (setq r (list (car r) (- (length chosen) (car r))))
           (alert (strcat (itoa (car r)) " x " (nth 3 it) " added on top of your symbols."
-                         (if (> (cadr r) 0) (strcat "\n" (itoa (cadr r)) " were already there.") "")
+                         (if (> (cadr r) 0) (strcat "\n" (itoa (cadr r)) " already had an AquaFlow item.") "")
                          "\n\nYour own drawing was not changed.")))))))
 
 ;; (label layer xdata)
@@ -379,6 +388,7 @@
     (T (if (= (cadr area) "AF-BASIN")
          (if (setq v (af:form "Basin depth" '(("z" "Water depth (metres)" "num" "0.8"))))
            (foreach e made (af:set-xdata e (af:pool-xdata (af:val "z" v))))))
+       (af:link-outline made shapes)
        (af:remember made)
        (alert (strcat "Done: " (car area) ".\n\nYour own drawing was not changed.")))))
 
@@ -441,6 +451,119 @@
       (princ (strcat "\nAquaFlow: removed the last step (" (itoa n) " object(s)).")))
     (alert "There is nothing to undo in this window.")))
 
+;;; -------------------------------------------- following the user's drawing --
+;; An item made from the user's own symbol carries src=<handle of that symbol>, sym=<what it
+;; looks like> and all=1 when the user chose "all that look the same". An outline copied from
+;; the user's lines carries src=<their handles> and fp=<their size and place>. af:follow (run on
+;; Send) moves, removes, adds and re-copies the AquaFlow objects, so the user edits only their
+;; own drawing.
+
+(defun af:xstrings (e / x)
+  (setq x (cdr (assoc -3 (entget e '("AQUAFLOW")))))
+  (if x (vl-remove nil (mapcar '(lambda (p) (if (= 1000 (car p)) (cdr p))) (cdar x)))))
+
+;; all values of key=... (a long list is kept in several strings)
+(defun af:xvalues (e key / n)
+  (setq n (strlen key))
+  (vl-remove nil (mapcar '(lambda (s) (if (= (strcase (strcat key "=")) (strcase (substr s 1 (1+ n)))) (substr s (+ n 2))))
+                         (af:xstrings e))))
+(defun af:xget (e key) (car (af:xvalues e key)))
+
+;; set the strings; nil removes the AQUAFLOW data
+(defun af:xset (e strings)
+  (if strings (af:set-xdata e strings)
+    (entmod (append (entget e) (list (list -3 (list "AQUAFLOW")))))))
+
+;; pairs: ((key . value) ...); a nil value removes the key
+(defun af:xput (e pairs / keys)
+  (setq keys (mapcar '(lambda (p) (strcase (strcat (car p) "="))) pairs))
+  (af:xset e (append
+    (vl-remove-if '(lambda (s) (vl-some '(lambda (k) (= k (strcase (substr s 1 (strlen k))))) keys)) (af:xstrings e))
+    (vl-remove nil (mapcar '(lambda (p) (if (cdr p) (strcat (car p) "=" (cdr p)))) pairs)))))
+
+(defun af:alive (h / e) (if (and h (setq e (handent h)) (entget e)) e))
+
+(defun af:af-items () (af:ss-list (ssget "_X" '((410 . "Model") (0 . "INSERT") (2 . "AF_FIXTURE")))))
+
+;; handles of the user's symbols that already have an AquaFlow item
+(defun af:linked-sources () (vl-remove nil (mapcar '(lambda (e) (af:xget e "src")) (af:af-items))))
+
+;; size and place of the user's lines, to see that they changed
+(defun af:fingerprint (shapes / len xy p)
+  (setq len 0.0 xy 0.0)
+  (foreach e shapes
+    (setq len (+ len (vlax-curve-getDistAtParam e (vlax-curve-getEndParam e))))
+    (foreach p (list (vlax-curve-getStartPoint e) (vlax-curve-getEndPoint e)
+                     (vlax-curve-getPointAtParam e (/ (+ (vlax-curve-getStartParam e) (vlax-curve-getEndParam e)) 2.0)))
+      (setq xy (+ xy (car p) (* 3.0 (cadr p))))))
+  (strcat (rtos len 2 3) "/" (rtos xy 2 3)))
+
+;; handles in strings of at most 200 characters
+(defun af:src-strings (shapes / out cur h)
+  (setq cur "")
+  (foreach e shapes
+    (setq h (cdr (assoc 5 (entget e))))
+    (if (> (+ (strlen cur) (strlen h)) 200) (setq out (cons cur out) cur ""))
+    (setq cur (if (= cur "") h (strcat cur " " h))))
+  (reverse (cons cur out)))
+
+(defun af:link-outline (made shapes / pairs)
+  (setq pairs (cons (cons "fp" (af:fingerprint shapes)) (mapcar '(lambda (s) (cons "src" s)) (af:src-strings shapes))))
+  (foreach e made
+    (af:xset e (append (vl-remove-if '(lambda (s) (wcmatch (strcase s) "SRC=*,FP=*")) (af:xstrings e))
+                       (mapcar '(lambda (p) (strcat (car p) "=" (cdr p))) pairs)))))
+
+;; Returns (moved removed added outlines-updated outlines-removed outlines-not-updated).
+(defun af:follow (/ moved removed added redone gone stuck seen want src s pl old d r key g groups alive made keep)
+  (setq moved 0 removed 0 added 0 redone 0 gone 0 stuck 0)
+  ;; items
+  (foreach e (af:af-items)
+    (if (setq src (af:xget e "src"))
+      (cond
+        ((member src seen) (af:xput e '(("src") ("sym") ("all"))))   ; a copy of an item stands on its own
+        ((not (setq s (af:alive src))) (entdel e) (setq removed (1+ removed)))
+        (T
+         (setq seen (cons src seen) pl (af:symbol-place s) old (af:symbol-place e))
+         (if (not (equal (car pl) (car old) (af:metres 0.001)))
+           (vla-Move (vlax-ename->vla-object e) (vlax-3d-point (car old)) (vlax-3d-point (car pl))))
+         (if (> (abs (setq d (- (cadr pl) (cadr old)))) 0.01)
+           (vla-Rotate (vlax-ename->vla-object e) (vlax-3d-point (car pl)) (* pi (/ d 180.0))))
+         (if (or (not (equal (car pl) (car old) (af:metres 0.001))) (> (abs d) 0.01)) (setq moved (1+ moved)))
+         (if (and (= (af:xget e "all") "1") (setq r (af:resolve-layer (cdr (assoc 8 (entget e))))))
+           (if (not (member (cons (af:xget e "sym") (cadr r)) want)) (setq want (cons (cons (af:xget e "sym") (cadr r)) want))))))))
+  ;; new copies of symbols the user chose "all that look the same" for
+  (if want
+    (foreach s (af:ss-list (ssget "_X" '((410 . "Model") (0 . "INSERT,CIRCLE,POINT"))))
+      (if (and (af:own-object-p s) (not (member (cdr (assoc 5 (entget s))) seen))
+               (setq key (cdr (assoc (af:symbol-id s) want))))
+        (setq added (+ added (car (af:place-many (af:item-by-key key) (list (append (af:symbol-place s) (list (af:link s T)))))))
+              seen (cons (cdr (assoc 5 (entget s))) seen)))))
+  ;; outlines
+  (foreach e (af:ss-list (ssget "_X" '((410 . "Model") (0 . "LWPOLYLINE,CIRCLE,POLYLINE,ELLIPSE,SPLINE") (8 . "AF-*"))))
+    (if (setq g (af:xvalues e "src"))
+      (if (setq r (assoc g groups)) (setq groups (subst (append r (list e)) r groups)) (setq groups (cons (list g e) groups)))))
+  (foreach grp groups
+    (setq alive (vl-remove nil (mapcar 'af:alive (apply 'append (mapcar '(lambda (x) (af:split x " ")) (car grp))))))
+    (cond
+      ((not alive) (foreach e (cdr grp) (entdel e)) (setq gone (1+ gone)))
+      ((= (af:fingerprint alive) (af:xget (cadr grp) "fp")))
+      ((setq made (af:copy-outlines alive (cdr (assoc 8 (entget (cadr grp))))))
+       (setq keep (vl-remove-if '(lambda (s) (wcmatch (strcase s) "SRC=*,FP=*")) (af:xstrings (cadr grp))))
+       (foreach e made (af:xset e keep))
+       (af:link-outline made alive)
+       (foreach e (cdr grp) (entdel e))
+       (setq redone (1+ redone)))
+      (T (setq stuck (1+ stuck)))))
+  (list moved removed added redone gone stuck))
+
+(defun af:follow-text (f / parts)
+  (foreach p (reverse (list (list (nth 0 f) " moved") (list (nth 1 f) " removed") (list (nth 2 f) " added")
+                            (list (nth 3 f) " outline(s) updated") (list (nth 4 f) " outline(s) removed")))
+    (if (> (car p) 0) (setq parts (cons (strcat (itoa (car p)) (cadr p)) parts))))
+  (strcat (if parts (strcat "\n\nYour changes in the drawing were followed: " (af:join parts ", ") ".") "")
+          (if (> (nth 5 f) 0) (strcat "\n\n" (itoa (nth 5 f)) " outline(s) could not be updated because of a gap."
+                                      " Use \"I already drew it\" again.") "")))
+
 ;;; ------------------------------------------------------------------ send --
 
 ;; 8 digits that stay with this drawing: its creation time, to the second
@@ -460,9 +583,10 @@
       (progn
         (setq x (cdr (assoc -3 (entget e '("AQUAFLOW"))))
               s (if x (apply 'strcat (mapcar '(lambda (p) (if (= 1000 (car p)) (cdr p) "")) (cdar x))) ""))
-        (if (or (= s "") (vl-string-search "=" s) (member s seen))
-          (af:set-xdata e (list (strcat "id=cad-" draw "-" (cdr (assoc 5 (entget e))))))
-          (setq seen (cons s seen)))))))
+        (cond
+          ((vl-string-search "=" s) (af:xput e (list (cons "id" (strcat "cad-" draw "-" (cdr (assoc 5 (entget e))))))))
+          ((or (= s "") (member s seen)) (af:xset e (list (strcat "id=cad-" draw "-" (cdr (assoc 5 (entget e)))))))
+          (T (setq seen (cons s seen))))))))
 
 ;; does the block of an insert hold AquaFlow objects? (an AutoCAD ARRAY of items)
 (defun af:holds-items-p (e / d found)
@@ -524,7 +648,8 @@
     (progn (princ (strcat "\nAquaFlow: " (vl-catch-all-error-message r))) nil)
     (findfile path)))
 
-(defun af:do-send (/ n path)
+(defun af:do-send (/ n path f)
+  (setq f (af:follow))
   (af:close-areas)
   (setq n (af:totals))
   (cond
@@ -535,10 +660,10 @@
     ((findfile *af:app-exe*)
      (startapp (strcat "\"" *af:app-exe* "\"") (strcat "\"" path "\""))
      (alert (strcat "Sent to AquaFlow: " (af:count-text (car n) "basin" "basins") ", "
-                    (af:count-text (cadr n) "item" "items") ".\n\nAquaFlow is opening. Press the green IMPORT button there."
+                    (af:count-text (cadr n) "item" "items") "." (af:follow-text f) "\n\nAquaFlow is opening. Press the green IMPORT button there."
                     "\n\nIf it does not show your drawing, choose Import CAD in AquaFlow and pick:\n" path))
      T)
-    (T (alert (strcat "AquaFlow Studio was not found on this PC.\n\nThe file is saved here. Open it in AquaFlow with Import CAD:\n" path))
+    (T (alert (strcat (af:follow-text f) (if (= "" (af:follow-text f)) "" "\n\n") "AquaFlow Studio was not found on this PC.\n\nThe file is saved here. Open it in AquaFlow with Import CAD:\n" path))
        T)))
 
 ;;; ------------------------------------------------------------ the window --
