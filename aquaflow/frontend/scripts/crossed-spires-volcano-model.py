@@ -3,8 +3,8 @@
 #
 # Centre circle (r < 4.8 m round the monument): the client's volcano video - dark basalt crust
 # with glowing spiral fissures, a white-hot core at the monument foot, lava glowing in the cracks.
-# Slope ring (r 5.0 -> 6.35 m, falling 0.63 -> 0.16 m): Afar salt flat - white polygon crust with
-# raised ridges, a little yellow / ochre / brine staining, relief normal map, soft self-light.
+# Slope ring (r 5.0 -> 6.35 m, falling 0.63 -> 0.16 m): wet Afar (Dallol) salt after the client's
+# picture - glossy cream salt, flowing sheen and ripples, tan staining, soft green mineral pools.
 # Two warm-white LED rings light the slope at night (top edge under the coping, foot at the edging).
 # The two opaque "water" sheets that hid the lava and the slope are removed.
 # Textures are generated here with numpy (deterministic seed) and embedded as JPEG.
@@ -111,32 +111,21 @@ img_lava = save_png("volcano_lava_glow", lava_emit)
 del X, Y, R, TH, warp, phase, frac, fiss, chop, edges, web, heat, rock_base, lava_heat
 
 # ---------------------------------------------------------------- Afar salt texture (half 6.45 m)
+# Wet Dallol salt after the client's picture (afar_salt_texture.py): flowing sheen and ripples
+# round the ring, tan staining, soft green mineral pools.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from afar_salt_texture import afar_salt
 SALT_HALF = 6.45
-edges, SX, SY = voronoi_edges(N, SALT_HALF, 0.42)
-ridge = np.exp(-(edges / 0.022) ** 2)
-fine_e, _, _ = voronoi_edges(N, SALT_HALF, 0.11)
-fine = np.exp(-(fine_e / 0.008) ** 2) * 0.35
-g1 = fbm(N, 40, 3); g2 = fbm(N, 5, 5); g3 = fbm(N, 7, 5); g4 = fbm(N, 9, 4)
-white = np.array([0.76, 0.75, 0.71]); ridge_c = np.array([0.985, 0.98, 0.96])
-salt = white[None, None] * (0.93 + 0.1 * g1[..., None])
-yellow = smooth(0.62, 0.74, g2)[..., None] * 0.75             # sulphur-yellow staining (Dallol hint)
-ochre = smooth(0.68, 0.80, g3)[..., None] * 0.6
-brine = smooth(0.72, 0.80, g4)[..., None] * 0.7               # shallow turquoise brine patches
-salt = salt * (1 - yellow) + np.array([0.93, 0.83, 0.42]) * yellow
-salt = salt * (1 - ochre) + np.array([0.78, 0.52, 0.27]) * ochre
-salt = salt * (1 - brine) + np.array([0.62, 0.84, 0.80]) * brine
-rmask = np.maximum(ridge, fine)[..., None]
-salt = salt * (1 - rmask * 0.8) + ridge_c * rmask * 0.8
-height = ridge * 1.0 + fine * 0.4 + g1 * 0.15 - brine[..., 0] * 0.3
+salt, height = afar_salt(N, SALT_HALF)
 px = 2 * SALT_HALF / N
 gy_, gx_ = np.gradient(height, px)
-k = 0.02                                                     # ridge height ~2 cm
+k = 0.012
 nx, ny, nz = -gx_ * k, gy_ * k, np.ones_like(height)         # image rows run -Y
 ln = np.sqrt(nx * nx + ny * ny + nz * nz)
 normal = np.stack([nx / ln, ny / ln, nz / ln], axis=2) * 0.5 + 0.5
 img_salt = save_png("afar_salt_crust", salt)
 img_salt_n = save_png("afar_salt_relief", normal, non_color=True)
-del edges, SX, SY, ridge, fine_e, fine, height, normal
+del height, normal
 
 # ---------------------------------------------------------------- import
 for ob in list(bpy.data.objects): bpy.data.objects.remove(ob)
@@ -205,9 +194,9 @@ assign(group("31 - Volcano basalt blocks"), material("Basalt", base=(0.035, 0.03
 slope = group("24 - Sulphur spring crust") + group("25 - Sulphur spring pools")
 project_uv(slope, SALT_HALF)
 assign(group("24 - Sulphur spring crust"), material("Afar salt crust", base_img=img_salt, emit_img=img_salt,
-       strength=0.14, rough=0.75, normal_img=img_salt_n))
+       strength=0.3, rough=0.32, normal_img=img_salt_n))
 assign(group("25 - Sulphur spring pools"), material("Afar salt brine", base_img=img_salt, emit_img=img_salt,
-       strength=0.12, rough=0.25, normal_img=img_salt_n))
+       strength=0.26, rough=0.2, normal_img=img_salt_n))
 
 # LED rings on the slope (warm white, self-lit).
 led = material("LED strip warm white", base=(1, 0.93, 0.8), emit=(1.0, 0.86, 0.62), strength=8.0, rough=0.3)
