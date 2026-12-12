@@ -1,5 +1,14 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-12: Crossed Spires Roundabout - an imported GLB site as an AquaFlow project**
+
+- **Asked:** import `Crossed-spires-roundabout f(1).glb` (Telegram Downloads) with its textures and make an AquaFlow file.
+- **Made:** `C:\Users\user\Desktop\Crossed_Spires_Roundabout.aquapkg` (55.9 MB) by `frontend/scripts/build-crossed-spires.mjs <template.aquapkg> <model.glb> <out.aquapkg>`. The GLB is inside the package as an imported library model (`assets/model_custom_2f680081-…`), with its SHA-256 in the asset manifest, so opening it on any PC puts the model in that PC's library. Project: no fixtures or cues yet, a 10 x 10 m rectangular pool, 0.6 m deep, on the model's volcano basin. The model is moved -40 m in X because its basin centre is at glTF (40, 0, 0), and it is locked.
+- **Textures:** the GLB has no image textures; its look is 52 PBR materials (colours, metal, clearcoat, transmission). All of them are kept.
+- **Model:** 2,920 meshes, about 1.87 M triangles, about 34 x 34 m, monument 10 m high. It is 3 MB under the 60 MB library limit.
+- **Studio look off** in this project: the Studio look renderer (`StudioShowView`) does not draw site models; only the classic 3D view (`ModelLayer`) does. Turning Studio look on hides the roundabout.
+- **Verified:** dev build in headless Edge. `openProjectBytes`: asset report 1/1 OK, model restored to the library (58,665,396 bytes), 1 site model. The front view shows the monument, coloured facets, paving, kerbs and lawn around the pool (`Crossed_Spires_Roundabout_Front_real_world.png` on the Desktop). Not opened in the installed app.
+
 **2026-12-11: DMX output from the computer - Art-Net and sACN nodes, pumps and valves on DMX, a channel console**
 
 - **Why:** the next jobs are fountains and lighting on DMX. Until now only lights on a USB-DMX cable ran from Show Studio; Art-Net output of Show Studio lights was "not done", and pumps or valves on DMX were refused.
