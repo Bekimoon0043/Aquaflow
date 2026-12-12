@@ -1,15 +1,16 @@
 // Crossed Spires Roundabout — the show programmed to a song from its analysis (analyze-song.py).
 //   vite-node program-crossed-spires-music.mjs <design.aquapkg> <audio.m4a> <analysis.json> <out.aquapkg> [song title]
-// <design.aquapkg> is build-crossed-spires.mjs output (90 running jets + lights, 8 lava vents,
-// salt-slope LED bars). The song is embedded in the package.
+// <design.aquapkg> is build-crossed-spires.mjs output: 90 running jets round the monument plinth,
+// each with a paired light; the Dallol floor lights itself. The song is embedded in the package.
+// Only those 90 jets and their lights are used: the volcano eruption is played on them.
 //
 // Vocabulary, phrase by phrase (8 bars, cut at the analysis' section boundaries):
-//   low     jets ripple round slowly at reduced height; vents breathe red on the bar
+//   low     jets ripple round slowly at reduced height; the lights breathe lava red on the bar
 //   mid     odd / even jets bounce alternately on the beat
 //   high    rotating set: one lap per bar, sectors running backwards, halves trading on the beat,
-//           a two-lap ripple — so each high phrase looks different
-//   drop    the whole ring fires for two bars with the flames and a white flash on the salt
-//   breakdown  the ring rests; steam, red throb, a slow wave round the salt foot
+//           a two-lap ripple, an eruption (random bursts) — so each high phrase looks different
+//   drop    an eruption: the whole ring fires white-hot for a bar, then bursts like spitting lava
+//   breakdown  the ring rests; a slow ripple, the lights throb lava red
 // Water starts LEAD s before the beat so the jet peaks land on it.
 import fs from "node:fs";
 import crypto from "node:crypto";
@@ -23,12 +24,11 @@ const A = JSON.parse(fs.readFileSync(analysisPath, "utf8"));
 const fixtures = proj.engineering.fixtures;
 const r3 = (v) => Math.round(v * 1000) / 1000;
 const LEAD = 0.2, END = A.duration, BEAT = A.beatPeriod;
-const EMBER = "#ff7a10", LAVA = "#ff3a00", GOLD = "#ffb030", WHITE = "#fff4e6", SALT = "#ffe4bc", AFAR_GREEN = "#38ff6a", SKY = "#3fb8ff";
+const EMBER = "#ff7a10", LAVA = "#ff3a00", GOLD = "#ffb030", WHITE = "#fff4e6", AFAR_GREEN = "#38ff6a", SKY = "#3fb8ff";
 
 // ── groups ───────────────────────────────────────────────────────────────────────────────────
 const jets = fixtures.filter((f) => /^run-\d\d$/.test(f.id)).sort((a, b) => a.id.localeCompare(b.id)).map((f) => f.id);
 const light = (ids) => ids.map((id) => `${id}-light`);
-const byRole = (re) => fixtures.filter((f) => re.test(f.id)).map((f) => f.id);
 const G = [];
 const group = (key, name, ids, color = EMBER) => { G.push({ id: `group-${key}`, name, memberFixtureIds: ids, orderMode: "engineering", color }); return `group-${key}`; };
 const RING = group("ring", "Running ring · 90 jets", jets, "#9fe8ff");
@@ -38,11 +38,6 @@ const sector = (k) => jets.slice(k * 15, k * 15 + 15);
 const HALF_A = group("ring-half-a", "Ring · sectors 1 3 5", [0, 2, 4].flatMap(sector), "#9fe8ff");
 const HALF_B = group("ring-half-b", "Ring · sectors 2 4 6", [1, 3, 5].flatMap(sector), "#9fe8ff");
 const RING_L = group("ring-lights", "Running ring lights", light(jets));
-const VSTEAM = group("vent-steam", "Lava vents · steam", byRole(/^vent-\d-fog$/), "#ffd0c0");
-const VLIGHT = group("vent-lights", "Lava vents · red light", byRole(/^vent-\d-light$/), LAVA);
-const VFLAME = group("vent-flames", "Lava vents · flames", byRole(/^vent-\d-flame$/), "#ff5a00");
-const STOP = group("salt-top", "Salt slope · top LEDs", byRole(/^salt-top-leds-\d+$/), SALT);
-const SFOOT = group("salt-foot", "Salt slope · foot LEDs", byRole(/^salt-foot-leds-\d+$/), SALT);
 
 // ── timing helpers ───────────────────────────────────────────────────────────────────────────
 const beats = A.beats, bars = A.bars;
@@ -82,14 +77,17 @@ A.sections.forEach((s, si) => {
     if (take === rest) break;
   }
 });
-const HIGH_LOOKS = ["lap", "sectors", "halves", "ripple"];
+const HIGH_LOOKS = ["lap", "eruption", "sectors", "halves", "ripple"];
+/** Random bursts round the ring, about one per beat each jet (sparkle holds at most 32 cycles). */
+function bursts(groupId, name, t0, t1, extra = {}, isWater = true) {
+  const n = Math.min(32, Math.max(2, beatsIn(t0, t1).length));
+  (isWater ? water : rec)(groupId, name, "sparkle", t0, t1 - t0, { cycles: n, ...extra });
+}
 const COLORS = [EMBER, GOLD, LAVA, AFAR_GREEN, SKY, WHITE];
 let highN = 0, colorN = 0;
 const markers = [];
 const names = [];
 
-rec(VSTEAM, "Volcano steam", "static", 0, END);                       // steam the whole song
-rec(STOP, "Salt edge glow", "static", 0, END, { intensity: 80 });
 
 for (const [pi, p] of phrases.entries()) {
   const { t0, t1 } = p;
@@ -105,33 +103,26 @@ for (const [pi, p] of phrases.entries()) {
   let body = t0;
 
   if (isDrop) {
-    // Two bars: the whole ring up, flames, the salt flashes white.
-    const t2 = barsIn(t0, t1)[2] ?? t1;
-    water(RING, `${label} · full ring`, "static", t0, t2 - t0);
-    rec(RING_L, `${label} · white flash`, "static", t0, t2 - t0, { color: WHITE });
-    rec(VFLAME, `${label} · flames`, "sparkle", t0, t2 - t0, { cycles: 8, intensity: 30 });
-    rec(SFOOT, `${label} · salt flash`, "static", t0, t2 - t0, { color: "#ffffff" });
-    rec(VLIGHT, `${label} · lava flare`, "static", t0, t2 - t0, { color: LAVA });
+    // Eruption: one bar the whole ring up white-hot, one bar of lava bursts.
+    const t1b = barsIn(t0, t1)[1] ?? t1, t2 = barsIn(t0, t1)[2] ?? t1;
+    water(RING, `${label} · eruption`, "static", t0, t1b - t0);
+    rec(RING_L, `${label} · white-hot flash`, "static", t0, t1b - t0, { color: WHITE });
+    bursts(RING, `${label} · lava bursts`, t1b, t2);
+    bursts(RING_L, `${label} · lava sparks`, t1b, t2, { color: LAVA }, false);
     body = t2;
   }
   if (body >= t1) continue;
 
   if (isIntro) {
     laps(RING, "Intro · ring wakes", body, t1, 0.25, { intensity: 35, order: "clockwise" });
-    rec(RING_L, "Intro · ember glow", "static", body, t1 - body, { color: EMBER, intensity: 40 });
-    rec(VLIGHT, "Intro · lava breathes", "pulse", body, t1 - body, { cycles: barsIn(body, t1).length, color: LAVA });
-    rec(SFOOT, "Intro · salt glow", "static", body, t1 - body, { intensity: 60 });
+    rec(RING_L, "Intro · lava breathes", "pulse", body, t1 - body, { cycles: barsIn(body, t1).length, color: LAVA, intensity: 70 });
   } else if (isBreak || p.level === "low") {
     laps(RING, `${label} · slow ripple`, body, t1, 0.5, { intensity: 45, order: "counter-clockwise", spread: 0.6 });
-    rec(RING_L, `${label} · ember`, "static", body, t1 - body, { color: isBreak ? LAVA : EMBER, intensity: 50 });
-    rec(VLIGHT, `${label} · red throb`, "pulse", body, t1 - body, { cycles: barsIn(body, t1).length, color: LAVA });
-    rec(SFOOT, `${label} · salt wave`, "wave", body, t1 - body, { cycles: Math.max(1, Math.round(barsIn(body, t1).length / 2)), order: "clockwise", color: "#ffffff" });
+    rec(RING_L, `${label} · red throb`, "pulse", body, t1 - body, { cycles: barsIn(body, t1).length, color: isBreak ? LAVA : EMBER, intensity: 70 });
   } else if (p.level === "mid") {
     onBeats(ODD, `${label} · odd jets on 1 & 3`, body, t1, { every: 2, offset: 0, intensity: 75 });
     onBeats(EVEN, `${label} · even jets on 2 & 4`, body, t1, { every: 2, offset: 1, intensity: 75 });
     rec(RING_L, `${label} · ring colour`, "static", body, t1 - body, { color, intensity: 85 });
-    rec(VLIGHT, `${label} · lava light`, "static", body, t1 - body, { color: LAVA });
-    rec(SFOOT, `${label} · salt pulses on the bar`, "pulse", body, t1 - body, { cycles: barsIn(body, t1).length, isWater: false, color: SALT });
   } else {
     const look = HIGH_LOOKS[highN++ % HIGH_LOOKS.length];
     if (look === "lap") laps(RING, `${label} · one lap a bar`, body, t1, 1, { order: "clockwise" });
@@ -141,16 +132,16 @@ for (const [pi, p] of phrases.entries()) {
       onBeats(HALF_A, `${label} · sectors 1 3 5 on the beat`, body, t1, { every: 2, offset: 0 });
       onBeats(HALF_B, `${label} · sectors 2 4 6 on the off beat`, body, t1, { every: 2, offset: 1 });
     }
-    rec(RING_L, `${label} · ring colour`, "static", body, t1 - body, { color });
-    rec(VLIGHT, `${label} · lava light`, "static", body, t1 - body, { color: LAVA });
-    onBeats(VFLAME, `${label} · flames on the downbeat`, body, t1, { every: 4, isWater: false, intensity: 30 });
-    onBeats(SFOOT, `${label} · salt on the beat`, body, t1, { isWater: false, color: "#ffffff" });
+    if (look === "eruption") {
+      bursts(RING, `${label} · eruption bursts`, body, t1);
+      bursts(RING_L, `${label} · lava sparks`, body, t1, { color: GOLD }, false);
+    } else rec(RING_L, `${label} · ring colour`, "static", body, t1 - body, { color });
   }
 }
 // Last two bars: everything up together.
 const fin = bars.at(-2) ?? END - 4;
 water(RING, "Finale · full ring", "static", fin, END - fin);
-rec(VFLAME, "Finale · flames", "pulse", fin, END - fin, { cycles: 4, intensity: 30 });
+rec(RING_L, "Finale · lava glow", "pulse", fin, END - fin, { cycles: 4, color: LAVA });
 
 // ── compile ──────────────────────────────────────────────────────────────────────────────────
 const e = proj.engineering;

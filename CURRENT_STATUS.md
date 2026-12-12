@@ -1,5 +1,15 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-12 (4): Crossed Spires — Dallol lit floor on the slope; 90 jets moved round the sculpture with a small eruption**
+
+- **Asked:** after the client's two Dallol photos, make the salt slope's floor that kind of lit, detailed texture; remove the old lights and the nozzles in the centre; move the 90 jets to 0.5 m from the sculpture with a little volcano-eruption effect; no extra nozzles.
+- **Floor** (`frontend/scripts/dallol_salt_texture.py`, used by `crossed-spires-volcano-model.py`): sulphur rimstone terraces round the ring with curvy cross rims, green / teal pools (lighter at the shallow edge, yellow-green film), popcorn crust (knobs at 3, 7 and 16 cm plus clusters), ochre / rust / white patches. Made in ring space (8192 round × 512 down the slope, no seam) on ring UVs. The light is in the floor itself: pools glow from below, rim lips are backlit, the crust glows softly (emission map, strength 1.2), plus relief normal and roughness maps. GLB 50.3 MB (`Desktop\Crossed_Spires_Roundabout_Volcano.glb`).
+- **Removed:** the two slope LED rings in the model, the 72 salt LED bars, the 8 centre vents (fog, flame, red light) and the fog pump.
+- **Jets:** the same 90 jets, valves and paired lights, now on a rounded rectangle 0.5 m out from the plinth (half-sides 3.14 × 1.52 m, corner r 0.5 m, one jet every 0.198 m), leaning 10° outward; lights 6 cm inside each jet, aimed outward 12°. 271 fixtures. Ring pump unchanged (5.5 kW VFD).
+- **Shows:** 90 s design show re-written as an eruption (rumble, lava running round, spits, white-hot eruption, lava fountain throbs, flow back, ash bursts, final eruption). Music show re-made with the jets and their lights only: drops are now one bar of white-hot full ring then a bar of lava bursts; a new "eruption" look (random bursts) in the high-phrase rotation; low phrases throb lava red. 74 patterns, 42,300 cues, 90.4 MB. New camera view "Dallol floor close-up".
+- **Verified:** headless Edge (GPU) renders of the design show (t 30, 40, 41) and the music show at drop 1 (95.6, 97.8 s): assets OK, no compile issues. Renders on the Desktop.
+- **Limits:** the floor's knob relief is too fine to see from the road; the near-white eruption flash blooms strongly round the plinth (planned for the eruption moment). Still not in an installer.
+
 **2026-12-12 (3): Crossed Spires — wet Afar salt after the client's picture; music show to "Tadele Roba — Afar"**
 
 - **Salt slope** (`frontend/scripts/afar_salt_texture.py`, used by `crossed-spires-volcano-model.py`): replaced the polygon crust with the client's reference look — wet, glossy cream salt with a blue-grey water sheen and flow ripples running round the ring, pale tan staining, soft green Dallol pools (lime rim, dark green heart), a few rust specks. Made in ring coordinates (periodic, no seam) and resampled to the plan projection; glossy (roughness 0.32 / 0.2) with self-light 0.3 / 0.26 so it reads cream at night.

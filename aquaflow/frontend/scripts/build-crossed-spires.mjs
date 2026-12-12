@@ -1,4 +1,4 @@
-// Crossed Spires Roundabout — volcano centre, 90 running jets, Afar salt slope lit for the night.
+// Crossed Spires Roundabout — volcano centre, 90 running jets round the sculpture, Dallol floor.
 //   vite-node build-crossed-spires.mjs <template.aquapkg> <model.glb> <out.aquapkg>
 // <model.glb> is the volcano / Afar-salt GLB made by crossed-spires-volcano-model.py (Blender) from
 // the client's Crossed-spires-roundabout GLB. It goes in the package as an imported library model
@@ -7,9 +7,10 @@
 // Site (glTF metres, basin centre moved to the origin; the model is lifted 0.18 m so its lowest
 // point sits on the ground, so the volcano crust top is at +0.86 m):
 //   Centre circle  r < 4.8 m   volcano crust with glowing spiral fissures round the monument plinth
-//   Running ring   r = 4.6 m   90 vertical jets, each with a valve and an RGB light, chasing round
-//   Lava vents     r = 2.9 m   8 vents: high-pressure fog lit red + a flame jet (the video's plume)
-//   Salt slope     r 5.0–6.35  Afar salt crust; 32 + 40 linear RGBW bars on its top edge and foot
+//   Running loop   0.5 m out from the monument plinth: 90 jets leaning 10° outward, each with a
+//                  valve and a paired RGB light (lava colours) — a small eruption round the sculpture
+//   Salt slope     r 5.0–6.35  Dallol floor: sulphur rimstone terraces, green / teal pools, lit
+//                  from within in the model itself (no separate slope lights, no centre vents)
 import fs from "node:fs";
 import crypto from "node:crypto";
 import { readZip, zipText, createZip } from "/src/project/zipStore.js";
@@ -47,42 +48,43 @@ function jetAt(reach) {
   return { pressureBar: r3(p), flowLpm: r3(q0 * Math.sqrt(p / p0)) };
 }
 
-// 90 running jets on the crust edge, counted clockwise from the east (+x).
+// 90 running jets on a loop 0.5 m out from the monument plinth (plinth 5.28 x 2.04 m, so the loop is a
+// rounded rectangle, half-sides 3.14 x 1.52 m, corner radius 0.5 m, 17.78 m round: one jet every
+// ~0.2 m), counted clockwise from the east (+x). Each jet leans 10 degrees outward, away from the
+// sculpture, so the water opens like an eruption; its light sits just behind it and follows it.
+const PA = 3.14, PB = 1.52, PR = 0.5;
+const loopSegs = (() => {             // counter-clockwise from the east point (PA, 0)
+  const ax = PA - PR, by = PB - PR, segs = [];
+  const line = (x0, y0, x1, y1, nx, ny) => segs.push({ len: Math.hypot(x1 - x0, y1 - y0), at: (t) => ({ x: x0 + (x1 - x0) * t, y: y0 + (y1 - y0) * t, nx, ny }) });
+  const arc = (cx, cy, a0) => segs.push({ len: (Math.PI / 2) * PR, at: (t) => { const a = (a0 + 90 * t) * DEG; return { x: cx + PR * Math.cos(a), y: cy + PR * Math.sin(a), nx: Math.cos(a), ny: Math.sin(a) }; } });
+  line(PA, 0, PA, by, 1, 0); arc(ax, by, 0); line(ax, PB, -ax, PB, 0, 1); arc(-ax, by, 90);
+  line(-PA, by, -PA, -by, -1, 0); arc(-ax, -by, 180); line(-ax, -PB, ax, -PB, 0, -1); arc(ax, -by, 270);
+  line(PA, -by, PA, 0, 1, 0);
+  return segs;
+})();
+const LOOP = loopSegs.reduce((s, g) => s + g.len, 0);
+function onLoop(sCw) {                 // distance clockwise from the east point → point + outward normal
+  let s = ((LOOP - sCw) % LOOP + LOOP) % LOOP;
+  for (const g of loopSegs) { if (s <= g.len + 1e-9) return g.at(g.len ? s / g.len : 0); s -= g.len; }
+  return loopSegs[0].at(0);
+}
+const TILT = 10;
 for (let i = 0; i < 90; i++) {
-  const a = -i * 4, n = String(i + 1).padStart(2, "0"), id = `run-${n}`, p = at(4.6, a);
-  add({ id, type: JET, label: `Running jet ${i + 1}`, ...p, z: TOP, zone: "running-ring", groupId: "running-ring",
-    engineering: { ...jetAt(JET_H), jetHeightM: JET_H, reachM: JET_H, aimDeg: 0, aimAzimuthDeg: 0,
+  const n = String(i + 1).padStart(2, "0"), id = `run-${n}`, q = onLoop((LOOP * i) / 90);
+  const out = r3(((Math.atan2(q.ny, q.nx) / DEG) % 360 + 360) % 360);
+  const off = (d) => ({ x: r3(q.x + q.nx * d), y: r3(q.y + q.ny * d) });
+  add({ id, type: JET, label: `Running jet ${i + 1}`, ...off(0), z: TOP, zone: "running-ring", groupId: "running-ring",
+    engineering: { ...jetAt(JET_H), jetHeightM: JET_H, reachM: JET_H, aimDeg: TILT, aimAzimuthDeg: out,
       mountHeightM: MOUNT, catchAtM: CATCH, support: "none",
       solenoidValveId: `${id}-valve`, pumpId: "pump-ring", designStatus: "Concept — verify with the supplier" } }, "Running jets");
-  add({ id: `${id}-valve`, type: "valve_solenoid_dn15_24v", label: `Valve · running jet ${i + 1}`, ...at(4.45, a), z: TOP - 0.3,
+  add({ id: `${id}-valve`, type: "valve_solenoid_dn15_24v", label: `Valve · running jet ${i + 1}`, ...off(0.12), z: TOP - 0.3,
     zone: "running-ring", engineering: { controlledFixtureId: id, pumpId: "pump-ring" } }, "Running valves");
-  add({ id: `${id}-light`, type: "light_uw_rgb_18w", label: `Light · running jet ${i + 1}`, ...at(4.68, a), z: TOP,
-    zone: "running-ring", engineering: { pairedNozzleId: id, defaultColor: EMBER, mountHeightM: MOUNT, aimDeg: 6, aimAzimuthDeg: toCentre(a) } }, "Jet lights");
+  add({ id: `${id}-light`, type: "light_uw_rgb_18w", label: `Light · running jet ${i + 1}`, ...off(-0.06), z: TOP,
+    zone: "running-ring", engineering: { pairedNozzleId: id, defaultColor: EMBER, mountHeightM: MOUNT, aimDeg: 12, aimAzimuthDeg: out } }, "Jet lights");
 }
+// No lava vents and no slope LED bars any more: the floor model carries its own light.
 
-// 8 lava vents round the monument plinth (plinth is 5.3 × 2 m; r 2.9 clears it).
-for (let i = 0; i < 8; i++) {
-  const a = 22.5 + i * 45, n = i + 1, p = at(2.9, a);
-  add({ id: `vent-${n}-fog`, type: "nozzle_fog_highpressure", label: `Lava vent ${n} · steam`, ...p, z: TOP, zone: "volcano",
-    engineering: { pumpId: "pump-mist", mountHeightM: MOUNT, catchAtM: CATCH, support: "none", designStatus: "Concept — high-pressure fog, lit red from below" } }, "Vent steam");
-  add({ id: `vent-${n}-light`, type: "light_uw_rgb_18w", label: `Lava vent ${n} · red light`, ...at(2.75, a), z: TOP, zone: "volcano",
-    engineering: { defaultColor: LAVA, pairedNozzleId: `vent-${n}-fog`, mountHeightM: MOUNT, aimDeg: 8, aimAzimuthDeg: r3(a) } }, "Vent lights");
-  add({ id: `vent-${n}-flame`, type: "effect_flame_single", label: `Lava vent ${n} · flame`, ...at(3.05, a), z: TOP, zone: "volcano",
-    engineering: { mountHeightM: MOUNT, support: "none", jetHeightM: 1.2, designStatus: "Concept — gas flame in a public roundabout needs a fire-safety approval; the steam vents alone give the look" } }, "Vent flames");
-}
-
-// Salt slope lights: linear RGBW bars, 1 m each, tangent to the ring.
-const bars = (group, label, r, z, count) => {
-  for (let i = 0; i < count; i++) {
-    const a = (360 * i) / count;
-    add({ id: `${group.toLowerCase().replace(/\W+/g, "-")}-${i + 1}`, type: "light_linear_rgbw_1m", label: `${label} ${i + 1}`,
-      ...at(r, a), z, rotation: r3((a + 90) % 360), zone: "salt-slope", engineering: { defaultColor: SALT, mountHeightM: r3(z - 0.02) } }, group);
-  }
-};
-bars("Salt top LEDs", "Salt slope top LED", 5.05, 0.645 + 0.18, 32);
-bars("Salt foot LEDs", "Salt slope foot LED", 6.31, 0.20 + 0.18, 40);
-
-// Pumps (VFD) sized from flow and head; mist pump for the vents.
+// Pump (VFD) sized from flow and head.
 const pump = (id, label, group, x) => {
   const nz = groups.get(group).map((m) => fixtures.find((f) => f.id === m));
   const flow = nz.reduce((s, f) => s + f.engineering.flowLpm, 0), head = Math.max(...nz.map((f) => f.engineering.pressureBar * BAR)) + 5;
@@ -94,9 +96,7 @@ const pump = (id, label, group, x) => {
     engineering: { servesValveIds: nz.map((f) => f.engineering.solenoidValveId).filter(Boolean), controlType: "VFD", designFlowLpm: r3(flow), designHeadM: r3(head) } }, "Pumps");
   console.log(`${label.padEnd(26)} ${nz.length} jets · ${Math.round(flow)} L/min · head ${head.toFixed(1)} m · ~${kw.toFixed(1)} kW → ${type}`);
 };
-pump("pump-ring", "Running ring pump (VFD)", "Running jets", -1);
-add({ id: "pump-mist", type: "pump_high_pressure_mist_2_2kw", label: "Lava vent fog pump", x: 1, y: -9, zone: "plant-room", groupId: "pumps",
-  engineering: { servesFixtureIds: groups.get("Vent steam") } }, "Pumps");
+pump("pump-ring", "Running ring pump (VFD)", "Running jets", 0);
 
 // ── project ──────────────────────────────────────────────────────────────────────────────────
 const glb = fs.readFileSync(glbPath);
@@ -130,43 +130,31 @@ proj.devices = []; proj.nodes = []; proj.connections = [];
 
 // ── show (90 s loop) ─────────────────────────────────────────────────────────────────────────
 const items = inventory(fixtures);
-const SG = [["Running jets", "#9fe8ff"], ["Jet lights", EMBER], ["Vent steam", "#ffd0c0"], ["Vent lights", LAVA],
-  ["Vent flames", "#ff5a00"], ["Salt top LEDs", SALT], ["Salt foot LEDs", SALT]]
+const SG = [["Running jets", "#9fe8ff"], ["Jet lights", EMBER]]
   .map(([name, color]) => ({ id: `group-${name.toLowerCase().replace(/\W+/g, "-")}`, name, memberFixtureIds: groups.get(name), orderMode: "engineering", color }));
 const rec = (group, name, effect, start, duration, extra = {}) => ({ ...newRecipe(SG.find((x) => x.name === group).id, start), name, effect, duration,
   cycles: 1, spread: 1, intensity: 100, order: "engineering", color: SG.find((x) => x.name === group).color, ...extra });
 const END = 90;
+const both = (name, effect, start, duration, water = {}, light = {}) => [
+  rec("Running jets", name, effect, start, duration, water),
+  rec("Jet lights", `${name} · light`, effect, start, duration, { ...water, intensity: 100, ...light }),
+];
+// A little volcano eruption round the sculpture: the ring rumbles low and flickers red, spits
+// random bursts, then throws up a lava fountain and runs like a lava flow round the plinth.
 const recipes = [
-  // The salt slope glows all night; a slow white wave runs round its foot in the salt section.
-  rec("Salt top LEDs", "Salt edge glow", "static", 0, END),
-  rec("Salt foot LEDs", "Salt foot glow", "static", 0, 50),
-  rec("Salt foot LEDs", "Salt shimmer", "wave", 50, 20, { cycles: 3, order: "clockwise", color: "#ffffff" }),
-  rec("Salt foot LEDs", "Salt foot glow", "static", 70, END - 70),
-  // Volcano: steam and red light always; flames flicker in the eruption and the finale.
-  rec("Vent lights", "Lava light", "static", 0, 30),
-  rec("Vent lights", "Lava throbs", "pulse", 30, 20, { cycles: 10 }),
-  rec("Vent lights", "Lava light", "static", 50, END - 50),
-  rec("Vent steam", "Volcano steam", "static", 0, END),
-  // Low flame level: the preview's flame rises faster with level (100 % reaches ~8 m); 30 %
-  // gives the video's short tongue, about 1 m above the crust.
-  rec("Vent flames", "Eruption flames", "sparkle", 30, 20, { cycles: 12, intensity: 30 }),
-  rec("Vent flames", "Finale flames", "pulse", 74, 14, { cycles: 7, intensity: 30 }),
-  // Running ring: chases round, reverses in the eruption, waves, then a full ring.
-  // A wave keeps each jet up ~30 % of a lap, so a band of water runs round the ring (a chase
-  // would give each of the 90 jets 1/90 of a lap: too short for the water to rise).
-  rec("Running jets", "Jets run clockwise", "wave", 8, 22, { cycles: 4, order: "clockwise" }),
-  rec("Jet lights", "Lights run with the jets", "wave", 8, 22, { cycles: 4, order: "clockwise" }),
-  rec("Running jets", "Jets run back", "wave", 30, 20, { cycles: 5, order: "counter-clockwise" }),
-  rec("Jet lights", "Lights run back", "wave", 30, 20, { cycles: 5, order: "counter-clockwise", color: LAVA }),
-  rec("Running jets", "Ring ripples", "wave", 50, 20, { cycles: 8, order: "clockwise", spread: 0.5 }),
-  rec("Jet lights", "Gold ripples", "wave", 50, 20, { cycles: 8, order: "clockwise", spread: 0.5, color: "#ffb030" }),
-  rec("Running jets", "Full ring", "static", 70, 18),
-  rec("Jet lights", "Full ring glow", "static", 70, 18, { color: EMBER }),
+  ...both("Rumble", "sparkle", 0, 10, { cycles: 20, intensity: 35 }, { color: LAVA }),
+  ...both("Lava runs round", "wave", 10, 18, { cycles: 3, order: "clockwise" }, { color: EMBER }),
+  ...both("First spits", "sparkle", 28, 8, { cycles: 16, intensity: 70 }, { color: "#ffb020" }),
+  ...both("Eruption", "static", 36, 6, { intensity: 100 }, { color: "#fff0c0" }),
+  ...both("Lava fountain throbs", "pulse", 42, 12, { cycles: 8, intensity: 90 }, { color: LAVA }),
+  ...both("Lava flows back", "wave", 54, 16, { cycles: 4, order: "counter-clockwise", intensity: 80 }, { color: EMBER }),
+  ...both("Ash bursts", "sparkle", 70, 8, { cycles: 24, intensity: 100 }, { color: "#ff7a10" }),
+  ...both("Final eruption", "static", 78, 10, { intensity: 100 }, { color: LAVA }),
 ];
 const studio = { ...readStudio({}), groups: SG, recipes, site: { basin: circle.map((p) => [p.x, p.y]), windMs: 0 },
-  markers: [{ id: "m1", name: "Volcano wakes", time: 0, kind: "section" }, { id: "m2", name: "Running ring", time: 8, kind: "section" },
-    { id: "m3", name: "Eruption", time: 30, kind: "section" }, { id: "m4", name: "Salt shimmer", time: 50, kind: "section" },
-    { id: "m5", name: "Finale", time: 70, kind: "section" }] };
+  markers: [{ id: "m1", name: "Rumble", time: 0, kind: "section" }, { id: "m2", name: "Lava runs", time: 10, kind: "section" },
+    { id: "m3", name: "Eruption", time: 28, kind: "section" }, { id: "m4", name: "Lava flows back", time: 54, kind: "section" },
+    { id: "m5", name: "Final eruption", time: 70, kind: "section" }] };
 const { clips, issues } = compileStudio(studio, items);
 if (issues.length) console.log("issues:", issues.slice(0, 8));
 const byTrack = new Map();
@@ -186,6 +174,7 @@ proj.render = { ...proj.render, environment: "night", windX: 0, windZ: 0, studio
     { id: "roundabout-overview", name: "Roundabout at night", position: { x: 17, y: 11, z: -19 }, target: { x: 0, y: 1.6, z: 0 } },
     { id: "volcano-close", name: "Volcano and running ring", position: { x: 4.5, y: 4.2, z: -9.5 }, target: { x: 0, y: 1.2, z: 0 } },
     { id: "from-the-road", name: "From the road", position: { x: 0, y: 1.6, z: -15.5 }, target: { x: 0, y: 2.8, z: 0 } },
+    { id: "dallol-floor", name: "Dallol floor close-up", position: { x: 8.2, y: 2.4, z: -4.2 }, target: { x: 5.4, y: 0.5, z: -1.4 } },
     { id: "plan", name: "Plan", position: { x: 0, y: 38, z: 0.01 }, target: { x: 0, y: 0, z: 0 } },
   ] };
 proj.workspace = { activePanel: "preview" };

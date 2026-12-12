@@ -3,9 +3,9 @@
 #
 # Centre circle (r < 4.8 m round the monument): the client's volcano video - dark basalt crust
 # with glowing spiral fissures, a white-hot core at the monument foot, lava glowing in the cracks.
-# Slope ring (r 5.0 -> 6.35 m, falling 0.63 -> 0.16 m): wet Afar (Dallol) salt after the client's
-# picture - glossy cream salt, flowing sheen and ripples, tan staining, soft green mineral pools.
-# Two warm-white LED rings light the slope at night (top edge under the coping, foot at the edging).
+# Slope ring (r 5.0 -> 6.35 m, falling 0.63 -> 0.16 m): Dallol floor after the client's photos -
+# sulphur rimstone terraces with green / teal pools and popcorn crust, lit from within (pools glow
+# from below, rim lips backlit); no separate LED rings.
 # The two opaque "water" sheets that hid the lava and the slope are removed.
 # Textures are generated here with numpy (deterministic seed) and embedded as JPEG.
 import sys, os, math
@@ -65,9 +65,9 @@ def ramp(h, stops):
     return out
 
 def save_png(name, rgb, non_color=False):
-    n = rgb.shape[0]
-    img = bpy.data.images.new(name, n, n, alpha=False)
-    rgba = np.concatenate([np.clip(rgb, 0, 1), np.ones((n, n, 1), np.float32)], axis=2)
+    h, w = rgb.shape[:2]
+    img = bpy.data.images.new(name, w, h, alpha=False)
+    rgba = np.concatenate([np.clip(rgb, 0, 1), np.ones((h, w, 1), np.float32)], axis=2)
     img.pixels.foreach_set(rgba[::-1].astype(np.float32).ravel())   # Blender rows start at the bottom
     path = os.path.join(WORK, name + ".png")
     img.filepath_raw = path; img.file_format = "PNG"; img.save()
@@ -110,22 +110,24 @@ img_rock_emit = save_png("volcano_crust_glow", rock_emit)
 img_lava = save_png("volcano_lava_glow", lava_emit)
 del X, Y, R, TH, warp, phase, frac, fiss, chop, edges, web, heat, rock_base, lava_heat
 
-# ---------------------------------------------------------------- Afar salt texture (half 6.45 m)
-# Wet Dallol salt after the client's picture (afar_salt_texture.py): flowing sheen and ripples
-# round the ring, tan staining, soft green mineral pools.
+# ---------------------------------------------------------------- Dallol floor for the salt slope
+# After the client's Dallol photos (dallol_salt_texture.py): sulphur rimstone terraces holding green /
+# teal pools, popcorn crust, ochre and rust; the floor carries its own light (pools lit from below,
+# rim lips backlit). Ring-space texture: 8192 round x 512 down the slope, on ring UVs.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from afar_salt_texture import afar_salt
-SALT_HALF = 6.45
-salt, height = afar_salt(N, SALT_HALF)
-px = 2 * SALT_HALF / N
-gy_, gx_ = np.gradient(height, px)
-k = 0.012
-nx, ny, nz = -gx_ * k, gy_ * k, np.ones_like(height)         # image rows run -Y
+from dallol_salt_texture import dallol
+SALT_RIN, SALT_ROUT = 4.95, 6.42
+d_col, d_emit, d_h, d_rough, (du, dv) = dallol(512, 8192, SALT_RIN, SALT_ROUT)
+gr_, gu_ = np.gradient(d_h, dv, du)                           # per metre: rows = down the slope, cols = round
+k = 0.01                                                     # relief ~1 cm
+# tangent = +u (round the ring), bitangent = +UV v = up the slope (rows decreasing)
+nx, ny, nz = -gu_ * k, gr_ * k, np.ones_like(d_h)
 ln = np.sqrt(nx * nx + ny * ny + nz * nz)
-normal = np.stack([nx / ln, ny / ln, nz / ln], axis=2) * 0.5 + 0.5
-img_salt = save_png("afar_salt_crust", salt)
-img_salt_n = save_png("afar_salt_relief", normal, non_color=True)
-del height, normal
+img_salt = save_png("dallol_floor", d_col)
+img_salt_e = save_png("dallol_floor_light", d_emit)
+img_salt_n = save_png("dallol_floor_relief", np.stack([nx / ln, ny / ln, nz / ln], axis=2) * 0.5 + 0.5, non_color=True)
+img_salt_r = save_png("dallol_floor_roughness", np.stack([np.ones_like(d_rough), d_rough, np.zeros_like(d_rough)], axis=2), non_color=True)
+del d_col, d_emit, d_h, d_rough, gr_, gu_, nx, ny, nz, ln
 
 # ---------------------------------------------------------------- import
 for ob in list(bpy.data.objects): bpy.data.objects.remove(ob)
@@ -190,21 +192,39 @@ assign(lava, material("Molten lava", base=(0.9, 0.3, 0.03), emit_img=img_lava, s
 assign(group("32 - Blue rim light"), material("White-hot core", base=(1, 0.8, 0.4), emit=(1.0, 0.72, 0.28), strength=6.0))
 assign(group("31 - Volcano basalt blocks"), material("Basalt", base=(0.035, 0.036, 0.04), rough=0.85))
 
-# Slope ring: Afar salt.
-slope = group("24 - Sulphur spring crust") + group("25 - Sulphur spring pools")
-project_uv(slope, SALT_HALF)
-assign(group("24 - Sulphur spring crust"), material("Afar salt crust", base_img=img_salt, emit_img=img_salt,
-       strength=0.3, rough=0.32, normal_img=img_salt_n))
-assign(group("25 - Sulphur spring pools"), material("Afar salt brine", base_img=img_salt, emit_img=img_salt,
-       strength=0.26, rough=0.2, normal_img=img_salt_n))
+# Slope ring: Dallol floor on ring UVs (u round the ring, v up the slope). A face that straddles the
+# u = 0 / 1 seam gets u + 1 on its low side; the texture repeats, so it stays continuous.
+def ring_uv(objs):
+    for ob in objs:
+        if ob.data.users > 1: ob.data = ob.data.copy()
+        me = ob.data
+        while me.uv_layers: me.uv_layers.remove(me.uv_layers[0])
+        uv = me.uv_layers.new(name="UVMap")
+        mw = ob.matrix_world
+        co = np.array([tuple(mw @ v.co) for v in me.vertices], np.float64)
+        vu = (np.arctan2(co[:, 1] - CY, co[:, 0] - CX) / (2 * math.pi)) % 1.0
+        vv = 1.0 - np.clip((np.hypot(co[:, 0] - CX, co[:, 1] - CY) - SALT_RIN) / (SALT_ROUT - SALT_RIN), 0, 1)
+        vi = np.empty(len(me.loops), np.int64); me.loops.foreach_get("vertex_index", vi)
+        lu = vu[vi].copy(); lv = vv[vi]
+        for poly in me.polygons:
+            a, b = poly.loop_start, poly.loop_start + poly.loop_total
+            seg = lu[a:b]
+            if seg.max() - seg.min() > 0.5: lu[a:b] = np.where(seg < 0.5, seg + 1.0, seg)
+        uv.data.foreach_set("uv", np.stack([lu, lv], axis=1).ravel())
 
-# LED rings on the slope (warm white, self-lit).
-led = material("LED strip warm white", base=(1, 0.93, 0.8), emit=(1.0, 0.86, 0.62), strength=8.0, rough=0.3)
-for name, r, z in (("33 - Salt slope LED top", 5.05, 0.645), ("34 - Salt slope LED foot", 6.31, 0.20)):
-    bpy.ops.mesh.primitive_torus_add(major_radius=r, minor_radius=0.022, major_segments=360, minor_segments=6,
-                                     location=(CX, CY, z))
-    ob = bpy.context.active_object; ob.name = name
-    ob.data.materials.append(led)
+def dallol_material(name, strength):
+    m = material(name, base_img=img_salt, emit_img=img_salt_e, strength=strength, rough=0.6, normal_img=img_salt_n)
+    nt = m.node_tree; p = nt.nodes["Principled BSDF"]
+    t = nt.nodes.new("ShaderNodeTexImage"); t.image = img_salt_r
+    sep = nt.nodes.new("ShaderNodeSeparateColor")
+    nt.links.new(t.outputs["Color"], sep.inputs["Color"]); nt.links.new(sep.outputs["Green"], p.inputs["Roughness"])
+    return m
+
+slope = group("24 - Sulphur spring crust") + group("25 - Sulphur spring pools")
+ring_uv(slope)
+floor = dallol_material("Dallol floor", 1.2)
+assign(slope, floor)
+# (The LED rings of the earlier version are gone: the floor carries its own light.)
 
 bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", export_image_format="JPEG",
                           export_jpeg_quality=88, export_cameras=False, export_lights=False,
