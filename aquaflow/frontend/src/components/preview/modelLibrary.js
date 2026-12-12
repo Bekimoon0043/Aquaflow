@@ -156,6 +156,24 @@ export function defaultVenueModels(pool = {}, quality = "medium") {
   return result;
 }
 
+/**
+ * Low self-light so a model's albedo stays readable at night. A material that already
+ * glows in the GLB (lava, LED strips, lit signs: emissive colour or emissive map set)
+ * keeps its own glow, and see-through materials (glass, water films) get none, since a
+ * glowing film would wash out what is behind it.
+ */
+export function applyNightFill(T, material, intensity = 0.3) {
+  if (!material?.isMeshStandardMaterial) return false;
+  const authored = Boolean(material.emissiveMap)
+    || (material.emissive && (material.emissive.r > 0 || material.emissive.g > 0 || material.emissive.b > 0));
+  if (authored || material.transparent || material.opacity < 1 || material.transmission > 0) return false;
+  material.emissive?.copy(material.map ? new T.Color(0xffffff) : material.color);
+  if (material.map) material.emissiveMap = material.map;
+  material.emissiveIntensity = intensity;
+  material.needsUpdate = true;
+  return true;
+}
+
 /** GLB instances follow the same scene graph as nozzles and lights. */
 export class ModelLayer {
   constructor(T, scene) {
@@ -195,14 +213,8 @@ export class ModelLayer {
       if (!object.isMesh) return;
       object.castShadow = true;
       object.receiveShadow = true;
-      for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
-        if (material?.isMeshStandardMaterial) {
-          material.emissive?.copy(material.map ? new this.T.Color(0xffffff) : material.color);
-          if (material.map) material.emissiveMap = material.map;
-          material.emissiveIntensity = asset.category === "Buildings" ? 0.5 : 0.3;
-          material.needsUpdate = true;
-        }
-      }
+      for (const material of Array.isArray(object.material) ? object.material : [object.material])
+        applyNightFill(this.T, material, asset.category === "Buildings" ? 0.5 : 0.3);
     });
     return wrapper;
   }

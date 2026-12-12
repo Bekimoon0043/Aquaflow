@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { BUILTIN_MODELS, defaultVenueModels, validateGlb } from "../modelLibrary";
+import * as THREE from "three";
+import { BUILTIN_MODELS, applyNightFill, defaultVenueModels, validateGlb } from "../modelLibrary";
 import { venueLayout } from "../venueModels";
 
 function glb(json) {
@@ -44,5 +45,26 @@ describe("3D venue model library", () => {
     expect(() => validateGlb(glb({ asset: { version: "2.0" }, images: [{ uri: "textures/albedo.png" }] })))
       .toThrow(/self-contained/i);
     expect(() => validateGlb(new ArrayBuffer(32))).toThrow(/valid glTF/i);
+  });
+
+  it("adds a night fill to plain materials but keeps a model's own glow and see-through films", () => {
+    const plain = new THREE.MeshStandardMaterial({ color: 0x336699 });
+    expect(applyNightFill(THREE, plain, 0.3)).toBe(true);
+    expect(plain.emissive.getHex()).toBe(0x336699);
+    expect(plain.emissiveIntensity).toBe(0.3);
+
+    const lava = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xff5500, emissiveIntensity: 4 });
+    expect(applyNightFill(THREE, lava, 0.3)).toBe(false);
+    expect(lava.emissive.getHex()).toBe(0xff5500);
+    expect(lava.emissiveIntensity).toBe(4);
+
+    const map = new THREE.Texture();
+    const salt = new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.6 });
+    expect(applyNightFill(THREE, salt, 0.3)).toBe(false);
+    expect(salt.emissiveIntensity).toBe(0.6);
+
+    const water = new THREE.MeshStandardMaterial({ color: 0x88ccff, transparent: true, opacity: 0.2 });
+    expect(applyNightFill(THREE, water, 0.3)).toBe(false);
+    expect(water.emissive.getHex()).toBe(0x000000);
   });
 });
