@@ -9,13 +9,13 @@
 // The song is read as music, not as a row of beats. It has three rounds of
 //   calm part (no bass, the melody alone)  →  sung chorus  →  bass groove (the dance part)
 // with a call or a drop into every chorus and a longer last chorus. Every kind of part has its
-// own family of looks and colours, and comes back each round a step bigger, so the chorus is
-// recognised when it returns:
+// own kind of look and its own colours, and no look is used twice: all 50 looks of the shelf's
+// Water tab appear, each once.
 //   calm      slow shapes that follow the melody's loudness · cool colours
-//   build     the last bars of a calm part: a wave that grows · colours warming to white
-//   call      the bar before chorus A: a tidal bore runs round the ring
+//   build     the last bars of a calm part: a look that grows · colours warming to white
+//   call      the bar before chorus A: one wave runs in (tidal bore, surf break, leap frog)
 //   drop      the first bar of chorus B: every jet at once, to the top
-//   chorus    tall rolling / travelling waves at 6 to 6.5 m · lava colours
+//   chorus    tall, fast looks at 6 to 6.5 m · lava colours
 //   groove    looks that step with the bar (one-two, heartbeat, pairs …) · two-colour light
 // Water is commanded early by its flight time, so the top of a jet is seen on the bar line.
 import fs from "node:fs";
@@ -23,7 +23,6 @@ import { readZip, zipText, createZip } from "/src/project/zipStore.js";
 import { compileStudio, inventory, readStudio } from "/src/show/showModel.js";
 import { poolCenter } from "/src/engineering/geometryContract.js";
 import { lookList, lookRecipes } from "/src/show/patterns/looks.js";
-import { layerFromLook } from "/src/show/patterns/layers.js";
 import { visibleLead } from "/src/components/preview/waterPhysics.js";
 
 const [srcPath, analysisPath, barsPath, envPath, out] = process.argv.slice(2);
@@ -65,91 +64,93 @@ const C = {
 };
 
 // ── The score ──────────────────────────────────────────────────────────────────
-// [look, from bar, { part, name, field, light, lead, hit, follow, layer }]. A block runs to the next one.
+// [look, from bar, { part, name, field, light, lead, hit, follow }]. A block runs to the next one.
 //   field    changes to the look's settings; `bars` = its period in bars
 //   lead     seconds the block starts before its bar line (default: one beat)
 //   hit      the phase (0..1) of the look's cycle that must be seen on the bar line
 //   follow   the water follows the melody's loudness; the number is what is left in the pauses
 const MELODY = 0.55;
-const rolling = (low, high, lowFar, highFar) => ({ low, high, lowFar, highFar, stairs: 6, crests: 1.67 });
+// Every look of the shelf's Water tab (24 waves + 26 ready looks) is used, each exactly once:
+// 50 blocks, 50 different patterns. `cycles` = how many times the look's movement fits in its block.
 const SCORE = [
   // Opening: near silence, then a drum fill in the second half of bar 1 brings the band in.
   ["slow-bloom", "start", { part: "Opening", field: { seconds: 9.6, low: 0, high: 85, ease: 0.6 }, light: { ...fade("#14003c", "#ff2a00", "#ff9a00"), low: 12, high: 80 } }],
-  ["water-wall", 1.5, { part: "Opening", name: "Water wall — the drums come in", field: { bars: 1, low: 8, high: 92, ease: 0.3 }, hit: 0.08, light: { ...C.gold, low: 15 } }],
-  // The band sets the groove (no singing yet): the rolling wave is the show's main figure.
-  ["rolling", 2, { part: "Groove in", field: { bars: 3, ...rolling(22, 52, 42, 92) }, light: C.lava }],
-  ["travelling", 5, { part: "Groove in", field: { bars: 2, crests: 4, low: 28, high: 92 }, light: run(4, "#ff2200", "#ff8a00", "#ff0a8a") }],
-  // Verse 1: the voice enters; two waves answer each other.
-  ["crossing", 8, { part: "Verse", field: { bars: 4, crests: 2, width: 0.12, low: 22, high: 95 }, light: C.gold }],
-  ["sets", 11, { part: "Verse", field: { bars: 1, crests: 3, sets: 4, low: 22, high: 95 }, light: C.rose }],
+  ["salvo", 1.5, { part: "Opening", name: "Salvo — the drums come in", field: { bars: 0.5, low: 0, high: 100, ease: 0 }, lead: 2 * BEAT, light: { ...C.gold, low: 6 } }],
+  // The band sets the groove (no singing yet): out from the middle, and back in.
+  ["from-middle", 2, { part: "Groove in", field: { bars: 2, crests: 1, low: 22, high: 94 }, light: C.lava }],
+  ["to-middle", 5, { part: "Groove in", field: { bars: 2, crests: 1, low: 22, high: 94 }, light: run(4, "#ff2200", "#ff8a00", "#ff0a8a") }],
+  // Verse 1: the voice enters: rings on the water, then two sources answering each other.
+  ["ripple", 8, { part: "Verse", field: { bars: 1, crests: 1.5, origin: "tip", fadeOut: 0.2, low: 20, high: 95 }, light: C.gold }],
+  ["interference", 11, { part: "Verse", field: { bars: 1, crests: 3, low: 18, high: 95 }, light: C.rose }],
   ["sweep", 13, { part: "Verse", name: "Converge & split — into the calm", field: { bars: 2, width: 0.16, origin: "right", low: 10, high: 93 }, light: { ...fade("#ff7a00", "#8a2be2", "#0a1aff") } }],
   // Calm 1: the melody alone. Lake water in cool colours, then the build and the call.
   ["lake", 14, { part: "Calm 1", field: { bars: 4, crests: 1.5, low: 16, high: 100 }, follow: MELODY, light: { ...C.ocean, low: 22, high: 92 } }],
   ["build-up", 18, { part: "Calm 1", field: { bars: 2, low: 18, high: 100 }, light: C.dawn }],
-  ["bore", 20, { part: "Call", name: "Tidal bore — the call", field: { bars: 1.4, origin: "tip", low: 10, high: 100, ease: 0.3 }, light: height("#f94a20", "#ff9a20", "#fff0d0") }],
-  // Chorus A 1: the rolling wave, tall; then one crest racing round on every bar.
-  ["rolling", 21, { part: "Chorus A", field: { bars: 2, ...rolling(38, 72, 55, 100) }, light: C.lava }],
-  ["stadium", 24, { part: "Chorus A", field: { bars: 1, width: 0.08, direction: 1, low: 30, high: 100 }, lead: "flight", light: C.gold }],
+  ["bore", 20, { part: "Call", name: "Tidal bore — the call", field: { cycles: 0.72, origin: "tip", low: 10, high: 100, ease: 0.3 }, light: height("#f94a20", "#ff9a20", "#fff0d0") }],
+  // Chorus A 1: one crest racing round on every bar; then the full ring with two running gaps.
+  ["stadium", 21, { part: "Chorus A", field: { bars: 1, width: 0.08, direction: 1, low: 30, high: 100 }, lead: "flight", light: C.lava }],
+  ["two-gaps", 24, { part: "Chorus A", field: { bars: 2, crests: 2, low: 22, high: 100 }, light: C.gold }],
   // Groove 1: the bass riff: jets step with the bar.
   ["one-two", 27, { part: "Groove", field: { bars: 1, low: 10, high: 92, ease: 0.3 }, hit: 0.5, light: { ...swap(1, "#ff8a00", "#ff0a8a"), low: 10 } }],
   ["heartbeat", 30, { part: "Groove", field: { bars: 1, low: 5, high: 92, ease: 0 }, hit: 0.07, light: { ...C.tide, low: 8 } }],
-  // Calm 2: a soloist: one spot of water wanders over the ring; then stones in a pond, and the run up.
+  // Calm 2: a soloist: one spot of water wanders over the ring; then the water climbs to the drop.
   ["spot", 33, { part: "Calm 2", field: { bars: 4, width: 0.36, low: 12, high: 96 }, follow: MELODY, light: { ...C.dusk, low: 14, high: 95 } }],
-  ["interference", 37, { part: "Calm 2", field: { bars: 1, crests: 3, low: 15, high: 94 }, light: C.magma }],
-  ["saw", 39, { part: "Calm 2", name: "Sawtooth run — up to the drop", field: { bars: 0.72, crests: 0, low: 8, high: 100, ease: 0.2 }, light: height("#8a2be2", "#ff7ad8", "#ffffff") }],
+  ["saw", 37, { part: "Calm 2", name: "Sawtooth run — up to the drop", field: { cycles: 2.85, crests: 0.35, low: 8, high: 100, ease: 0.3 }, light: height("#8a2be2", "#ff4ad8", "#ffffff") }],
   // Drop 1 + chorus B 1.
   ["centre-shot", 40, { part: "Drop", field: { bars: 2, crests: 0.5, low: 0, high: 100, ease: 0 }, hit: 0.06, light: { ...C.white, low: 4 } }],
-  ["travelling", 41, { part: "Chorus B", field: { bars: 1, crests: 3, direction: -1, low: 35, high: 100 }, light: run(3, "#e00000", "#ff5a00", "#ffa000") }],
-  ["packet", 44, { part: "Chorus B", field: { bars: 1, crests: 2, sets: 4, low: 25, high: 100 }, light: C.rose }],
-  // Groove 2.
-  ["standing", 46, { part: "Groove", field: { bars: 1, mode: 3, low: 10, high: 92, ease: 0.3 }, lead: "flight", light: { ...swap(2, "#1fe0c8", "#ff3bd0"), low: 10 } }],
-  ["seesaw", 49, { part: "Groove", field: { bars: 1, block: 5, drift: 0, low: 14, high: 92, ease: 0.3 }, lead: "flight", light: { ...swap(2, "#ffa000", "#e00000"), low: 10 } }],
-  ["to-middle", 52, { part: "Groove", name: "In to the middle — into the calm", field: { bars: 1, low: 10, high: 93 }, light: { ...fade("#ff7a00", "#00c8a0", "#3a00a0") } }],
-  // Calm 3: one long breath going round, in aurora colours.
-  ["soft-breath", 53, { part: "Calm 3", field: { bars: 4, crests: 0.5, low: 22, high: 94, ease: 1.5 }, follow: MELODY, light: { ...C.aurora, low: 22, high: 95 } }],
+  ["packet", 41, { part: "Chorus B", field: { bars: 1, crests: 2, sets: 4, low: 30, high: 100 }, light: run(3, "#e00000", "#ff5a00", "#ffa000") }],
+  ["zipper", 44, { part: "Chorus B", field: { bars: 1, crests: 1, width: 0.12, low: 25, high: 100 }, light: C.rose }],
+  // Groove 2: blocks of jets rock against each other; then single jets jump as the bass falls away.
+  ["seesaw", 46, { part: "Groove", field: { bars: 1, block: 5, drift: 0, low: 14, high: 92, ease: 0.3 }, lead: "flight", light: { ...swap(2, "#1fe0c8", "#ff3bd0"), low: 10 } }],
+  ["sparkle", 49.5, { part: "Groove", field: { bars: 1, width: 0.12, low: 10, high: 95 }, light: { ...height("#5a00c0", "#ff2a8a", "#ffffff"), low: 10 } }],
+  // Calm 3: one long breath going round, in aurora colours; the build; a wave races in and breaks.
+  ["soft-breath", 53, { part: "Calm 3", field: { bars: 4, crests: 1, low: 22, high: 94, ease: 1.5 }, follow: MELODY, light: { ...C.aurora, low: 22, high: 95 } }],
   ["finale", 57, { part: "Calm 3", field: { bars: 2, crests: 3, low: 18, high: 100 }, light: height("#00c8a0", "#40ff70", "#ffffff") }],
-  ["bore", 59, { part: "Call", name: "Tidal bore — the call", field: { bars: 1.4, origin: "right", low: 10, high: 100, ease: 0.3 }, light: height("#f94a20", "#ff9a20", "#fff0d0") }],
-  // Chorus A 2: the rolling wave again, now with sparkle on top.
-  ["rolling", 60, { part: "Chorus A", field: { bars: 2, ...rolling(40, 74, 58, 100) }, layer: ["sparkle", { mix: "max", amount: 100, color: "#ffffff" }], light: C.magma }],
-  ["stadium", 63, { part: "Chorus A", field: { bars: 1, width: 0.08, direction: -1, low: 32, high: 100 }, lead: "flight", light: C.lava }],
+  ["surf", 59, { part: "Call", name: "Surf break — the call", field: { cycles: 0.76, origin: "right", low: 5, high: 100, ease: 0.3 }, light: { ...C.tide, low: 8 } }],
+  // Chorus A 2: two shots crossing on every bar; then bursts flying round from the front.
+  ["crossfire", 60, { part: "Chorus A", field: { bars: 2, crests: 1, width: 0.08, low: 22, high: 100, ease: 0.3 }, light: C.magma }],
+  ["firework", 63, { part: "Chorus A", field: { bars: 1, decay: 1.6, origin: "bottom", low: 30, high: 100, ease: 0.3 }, light: C.gold }],
   // Groove 3.
   ["pairs", 66, { part: "Groove", field: { bars: 1, low: 14, high: 92, ease: 0.3 }, hit: 0.25, light: { ...swap(1, "#ff2a8a", "#3b6cff"), low: 10 } }],
-  ["heartbeat2", 69, { part: "Groove", field: { bars: 1, width: 0.12, low: 0, high: 96, ease: 0 }, hit: 0.06, light: { ...swap(2, "#ff0020", "#ff8a00"), low: 6 } }],
-  // Calm 4: the ring opens like a flower; then rings spreading over the ground.
-  ["slow-bloom", 72, { part: "Calm 4", field: { bars: 4, low: 20, high: 94, ease: 1.5 }, follow: MELODY, light: { ...C.forest, low: 22, high: 95 } }],
-  ["ripple", 76, { part: "Calm 4", field: { bars: 1, crests: 1.5, origin: "tip", fadeOut: 0.2, low: 15, high: 94 }, light: C.sunset }],
-  ["build-up", 78, { part: "Calm 4", field: { bars: 1.2, low: 15, high: 100, accel: 0.02 }, light: height("#ff2a8a", "#ffb35a", "#ffffff") }],
+  ["heartbeat2", 69, { part: "Groove", field: { bars: 1, width: 0.2, low: 0, high: 96, ease: 0 }, hit: 0.06, light: { ...swap(2, "#ff0020", "#ff8a00"), low: 6 } }],
+  // Calm 4: the ring stands as a pyramid and breathes; then the jets stand up one after another.
+  ["pyramid", 72, { part: "Calm 4", field: { bars: 2, low: 50, high: 96, lowFar: 12, highFar: 45, ease: 1.5 }, follow: MELODY, light: { ...C.forest, low: 22, high: 95 } }],
+  ["domino", 76, { part: "Calm 4", name: "Domino — up to the drop", field: { cycles: 0.56, crests: 0.45, low: 5, high: 100, ease: 0.3 }, light: C.sunset }],
   // Drop 2 + chorus B 2.
   ["pulse", 79, { part: "Drop", name: "Pulse — the drop", field: { bars: 1, rise: 0.1, low: 0, high: 100, ease: 0 }, hit: 0.1, light: { ...C.white, low: 4 } }],
-  ["travelling", 80, { part: "Chorus B", field: { bars: 1, crests: 4, direction: 1, low: 36, high: 100 }, light: run(3, "#e00000", "#ff0a8a", "#ffa000") }],
-  ["packet", 83, { part: "Chorus B", field: { bars: 1, crests: 3, sets: 4, low: 28, high: 100 }, light: C.gold }],
+  ["standing", 80, { part: "Chorus B", field: { bars: 1, mode: 4, low: 22, high: 100, ease: 0.3 }, lead: "flight", light: run(3, "#e00000", "#ff0a8a", "#ffa000") }],
+  ["sets", 83, { part: "Chorus B", field: { bars: 1, crests: 3, sets: 4, low: 28, high: 100 }, light: C.gold }],
   // Groove 4.
   ["threes", 85, { part: "Groove", field: { bars: 1, low: 10, high: 92, ease: 0.3 }, hit: 0.5, light: { ...swap(1, "#20e050", "#ffa000"), low: 10 } }],
-  ["zipper", 88, { part: "Groove", field: { bars: 2, crests: 2, width: 0.12, low: 12, high: 94 }, light: { ...swap(2, "#3b6cff", "#ff3bd0"), low: 10 } }],
-  ["sweep", 91, { part: "Groove", name: "Converge & split — into the calm", field: { bars: 2, width: 0.16, origin: "left", low: 10, high: 93 }, light: { ...fade("#ff3bd0", "#3aa8ff", "#0038c8") } }],
-  // Calm 5: the quietest place of the song: the whole fountain breathes, cold and clear.
+  ["ping-pong", 88.5, { part: "Groove", field: { bars: 2, crests: 1, width: 0.14, low: 12, high: 96 }, light: { ...swap(2, "#3b6cff", "#ff3bd0"), low: 10 } }],
+  // Calm 5: the quietest place of the song: the whole fountain breathes; steps climb; the jets leap at the call.
   ["swell", 92, { part: "Calm 5", field: { bars: 2, lag: 0.6, low: 14, high: 94, ease: 1.5 }, follow: MELODY, light: { ...C.ice, low: 20, high: 95 } }],
-  ["interference", 96, { part: "Calm 5", field: { bars: 1, crests: 3, low: 15, high: 94 }, light: C.dawn }],
-  ["bore", 98, { part: "Call", name: "Tidal bore — the call", field: { bars: 1.4, origin: "left", low: 10, high: 100, ease: 0.3 }, light: height("#f94a20", "#ff9a20", "#fff0d0") }],
-  // Chorus A 3.
-  ["rolling", 99, { part: "Chorus A", field: { bars: 2, ...rolling(42, 76, 60, 100) }, layer: ["sparkle", { mix: "max", amount: 100, color: "#ffffff" }], light: C.lava }],
-  ["stadium", 102, { part: "Chorus A", field: { bars: 1, width: 0.09, direction: 1, low: 34, high: 100 }, lead: "flight", light: { colorMode: "rainbow", color: "#ff66cc", rainbowPeriod: r3(3 * BAR) } }],
+  ["staircase", 96, { part: "Calm 5", field: { bars: 1, low: 15, high: 38, lowFar: 60, highFar: 100, stairs: 6 }, light: C.dawn }],
+  ["leap-frog", 98, { part: "Call", name: "Leap frog — the call", field: { bars: 0.5, low: 0, high: 100, ease: 0 }, hit: 0.5, light: height("#f94a20", "#ff9a20", "#fff0d0") }],
+  // Chorus A 3: three arms turning like a pinwheel; then the full ring with one gap racing round.
+  ["spiral", 99, { part: "Chorus A", field: { bars: 3, mode: 3, twist: 1, direction: 1, low: 35, high: 100 }, light: C.lava }],
+  ["running-gap", 102, { part: "Chorus A", field: { bars: 1, crests: 1, low: 20, high: 100 }, light: { colorMode: "rainbow", color: "#ff66cc", rainbowPeriod: r3(3 * BAR) } }],
   // Groove 5.
   ["bounce", 105, { part: "Groove", field: { bars: 2, lag: 1, low: 0, high: 96, ease: 0.3 }, light: { ...swap(2, "#ff8a00", "#10d8c0"), low: 8 } }],
-  ["heartbeat", 108, { part: "Groove", field: { bars: 1, low: 5, high: 94, ease: 0 }, hit: 0.07, light: { ...C.tide, low: 8 } }],
-  // Calm 6: the lake again, at sunset: the last quiet before the end.
-  ["lake", 111, { part: "Calm 6", field: { bars: 4, crests: 1.5, low: 16, high: 100 }, follow: MELODY, light: { ...C.sunset, low: 22, high: 95 } }],
-  ["finale", 115, { part: "Calm 6", field: { bars: 2, crests: 2, low: 18, high: 100 }, light: height("#ff2a8a", "#ffb35a", "#ffffff") }],
-  ["saw", 117, { part: "Calm 6", name: "Sawtooth run — up to the drop", field: { bars: 0.72, crests: 0, low: 8, high: 100, ease: 0.2 }, light: height("#ff7a00", "#fff1b0", "#ffffff") }],
-  // Drop 3 + chorus B 3 + the long last chorus.
-  ["pulse", 118, { part: "Drop", name: "Pulse — the drop", field: { bars: 1, rise: 0.1, low: 0, high: 100, ease: 0 }, hit: 0.1, light: { ...C.white, low: 4 } }],
-  ["travelling", 119, { part: "Chorus B", field: { bars: 1, crests: 4, direction: -1, low: 38, high: 100 }, layer: ["sparkle", { mix: "max", amount: 100, color: "#ffffff" }], light: run(3, "#e00000", "#ff5a00", "#ffa000") }],
-  ["packet", 122, { part: "Chorus B", field: { bars: 1, crests: 3, sets: 4, low: 30, high: 100 }, light: C.magma }],
-  ["rolling", 124, { part: "Last chorus", field: { bars: 2, ...rolling(45, 80, 62, 100) }, layer: ["sparkle", { mix: "max", amount: 100, color: "#ffffff" }], light: run(4, "#00c040", "#ffb000", "#ff1030") }],
-  ["crossing", 127, { part: "Last chorus", field: { bars: 2, crests: 3, width: 0.12, low: 35, high: 100 }, light: { colorMode: "rainbow", color: "#ff66cc", rainbowPeriod: r3(2 * BAR) } }],
-  ["water-wall", 129, { part: "Last chorus", name: "Water wall — the last note", field: { bars: 1.72, low: 0, high: 100, ease: 0 }, hit: 0.08, light: { ...C.white, low: 0 } }],
+  ["rain", 108, { part: "Groove", field: { bars: 0.5, width: 0.09, low: 0, high: 94, ease: 0 }, light: { ...C.tide, low: 8 } }],
+  // Calm 6: the ring as a valley at sunset; then fire flickers before the last drop.
+  ["valley", 111, { part: "Calm 6", field: { bars: 2, low: 12, high: 45, lowFar: 50, highFar: 96, ease: 1.5 }, follow: MELODY, light: { ...C.sunset, low: 22, high: 95 } }],
+  ["flame", 115, { part: "Calm 6", name: "Flame flicker — before the eruption", field: { bars: 1, low: 22, high: 94 }, light: height("#b00000", "#ff3a00", "#ffb000") }],
+  // Drop 3: the wall of water; chorus B 3; and the long last chorus.
+  ["water-wall", 118, { part: "Drop", name: "Water wall — the drop", field: { bars: 1.6, low: 0, high: 100, ease: 0 }, hit: 0.08, light: { ...C.white, low: 4 } }],
+  ["crossing", 119.5, { part: "Chorus B", field: { bars: 2, crests: 3, width: 0.12, low: 35, high: 100 }, light: run(3, "#e00000", "#ff5a00", "#ffa000") }],
+  ["travelling", 124, { part: "Last chorus", field: { bars: 1, crests: 4, direction: -1, low: 40, high: 100 }, light: run(4, "#00c040", "#ffb000", "#ff1030") }],
+  ["rolling", 127, { part: "Last chorus", field: { bars: 2, low: 45, high: 80, lowFar: 62, highFar: 100, stairs: 6, crests: 1.67 }, light: { colorMode: "rainbow", color: "#ff66cc", rainbowPeriod: r3(2 * BAR) } }],
+  // The music lets go: one last hit that rings and dies away, then its echoes.
+  ["ringdown", 129, { part: "Ending", name: "Ringdown — the last note", field: { bars: 1.3, decay: 1.1, origin: "tip", low: 0, high: 100, ease: 0 }, hit: 0, light: { ...C.white, low: 0 } }],
   ["echo", 130, { part: "Ending", field: { seconds: 3.6, low: 0, high: 92, ease: 0 }, hit: 0.06, light: { ...fade("#ffd36b", "#ff2a8a", "#2a0050"), low: 0, high: 80 } }],
 ];
+{ // Each look once, and none of the shelf's water looks left out.
+  const used = SCORE.map(([id]) => id), twice = used.filter((id, k) => used.indexOf(id) !== k);
+  const shelf = [...LOOKS.values()].filter((l) => !l.mine && l.tab === "water").map((l) => l.id), unused = shelf.filter((id) => !used.includes(id));
+  if (twice.length) throw new Error(`Looks used more than once: ${twice.join(", ")}`);
+  console.log(`${used.length} blocks, ${new Set(used).size} different looks · shelf water looks: ${shelf.length}, unused: ${unused.join(", ") || "none"}`);
+}
 const LAST = END - 0.5;
 // Lamp levels: at full power the 3D view burns 90 close jets to white; this keeps their colour.
 const LIGHT = Number(process.env.LIGHT_SCALE || 0.7);
@@ -167,7 +168,7 @@ function melody(t0, dur) {
 const starts = SCORE.map(([id, bar, o]) => {
   const look = LOOKS.get(id);
   if (!look) throw new Error(`No look "${id}" on the shelf`);
-  const period = o.field.seconds ?? o.field.bars * BAR, high = o.field.highFar ?? o.field.high;
+  const period = o.field.seconds ?? (o.field.bars ?? 1) * BAR, high = Math.max(o.field.high, o.field.highFar ?? 0);
   const rise = flight(high);
   // A stepping look is seen on the bar line: the cycle's hit is commanded one flight time earlier.
   const custom = look.kind === "custom";
@@ -179,9 +180,8 @@ const starts = SCORE.map(([id, bar, o]) => {
 const recipes = [], markers = [], report = [];
 starts.forEach((b, k) => {
   const { look, o } = b, end = k + 1 < starts.length ? starts[k + 1].start : r3(LAST), duration = r3(end - b.start);
-  const { bars, seconds, ...settings } = o.field;
-  const field = { ...settings, period: r3(b.period), ...(b.offset !== null ? { offset: r3(((b.offset % b.period) + b.period) % b.period) } : {}) };
-  if (o.layer) { field.layers = [layerFromLook(LOOKS.get(o.layer[0]), o.layer[1])]; field.mainAmount = 100; }
+  const { bars, seconds, cycles, ...settings } = o.field;
+  const field = { ...settings, period: r3(cycles ? duration / cycles : b.period), ...(b.offset !== null ? { offset: r3(((b.offset % b.period) + b.period) % b.period) } : {}) };
   const { once, ...colour } = o.light;
   const light = { low: 18, high: 100, ...colour };
   light.low = Math.round(light.low * LIGHT); light.high = Math.round(light.high * LIGHT);
