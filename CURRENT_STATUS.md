@@ -1,5 +1,13 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-14 (8): Crossed Spires — new song from a video, no patterns (the user programs the show)**
+
+- **Asked:** remove all patterns; turn `Downloads\video_2026-12-14_11-25-18.mp4` into a music file and put it in the project; leave the flowing water alone.
+- **Song:** the video's AAC track copied out without re-encoding (ffmpeg `-vn -c:a copy`): 297.8 s, 128 kb/s stereo. Analysis: 107.6 BPM, 529 beats, 132 bars; drops near 46.6, 91.5, 134.1, 179.0, 221.6, 266.4 s.
+- **Project** (`frontend/scripts/blank-crossed-spires-music.mjs`): `Desktop\Crossed_Spires_Volcano_New_Music.aquapkg` (54.3 MB): the model copied byte for byte from the last build (same sha256, water unchanged), the song embedded, tempo 107.6 BPM, show length 297.8 s, 0 patterns, 0 cues, no markers. 10 fixture groups kept for programming: ring, odd, even, six sectors, ring lights. Jets stay 6.5 m.
+- **Verified:** dev build, headless GPU: model and song both found, 271 fixtures, 0 clips; water still moving. Not opened in the installed app; the song was not listened to.
+- **Kept:** the earlier Tadele Roba show and the 90 s eruption design file on the Desktop are untouched.
+
 **2026-12-14 (7): Crossed Spires music show — every section reaches 6 m**
 
 - **Asked:** in `Crossed_Spires_Volcano_Afar_Music_Show.aquapkg`, make the water go up to 6 m.
