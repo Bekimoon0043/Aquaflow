@@ -17,6 +17,8 @@
 //     and the blast is heard in the music at the same moment.
 //   • The volcano smokes where the music is quiet and before the big blasts: a ring of fog heads
 //     round the sculpture, lit from below in lava colours (added to the design here).
+//   • One camera track films the whole song (see "The camera"): it cuts on the music, holds every
+//     12 m blast in the frame, and walks under the laser arches at eye height in the quiet parts.
 import fs from "node:fs";
 import crypto from "node:crypto";
 import { readZip, zipText, createZip } from "/src/project/zipStore.js";
@@ -26,6 +28,7 @@ import { getDefaultEngineering } from "/src/data/fixtureLibrary.js";
 import { lookList, lookRecipes } from "/src/show/patterns/looks.js";
 import { layerFromLook } from "/src/show/patterns/layers.js";
 import { visibleLead } from "/src/components/preview/waterPhysics.js";
+import { sampleCameraTrack } from "/src/components/preview/camera/cameraTrack.js";
 
 const [srcPath, audioPath, analysisPath, blastsPath, out, title = "Afar song"] = process.argv.slice(2);
 const files = readZip(new Uint8Array(fs.readFileSync(srcPath)));
@@ -374,6 +377,143 @@ for (const c of clips) (byTrack.get(c.trackId) || byTrack.set(c.trackId, []).get
 proj.timelineTracks = items.flatMap((it) => (it.tracks || []).map((t) => ({ id: t.id, fixtureId: it.id, deviceId: it.id, label: `${it.label} · ${String(t.type).replace(/_/g, " ")}`,
   type: t.type, color: t.color || "#65d9d0", muted: false, solo: false, clips: byTrack.get(t.id) || [] })));
 
+// ── The camera ─────────────────────────────────────────────────────────────────
+// One camera track for the whole song (render.cameraTrack, followed in "animated" camera mode),
+// filmed the way a camera crew would film the show:
+//   • the camera is always moving, on a crane, a dolly or a slow orbit, and never jerks: inside a
+//     shot every value follows one smooth curve;
+//   • it cuts only on a bar line where the music changes part, and it cuts ON the air blasts;
+//   • every blast is held in the frame from the valve to the top of the 12 m column (checked);
+//   • in the quiet parts, when the arches stand and the volcano smokes, it comes down to eye height
+//     and walks along the walkway under the laser arches: the water goes over the lens;
+//   • it never enters the water, the sculpture or a box (checked).
+// A point is [bar, radius m, angle °, height m, look-at radius, look-at angle, look-at height, lens °].
+// Angle 0 is the view from the road; the six boxes stand at 30°, 90°, 150° … and the sculpture's
+// centre is radius 0. The two spires read as an X from the front and the back (near 0° and 180°)
+// and stand one behind the other from the sides, so the wide shots keep to the front and the back. A shot's points are joined by one smooth curve; a new shot starts with a cut.
+const EYE = 1.72;         // a person's eye on the walkway (paving at 0.17 m + 1.55 m)
+const SHOTS = [
+  { label: "Opening: down from the night sky to the road; the first blast", ease: "in",
+    pts: [["start", 30, 12, 14, 0, 0, 3.5, 42], [2, 23, 5, 8.5, 0, 0, 4.2, 46], [4, 17.5, -4, 2.2, 0, 0, 5.6, 56], [8, 14.5, -18, 2.0, 0, 0, 5.2, 56]] },
+  { label: "Verse 1: dolly behind the boxes, the rods leap away to the volcano", pts: [[8, 12.6, 76, 1.5, 0, 0, 3.8, 52], [14, 12.6, 18, 1.6, 0, 0, 3.8, 52]] },
+  { label: "Verse 1: straight down, turning; the boxes fire in turn", pts: [[14, 5.5, 10, 26.5, 0, 0, 0, 48], [19, 5.5, -55, 25, 0, 0, 0, 48]] },
+  { label: "Turn: pushing in on the smoking volcano", pts: [[19, 13.5, 142, 3.6, 0, 0, 4.6, 46], [23, 10.6, 120, 3.0, 0, 0, 5.0, 46]] },
+  { label: "Refrain: blast, low and wide from the road", pts: [[23, 16.5, 8, 1.4, 0, 0, 6.0, 58], [27, 14.5, 30, 1.8, 0, 0, 5.6, 58]] },
+  { label: "Instrumental: beside a box, along its five jets", pts: [[27, 11.2, 77, 1.3, 6.5, 88, 2.2, 50], [32, 9.2, 73, 1.6, 6.2, 90, 2.3, 50]] },
+  { label: "Instrumental: crane down round the ring", pts: [[32, 15, -75, 9.5, 0, 0, 2.6, 48], [37, 12.5, -30, 5.5, 0, 0, 3.2, 48]] },
+  { label: "Bass alone: walking under the laser arches", pts: [[37, 7.5, -54, EYE, 6.0, -16, 2.6, 62], [42, 7.5, 4, EYE, 6.0, 42, 2.6, 62]] },
+  { label: "Chorus 1: blast, crane up and round", pts: [[42, 18, -20, 1.6, 0, 0, 6.2, 58], [45, 17.5, -44, 4.5, 0, 0, 5.8, 56], [48, 16.5, -70, 9, 0, 0, 4.2, 52]] },
+  { label: "Verse 2: long lens from far away", pts: [[48, 32, 8, 3.0, 0, 0, 4.6, 22], [52, 32, 19, 4.2, 0, 0, 4.8, 22]] },
+  { label: "Verse 2: the rods from the side, over the walkway", pts: [[52, 8.6, 177, 1.5, 7.0, 150, 1.9, 60], [56, 8.4, 170, 1.7, 7.0, 150, 2.0, 60]] },
+  { label: "Break: low over the salt, then up and back", pts: [[56, 6.7, -12, 1.25, 2, 0, 2.4, 58], [58, 6.7, 3, 1.3, 2, 0, 2.6, 58], [60, 10.8, 14, 3.4, 0, 0, 4.6, 54]] },
+  { label: "Refrain 2: blast, seen from straight above", pts: [[60, 5.5, 180, 26.5, 0, 0, 0, 48], [65, 5.5, 245, 25, 0, 0, 0, 48]] },
+  { label: "Refrain 2: blast, low from the far road, going round", pts: [[65, 17, 170, 1.5, 0, 0, 6.2, 58], [71, 15, 228, 3.0, 0, 0, 5.0, 54]] },
+  { label: "Bass groove: close round the ring, over the boxes", pts: [[71, 9.4, 118, 4.6, 0, 0, 4.4, 58], [77, 9.4, 162, 4.8, 0, 0, 4.4, 58], [80, 10.6, 184, 6.5, 0, 0, 4.8, 56]] },
+  { label: "Song: blast, pushing in from the road", pts: [[80, 19, 205, 1.5, 0, 0, 6.2, 58], [87, 15, 168, 2.4, 0, 0, 5.6, 58]] },
+  { label: "Song: the crash, high, sweeping down", pts: [[87, 21, 40, 11, 0, 0, 5.0, 50], [91, 18, 14, 7.5, 0, 0, 4.2, 50], [95, 14.5, -14, 4.2, 0, 0, 3.6, 50]] },
+  { label: "Calm: walking under the arches, the other way", pts: [[95, 7.7, 178, EYE, 6.6, 142, 2.5, 62], [100, 7.7, 122, EYE, 6.6, 86, 2.5, 62]] },
+  { label: "Dance: blast, a long round on the road", pts: [[100, 18, 35, 2.6, 0, 0, 5.8, 56], [108, 18, -35, 3.4, 0, 0, 5.6, 56]] },
+  { label: "Dance: blast, straight down again", pts: [[108, 5.5, 300, 26.5, 0, 0, 0, 48], [114, 5.5, 372, 24.5, 0, 0, 0, 48]] },
+  { label: "Dance: in between two boxes, up to the smoke", pts: [[114, 13, 5, 2.0, 0, 0, 4.8, 50], [118, 9.2, -4, 1.8, 0, 0, 5.4, 54]] },
+  { label: "Chorus 2: blast, crane up and round the other way", pts: [[118, 17.5, 200, 1.5, 0, 0, 6.2, 58], [121, 17, 172, 5, 0, 0, 5.8, 56], [125, 18.5, 140, 10.5, 0, 0, 4.6, 52]] },
+  { label: "Last song: blast, the whole roundabout, coming down", pts: [[125, 26, -40, 9, 0, 0, 4.8, 44], [132, 19, 0, 3.0, 0, 0, 4.8, 50]] },
+  { label: "Last break: under an arch, looking up at the smoke", pts: [[132, 7.5, 192, EYE, 0, 0, 4.6, 64], [135, 7.5, 226, EYE, 0, 0, 4.8, 64]] },
+  { label: "Finale: the big round, the last blast, and away into the night", ease: "out",
+    pts: [[135, 19, 215, 2.0, 0, 0, 6.0, 58], [142, 19, 158, 2.4, 0, 0, 6.2, 58], ["end", 27, 174, 12, 0, 0, 3.8, 44]] },
+];
+const CUT_S = 0.04, KEY_S = BAR / 2;
+const polar = (r, deg, y) => ({ x: r3(r * Math.sin(deg * Math.PI / 180)), y: r3(y), z: r3(-r * Math.cos(deg * Math.PI / 180)) });
+/**
+ * A smooth curve through the points' values over time. It never goes past a point's value between
+ * two points (a camera that must stay at 1.3 m does not dip on its way up to 3 m): where the move
+ * turns round the speed is zero, elsewhere it is the weighted harmonic mean of the two sides.
+ * An eased end starts or stops at rest; any other end keeps the speed of its side.
+ */
+function curve(times, values, t, { easeIn, easeOut }) {
+  let i = 0;
+  while (i < times.length - 2 && t >= times[i + 1]) i++;
+  const last = times.length - 1, h = times[i + 1] - times[i], u = Math.min(1, Math.max(0, (t - times[i]) / h));
+  const side = (k) => (values[k + 1] - values[k]) / (times[k + 1] - times[k]);
+  const slope = (k) => {
+    if (k === 0) return easeIn ? 0 : side(0);
+    if (k === last) return easeOut ? 0 : side(last - 1);
+    const d0 = side(k - 1), d1 = side(k), h0 = times[k] - times[k - 1], h1 = times[k + 1] - times[k];
+    if (d0 * d1 <= 0) return 0;
+    const w0 = 2 * h1 + h0, w1 = h1 + 2 * h0;
+    return (w0 + w1) / (w0 / d0 + w1 / d1);
+  };
+  const u2 = u * u, u3 = u2 * u;
+  return (2 * u3 - 3 * u2 + 1) * values[i] + (u3 - 2 * u2 + u) * h * slope(i) + (-2 * u3 + 3 * u2) * values[i + 1] + (u3 - u2) * h * slope(i + 1);
+}
+const cameraKeys = [], shotTimes = [];
+SHOTS.forEach((shot, s) => {
+  const when = (b) => b === "start" ? 0 : b === "end" ? r3(END) : T(b);
+  const times = shot.pts.map((p) => when(p[0])), last = s === SHOTS.length - 1;
+  const t0 = times[0], t1 = last ? times.at(-1) : times.at(-1) - CUT_S;
+  if (s && Math.abs(t0 - shotTimes[s - 1][1]) > 1e-6) throw new Error(`Camera shot ${s + 1} does not start where shot ${s} ends.`);
+  shotTimes.push([t0, times.at(-1)]);
+  const n = Math.max(2, Math.ceil((t1 - t0) / KEY_S)), ends = { easeIn: shot.ease === "in", easeOut: shot.ease === "out" };
+  for (let k = 0; k <= n; k++) {
+    const t = t0 + (t1 - t0) * k / n, at = (c) => curve(times, shot.pts.map((p) => p[c]), t, ends);
+    cameraKeys.push({ id: `cam-${s + 1}-${k}`, t: r3(t), position: polar(at(1), at(2), at(3)), target: polar(at(4), at(5), at(6)), fov: r3(at(7)), roll: 0,
+      ease: k === n && !last ? "cut" : "linear", ...(k === 0 ? { label: shot.label } : {}) });
+  }
+});
+const cameraTrack = { enabled: true, keys: cameraKeys };
+
+// Checks, on the track as the app will play it (20 samples a second).
+const rad = Math.PI / 180, BOX_DEG = [30, 90, 150, 210, 270, 330];
+/** Height of a laser arch above radius r (launch at r 9.485, 1.0 m; 6.7 m/s, 35.5° off the vertical). */
+const archY = (r) => { const v = Math.sqrt(2 * 9.81 * 2.291), t = (9.485 - r) / (v * Math.sin(0.62)); return 1.0 + v * Math.cos(0.62) * t - 4.905 * t * t; };
+function cameraFault(c) {
+  const p = c.position, r = Math.hypot(p.x, p.z), deg = Math.atan2(p.x, -p.z) / rad;
+  if (p.y < 1.2) return "lower than 1.2 m";
+  if (r < 5.4 && p.y < 15) return "inside the ring of jets or the air blasts";
+  for (const b of BOX_DEG) {
+    const d = ((deg - b + 540) % 360 - 180) * rad, side = Math.abs(r * Math.sin(d)), along = r * Math.cos(d);
+    if (side < 1.4 && along > 8.5 && along < 11.1 && p.y < 1.0) return "inside a box";
+    if (side < 1.25 && along > 4.8 && along < 9.7 && Math.abs(p.y - archY(along)) < 0.5) return "in the water of a laser arch";
+  }
+  return null;
+}
+/** Where a point stands in the picture: x and y from -1 to 1 (16:9), and whether it is in front. */
+function inPicture(c, point) {
+  const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z }), dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
+  const unit = (a) => { const l = Math.hypot(a.x, a.y, a.z); return { x: a.x / l, y: a.y / l, z: a.z / l }; };
+  const cross = (a, b) => ({ x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x });
+  const f = unit(sub(c.target, c.position)), right = unit(cross(f, { x: 0, y: 1, z: 0 })), up = cross(right, f), d = sub(point, c.position);
+  const depth = dot(d, f), half = Math.tan(c.fov * rad / 2);
+  return { x: dot(d, right) / (depth * half * 16 / 9), y: dot(d, up) / (depth * half), front: depth > 0 };
+}
+const shotOf = (t) => shotTimes.findIndex(([a, b]) => t >= a && t < b);
+const shotStats = SHOTS.map(() => ({ path: 0, speed: 0, pan: 0 }));
+for (let t = 0, prev = null; t <= END; t += 0.05) {
+  const c = sampleCameraTrack(cameraTrack, t), fault = cameraFault(c), s = Math.max(0, shotOf(t));
+  if (fault) throw new Error(`Camera at ${t.toFixed(2)} s (shot ${s + 1}, "${SHOTS[s].label}") is ${fault}.`);
+  if (prev && prev.s === s) {
+    const step = Math.hypot(c.position.x - prev.c.position.x, c.position.y - prev.c.position.y, c.position.z - prev.c.position.z);
+    const dir = (q) => { const v = { x: q.target.x - q.position.x, y: q.target.y - q.position.y, z: q.target.z - q.position.z }, l = Math.hypot(v.x, v.y, v.z); return [v.x / l, v.y / l, v.z / l]; };
+    const a = dir(prev.c), b = dir(c), turn = Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])) / rad;
+    const st = shotStats[s];
+    st.path += step; st.speed = Math.max(st.speed, step / 0.05); st.pan = Math.max(st.pan, turn / 0.05);
+  }
+  prev = { c, s };
+}
+const MAX_SPEED = 4, MAX_PAN = 20;      // m/s and °/s: a crane or a dolly, not a drone race
+shotStats.forEach((st, s) => {
+  if (st.speed > MAX_SPEED || st.pan > MAX_PAN) throw new Error(`Camera shot ${s + 1} ("${SHOTS[s].label}") is too fast: ${st.speed.toFixed(1)} m/s, turning ${st.pan.toFixed(0)}°/s.`);
+});
+// Every blast: the foot and the top of the column are in the picture while it stands.
+for (const t of BLASTS.times) for (const dt of [0.2, 0.8, 1.4, 2.0]) {
+  const c = sampleCameraTrack(cameraTrack, t + dt);
+  for (const y of [1.6, 0.86 + BLAST_M]) {
+    const at = inPicture(c, { x: 0, y, z: 0 });
+    if (!at.front || Math.abs(at.x) > 0.9 || Math.abs(at.y) > 0.94) throw new Error(`The blast at ${t} s is not whole in the picture ${dt} s later (height ${y} m at ${at.x.toFixed(2)}, ${at.y.toFixed(2)}).`);
+  }
+}
+const cameraReport = SHOTS.map((shot, s) => { const [a, b] = shotTimes[s], st = shotStats[s];
+  return `${a.toFixed(2).padStart(7)} +${(b - a).toFixed(2).padStart(5)}  ${(st.path / (b - a)).toFixed(1)} m/s (most ${st.speed.toFixed(1)})  ${shot.label}`; });
+
 // ── Project and package ────────────────────────────────────────────────────────
 const now = new Date().toISOString();
 const NAME = `Crossed Spires Roundabout — F2 · ${title}`;
@@ -387,11 +527,12 @@ proj.automation = { ...(proj.automation || {}), audioData: null };
 proj.show = { ...proj.show, id: "aquaflow-crossed-spires-f2-music-show", name: NAME, bpm: A.bpm, duration: END, loop: false };
 proj.project = { ...proj.project, id: "aquaflow-crossed-spires-roundabout-f2-music", name: NAME, revision: (proj.project?.revision || 1) + 1, modifiedAt: now };
 Object.assign(e, { name: NAME, projectName: NAME, exported_at: now });
-// A view that holds the whole 12 m blast.
+// A fixed view that holds the whole 12 m blast, for watching without the camera track.
 const VIEW = { id: "music-show", name: "Music show: ring, boxes and the 12 m blasts", position: { x: 19, y: 8.5, z: -23 }, target: { x: 0, y: 4.6, z: 0 } };
-// Opens in the Studio look: there a fog head is a lit cloud and a cut laser jet a clean rod.
-proj.render = { ...proj.render, studioLook: true, cameraMode: "named", activeCameraView: VIEW.id, cameraViews: [...proj.render.cameraViews.filter((v) => v.id !== VIEW.id), VIEW],
-  bakeStart: 0, bakeDuration: END, bakeAudio: true };
+// Opens in the Studio look (there a fog head is a lit cloud and a cut laser jet a clean rod),
+// following the camera track.
+proj.render = { ...proj.render, studioLook: true, cameraMode: "animated", activeCameraView: null, cameraTrack,
+  cameraViews: [...proj.render.cameraViews.filter((v) => v.id !== VIEW.id), VIEW], bakeStart: 0, bakeDuration: END, bakeAudio: true };
 const model = proj.assetManifest.assets.find((a) => a.role === "site_model");
 proj.assetManifest = { ...proj.assetManifest, generatedAt: now, projectPath: out, assets: [model,
   { id: "audio:programmer", role: "audio", source: "file", name: audioName, type: "audio/mp4", path: null, relativePath: null,
@@ -406,6 +547,8 @@ const notes = [
   `The blast sound is mixed into the song at the same times: ${BLASTS.times.map((t) => `${t} s`).join(", ")}.`,
   `Volcano smoke: ${FOG_HEADS} fog heads round the sculpture (cloud about ${CLOUD_M} m), on in bars ${SMOKE.map(([a, b]) => `${a}-${b}`).join(", ")}.`, "",
   "Parts of the song:", ...markers.map((m) => `  ${m.time.toFixed(2).padStart(7)} s  ${m.name}`), "",
+  `Camera: ${SHOTS.length} shots, ${cameraKeys.length} keys. It cuts on the bar lines and on the blasts; every blast is whole in the picture.`,
+  "start s  length  speed                 shot", ...cameraReport, "",
   "bar   start s   length  group  pattern", ...report,
 ].join("\n");
 fs.writeFileSync(out, createZip([
@@ -417,5 +560,7 @@ fs.writeFileSync(out, createZip([
 ]));
 console.log(report.join("\n"));
 console.log(`ring jets ${JET_M} m · flight to the top ${flight(100).toFixed(2)} s · air shots ${BLAST_M} m × ${BLASTS.times.length}`);
+console.log(cameraReport.join("\n"));
+console.log(`camera: ${SHOTS.length} shots · ${cameraKeys.length} keys`);
 console.log(`patterns: ring ${count("Ring")} · laser boxes ${count("Laser boxes")} · air ${count("Air blasts")} · smoke ${count("Volcano smoke")} · longest ${longest.duration} s ("${longest.name}")`);
 console.log(`${fixtures.length} fixtures · ${recipes.length} recipes · ${clips.length} cues · ${issues.length} issues · ${(fs.statSync(out).size / 1048576).toFixed(1)} MB → ${out}`);
