@@ -9,6 +9,7 @@
 import { evaluateShowFrameAt } from "../../../show/evaluateShowFrame";
 
 const clamp01 = (v) => Math.max(0, Math.min(1, Number(v) || 0));
+const CUT_OFF = 0.01;             // below this a jet is off (the renderer's own threshold)
 
 /**
  * @param {{ fixtures: object[], clips: object[] }} project  show-frame project (clips with start/end)
@@ -53,6 +54,20 @@ export function createShowHistory(project, { rate = 20, keepS = 12 } = {}) {
     rate,
     /** Level 0..1 of a fixture at show time τ. */
     level: lerpOf("level"),
+    /**
+     * Level of a jet that is cut on and off at its nozzle (a laminar jumping jet): where it
+     * switches between two samples the water leaves at the level it is switched to, never at
+     * the in-between values, so no slow water falls short of the arc. A level that changes
+     * while the jet stays on is interpolated as usual.
+     */
+    cut(id, tau) {
+      const i = index.get(id);
+      if (i === undefined) return 0;
+      const x = Math.max(0, tau) * rate, k = Math.floor(x), u = x - k;
+      const a = sampleAt(k).level[i], b = sampleAt(k + 1).level[i];
+      if ((a < CUT_OFF) !== (b < CUT_OFF)) return u < 0.5 ? a : b;
+      return a + (b - a) * u;
+    },
     /** Swing pose (degrees) of a moving nozzle at τ. */
     pan: lerpOf("pan"),
     tilt: lerpOf("tilt"),

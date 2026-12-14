@@ -22,6 +22,19 @@ describe("Studio show history", () => {
     expect(h.level("oar", 3)).toBeCloseTo(0.8, 2);
     expect(h.level("nobody", 3)).toBe(0);
   });
+  it("cuts a switched jet on and off without in-between levels", () => {
+    // On from 2.02 s to 3.01 s at 100 %, no fades: between two samples `level` ramps, `cut` steps.
+    const sw = createShowHistory({ fixtures, clips: [{ id: "s1", fixtureId: "jet", type: "pump_speed", start: 2.02, end: 3.01, value: 100 }] }, { rate: 20 });
+    const seen = new Set();
+    for (let t = 1.9; t < 3.2; t += 0.004) seen.add(Math.round(sw.cut("jet", t) * 1000) / 1000);
+    expect([...seen].sort()).toEqual([0, 1]);
+    expect(sw.level("jet", 2.03)).toBeGreaterThan(0);
+    expect(sw.level("jet", 2.03)).toBeLessThan(1);
+    expect(sw.cut("jet", 2.5)).toBe(1);
+    expect(sw.cut("nobody", 2.5)).toBe(0);
+    // A level that moves while the jet is on is not stepped.
+    expect(h.cut("jet", 5.025)).toBeCloseTo(h.level("jet", 5.025), 6);
+  });
   it("gives the swing pose of a moving nozzle at any moment", () => {
     expect(h.pan("oar", 0.5)).toBeLessThan(-35);
     expect(Math.abs(h.pan("oar", 5))).toBeLessThan(2);

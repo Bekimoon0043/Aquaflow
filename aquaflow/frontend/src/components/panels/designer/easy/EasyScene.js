@@ -46,6 +46,11 @@ const STREAM_GAIN = 0.95;          // the continuous stream ribbon (streamRibbon
 const SPRAY_FLOOR = 0.3;            // drops inside the coherent stream: the ribbon already carries its light
 const GUIDE_M = 40;                 // metres of stream over which the lamp's guided light fades
 const MIST_GAIN = 0.2;
+// A fog nozzle's cloud (nozzle kind "mist"): puffs that rise, swell and drift for CLOUD_S seconds.
+const CLOUD_S = 8;
+const CLOUD_PUFFS = 90;             // per nozzle
+const CLOUD_GAIN = 0.07;            // many large puffs overlap: each one is dim, so the cloud keeps its lamp's colour
+const CLOUD_DRIFT = 0.45;           // share of the wind a heavy, wet cloud follows
 const POOL_GAIN = 0.5;               // lamp light on the lake: local around each nozzle, not a lit carpet
 const HOT_WHITE = 0.45;             // the white-hot base of a lit jet
 const SHEET_WIDTH = 2.4;            // Vario cone outlets overlap into a filled sheet
@@ -991,7 +996,7 @@ export class EasyScene {
 
   _applyShowLook() {
     const show = !!this.showSource && this.realistic;
-    this.mist.visible = show && !!this.mistEnabled;
+    this.mist.visible = show;          // spray mist is an option (setMist); a fog nozzle's cloud is always drawn
     this.poolGlow.visible = show;
     this.lampPoints.visible = show;
     this.streaks.visible = !!this.showSource;
@@ -1051,6 +1056,42 @@ export class EasyScene {
     const budget = lit.length && this.mistEnabled ? Math.max(2, Math.floor(MAX_MIST / lit.length)) : 0;
     for (let ji = 0; ji < lit.length; ji += 1) {
       const { jet, rec, H, rot, oyBase, lamp } = lit[ji];
+      if (jet.kind === "mist") {
+        // A fog nozzle makes a cloud (its design height is the cloud's): puffs leave the nozzle,
+        // rise quickly and then hang, swell, thin out and drift with the wind — smoke over a
+        // volcano. Like all water at night it is seen by the light it scatters: its lamp's
+        // colour, strongest low over the lamp, dimmer as the cloud climbs out of the beam.
+        const o = rec.group.position, K = Math.min(CLOUD_PUFFS, Math.max(2, Math.floor(MAX_MIST / lit.length)));
+        const lk = lamp.k * lamp.power, lc = lamp.color, reach = 2 + 0.5 * H;
+        for (let i = 0; i < K && m < MAX_MIST; i += 1) {
+          const j = (((ji * 131 + i * 17) * 3) % (J - 3) + J) % (J - 3);
+          const u = (((i + 0.5 + 0.4 * jit[j]) / K) % 1 + 1) % 1;
+          const age = (((t / CLOUD_S + u) % 1) + 1) % 1 * CLOUD_S, k = age / CLOUD_S;
+          const L = src.level(jet.id, t - age);
+          if (L < 0.05) continue;
+          const top = H * L * (0.55 + 0.6 * Math.abs(jit[j + 2]));
+          const wide = 0.2 + 0.34 * top * Math.sqrt(k);
+          // Billows: every puff rolls a little on its own while it climbs.
+          const roll = 0.22 * top * k, turn = 0.45 * t + i * 1.7 + ji;
+          const px = o.x + jit[j] * wide + roll * Math.sin(turn) + WIND.x * CLOUD_DRIFT * age * k;
+          const pz = o.z + jit[j + 1] * wide + roll * Math.cos(1.3 * turn) + WIND.z * CLOUD_DRIFT * age * k;
+          const py = oyBase + top * (1 - Math.exp(-2.6 * k)) / 0.926;
+          const alpha = L * Math.min(1, age / 0.5) * (1 - k) ** 1.3;
+          if (alpha < 0.01) continue;
+          const h = py + LAMP_DEPTH, r = Math.hypot(px - lamp.x, pz - lamp.z);
+          const beam = Math.exp(-((r / (0.8 + BEAM_TAN * h)) ** 2)) / (1 + (h / (0.6 * H + 4)) ** 2);
+          // Thick and thin places: no two puffs carry the same amount of fog.
+          const thick = 0.45 + 1.1 * Math.abs(jit[(j + 1) % J]);
+          const e = lk * (1.2 * Math.exp(-Math.hypot(r, h) / reach) + 1.1 * beam) * alpha * thick * CLOUD_GAIN;
+          const k3 = m * 3;
+          mp[k3] = px; mp[k3 + 1] = py; mp[k3 + 2] = pz;
+          // Hundreds of puffs overlap: the night's own light on each is a small share, or it would grey the colour.
+          mc[k3] = lc.r * e + ar * alpha * 0.1; mc[k3 + 1] = lc.g * e + ag * alpha * 0.1; mc[k3 + 2] = lc.b * e + ab * alpha * 0.1;
+          ms[m] = Math.min(14, (0.5 + 0.6 * top * Math.sqrt(k)) * (0.6 + 0.8 * Math.abs(jit[j])));
+          m += 1;
+        }
+        continue;
+      }
       if (H < 3) continue;
       const o = rec.group.position;
       const K = Math.min(budget, jet.swing ? 7 : Math.min(16, 3 + Math.round(H / 8)));
@@ -1219,7 +1260,9 @@ export class EasyScene {
     // Jets with water now or still in the air from the last few seconds.
     const active = [];
     for (const j of jets) {
-      const L = Math.max(src.level(j.id, t), src.level(j.id, t - 1), src.level(j.id, t - 2.5), src.level(j.id, t - 4));
+      let L = Math.max(src.level(j.id, t), src.level(j.id, t - 1), src.level(j.id, t - 2.5), src.level(j.id, t - 4));
+      // A cloud hangs in the air long after its fog nozzle has closed.
+      if (j.kind === "mist") for (let back = 5; back <= CLOUD_S; back += 1) L = Math.max(L, src.level(j.id, t - back));
       this.jetState.set(j.id, (j.nominalHeightM || 0) * src.level(j.id, t));
       if (L > 0.01) active.push(j);
     }
@@ -1263,6 +1306,10 @@ export class EasyScene {
       const gain = WATER_GAIN * density * siteScale, sGain = STREAK_GAIN * density * siteScale;
       const stGain = STREAM_GAIN * siteScale;
       lit.push({ jet, rec, H, rot, oyBase, lamp });
+      // Fog is a cloud, not drops on a path: the lit show draws it as puffs (_updateShowLight).
+      if (jet.kind === "mist" && this.realistic) continue;
+      // A jumping jet is cut at its nozzle: it leaves at full speed or not at all (showHistory.cut).
+      const lv = jet.kind === "jumping" && src.cut ? (tau) => src.cut(jet.id, tau) : (tau) => src.level(jet.id, tau);
       const outletCount = jet.axes >= 3 ? Math.max(1, jet.outlets || 1) : 1;
       const outlets = jet.swing ? Array.from({ length: outletCount }, (_, k) => ({ swing: true, k, n: outletCount,
         splay: (jet.splayDeg * Math.PI) / 180, spread: 0.02 })) : outletsOf({ ...jet, motion: null }, t, rot, src);
@@ -1332,7 +1379,7 @@ export class EasyScene {
           let prevAge = -1, prevOn = false;
           for (let i = 0; i <= segs; i += 1) {
             const age = (i / segs) * flyMax;
-            const L = src.level(jet.id, t - age);
+            const L = lv(t - age);
             const on = L >= 0.01;
             if (prevAge >= 0 && on !== prevOn) {
               // The water switched on or off between two samples: find the moment, so a rising
@@ -1340,11 +1387,11 @@ export class EasyScene {
               let a0 = prevAge, a1 = age;
               for (let b = 0; b < 6; b += 1) {
                 const mid = (a0 + a1) / 2;
-                if ((src.level(jet.id, t - mid) >= 0.01) === prevOn) a0 = mid; else a1 = mid;
+                if ((lv(t - mid) >= 0.01) === prevOn) a0 = mid; else a1 = mid;
               }
               const edge = prevOn ? a0 : a1;
-              if (prevOn) { emit(edge, src.level(jet.id, t - edge)); streams.cut(); landedBefore = false; }
-              else { streams.cut(); landedBefore = false; emit(edge, src.level(jet.id, t - edge)); }
+              if (prevOn) { emit(edge, lv(t - edge)); streams.cut(); landedBefore = false; }
+              else { streams.cut(); landedBefore = false; emit(edge, lv(t - edge)); }
             }
             prevAge = age; prevOn = on;
             if (on) emit(age, L);
@@ -1356,7 +1403,7 @@ export class EasyScene {
           const u = (i / each + 0.37 * jit[j + 2] * 0.05 + 1) % 1;
           const age = ((t / T + u) % 1) * T;
           const tau = t - age;
-          const L = src.level(jet.id, tau);
+          const L = lv(tau);
           if (L < 0.01) continue;
           const v0 = Math.sqrt(2 * G * H * L);
           launch(tau);

@@ -1,5 +1,5 @@
 // Crossed Spires Roundabout F2 — the music show: the running ring, the 30 laser jumping jets on
-// the six boxes and the 6 air shooters, programmed bar by bar to one song.
+// the six boxes, the 6 air shooters and the volcano's smoke, programmed bar by bar to one song.
 //   vite-node program-crossed-spires-f2-music.mjs <f2.aquapkg> <song-with-blasts.m4a> <analysis.json> <blasts.json> <out.aquapkg> [song title]
 // <f2.aquapkg>     the F2 design (build-crossed-spires-f2.mjs); only read. Its old 90 s show is replaced.
 // <analysis.json>  analyze-song.py (tempo, bar lines); kept in data/crossed-spires-f2-music-analysis.json
@@ -15,6 +15,8 @@
 //     slope), so the boxes play rods, darts, arches and rounds — never a fading wave.
 //   • The six air shooters always fire together, 12 m high, at least 6 s apart (the refill time),
 //     and the blast is heard in the music at the same moment.
+//   • The volcano smokes where the music is quiet and before the big blasts: a ring of fog heads
+//     round the sculpture, lit from below in lava colours (added to the design here).
 import fs from "node:fs";
 import crypto from "node:crypto";
 import { readZip, zipText, createZip } from "/src/project/zipStore.js";
@@ -58,10 +60,42 @@ for (const id of AIR.memberFixtureIds) {
 }
 if (!e.groups.some((g) => g.name === "Air shooter lights")) e.groups.push({ id: slug("Air shooter lights"), uuid: slug("Air shooter lights"), owner: "model", name: "Air shooter lights", members: airLamps });
 
+// ── The design: volcano smoke ──────────────────────────────────────────────────
+// 12 high-pressure fog heads on r 2.95, between the plinth (corners at r 2.83) and the air shooters
+// (r 3.3), each with a lamp under it. A head carries 10 fog nozzles (0.15 mm, 70 bar), so the
+// ring takes 10.6 L/min: inside the 11 L/min of one 2.2 kW fog pump. The cloud is drawn about 6 m
+// high (what the draught of the jets and still air allow; wind will lay it over).
+const FOG = "nozzle_fog_highpressure", FOG_LAMP = "light_uw_rgb_36w", FOG_PUMP = "pump_high_pressure_mist_2_2kw";
+const FOG_R = 2.95, FOG_HEADS = 12, FOG_NOZZLES = 10, CLOUD_M = 6, LAVA = "#ff3a00";
+const fogHeads = [], fogLamps = [];
+{
+  const base = getDefaultEngineering(FOG), share = FOG_NOZZLES / base.orificeCount, like = fixtures.find((x) => x.id === AIR.memberFixtureIds[0]);
+  for (let k = 0; k < FOG_HEADS; k++) {
+    const a = (15 + 30 * k) * Math.PI / 180, id = `fog-${String(k + 1).padStart(2, "0")}`, at = (r) => ({ x: r3(r * Math.cos(a)), y: r3(r * Math.sin(a)) });
+    fogHeads.push(id); fogLamps.push(`${id}-light`);
+    if (fixtures.some((x) => x.id === id)) continue;
+    fixtures.push({ id, type: FOG, label: `Fog head ${k + 1}`, ...at(FOG_R), z: like.z, rotation: 0, visible: true, zone: like.zone, groupId: "volcano-smoke",
+      engineering: { ...base, orificeCount: FOG_NOZZLES, flowLpm: r3(base.flowLpm * share), kFactor: r3(base.kFactor * share), jetHeightM: CLOUD_M,
+        mountHeightM: like.engineering.mountHeightM, support: "none", pumpId: "pump-fog", designStatus: "Concept — verify with the supplier" } });
+    fixtures.push({ id: `${id}-light`, type: FOG_LAMP, label: `Light · fog head ${k + 1}`, ...at(FOG_R - 0.12), z: like.z, rotation: 0, visible: true, zone: like.zone,
+      engineering: { ...getDefaultEngineering(FOG_LAMP), pairedNozzleId: id, defaultColor: LAVA, mountHeightM: like.engineering.mountHeightM, aimDeg: 0, aimAzimuthDeg: 0 } });
+  }
+  const flow = r3(FOG_HEADS * base.flowLpm * share), pump = getDefaultEngineering(FOG_PUMP);
+  if (flow > pump.flowLpm) throw new Error(`The fog ring needs ${flow} L/min; the pump gives ${pump.flowLpm}.`);
+  if (!fixtures.some((x) => x.id === "pump-fog")) fixtures.push({ id: "pump-fog", type: FOG_PUMP, label: "Fog pump (70 bar)", x: 0, y: -9.9, z: 0, rotation: 0, visible: true,
+    zone: "plant-room", groupId: "pumps", engineering: { ...pump, servesFixtureIds: fogHeads, designFlowLpm: flow, designPressureBar: base.pressureBar } });
+  for (const [name, members] of [["Fog heads", fogHeads], ["Fog lights", fogLamps]])
+    if (!e.groups.some((g) => g.name === name)) e.groups.push({ id: slug(name), uuid: slug(name), owner: "model", name, members });
+  const pumps = e.groups.find((g) => g.name === "Pumps");
+  if (pumps && !pumps.members.includes("pump-fog")) pumps.members.push("pump-fog");
+}
+
 // Groups the laser patterns need: every other box, and the middle / inner / outer jets of all boxes.
 const boxJets = (pick) => BOXES.flatMap((b, k) => b.memberFixtureIds.filter((_, j) => pick(k, j)));
 const EXTRA = [
   { name: "Air shooter lights", memberFixtureIds: airLamps, color: "#ffffff" },
+  { name: "Volcano smoke", memberFixtureIds: fogHeads, color: "#d8ffff" },
+  { name: "Volcano smoke lights", memberFixtureIds: fogLamps, color: LAVA },
   { name: "Laser boxes 1 3 5", memberFixtureIds: boxJets((k) => k % 2 === 0), color: "#2fe0c0" },
   { name: "Laser boxes 2 4 6", memberFixtureIds: boxJets((k) => k % 2 === 1), color: "#ffd21f" },
   { name: "Laser middle jets", memberFixtureIds: boxJets((_, j) => j === 2), color: "#8dff3a" },
@@ -305,6 +339,26 @@ BLASTS.times.forEach((t, k) => {
   report.push(`${String(BLASTS.bars[k]).padStart(5)}  ${(t - VALVE_S).toFixed(2).padStart(7)} + 1.20  air    ${name}`);
 });
 
+// ── Volcano smoke ──────────────────────────────────────────────────────────────
+// [from bar, to bar]: the fog runs there, in pieces of 2 or 3 bars. It smokes in the quiet places
+// and before the big blasts, so the air shots break out of the cloud. The lamps under the fog
+// flicker like fire in lava colours, and glow on for a few seconds while the cloud thins out.
+const SMOKE = [[0, 4], [19, 23], [37, 42], [56, 60], [77, 80], [95, 100], [114, 118], [131, 135], [142, 146]];
+const smokeLamps = sized(G["Volcano smoke lights"]), EMBER = { colorMode: "height", colors: ["#d02800", "#ff5000", "#ff9a00"], color: "#ff9a00" };
+const glow = (name, start, duration, low, high) => lookRecipes({ ...LOOKS.get("flame"), name }, { target: smokeLamps, onLamps: true, light: EMBER, start: r3(start), duration: r3(duration),
+  field: { low, high, lowFar: low, highFar: high, ease: 0 } }).recipes.map((r) => ({ ...r, pattern: { ...r.pattern, part: "Volcano smoke" } }));
+for (const [from, to] of SMOKE) {
+  for (let b = from; b < to;) {
+    const n = to - b === 3 ? 3 : Math.min(2, to - b), start = b === 0 ? 0 : T(b), end = Math.min(LAST, T(b + n));
+    recipes.push({ ...rec(G["Volcano smoke"], "Volcano smoke", "static", start, end - start), pattern: { part: "Volcano smoke" } });
+    recipes.push(...glow("Volcano smoke · lava glow", start, end - start, 45, 100));
+    report.push(`${String(b).padStart(5)}  ${start.toFixed(2).padStart(7)} +${(end - start).toFixed(2).padStart(5)}  smoke  Volcano smoke`);
+    b += n;
+  }
+  const after = Math.min(6, LAST - T(to));
+  if (after > 0.5) recipes.push(...glow("Volcano smoke · glow fades", T(to), after, 15, 60));
+}
+
 // ── Compile and check ──────────────────────────────────────────────────────────
 const longest = recipes.reduce((a, r) => (r.duration > a.duration ? r : a));
 if (longest.duration > MAX_PATTERN_S) throw new Error(`"${longest.name}" at ${longest.start} s lasts ${longest.duration} s: longer than ${MAX_PATTERN_S} s.`);
@@ -335,7 +389,8 @@ proj.project = { ...proj.project, id: "aquaflow-crossed-spires-roundabout-f2-mus
 Object.assign(e, { name: NAME, projectName: NAME, exported_at: now });
 // A view that holds the whole 12 m blast.
 const VIEW = { id: "music-show", name: "Music show: ring, boxes and the 12 m blasts", position: { x: 19, y: 8.5, z: -23 }, target: { x: 0, y: 4.6, z: 0 } };
-proj.render = { ...proj.render, cameraMode: "named", activeCameraView: VIEW.id, cameraViews: [...proj.render.cameraViews.filter((v) => v.id !== VIEW.id), VIEW],
+// Opens in the Studio look: there a fog head is a lit cloud and a cut laser jet a clean rod.
+proj.render = { ...proj.render, studioLook: true, cameraMode: "named", activeCameraView: VIEW.id, cameraViews: [...proj.render.cameraViews.filter((v) => v.id !== VIEW.id), VIEW],
   bakeStart: 0, bakeDuration: END, bakeAudio: true };
 const model = proj.assetManifest.assets.find((a) => a.role === "site_model");
 proj.assetManifest = { ...proj.assetManifest, generatedAt: now, projectPath: out, assets: [model,
@@ -348,7 +403,8 @@ const notes = [
   NAME, `Song: ${title} · ${END} s · ${A.bpm} BPM · ${BARS.length} bars (4/4, one bar = ${BAR.toFixed(2)} s)`, "",
   `No pattern is longer than ${MAX_PATTERN_S} s: the longest is "${longest.name}", ${longest.duration} s.`,
   `Air blasts: ${BLASTS.times.length}, always all six shooters together, ${BLAST_M} m high, never closer than ${REFILL_S} s.`,
-  `The blast sound is mixed into the song at the same times: ${BLASTS.times.map((t) => `${t} s`).join(", ")}.`, "",
+  `The blast sound is mixed into the song at the same times: ${BLASTS.times.map((t) => `${t} s`).join(", ")}.`,
+  `Volcano smoke: ${FOG_HEADS} fog heads round the sculpture (cloud about ${CLOUD_M} m), on in bars ${SMOKE.map(([a, b]) => `${a}-${b}`).join(", ")}.`, "",
   "Parts of the song:", ...markers.map((m) => `  ${m.time.toFixed(2).padStart(7)} s  ${m.name}`), "",
   "bar   start s   length  group  pattern", ...report,
 ].join("\n");
@@ -361,5 +417,5 @@ fs.writeFileSync(out, createZip([
 ]));
 console.log(report.join("\n"));
 console.log(`ring jets ${JET_M} m · flight to the top ${flight(100).toFixed(2)} s · air shots ${BLAST_M} m × ${BLASTS.times.length}`);
-console.log(`patterns: ring ${count("Ring")} · laser boxes ${count("Laser boxes")} · air ${count("Air blasts")} · longest ${longest.duration} s ("${longest.name}")`);
+console.log(`patterns: ring ${count("Ring")} · laser boxes ${count("Laser boxes")} · air ${count("Air blasts")} · smoke ${count("Volcano smoke")} · longest ${longest.duration} s ("${longest.name}")`);
 console.log(`${fixtures.length} fixtures · ${recipes.length} recipes · ${clips.length} cues · ${issues.length} issues · ${(fs.statSync(out).size / 1048576).toFixed(1)} MB → ${out}`);
