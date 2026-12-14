@@ -78,8 +78,9 @@ def save_png(name, rgb, non_color=False):
 def smooth(a, b, x):
     t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 
-# ---------------------------------------------------------------- volcano textures (half 4.9 m)
-LAVA_HALF, N = 4.9, 2048
+# ---------------------------------------------------------------- volcano textures (half 5.05 m:
+# out to the coping ring's outer edge, r 5.0, so the ring carries the same crust)
+LAVA_HALF, N = 5.05, 2048
 coords = (np.arange(N) + 0.5) / N * 2 * LAVA_HALF - LAVA_HALF
 X, Y = np.meshgrid(coords, coords)
 R = np.hypot(X, Y); TH = np.arctan2(Y, X)
@@ -184,7 +185,8 @@ def assign(objs, mat):
         ob.data.materials.clear(); ob.data.materials.append(mat)
 
 # Centre circle: volcano crust + lava.
-crust = group("28 - Volcano rock")
+# The coping ring between the volcano and the salt slope (r 4.73 - 5.0) is volcano crust too.
+crust = group("28 - Volcano rock") + group("10 - Coping stones")
 lava = group("29 - Volcano lava")
 project_uv(crust + lava, LAVA_HALF)
 assign(crust, material("Volcano crust", base_img=img_rock_base, emit_img=img_rock_emit, strength=3.0, rough=0.9))
@@ -222,7 +224,7 @@ def dallol_material(name, strength):
 
 slope = group("24 - Sulphur spring crust") + group("25 - Sulphur spring pools")
 ring_uv(slope)
-floor = dallol_material("Dallol floor", 1.2)
+floor = dallol_material("Dallol floor", 1.5)
 assign(slope, floor)
 # (The LED rings of the earlier version are gone: the floor carries its own light.)
 

@@ -9,7 +9,7 @@ Structure (as in the photos):
   * popcorn crust - small knobs everywhere outside the pools: sulphur yellow / lime with cream
     highlights on the knob tops and olive-ochre in the crevices; ochre-orange and rust-brown
     patches; a little white salt
-Lighting structure (emission): pools glow from below in their own green / teal, rim lips glow
+Lighting structure (emission): every part glows in its own colour - pools green / teal, rim lips
 warm yellow (backlit), the sulphur crust glows softly, brightest on its knob tops - so the floor reads at night as in the photos.
 
 Made in ring space: rows = radius (top edge of the slope first), columns = angle round the ring
@@ -134,10 +134,12 @@ def dallol(nr=512, na=8192, r_in=4.95, r_out=6.42, seed=11):
     col = col * (1 - pool[..., None]) + pc * pool[..., None]
 
     # ---- light structure (emission)
-    glow_pool = (pc * 0.8 + np.array([0.02, 0.10, 0.0])) * (0.35 + 0.65 * depth[..., None]) * pool[..., None] * 0.7
-    glow_rim = np.array([1.0, 0.84, 0.40]) * (lip * 0.55 + rim * 0.18)[..., None]
-    glow_crust = col * (0.30 + _smooth(0.6, 1.0, knob) * 0.25)[..., None] * (1 - rim[..., None]) * (1 - pool[..., None])
-    emit = np.clip(glow_pool + glow_rim + glow_crust, 0, 1)
+    # Every part glows in its own colour: the floor's light map is its colour map, a little more
+    # saturated, brightest on the rim lips and knob tops, a touch lower in the crevices.
+    luma = (col @ np.array([0.30, 0.59, 0.11]))[..., None]
+    vivid = np.clip(luma + (col - luma) * 1.3, 0, 1)
+    gain = (0.72 + 0.28 * _smooth(0.3, 1.0, knob)) * (1 - pool) * (1 - rim) + rim * (0.85 + 0.15 * lip) + pool * (0.80 + 0.20 * depth)
+    emit = np.clip(vivid * np.clip(gain, 0, 1)[..., None], 0, 1)
 
     # ---- relief and roughness
     height = knob * 0.6 + rim * 1.4 + lip * 0.4 - pool * 1.0 + (R.noise(0.3, 0.2, 3) - 0.5) * 0.3

@@ -1,5 +1,11 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-14 (4): Crossed Spires — coping ring as volcano crust; the salt floor glows in its own colours**
+
+- **Asked:** the white ring between the volcano and the salt should look like the volcano; the salt texture should glow by its colours.
+- **Model:** "10 - Coping stones" (r 4.73 - 5.0) now has the volcano crust material; the volcano texture covers r 5.05 so the fissures run across the ring. Dallol floor emission is now its colour map (a little more saturated; brightest on rim lips and knob tops), strength 1.5. GLB 50.5 MB.
+- **Rebuilt:** the GLB and both packages on the Desktop. Checked in Studio look (dev build, headless GPU) at 30 and 41 s.
+
 **2026-12-14 (3): Studio look shows the site's 3D models and the project's own layout; installer 1.2.110 built**
 
 - **Asked:** with Studio look on, the sculpture and the 3D surroundings were missing and the show looked different from the classic view.
