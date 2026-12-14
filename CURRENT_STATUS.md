@@ -1,5 +1,12 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-14 (2): Crossed Spires — the 90 jets on a circle halfway between the sculpture and the inner coping**
+
+- **Asked:** jets in a circle instead of the rounded square, right in the middle between the inner coping ring (the one closest to the sculpture) and the sculpture.
+- **Measured in the GLB:** plinth corners reach r 2.83 m; the inner coping's inner edge is at r 4.725 m. Jets now on r 3.78 m, every 4 degrees (~0.26 m), same 90 jets, valves and paired lights; no nozzles added.
+- **Lean cut from 10 to 4 degrees:** at r 3.78 the 10-degree lean threw the water ~1.5 m out onto the salt slope; at 4 degrees it lands ~0.6 m out (r ~4.4), inside the coping.
+- **Rebuilt:** `Desktop\Crossed_Spires_Roundabout_Volcano.aquapkg` and `Desktop\Crossed_Spires_Volcano_Afar_Music_Show.aquapkg` (42,300 cues). Headless GPU renders (plan, close, overview at the eruption): water stays inside the volcano circle.
+
 **2026-12-14: AquaFlow Studio 1.2.109 — installer built (imported models keep their own glow)**
 
 - **In it:** `applyNightFill` (the classic view no longer overwrites a GLB's own emission, and leaves see-through materials alone), so the Crossed Spires lava, Dallol floor light and white-hot core show in the installed app.

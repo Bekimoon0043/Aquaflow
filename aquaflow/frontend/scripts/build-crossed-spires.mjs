@@ -7,7 +7,7 @@
 // Site (glTF metres, basin centre moved to the origin; the model is lifted 0.18 m so its lowest
 // point sits on the ground, so the volcano crust top is at +0.86 m):
 //   Centre circle  r < 4.8 m   volcano crust with glowing spiral fissures round the monument plinth
-//   Running loop   0.5 m out from the monument plinth: 90 jets leaning 10° outward, each with a
+//   Running ring   r 3.78 m, halfway between the plinth corners and the inner coping: 90 jets leaning 4° outward, each with a
 //                  valve and a paired RGB light (lava colours) — a small eruption round the sculpture
 //   Salt slope     r 5.0–6.35  Dallol floor: sulphur rimstone terraces, green / teal pools, lit
 //                  from within in the model itself (no separate slope lights, no centre vents)
@@ -48,29 +48,16 @@ function jetAt(reach) {
   return { pressureBar: r3(p), flowLpm: r3(q0 * Math.sqrt(p / p0)) };
 }
 
-// 90 running jets on a loop 0.5 m out from the monument plinth (plinth 5.28 x 2.04 m, so the loop is a
-// rounded rectangle, half-sides 3.14 x 1.52 m, corner radius 0.5 m, 17.78 m round: one jet every
-// ~0.2 m), counted clockwise from the east (+x). Each jet leans 10 degrees outward, away from the
-// sculpture, so the water opens like an eruption; its light sits just behind it and follows it.
-const PA = 3.14, PB = 1.52, PR = 0.5;
-const loopSegs = (() => {             // counter-clockwise from the east point (PA, 0)
-  const ax = PA - PR, by = PB - PR, segs = [];
-  const line = (x0, y0, x1, y1, nx, ny) => segs.push({ len: Math.hypot(x1 - x0, y1 - y0), at: (t) => ({ x: x0 + (x1 - x0) * t, y: y0 + (y1 - y0) * t, nx, ny }) });
-  const arc = (cx, cy, a0) => segs.push({ len: (Math.PI / 2) * PR, at: (t) => { const a = (a0 + 90 * t) * DEG; return { x: cx + PR * Math.cos(a), y: cy + PR * Math.sin(a), nx: Math.cos(a), ny: Math.sin(a) }; } });
-  line(PA, 0, PA, by, 1, 0); arc(ax, by, 0); line(ax, PB, -ax, PB, 0, 1); arc(-ax, by, 90);
-  line(-PA, by, -PA, -by, -1, 0); arc(-ax, -by, 180); line(-ax, -PB, ax, -PB, 0, -1); arc(ax, -by, 270);
-  line(PA, -by, PA, 0, 1, 0);
-  return segs;
-})();
-const LOOP = loopSegs.reduce((s, g) => s + g.len, 0);
-function onLoop(sCw) {                 // distance clockwise from the east point → point + outward normal
-  let s = ((LOOP - sCw) % LOOP + LOOP) % LOOP;
-  for (const g of loopSegs) { if (s <= g.len + 1e-9) return g.at(g.len ? s / g.len : 0); s -= g.len; }
-  return loopSegs[0].at(0);
-}
-const TILT = 10;
+// 90 running jets on a circle halfway between the sculpture and the inner coping ring: the plinth's
+// corners reach r 2.83 m and the coping's inner edge is at r 4.725 m (measured in the GLB), so the
+// circle is r 3.78 m, one jet every 4 degrees (~0.26 m), counted clockwise from the east (+x).
+// Each jet leans 4 degrees outward, away from the sculpture, so the water opens like an eruption;
+// its light sits just inside it and follows it.
+const SCULPTURE_R = 2.83, COPING_IN_R = 4.725, JET_R = r3((SCULPTURE_R + COPING_IN_R) / 2);
+const onLoop = (i) => { const a = -i * 4 * DEG; return { x: JET_R * Math.cos(a), y: JET_R * Math.sin(a), nx: Math.cos(a), ny: Math.sin(a) }; };
+const TILT = 4;              // lands ~4·h·tan(4°) ≈ 0.6 m out, inside the coping (r 4.4 of 4.725)
 for (let i = 0; i < 90; i++) {
-  const n = String(i + 1).padStart(2, "0"), id = `run-${n}`, q = onLoop((LOOP * i) / 90);
+  const n = String(i + 1).padStart(2, "0"), id = `run-${n}`, q = onLoop(i);
   const out = r3(((Math.atan2(q.ny, q.nx) / DEG) % 360 + 360) % 360);
   const off = (d) => ({ x: r3(q.x + q.nx * d), y: r3(q.y + q.ny * d) });
   add({ id, type: JET, label: `Running jet ${i + 1}`, ...off(0), z: TOP, zone: "running-ring", groupId: "running-ring",
