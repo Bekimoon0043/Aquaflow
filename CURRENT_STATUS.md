@@ -8,7 +8,7 @@
 - **Water flow (app):** a model material with the custom property `aquaflowFlow: [du, dv]` (glTF extras, UV units per second) has its textures scrolled each frame in both views (`flowOf`, `applyFlow`, `ModelLayer.advance` in `modelLibrary.js`; hooks in `FountainScene_v6._update` and `EasyScene.onFrame`). Here 0.22 m/s outward.
 - **Interpretation:** "from the volcano pool to the volcano" was read as the pool's water running outward and downhill (as the client's own overflow sheet has it). Reversing it is the sign of `aquaflowFlow` in `crossed-spires-volcano-model.py`.
 - **Verified:** frontend 234 files / 2,321 passed (1 new). Studio look renders (dev build, headless GPU) at 41 and 46 s: streaks visible on the lava, ring and slope; jets 6.5 m. The movement itself is covered by the unit test and the UV check in the GLB (v grows outward), not watched as video.
-- **Built:** `desktop\dist\AquaFlowSetup-1.2.111.exe` (replaces 1.2.110). Not installed: AquaFlow was open on this PC. In 1.2.108 the water film shows but does not move.
+- **Built:** `desktop\dist\AquaFlowSetup-1.2.111.exe` (replaces 1.2.110). **Installed on this PC (2026-12-14):** AquaFlow Studio 1.2.111, silent install, exit 0; the installed web bundle contains the flow code. Not opened and checked by hand in the installed app.
 
 **2026-12-14 (4): Crossed Spires — coping ring as volcano crust; the salt floor glows in its own colours**
 
