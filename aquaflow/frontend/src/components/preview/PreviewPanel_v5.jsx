@@ -131,6 +131,10 @@ export default function PreviewPanel() {
   const cameraViews = normalizeCameraViews(renderSettings.cameraViews);
   const activeCameraView = renderSettings.activeCameraView || null;
   const selectCameraView = (id) => updateRender({ cameraMode: NAMED_CAMERA_MODE, activeCameraView: id });
+  // The Studio look stands at the same saved view (stable object: it only moves when the choice changes).
+  const studioNamedView = useMemo(() => (renderSettings.cameraMode === NAMED_CAMERA_MODE ? cameraViews.find((v) => v.id === activeCameraView) || null : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [renderSettings.cameraMode, activeCameraView, JSON.stringify(renderSettings.cameraViews || [])]);
   const cameraTrack = useMemo(() => normalizeCameraTrack(renderSettings.cameraTrack), [renderSettings.cameraTrack]);
   const [freeLook, setFreeLook] = useState(false);
   const setQuality = setRenderField("quality");
@@ -914,7 +918,7 @@ if (sitePreview.active && sitePreview.plan) {
         {renderSettings.studioLook !== false && (
           <StudioShowView ref={studioShowRef} cameraTrack={cameraTrack} followCamera={cam === CAMERA_MODES.ANIMATED}
             song={resolveExportSong({ source: sitePreview.active && sitePreview.plan ? "site-preview" : "timeline", site: sitePreview, programmerSong: programmerSong || liveAssetFiles.get(SONG_ASSET) || null })}
-            render={renderSettings} onClose={() => updateRender({ studioLook: false })} />
+            render={renderSettings} namedView={studioNamedView} onClose={() => updateRender({ studioLook: false })} />
         )}
       </div>
       {freeLook && cam === CAMERA_MODES.ANIMATED && (

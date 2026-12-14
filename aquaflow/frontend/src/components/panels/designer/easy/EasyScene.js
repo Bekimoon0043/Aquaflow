@@ -453,7 +453,7 @@ export function outletsOf(jet, t, rot, src = null) {
     out.push({ th: 0, ph: 0, spread: 0.11, foam: true });
   } else if (jet.aimTiltDeg > 0) {
     // A fixed nozzle set at an angle (e.g. a diagonal "rainbow" jet): tilted toward its rotation.
-    out.push({ th: (Math.min(80, jet.aimTiltDeg) * Math.PI) / 180, ph: rot, spread: 0.015 });
+    out.push({ th: (Math.min(80, jet.aimTiltDeg) * Math.PI) / 180, ph: jet.aimAzimuthDeg != null ? (jet.aimAzimuthDeg * Math.PI) / 180 : rot, spread: 0.015 });
   } else {
     out.push({ th: 0, ph: 0, spread: kind === "shooter" ? 0.015 : 0.025 });
   }
@@ -1174,6 +1174,16 @@ export class EasyScene {
   setClock(fn) { this.clockFn = typeof fn === "function" ? fn : null; }
   /** Follow the project's camera track (preview/camera/cameraTrack.js) while it has keys. */
   setCameraTrack(track, follow = true) { this.cameraTrack = track || null; this.followCamera = !!follow; }
+  /** Stand at a saved camera view ({ position, target, fov? }); the user can orbit on from there. */
+  setView(view) {
+    if (!view?.position || !view?.target) return false;
+    this.camera.position.set(view.position.x, view.position.y, view.position.z);
+    this.controls.target.set(view.target.x, view.target.y, view.target.z);
+    if (Number(view.fov) > 0) { this.camera.fov = Number(view.fov); this.camera.updateProjectionMatrix(); }
+    this.controls.update();
+    this.framed = true;                 // a chosen view is not replaced by the automatic framing
+    return true;
+  }
   /** Render one exact frame at show time t (video export). */
   renderAt(t, dt = 1 / 30) { this._renderShowFrame(t, dt); }
 

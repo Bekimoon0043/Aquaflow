@@ -12,6 +12,8 @@ export function poolShape(geometry, params, poolType, center) {
   if (Array.isArray(geometry?.points) && geometry.points.length >= 3) {
     return { shape: "poly", points: geometry.points.map((p) => ({ x: Number(p.x) - center.cx, z: Number(p.y) - center.cy })) };
   }
+  // A circular pool without drawn geometry is still round (params.radius), not its bounding square.
+  if (!geometry && /^circ/i.test(String(poolType || "")) && Number(params?.radius) > 0) return { shape: "circle", radius: Number(params.radius) };
   const b = poolBounds(geometry, params, poolType);
   if (b.radius) return { shape: "circle", radius: b.radius };
   const w = (b.maxX - b.minX) / 2, l = (b.maxY - b.minY) / 2;
@@ -69,6 +71,8 @@ export function showJets(fixtures) {
     const motion = motionOf(f);
     return { id: f.id, kind: nozzleKind(f).id, nominalHeightM: H, swing: !!motion || moving,
       axes: motion?.axes || 0, splayDeg: motion?.splayDeg || 0, aimTiltDeg: Number(e.aimTiltDeg) || Number(e.aimDeg) || 0,
+      // Plan direction of the lean (degrees from +x toward +y), as the classic view reads it; else the rotation.
+      aimAzimuthDeg: Number.isFinite(Number(e.aimAzimuthDeg)) && e.aimAzimuthDeg !== null && e.aimAzimuthDeg !== "" ? Number(e.aimAzimuthDeg) : null,
       vario: /vario_jet/i.test(String(f.type || "")), varioSpanDeg: Number(e.varioSpanDeg) > 0 ? Number(e.varioSpanDeg) : 40,
       bell: /mushroom|bell|umbrella/i.test(String(e.nozzleStyle || "")),
       // An air cannon / air shooter throws a thick, foaming column, much wider than a water jet.

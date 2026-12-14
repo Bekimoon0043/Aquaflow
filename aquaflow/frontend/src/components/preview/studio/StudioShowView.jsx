@@ -3,10 +3,14 @@
 // with, bloom, a reflective rippled basin, indirect light from lit water and a night sky.
 // It follows the preview clock and the project's camera track, and renders frame-exact video.
 
+import * as THREE from "three";
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { EasyScene } from "../../panels/designer/easy/EasyScene";
 import { poolShape, basinPolygon, sceneItems, showJets } from "../../panels/designer/easy/sceneData";
 import { createShowHistory } from "./showHistory";
+import { ModelLayer } from "../modelLibrary";
+import { SceneGraph } from "../editor/sceneGraph";
+import { importSiteModels } from "../editor/fixtureBridge";
 import { previewPlanProject } from "../../../show/fullShowPreview";
 import { poolCenter } from "../../../engineering/geometryContract";
 import { useICANPreviewStore } from "../../../store/icanPreviewStore";
@@ -25,13 +29,15 @@ function showClips(plan, timelineTracks) {
   }));
 }
 
-const StudioShowView = forwardRef(function StudioShowView({ cameraTrack, followCamera = true, song = null, render = {}, onClose }, ref) {
+const StudioShowView = forwardRef(function StudioShowView({ cameraTrack, followCamera = true, song = null, render = {}, namedView = null, onClose }, ref) {
   const hostRef = useRef(null);
   const sceneRef = useRef(null);
   const fixtures = useEngineeringStore((s) => s.fixtures);
   const geometry = useEngineeringStore((s) => s.geometry);
   const params = useEngineeringStore((s) => s.params);
   const poolType = useEngineeringStore((s) => s.poolType);
+  const siteModels = useEngineeringStore((s) => s.siteModels);
+  const modelsRef = useRef(null);
   const plan = useICANPreviewStore((s) => s.plan);
   const timelineTracks = useShowStore((s) => s.timelineTracks);
   const [job, setJob] = useState(null);
@@ -52,8 +58,21 @@ const StudioShowView = forwardRef(function StudioShowView({ cameraTrack, followC
     scene.setRealistic(true);
     sceneRef.current = scene;
     if (import.meta.env?.DEV) window.__aquaflowStudio = scene;
-    return () => { scene.dispose(); sceneRef.current = null; };
+    // The site's 3D models (sculpture, buildings, the imported surroundings), as in the classic view.
+    modelsRef.current = new ModelLayer(THREE, scene.scene);
+    return () => { modelsRef.current?.dispose(); modelsRef.current = null; scene.dispose(); sceneRef.current = null; };
   }, []);
+
+  useEffect(() => {
+    const layer = modelsRef.current;
+    if (!layer) return;
+    const graph = new SceneGraph();
+    try { importSiteModels(graph, Array.isArray(siteModels) ? siteModels : []); } catch { /* a malformed model list shows no models */ }
+    layer.syncGraph(graph);
+  }, [siteModels]);
+
+  // A saved camera view chosen in the panel moves this camera too.
+  useEffect(() => { if (namedView) sceneRef.current?.setView(namedView); }, [namedView]);
 
   useEffect(() => {
     const scene = sceneRef.current;

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { showJets } from "../sceneData";
+import { showJets, poolShape } from "../sceneData";
+import { outletsOf } from "../EasyScene";
 
 describe("show jets for the Studio renderer", () => {
   const fixtures = [
@@ -47,5 +48,24 @@ describe("show jets for the Studio renderer", () => {
     expect(jets.find((j) => j.id === "a50").blast).toBe(true);
     expect(jets.find((j) => j.id === "a20").blast).toBe(true);
     expect(jets.find((j) => j.id === "jet").blast).toBe(false);
+  });
+});
+
+describe("the Studio renderer follows the project's site", () => {
+  it("draws a circular pool round, not as its bounding square", () => {
+    expect(poolShape(null, { radius: 4.8, width: 9.6, length: 9.6 }, "circular", { cx: 0, cy: 0 })).toEqual({ shape: "circle", radius: 4.8 });
+    expect(poolShape(null, { width: 12, length: 8 }, "rectangular", { cx: 0, cy: 0 }).shape).toBe("poly");
+  });
+  it("leans a fixed jet toward its aim azimuth, as the classic view does", () => {
+    const [jet] = showJets([{ id: "j", type: "nozzle_straight_dn15", x: 0, y: -3, rotation: 0, engineering: { jetHeightM: 2, aimDeg: 4, aimAzimuthDeg: 270 } }]);
+    expect(jet.aimAzimuthDeg).toBe(270);
+    const [out] = outletsOf({ ...jet, motion: null }, 0, 0);
+    expect(out.th).toBeCloseTo((4 * Math.PI) / 180, 6);
+    expect(out.ph).toBeCloseTo((270 * Math.PI) / 180, 6);
+  });
+  it("keeps leaning toward the rotation when no azimuth is given", () => {
+    const [jet] = showJets([{ id: "j", type: "nozzle_straight_dn15", x: 0, y: 0, engineering: { jetHeightM: 2, aimTiltDeg: 30 } }]);
+    expect(jet.aimAzimuthDeg).toBeNull();
+    expect(outletsOf({ ...jet, motion: null }, 0, 1.2)[0].ph).toBe(1.2);
   });
 });

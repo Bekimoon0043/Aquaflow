@@ -1,5 +1,14 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-14 (3): Studio look shows the site's 3D models and the project's own layout; installer 1.2.110 built**
+
+- **Asked:** with Studio look on, the sculpture and the 3D surroundings were missing and the show looked different from the classic view.
+- **Found:** the show data and timing were the same in both views (checked paused at 20, 41 and 47 s). The picture differed: no site models, a circular pool drawn as its bounding square, the Studio camera ignored the saved camera views, and a leaning jet ignored `aimAzimuthDeg`.
+- **Fixed:** `StudioShowView` draws the site models with the classic view's `ModelLayer` (from `siteModels`) and stands at the chosen saved camera view (`EasyScene.setView`); `poolShape` keeps a circular pool round; `showJets` / `outletsOf` lean a fixed jet toward its aim azimuth.
+- **Verified:** frontend 234 files / 2,320 passed (3 new). Dev build, headless Edge (GPU), Crossed Spires in Studio look: sculpture, roundabout, lava and Dallol floor visible; same pattern as the classic view at the same times. Renders on the Desktop.
+- **Built:** `desktop\dist\AquaFlowSetup-1.2.110.exe` (replaces 1.2.109, which was never installed). Not installed: AquaFlow was open on this PC. Not checked in the installed app.
+- **Limits:** in Studio look the water still falls to pool level under an imported model's raised floor (hidden by the model) instead of splashing on it; the Studio's own basin water stays under the model.
+
 **2026-12-14 (2): Crossed Spires — the 90 jets on a circle halfway between the sculpture and the inner coping**
 
 - **Asked:** jets in a circle instead of the rounded square, right in the middle between the inner coping ring (the one closest to the sculpture) and the sculpture.
