@@ -1,0 +1,365 @@
+// Crossed Spires Roundabout F2 — the music show: the running ring, the 30 laser jumping jets on
+// the six boxes and the 6 air shooters, programmed bar by bar to one song.
+//   vite-node program-crossed-spires-f2-music.mjs <f2.aquapkg> <song-with-blasts.m4a> <analysis.json> <blasts.json> <out.aquapkg> [song title]
+// <f2.aquapkg>     the F2 design (build-crossed-spires-f2.mjs); only read. Its old 90 s show is replaced.
+// <analysis.json>  analyze-song.py (tempo, bar lines); kept in data/crossed-spires-f2-music-analysis.json
+// <song-with-blasts.m4a>, <blasts.json>  mix-blast-sound.py: the song with the air blasts mixed in,
+//                  and the times they were mixed at (data/crossed-spires-f2-music-blasts.json).
+//                  The shooters fire exactly there.
+//
+// Rules of this show:
+//   • No pattern is longer than 8 s: a pattern lasts 1, 2 or 3 bars (2.0 / 4.1 / 6.1 s at 117.5 BPM).
+//   • The ring (90 jets) plays the pattern shelf's looks, each with its lights; water is commanded
+//     early by its flight time, so a jet's top is seen on the bar line.
+//   • A laser jet only switches on and off at full speed (a slower jet falls short of the salt
+//     slope), so the boxes play rods, darts, arches and rounds — never a fading wave.
+//   • The six air shooters always fire together, 12 m high, at least 6 s apart (the refill time),
+//     and the blast is heard in the music at the same moment.
+import fs from "node:fs";
+import crypto from "node:crypto";
+import { readZip, zipText, createZip } from "/src/project/zipStore.js";
+import { compileStudio, inventory, newRecipe, readStudio } from "/src/show/showModel.js";
+import { poolCenter } from "/src/engineering/geometryContract.js";
+import { getDefaultEngineering } from "/src/data/fixtureLibrary.js";
+import { lookList, lookRecipes } from "/src/show/patterns/looks.js";
+import { layerFromLook } from "/src/show/patterns/layers.js";
+import { visibleLead } from "/src/components/preview/waterPhysics.js";
+
+const [srcPath, audioPath, analysisPath, blastsPath, out, title = "Afar song"] = process.argv.slice(2);
+const files = readZip(new Uint8Array(fs.readFileSync(srcPath)));
+const proj = JSON.parse(zipText(files.get("project.aqua")));
+const A = JSON.parse(fs.readFileSync(analysisPath, "utf8"));
+const BLASTS = JSON.parse(fs.readFileSync(blastsPath, "utf8"));
+const r3 = (v) => Math.round(v * 1000) / 1000;
+const END = A.duration, BEAT = A.beatPeriod, BAR = 4 * BEAT, BARS = A.bars;
+const MAX_PATTERN_S = 8, BLAST_M = 12, REFILL_S = 6, VALVE_S = 0.1;
+/** Time of a bar line; fractions lie between two bar lines. */
+const T = (bar) => { const k = Math.min(BARS.length - 1, Math.floor(bar)), next = BARS[k + 1] ?? BARS[k] + BAR; return BARS[k] + (bar - k) * (next - BARS[k]); };
+const LAST = r3(END - 0.5);
+
+// ── The design: taller air shots, and a lamp under every shooter ───────────────
+const e = proj.engineering, fixtures = e.fixtures;
+const old = proj.programmer.studio;
+const slug = (name) => `group-${name.toLowerCase().replace(/\W+/g, "-").replace(/-$/, "")}`;
+const group = (id) => { const g = old.groups.find((x) => x.id === id); if (!g) throw new Error(`The project has no group ${id}.`); return g; };
+const RING = group("group-running-jets"), LAMPS = group("group-jet-lights"), LASERS = group("group-laser-jets"),
+  LASER_LAMPS = group("group-laser-jet-lights"), AIR = group("group-air-shooters");
+const BOXES = [1, 2, 3, 4, 5, 6].map((n) => group(`group-laser-box-${n}`));
+
+const AIR_LAMP = "light_uw_rgbw_72w", airLamps = [];
+for (const id of AIR.memberFixtureIds) {
+  const f = fixtures.find((x) => x.id === id), r = Math.hypot(f.x, f.y), n = id.split("-")[1];
+  f.engineering = { ...f.engineering, jetHeightM: BLAST_M, reachM: BLAST_M };
+  if (fixtures.some((x) => x.id === `${id}-light`)) { airLamps.push(`${id}-light`); continue; }
+  fixtures.push({ id: `${id}-light`, type: AIR_LAMP, label: `Light · air shooter ${n}`, x: r3(f.x * (r - 0.14) / r), y: r3(f.y * (r - 0.14) / r), z: f.z,
+    rotation: 0, visible: true, zone: f.zone, engineering: { ...getDefaultEngineering(AIR_LAMP), pairedNozzleId: id, defaultColor: "#ffffff",
+      mountHeightM: f.engineering.mountHeightM, aimDeg: 0, aimAzimuthDeg: 0 } });
+  airLamps.push(`${id}-light`);
+}
+if (!e.groups.some((g) => g.name === "Air shooter lights")) e.groups.push({ id: slug("Air shooter lights"), uuid: slug("Air shooter lights"), owner: "model", name: "Air shooter lights", members: airLamps });
+
+// Groups the laser patterns need: every other box, and the middle / inner / outer jets of all boxes.
+const boxJets = (pick) => BOXES.flatMap((b, k) => b.memberFixtureIds.filter((_, j) => pick(k, j)));
+const EXTRA = [
+  { name: "Air shooter lights", memberFixtureIds: airLamps, color: "#ffffff" },
+  { name: "Laser boxes 1 3 5", memberFixtureIds: boxJets((k) => k % 2 === 0), color: "#2fe0c0" },
+  { name: "Laser boxes 2 4 6", memberFixtureIds: boxJets((k) => k % 2 === 1), color: "#ffd21f" },
+  { name: "Laser middle jets", memberFixtureIds: boxJets((_, j) => j === 2), color: "#8dff3a" },
+  { name: "Laser inner jets", memberFixtureIds: boxJets((_, j) => j === 1 || j === 3), color: "#8dff3a" },
+  { name: "Laser outer jets", memberFixtureIds: boxJets((_, j) => j === 0 || j === 4), color: "#8dff3a" },
+  // The boxes' lamps in three sets of opposite boxes, so three colours stand round the roundabout.
+  ...[[1, 4], [2, 5], [3, 6]].map((pair) => ({ name: `Laser lights boxes ${pair.join(" ")}`, color: "#ffd21f",
+    memberFixtureIds: LASER_LAMPS.memberFixtureIds.filter((id) => pair.some((b) => id.startsWith(`laser-${b}-`))) })),
+].map((g) => ({ id: slug(g.name), orderMode: "engineering", ...g }));
+const groups = [...old.groups.filter((g) => !EXTRA.some((x) => x.id === g.id)), ...EXTRA];
+const G = Object.fromEntries(EXTRA.map((g) => [g.name, g]));
+
+const items = inventory(fixtures, e.site_models, poolCenter(e.geometry, e.params, e.pool_type));
+const JET_M = Math.max(...fixtures.filter((f) => RING.memberFixtureIds.includes(f.id)).map((f) => Number(f.engineering?.jetHeightM) || 0));
+const sized = (g) => ({ ...g, count: g.memberFixtureIds.length, line: false });
+const LOOKS = new Map(lookList(readStudio({})).map((l) => [l.id, l]));
+/** Seconds from the valve command to the top of a ring jet at `level` %. */
+const flight = (level) => visibleLead(JET_M * level / 100);
+
+// ── Light colours ──────────────────────────────────────────────────────────────
+const height = (...colors) => ({ colorMode: "height", colors, color: colors.at(-1) });      // low water → high water
+const run = (bars, ...colors) => ({ colorMode: "run", colors, color: colors[0], rainbowPeriod: r3(bars * BAR) });      // colours travel round
+const swap = (bars, ...colors) => ({ colorMode: "alternate", colors, color: colors[0], rainbowPeriod: r3(bars * BAR) }); // neighbours trade colours
+const fade = (...colors) => ({ colorMode: "fade", colors, color: colors.at(-1), once: true }); // one pass, first → last colour
+const rainbow = (bars) => ({ colorMode: "rainbow", color: "#ff66cc", rainbowPeriod: r3(bars * BAR) });
+// Deep, pure colours: bright warm light on white water turns pale in the 3D view, so the palettes
+// stay away from yellow and white except where a hit should flash.
+const C = {
+  lava: height("#d40000", "#ff2200", "#ff6a00"), gold: height("#ff2a00", "#ff7a00", "#ffb000"), white: height("#ff5a00", "#ffc070", "#ffffff"),
+  rose: height("#a00050", "#ff1060", "#ff7a30"), magma: height("#5a00c0", "#ff0a50", "#ff8a00"), ocean: height("#0a1aff", "#0aa0ff", "#3bffe0"),
+  dusk: height("#2a00a0", "#8a2be2", "#ff4ad8"), aurora: height("#3a00a0", "#00c8a0", "#40ff70"), forest: height("#006a10", "#30c020", "#ffc020"),
+  ice: height("#0038c8", "#3aa8ff", "#e8f8ff"), sunset: height("#4a0090", "#ff1a7a", "#ff8a20"), dawn: height("#1f2aff", "#b04aff", "#ffffff"),
+  tide: height("#0a50ff", "#20e0d0", "#e0ffff"),
+};
+const FLAG = ["#00c040", "#ffb000", "#ff1030"];       // green, gold, red: the last choruses
+
+// ── The ring's score ───────────────────────────────────────────────────────────
+// [look, from bar, { part, name, field, light, lead, hit, layer }]. A block runs to the next one.
+//   part     a new part of the song starts here (a marker on the timeline)
+//   field    changes to the look's settings; `bars` = its period in bars
+//   lead     seconds the block starts before its bar line (default: one beat)
+//   hit      the phase (0..1) of the look's cycle that must be seen on the bar line
+const rolling = (low, high, lowFar, highFar) => ({ low, high, lowFar, highFar, stairs: 6, crests: 1.67 });
+const SPARKLE = ["sparkle", { mix: "max", amount: 100, color: "#ffffff" }];
+const RING_SCORE = [
+  // Intro: the bass alone. The ring opens like a flower in the dark.
+  ["slow-bloom", "start", { part: "Intro", field: { seconds: 7, low: 0, high: 92, ease: 0.6 }, light: { ...fade("#14003c", "#5a00c0", "#ff2a00"), low: 12, high: 85 } }],
+  ["from-middle", 2, { field: { bars: 1, low: 20, high: 92 }, light: C.dusk }],
+  // The band comes in: first blast.
+  ["water-wall", 4, { part: "The band comes in", name: "Water wall — the band comes in", field: { bars: 2, low: 8, high: 100, ease: 0.3 }, hit: 0.08, light: { ...C.white, low: 15 } }],
+  ["travelling", 6, { field: { bars: 1, crests: 3, low: 30, high: 95 }, light: run(2, "#ff2200", "#ff8a00", "#ff0a8a") }],
+  // Verse 1: the voice. Waves that answer each other.
+  ["crossing", 8, { part: "Verse 1", field: { bars: 2, crests: 2, width: 0.12, low: 22, high: 95 }, light: C.gold }],
+  ["sets", 11, { field: { bars: 1, crests: 3, sets: 4, low: 22, high: 95 }, light: C.rose }],
+  ["one-two", 14, { field: { bars: 1, low: 10, high: 92, ease: 0.3 }, hit: 0.5, light: { ...swap(1, "#ff8a00", "#ff0a8a"), low: 10 } }],
+  ["rolling", 17, { field: { bars: 1, ...rolling(25, 55, 45, 95) }, light: C.lava }],
+  // Turn: the band thins out, then runs up to the second blast.
+  ["seesaw", 19, { part: "Turn", field: { bars: 1, block: 5, drift: 0, low: 14, high: 92, ease: 0.3 }, lead: "flight", light: { ...swap(2, "#ffa000", "#e00000"), low: 10 } }],
+  ["build-up", 21, { field: { bars: 1, low: 15, high: 100, accel: 0.02 }, light: height("#ff2a8a", "#ffb35a", "#ffffff") }],
+  ["pulse", 23, { part: "Refrain", name: "Pulse — with the blast", field: { bars: 1, rise: 0.1, low: 0, high: 100, ease: 0 }, hit: 0.1, light: { ...C.white, low: 4 } }],
+  ["stadium", 25, { field: { bars: 1, width: 0.08, direction: 1, low: 30, high: 100 }, lead: "flight", light: C.gold }],
+  // Instrumental: the melody instrument leads. Lighter figures, cooler colours.
+  ["ping-pong", 27, { part: "Instrumental", field: { bars: 1.5, low: 14, high: 94 }, light: C.ocean }],
+  ["threes", 30, { field: { bars: 1, low: 10, high: 92, ease: 0.3 }, hit: 0.5, light: { ...swap(1, "#20e050", "#ffa000"), low: 10 } }],
+  ["zipper", 32, { field: { bars: 1.5, crests: 2, width: 0.12, low: 12, high: 94 }, light: { ...swap(2, "#3b6cff", "#ff3bd0"), low: 10 } }],
+  ["sweep", 35, { field: { bars: 1.5, width: 0.16, origin: "right", low: 10, high: 93 }, light: fade("#ff3bd0", "#8a2be2", "#0a1aff") }],
+  // The bass alone again: the ring beats with it, then one run up to the chorus.
+  ["heartbeat", 37, { part: "Bass alone", field: { bars: 1, low: 5, high: 92, ease: 0 }, hit: 0.07, light: { ...C.tide, low: 8 } }],
+  ["bounce", 39, { field: { bars: 2, lag: 1, low: 0, high: 96, ease: 0.3 }, light: { ...swap(2, "#ff8a00", "#10d8c0"), low: 8 } }],
+  ["saw", 41, { name: "Sawtooth run — up to the chorus", field: { bars: 0.72, crests: 0, low: 8, high: 100, ease: 0.2 }, light: height("#8a2be2", "#ff7ad8", "#ffffff") }],
+  // Chorus 1: the rolling wave, tall, with sparkle; blasts on its first and fourth bar.
+  ["rolling", 42, { part: "Chorus 1", field: { bars: 1.5, ...rolling(40, 74, 58, 100) }, layer: SPARKLE, light: C.lava }],
+  ["travelling", 45, { field: { bars: 1, crests: 4, direction: -1, low: 36, high: 100 }, light: run(3, "#e00000", "#ff5a00", "#ffa000") }],
+  // Verse 2.
+  ["from-middle", 48, { part: "Verse 2", field: { bars: 1, low: 15, high: 93 }, light: C.sunset }],
+  ["crossing", 51, { field: { bars: 2, crests: 3, width: 0.12, low: 22, high: 95 }, light: C.gold }],
+  ["pairs", 54, { field: { bars: 1, low: 14, high: 92, ease: 0.3 }, hit: 0.25, light: { ...swap(1, "#ff2a8a", "#3b6cff"), low: 10 } }],
+  // Break: no voice. Rings over cold water, then the build.
+  ["ripple", 56, { part: "Break", field: { bars: 1, crests: 1.5, origin: "tip", fadeOut: 0.2, low: 15, high: 94 }, light: C.ice }],
+  ["finale", 58, { field: { bars: 1.5, crests: 3, low: 18, high: 100 }, light: height("#00c8a0", "#40ff70", "#ffffff") }],
+  // The band returns: shots from the middle with the blast.
+  ["centre-shot", 60, { part: "Refrain 2", field: { bars: 1, crests: 0.5, low: 0, high: 100, ease: 0 }, hit: 0.06, light: { ...C.white, low: 4 } }],
+  ["sets", 62, { field: { bars: 1, crests: 3, sets: 4, low: 25, high: 100 }, light: C.magma }],
+  ["rolling", 65, { field: { bars: 1.5, ...rolling(40, 74, 58, 100) }, layer: SPARKLE, light: C.magma }],
+  ["stadium", 68, { field: { bars: 1, width: 0.08, direction: -1, low: 32, high: 100 }, lead: "flight", light: C.lava }],
+  // Bass groove: no high instruments. Jets step with the bar in two colours.
+  ["one-two", 71, { part: "Bass groove", field: { bars: 1, low: 10, high: 92, ease: 0.3 }, hit: 0.5, light: { ...swap(1, "#1fe0c8", "#ff3bd0"), low: 10 } }],
+  ["heartbeat2", 74, { field: { bars: 1, width: 0.12, low: 0, high: 96, ease: 0 }, hit: 0.06, light: { ...swap(2, "#ff0020", "#ff8a00"), low: 6 } }],
+  ["leap-frog", 77, { field: { bars: 1, low: 0, high: 95, ease: 0 }, hit: 0.5, light: { ...swap(1, "#3b6cff", "#40ff70"), low: 8 } }],
+  // The call (a fill without bass), then the long sung part.
+  ["bore", 79, { part: "Call", name: "Tidal bore — the call", field: { bars: 1.4, origin: "tip", low: 10, high: 100, ease: 0.3 }, light: height("#f94a20", "#ff9a20", "#fff0d0") }],
+  ["travelling", 80, { part: "Song", field: { bars: 1, crests: 3, direction: 1, low: 35, high: 100 }, light: run(3, "#e00000", "#ff0a8a", "#ffa000") }],
+  ["seesaw", 82, { field: { bars: 1, block: 5, drift: 0, low: 14, high: 94, ease: 0.3 }, lead: "flight", light: { ...swap(2, "#ffa000", "#e00000"), low: 10 } }],
+  ["rolling", 84, { field: { bars: 1.5, ...rolling(42, 76, 60, 100) }, layer: SPARKLE, light: C.lava }],
+  ["water-wall", 87, { name: "Water wall — the crash", field: { bars: 2, low: 8, high: 100, ease: 0.3 }, hit: 0.08, light: { ...C.white, low: 10 } }],
+  ["standing", 89, { field: { bars: 1, mode: 4, low: 10, high: 94, ease: 0.3 }, lead: "flight", light: { ...swap(2, "#ff2a8a", "#ffa000"), low: 10 } }],
+  ["sweep", 92, { name: "Converge & split — into the calm", field: { bars: 1.5, width: 0.16, origin: "left", low: 10, high: 93 }, light: fade("#ff7a00", "#8a2be2", "#0a1aff") }],
+  // Calm: the voice rests. Lake water, then the build to the next blast.
+  ["lake", 95, { part: "Calm", field: { bars: 3, crests: 1.5, low: 16, high: 96 }, light: { ...C.ocean, low: 22, high: 92 } }],
+  ["build-up", 98, { field: { bars: 1, low: 15, high: 100, accel: 0.02 }, light: C.dawn }],
+  // The long middle: every two bars a new figure, a blast at its start and in its middle.
+  ["stadium", 100, { part: "Dance", field: { bars: 1, width: 0.09, direction: 1, low: 34, high: 100 }, lead: "flight", light: rainbow(3) }],
+  ["pairs", 102, { field: { bars: 1, low: 14, high: 92, ease: 0.3 }, hit: 0.25, light: { ...swap(1, "#ffa000", "#8a2be2"), low: 10 } }],
+  ["interference", 105, { field: { bars: 1, crests: 3, low: 15, high: 94 }, light: C.aurora }],
+  ["centre-shot", 108, { field: { bars: 1, crests: 0.5, low: 0, high: 100, ease: 0 }, hit: 0.06, light: { ...C.white, low: 4 } }],
+  ["two-gaps", 110, { field: { bars: 1.5, low: 8, high: 93 }, light: C.forest }],
+  ["packet", 113, { field: { bars: 1, crests: 3, sets: 4, low: 28, high: 100 }, light: C.sunset }],
+  ["finale", 116, { field: { bars: 2, crests: 2, low: 18, high: 100 }, light: height("#ff2a8a", "#ffb35a", "#ffffff") }],
+  // Chorus 2: the rolling wave comes back, taller.
+  ["rolling", 118, { part: "Chorus 2", field: { bars: 1.5, ...rolling(42, 76, 60, 100) }, layer: SPARKLE, light: C.lava }],
+  ["travelling", 121, { field: { bars: 1, crests: 4, direction: 1, low: 38, high: 100 }, layer: SPARKLE, light: run(3, "#e00000", "#ff5a00", "#ffa000") }],
+  ["bore", 124, { part: "Call", name: "Tidal bore — the call", field: { bars: 1.4, origin: "right", low: 10, high: 100, ease: 0.3 }, light: height("#f94a20", "#ff9a20", "#fff0d0") }],
+  ["crossing", 125, { part: "Last song", field: { bars: 2, crests: 3, width: 0.12, low: 35, high: 100 }, light: rainbow(2) }],
+  ["sets", 127, { field: { bars: 1, crests: 3, sets: 4, low: 28, high: 100 }, light: C.rose }],
+  ["to-middle", 130, { name: "In to the middle — into the calm", field: { bars: 1, low: 10, high: 93 }, light: fade("#ff7a00", "#00c8a0", "#3a00a0") }],
+  // Last break: the whole fountain breathes, cold and clear.
+  ["swell", 132, { part: "Last break", field: { bars: 1.5, lag: 0.6, low: 14, high: 94, ease: 1 }, light: { ...C.ice, low: 20, high: 95 } }],
+  // Finale: green, gold and red.
+  ["rolling", 135, { part: "Finale", field: { bars: 1, ...rolling(45, 80, 62, 100) }, layer: SPARKLE, light: run(4, ...FLAG) }],
+  ["packet", 137, { field: { bars: 1, crests: 3, sets: 4, low: 30, high: 100 }, light: C.magma }],
+  ["crossing", 139, { field: { bars: 1.5, crests: 3, width: 0.12, low: 35, high: 100 }, light: rainbow(2) }],
+  ["water-wall", 142, { part: "Ending", name: "Water wall — the last blast", field: { bars: 1.72, low: 0, high: 100, ease: 0 }, hit: 0.08, light: { ...C.white, low: 0 } }],
+  ["echo", 144, { field: { seconds: 3.6, low: 0, high: 92, ease: 0 }, hit: 0.06, light: { ...fade("#ffd36b", "#ff2a8a", "#2a0050"), low: 0, high: 80 } }],
+];
+// Lamp levels: at full power the 3D view burns 90 close jets to white; this keeps their colour.
+const LIGHT = Number(process.env.LIGHT_SCALE || 0.7);
+
+const recipes = [], markers = [], report = [];
+const ringTarget = sized(RING), ringLamps = sized(LAMPS);
+const ringStarts = RING_SCORE.map(([id, bar, o]) => {
+  const look = LOOKS.get(id);
+  if (!look) throw new Error(`No look "${id}" on the shelf`);
+  const period = o.field.seconds ?? o.field.bars * BAR, rise = flight(o.field.highFar ?? o.field.high), custom = look.kind === "custom";
+  // A stepping look is seen on the bar line: the cycle's hit is commanded one flight time earlier.
+  const lead = bar === "start" ? 0 : o.lead === "flight" ? rise : o.hit === undefined ? o.lead ?? BEAT
+    : custom ? Math.min(rise + o.hit * period, 3 * BEAT) : Math.max(0, rise - o.hit * period);
+  const offset = o.hit !== undefined && custom ? o.hit * period - (lead - rise) : null;
+  return { look, o, period, offset, bar, start: bar === "start" ? 0 : r3(T(bar) - lead) };
+});
+ringStarts.forEach((b, k) => {
+  const { look, o } = b, end = k + 1 < ringStarts.length ? ringStarts[k + 1].start : LAST, duration = r3(end - b.start);
+  const { bars, seconds, ...settings } = o.field;
+  const field = { ...settings, period: r3(b.period), ...(b.offset !== null ? { offset: r3(((b.offset % b.period) + b.period) % b.period) } : {}) };
+  if (o.layer) { field.layers = [layerFromLook(LOOKS.get(o.layer[0]), o.layer[1])]; field.mainAmount = 100; }
+  const { once, ...colour } = o.light;
+  const light = { low: 18, high: 100, ...colour };
+  light.low = Math.round(light.low * LIGHT); light.high = Math.round(light.high * LIGHT);
+  // A fade that passes once from the first colour to the last one over the block.
+  if (once) light.rainbowPeriod = r3(duration * colour.colors.length / (colour.colors.length - 1) * 1.02);
+  const name = o.name || look.name;
+  const made = lookRecipes({ ...look, name }, { target: ringTarget, lights: ringLamps, light, start: b.start, duration, field }).recipes;
+  for (const r of made) r.pattern = { ...r.pattern, part: "Ring" };
+  recipes.push(...made);
+  if (o.part) markers.push({ id: `m${markers.length + 1}`, name: o.part, time: b.bar === "start" ? 0 : r3(T(b.bar)), kind: "section" });
+  report.push(`${String(b.bar).padStart(5)}  ${b.start.toFixed(2).padStart(7)} +${duration.toFixed(2).padStart(5)}  ring   ${name}`);
+});
+
+// ── The laser boxes' score ─────────────────────────────────────────────────────
+// [figure, from bar, lamp colours, options]. A block runs to the next one. Every figure only
+// switches the jets on and off:
+//   open    the arches come on one after another round the boxes, and stay
+//   stand   all 30 arches stand
+//   rods    every jet throws a rod of water on every second beat
+//   darts   every jet throws a short dart on every beat
+//   glitter single rods leap here and there
+//   canon   the boxes fire in turn round the roundabout, one a beat, then all six together
+//   duel    boxes 1·3·5 and boxes 2·4·6 answer each other beat by beat
+//   fan     on every box the middle arch opens first, then its neighbours, then the outer ones
+const TEAL = ["#00c8a0", "#20e0d0", "#3aa8ff"], FIRE = ["#ff2200", "#ff7a00", "#ffb000"], PINK = ["#ff0a8a", "#8a2be2", "#3b6cff"],
+  ACID = ["#8dff3a", "#ffd21f", "#2fe0c0"], COLD = ["#0038c8", "#3aa8ff", "#e8f8ff"], WHITE = ["#ffffff", "#ffc070", "#ff5a00"];
+const LASER_SCORE = [
+  ["open", 0, PINK], ["stand", 2, PINK],
+  ["rods", 4, FIRE], ["canon", 6, FIRE],
+  ["duel", 8, ACID], ["glitter", 10, TEAL, { cycles: 6 }], ["rods", 12, PINK], ["fan", 14, ACID], ["canon", 17, PINK, { back: true }],
+  ["glitter", 19, TEAL, { cycles: 4 }], ["open", 21, WHITE],
+  ["rods", 23, WHITE], ["canon", 25, FIRE],
+  ["duel", 27, TEAL], ["fan", 29, ACID], ["glitter", 31, PINK, { cycles: 6 }], ["rods", 33, TEAL], ["canon", 35, PINK, { back: true }],
+  ["stand", 37, TEAL], ["rods", 39, ACID], ["open", 41, WHITE],
+  ["darts", 42, FIRE], ["canon", 45, FIRE],
+  ["fan", 48, PINK], ["duel", 50, FIRE], ["glitter", 52, ACID, { cycles: 6 }], ["rods", 54, PINK],
+  ["stand", 56, COLD], ["open", 58, COLD, { back: true }],
+  ["rods", 60, WHITE], ["canon", 62, PINK],
+  ["duel", 65, FIRE], ["glitter", 67, FIRE, { cycles: 6 }], ["canon", 69, FIRE, { back: true }],
+  ["rods", 71, TEAL], ["duel", 73, FIRE], ["fan", 75, ACID], ["glitter", 77, TEAL, { cycles: 6 }], ["open", 79, WHITE],
+  ["rods", 80, FIRE], ["canon", 82, FIRE], ["fan", 84, FIRE], ["rods", 87, WHITE], ["duel", 89, PINK], ["glitter", 91, ACID, { cycles: 6 }], ["canon", 93, PINK, { back: true }],
+  ["stand", 95, COLD], ["open", 98, WHITE],
+  ["rods", 100, ACID], ["duel", 102, PINK], ["glitter", 104, TEAL, { cycles: 6 }], ["canon", 106, TEAL], ["rods", 108, WHITE], ["fan", 110, PINK],
+  ["duel", 112, ACID], ["rods", 114, PINK], ["open", 116, WHITE],
+  ["darts", 118, FIRE], ["canon", 121, FIRE],
+  ["stand", 124, WHITE], ["duel", 125, FIRE], ["glitter", 127, PINK, { cycles: 6 }], ["canon", 129, ACID, { back: true }], ["rods", 131, TEAL],
+  ["stand", 132, COLD],
+  ["darts", 135, FLAG], ["duel", 137, FLAG], ["canon", 139, FLAG],
+  ["stand", 142, WHITE], ["stand", 144, PINK, { to: 146 }],
+];
+const rec = (g, name, effect, start, duration, extra = {}) => ({ ...newRecipe(g.id, r3(start)), name, effect, duration: r3(duration),
+  cycles: 1, spread: 1, intensity: 100, order: "engineering", color: g.color || "#2fe0c0", attribute: "level", pattern: { part: "Laser boxes" }, ...extra });
+const LAMP_SETS = ["1 4", "2 5", "3 6"].map((n) => G[`Laser lights boxes ${n}`]);
+const FIGURE = { open: "Arches open round", stand: "Arches stand", rods: "Rods on the beat", darts: "Darts on every beat", glitter: "Rods here and there",
+  canon: "Boxes in turn", duel: "Boxes answer each other", fan: "Arches fan open" };
+let turn = 0;
+LASER_SCORE.forEach(([figure, bar, colors, o = {}], k) => {
+  const start = Math.max(0, T(bar) - VALVE_S), end = o.to ? Math.min(LAST, T(o.to)) : k + 1 < LASER_SCORE.length ? T(LASER_SCORE[k + 1][1]) - VALVE_S : LAST;
+  const duration = end - start, beats = Math.round(duration / BEAT), name = FIGURE[figure], made = [];
+  if (figure === "open") made.push(rec(LASERS, name, "staircase", start, duration, { order: o.back ? "counter-clockwise" : "clockwise" }));
+  else if (figure === "stand") made.push(rec(LASERS, name, "static", start, duration));
+  else if (figure === "rods") made.push(rec(LASERS, name, "sparkle", start, duration, { spread: 0, cycles: Math.max(1, Math.round(beats / 2)) }));
+  else if (figure === "darts") made.push(rec(LASERS, name, "sparkle", start, duration, { spread: 0, cycles: Math.max(1, beats) }));
+  else if (figure === "glitter") made.push(rec(LASERS, name, "sparkle", start, duration, { cycles: o.cycles || 6, seed: bar + 1 }));
+  else if (figure === "duel") {
+    const cycles = Math.max(1, Math.round(beats / 2));
+    made.push(rec(G["Laser boxes 1 3 5"], `${name} · 1·3·5`, "sparkle", start, duration, { spread: 0, cycles }));
+    made.push(rec(G["Laser boxes 2 4 6"], `${name} · 2·4·6`, "sparkle", start + BEAT, duration - BEAT, { spread: 0, cycles: Math.max(1, cycles - 1) }));
+  } else if (figure === "fan") {
+    made.push(rec(G["Laser middle jets"], `${name} · middle`, "static", start, duration));
+    made.push(rec(G["Laser inner jets"], `${name} · inner`, "static", start + BEAT, duration - BEAT));
+    made.push(rec(G["Laser outer jets"], `${name} · outer`, "static", start + 2 * BEAT, duration - 2 * BEAT));
+  } else if (figure === "canon") {
+    // Eight beats: six boxes one after another, all six on the seventh, a rest on the eighth.
+    for (let b = 0; b < beats; b++) {
+      const step = b % 8, at = start + b * BEAT;
+      if (step < 6) { const n = o.back ? (6 - (turn + step) % 6) % 6 : (turn + step) % 6; made.push(rec(BOXES[n], `${name} · box ${n + 1}`, "static", at, 0.8 * BEAT)); }
+      else if (step === 6) made.push(rec(LASERS, `${name} · all six`, "static", at, 1.2 * BEAT));
+    }
+    turn = (turn + 2) % 6;
+  } else throw new Error(`No laser figure "${figure}"`);
+  // The boxes' lamps: bright all the time (a rod must be lit the moment it leaves). Opposite boxes
+  // share a colour, and the three colours move one box on with every new pattern.
+  const lamps = LAMP_SETS.map((g, n) => rec(g, `${name} · lights`, "static", start, duration, { color: colors[(n + k) % colors.length] }));
+  recipes.push(...made, ...lamps);
+  report.push(`${String(bar).padStart(5)}  ${start.toFixed(2).padStart(7)} +${duration.toFixed(2).padStart(5)}  laser  ${name}${o.back ? " (back)" : ""}`);
+});
+
+// ── The air blasts: all six together ───────────────────────────────────────────
+const FLASH = ["#ffffff", "#ffd36b", "#ffffff", "#ff7a00"];
+BLASTS.times.forEach((t, k) => {
+  if (k && t - BLASTS.times[k - 1] < REFILL_S) throw new Error(`Blasts at ${BLASTS.times[k - 1]} s and ${t} s are less than ${REFILL_S} s apart.`);
+  const name = `Air blast ${k + 1} · all six · ${BLAST_M} m`;
+  recipes.push({ ...rec(AIR, name, "static", t - VALVE_S, 1.2, { color: "#e8f6ff" }), pattern: { part: "Air blasts" } });
+  // The lamps under the shooters come on with the shot and stay on the column while it falls.
+  recipes.push({ ...rec(G["Air shooter lights"], `${name} · lights`, "static", t - VALVE_S, 3.4, { color: FLASH[k % FLASH.length] }), pattern: { part: "Air blasts" } });
+  report.push(`${String(BLASTS.bars[k]).padStart(5)}  ${(t - VALVE_S).toFixed(2).padStart(7)} + 1.20  air    ${name}`);
+});
+
+// ── Compile and check ──────────────────────────────────────────────────────────
+const longest = recipes.reduce((a, r) => (r.duration > a.duration ? r : a));
+if (longest.duration > MAX_PATTERN_S) throw new Error(`"${longest.name}" at ${longest.start} s lasts ${longest.duration} s: longer than ${MAX_PATTERN_S} s.`);
+const studio = { ...old, groups, recipes, markers, tempo: [{ time: 0, bpm: A.bpm }], legacyClips: [] };
+const { clips, issues } = compileStudio(readStudio({ studio }), items);
+if (issues.length) { console.log("issues:", issues.slice(0, 8)); process.exitCode = 1; }
+// A laser jet runs at full speed or not at all.
+const laserIds = new Set(LASERS.memberFixtureIds);
+const slow = clips.filter((c) => laserIds.has(c.fixtureId) && (c.value < 100 || c.keys || c.fadeIn || c.fadeOut));
+if (slow.length) throw new Error(`${slow.length} laser-jet cues are not plain on/off at 100 % (first: ${slow[0].name}).`);
+const byTrack = new Map();
+for (const c of clips) (byTrack.get(c.trackId) || byTrack.set(c.trackId, []).get(c.trackId)).push(c);
+proj.timelineTracks = items.flatMap((it) => (it.tracks || []).map((t) => ({ id: t.id, fixtureId: it.id, deviceId: it.id, label: `${it.label} · ${String(t.type).replace(/_/g, " ")}`,
+  type: t.type, color: t.color || "#65d9d0", muted: false, solo: false, clips: byTrack.get(t.id) || [] })));
+
+// ── Project and package ────────────────────────────────────────────────────────
+const now = new Date().toISOString();
+const NAME = `Crossed Spires Roundabout — F2 · ${title}`;
+const audioBytes = fs.readFileSync(audioPath), audioStat = fs.statSync(audioPath);
+const sha256 = crypto.createHash("sha256").update(audioBytes).digest("hex");
+const audioName = `${title.replace(/[^\w]+/g, "_").replace(/^_|_$/g, "")}_with_air_blasts.m4a`, packaged = `assets/audio_programmer--${audioName}`;
+proj.programmer = { ...proj.programmer, studio, timelineClips: clips, cues: [], patternDefinitions: [], audioDuration: END, audioFile: null, audioBuffer: null,
+  audioFileReference: { name: audioName, path: null, size: audioStat.size, type: "audio/mp4", lastModified: audioStat.mtimeMs },
+  musicCache: { analysis: A }, stems: null, playback: { ...(proj.programmer.playback || {}), ready: true, startTime: 0, duration: END, loop: false } };
+proj.automation = { ...(proj.automation || {}), audioData: null };
+proj.show = { ...proj.show, id: "aquaflow-crossed-spires-f2-music-show", name: NAME, bpm: A.bpm, duration: END, loop: false };
+proj.project = { ...proj.project, id: "aquaflow-crossed-spires-roundabout-f2-music", name: NAME, revision: (proj.project?.revision || 1) + 1, modifiedAt: now };
+Object.assign(e, { name: NAME, projectName: NAME, exported_at: now });
+// A view that holds the whole 12 m blast.
+const VIEW = { id: "music-show", name: "Music show: ring, boxes and the 12 m blasts", position: { x: 19, y: 8.5, z: -23 }, target: { x: 0, y: 4.6, z: 0 } };
+proj.render = { ...proj.render, cameraMode: "named", activeCameraView: VIEW.id, cameraViews: [...proj.render.cameraViews.filter((v) => v.id !== VIEW.id), VIEW],
+  bakeStart: 0, bakeDuration: END, bakeAudio: true };
+const model = proj.assetManifest.assets.find((a) => a.role === "site_model");
+proj.assetManifest = { ...proj.assetManifest, generatedAt: now, projectPath: out, assets: [model,
+  { id: "audio:programmer", role: "audio", source: "file", name: audioName, type: "audio/mp4", path: null, relativePath: null,
+    size: audioStat.size, locator: { field: "programmer.audioFileReference" }, packaged, sha256 }] };
+proj.savedAt = now;
+
+const count = (part) => recipes.filter((r) => r.pattern?.part === part).length;
+const notes = [
+  NAME, `Song: ${title} · ${END} s · ${A.bpm} BPM · ${BARS.length} bars (4/4, one bar = ${BAR.toFixed(2)} s)`, "",
+  `No pattern is longer than ${MAX_PATTERN_S} s: the longest is "${longest.name}", ${longest.duration} s.`,
+  `Air blasts: ${BLASTS.times.length}, always all six shooters together, ${BLAST_M} m high, never closer than ${REFILL_S} s.`,
+  `The blast sound is mixed into the song at the same times: ${BLASTS.times.map((t) => `${t} s`).join(", ")}.`, "",
+  "Parts of the song:", ...markers.map((m) => `  ${m.time.toFixed(2).padStart(7)} s  ${m.name}`), "",
+  "bar   start s   length  group  pattern", ...report,
+].join("\n");
+fs.writeFileSync(out, createZip([
+  { name: "project.aqua", data: JSON.stringify(proj) },
+  { name: "manifest.json", data: JSON.stringify(proj.assetManifest, null, 2) },
+  { name: "design-notes.txt", data: notes }, { name: "music-analysis.json", data: JSON.stringify(A) },
+  { name: model.packaged, data: files.get(model.packaged) },
+  { name: packaged, data: new Uint8Array(audioBytes) },
+]));
+console.log(report.join("\n"));
+console.log(`ring jets ${JET_M} m · flight to the top ${flight(100).toFixed(2)} s · air shots ${BLAST_M} m × ${BLASTS.times.length}`);
+console.log(`patterns: ring ${count("Ring")} · laser boxes ${count("Laser boxes")} · air ${count("Air blasts")} · longest ${longest.duration} s ("${longest.name}")`);
+console.log(`${fixtures.length} fixtures · ${recipes.length} recipes · ${clips.length} cues · ${issues.length} issues · ${(fs.statSync(out).size / 1048576).toFixed(1)} MB → ${out}`);
