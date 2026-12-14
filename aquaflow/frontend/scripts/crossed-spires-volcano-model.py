@@ -130,30 +130,32 @@ img_salt_n = save_png("dallol_floor_relief", np.stack([nx / ln, ny / ln, nz / ln
 img_salt_r = save_png("dallol_floor_roughness", np.stack([np.ones_like(d_rough), d_rough, np.zeros_like(d_rough)], axis=2), non_color=True)
 del d_col, d_emit, d_h, d_rough, gr_, gu_, nx, ny, nz, ln
 
-# ---------------------------------------------------------------- flowing water (tileable)
-# Foam streaks and ripples, long in v (the flow direction), periodic both ways (noise filtered in
-# the frequency domain). On polar UVs: u round the centre, v outward along the flow.
+# ---------------------------------------------------------------- water (tileable ripple maps)
+# Real water is drawn by refraction: the glowing floor shows through and bends with the ripples.
+# So the water needs ripple normal maps (moving, see "Water" below), not painted streaks.
+# Periodic both ways: noise filtered in the frequency domain.
 def tile_noise(n, su, sv, seed):
     rng = np.random.default_rng(seed)
     f = np.fft.fft2(rng.standard_normal((n, n)))
     fv, fu = np.meshgrid(np.fft.fftfreq(n), np.fft.fftfreq(n), indexing="ij")     # rows = v, cols = u
     f *= np.exp(-2 * (math.pi ** 2) * ((fu * su) ** 2 + (fv * sv) ** 2))
     x = np.real(np.fft.ifft2(f)); return (x - x.mean()) / x.std()
+def ripple_normal(name, h, tilt):
+    """Normal map of a height field; `tilt` = typical slope of the ripples (0.2 ~ 11 degrees)."""
+    gv, gu = np.gradient(h)
+    k = tilt / max(1e-9, float(np.sqrt((gu ** 2 + gv ** 2).mean())))
+    nx, ny, nz = -gu * k, gv * k, np.ones_like(h)
+    ln = np.sqrt(nx ** 2 + ny ** 2 + nz ** 2)
+    return save_png(name, np.stack([nx / ln, ny / ln, nz / ln], axis=2).astype(np.float32) * 0.5 + 0.5, non_color=True)
 FN = 1024
-fa, fb, fc = tile_noise(FN, 16, 130, 5), tile_noise(FN, 8, 60, 6), tile_noise(FN, 40, 180, 7)
-# Soft, wide streaks (thin ones vanish where the film is seen at a low angle).
-lines = np.exp(-(fa / 0.34) ** 2) * smooth(-0.8, 0.4, fc) + 0.55 * np.exp(-(fb / 0.25) ** 2) * smooth(-0.3, 0.8, fc)
-foam = np.clip(lines, 0, 1)
-sheen = 0.10 + 0.08 * smooth(-1.0, 1.5, fc)
-flow_glow = np.clip(foam * 0.9 + sheen, 0, 1)[..., None] * np.array([0.78, 0.93, 1.0])
-fh = fa * 0.6 + fb * 0.4
-fgv, fgu = np.gradient(fh)
-fk = 2.2
-fnx, fny, fnz = -fgu * fk, fgv * fk, np.ones_like(fh)
-fl = np.sqrt(fnx ** 2 + fny ** 2 + fnz ** 2)
-img_flow = save_png("flowing_water_foam", flow_glow.astype(np.float32))
-img_flow_n = save_png("flowing_water_ripples", np.stack([fnx / fl, fny / fl, fnz / fl], axis=2).astype(np.float32) * 0.5 + 0.5, non_color=True)
-del fa, fb, fc, lines, foam, sheen, flow_glow, fh, fgv, fgu, fnx, fny, fnz, fl
+# Pool: calm water, round ripples of ~8 cm on a slow 25 cm swell (one tile = POOL_TILE m).
+img_pool_n = ripple_normal("pool_water_ripples", tile_noise(FN, 14, 14, 5) + 0.8 * tile_noise(FN, 42, 42, 6) + 0.35 * tile_noise(FN, 5, 5, 8), 0.13)
+# Overflow: a thin sheet running downhill: ripples drawn out along the flow (v), a little foam.
+fa, fb, fc = tile_noise(FN, 11, 55, 15), tile_noise(FN, 5, 22, 16), tile_noise(FN, 60, 200, 17)
+img_over_n = ripple_normal("overflow_water_ripples", fa + 0.5 * fb, 0.2)
+foam = np.clip(np.exp(-(fa / 0.26) ** 2) * smooth(-0.3, 1.0, fc) + 0.5 * np.exp(-(fb / 0.2) ** 2) * smooth(0.2, 1.4, fc), 0, 1)
+img_over_foam = save_png("overflow_water_foam", (foam[..., None] * np.array([0.85, 0.95, 1.0])).astype(np.float32))
+del fa, fb, fc, foam
 
 # ---------------------------------------------------------------- import
 for ob in list(bpy.data.objects): bpy.data.objects.remove(ob)
@@ -253,51 +255,125 @@ floor = dallol_material("Dallol floor", 1.5)
 assign(slope, floor)
 # (The LED rings of the earlier version are gone: the floor carries its own light.)
 
-# Flowing water: the film over the volcano pool runs outward, over the ring and down the salt slope
-# into its pools. Polar UVs (u: FLOW_TURNS repeats round the centre; v: one repeat every FLOW_LEN m
-# outward). AquaFlow scrolls a material that carries "aquaflowFlow" [du, dv] (UV units per second,
-# glTF UV space - the exporter flips v, so v is laid out to grow outward after the flip).
-FLOW_TURNS, FLOW_LEN, FLOW_SPEED = 8, 2.5, 0.22          # 0.22 m/s
-def flow_uv(objs):
+# Water. Two parts of the client's model:
+#   "26 - Water over lava"  the volcano pool (r 0 - 5, level with the coping ring's top): calm water
+#   "27 - Overflow water"   from the ring's outer edge (r 5.0) down the diagonal salt slope to r 6.34
+# Both are real see-through water (transmission, ior 1.33): what glows beneath shows through and is
+# bent by the ripples. AquaFlow scrolls the textures of a material that carries "aquaflowFlow"
+# [du, dv] (UV units per second, glTF UV space; the exporter flips v): the pool's ripples drift
+# slowly, the overflow runs downhill at OVER_SPEED.
+POOL_TILE = 1.5                                         # metres per ripple tile in the pool
+OVER_TURNS, OVER_LEN, OVER_SPEED = 24, 1.4, 0.55        # tiles round the ring, metres per tile downhill, m/s
+OVER_R0 = 5.0
+def pool_uv(objs):
     for ob in objs:
-        if ob.data.users > 1: ob.data = ob.data.copy()
         me = ob.data
         while me.uv_layers: me.uv_layers.remove(me.uv_layers[0])
         uv = me.uv_layers.new(name="UVMap")
         mw = ob.matrix_world
         co = np.array([tuple(mw @ v.co) for v in me.vertices], np.float64)
-        vu = ((np.arctan2(co[:, 1] - CY, co[:, 0] - CX) / (2 * math.pi)) % 1.0) * FLOW_TURNS
-        vv = -np.hypot(co[:, 0] - CX, co[:, 1] - CY) / FLOW_LEN
+        vi = np.empty(len(me.loops), np.int64); me.loops.foreach_get("vertex_index", vi)
+        uv.data.foreach_set("uv", np.stack([(co[vi, 0] - CX) / POOL_TILE, (co[vi, 1] - CY) / POOL_TILE], axis=1).ravel())
+def overflow_uv(objs):
+    for ob in objs:
+        me = ob.data
+        while me.uv_layers: me.uv_layers.remove(me.uv_layers[0])
+        uv = me.uv_layers.new(name="UVMap")
+        mw = ob.matrix_world
+        co = np.array([tuple(mw @ v.co) for v in me.vertices], np.float64)
+        vu = ((np.arctan2(co[:, 1] - CY, co[:, 0] - CX) / (2 * math.pi)) % 1.0) * OVER_TURNS
+        vv = -(np.hypot(co[:, 0] - CX, co[:, 1] - CY) - OVER_R0) / OVER_LEN     # after the export's flip: grows downhill
         vi = np.empty(len(me.loops), np.int64); me.loops.foreach_get("vertex_index", vi)
         lu = vu[vi].copy(); lv = vv[vi]
         for poly in me.polygons:
             a, b = poly.loop_start, poly.loop_start + poly.loop_total
             seg = lu[a:b]
-            if seg.max() - seg.min() > FLOW_TURNS / 2: lu[a:b] = np.where(seg < FLOW_TURNS / 2, seg + FLOW_TURNS, seg)
+            if seg.max() - seg.min() > OVER_TURNS / 2: lu[a:b] = np.where(seg < OVER_TURNS / 2, seg + OVER_TURNS, seg)
         uv.data.foreach_set("uv", np.stack([lu, lv], axis=1).ravel())
 
-# The client's sheets are far denser than a smooth film needs (~220,000 vertices, 13 MB): thin them,
-# so the GLB stays under AquaFlow's 60 MB model limit.
-def thin(objs, ratio):
+# The client's sheets are far denser than smooth water needs (~220,000 vertices, 13 MB) and are
+# replaced by clean polar grids with exact edges: the pool a flat ring (its middle is under the
+# plinth), the overflow following the client's sheet (height from its nearest vertex), so the two
+# meet in one circle at r 5.0 and the GLB stays under AquaFlow's 60 MB model limit.
+from mathutils import kdtree
+def world_points(objs):
+    pts = []
     for ob in objs:
-        if ob.data.users > 1: ob.data = ob.data.copy()
-        mod = ob.modifiers.new("thin", "DECIMATE"); mod.ratio = ratio
-        with bpy.context.temp_override(object=ob, active_object=ob, selected_objects=[ob]):
-            bpy.ops.object.modifier_apply(modifier=mod.name)
-thin(group("26 - Water over lava"), 0.3)
-thin(group("27 - Overflow water"), 0.15)
-water = group("26 - Water over lava") + group("27 - Overflow water")
-print("WATER VERTS", sum(len(ob.data.vertices) for ob in water))
-flow_uv(water)
-for ob in water: ob.location.z += 0.004                    # clear of the coping top and the crust (no z-fight)
-# A see-through material shows its glow times its opacity, so the foam needs strength / alpha.
-wm = material("Flowing water", base=(0.55, 0.82, 0.95), emit_img=img_flow, strength=3.2, rough=0.06, normal_img=img_flow_n)
-wm.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = 0.18
-wm.surface_render_method = "BLENDED"
-wm["aquaflowFlow"] = [0.0, FLOW_SPEED / FLOW_LEN]
-assign(water, wm)
+        mw = ob.matrix_world
+        pts.extend(tuple(mw @ v.co) for v in ob.data.vertices)
+    return np.array(pts, np.float64)
+def polar_grid(name, radii, seg, height):
+    """A ring of quads: radii (list, inner to outer) x seg steps round the centre; height(x, y) -> z."""
+    verts, faces = [], []
+    for r in radii:
+        for k in range(seg):
+            a = 2 * math.pi * k / seg
+            x, y = CX + r * math.cos(a), CY + r * math.sin(a)
+            verts.append((x, y, height(x, y)))
+    for j in range(len(radii) - 1):
+        for k in range(seg):
+            k2 = (k + 1) % seg
+            faces.append((j * seg + k, (j + 1) * seg + k, (j + 1) * seg + k2, j * seg + k2))
+    me = bpy.data.meshes.new(name); me.from_pydata(verts, [], faces); me.update()
+    for poly in me.polygons: poly.use_smooth = True
+    ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob)
+    return ob
+old_pool, old_over = group("26 - Water over lava"), group("27 - Overflow water")
+pool_pts, over_pts = world_points(old_pool), world_points(old_over)
+LIFT = 0.004                                              # clear of the coping top and the crust (no z-fight)
+pool_z = float(pool_pts[:, 2].max()) + LIFT
+tree = kdtree.KDTree(len(over_pts))
+for i, q in enumerate(over_pts): tree.insert((q[0], q[1], 0.0), i)
+tree.balance()
+def over_z(x, y):
+    return float(over_pts[tree.find((x, y, 0.0))[1], 2]) + LIFT
+r_out = float(np.hypot(over_pts[:, 0] - CX, over_pts[:, 1] - CY).max())
+for prefix in ("26 - Water over lava", "27 - Overflow water"):
+    for ob in [o for o in bpy.data.objects if top(o).startswith(prefix)]:
+        bpy.data.objects.remove(ob, do_unlink=True)
+pool_w = [polar_grid("Volcano pool water", list(np.linspace(0.9, OVER_R0, 15)), 180, lambda x, y: pool_z)]
+over_radii = list(np.linspace(OVER_R0, r_out, 30))
+over_ob = polar_grid("Overflow water sheet", over_radii, 720, over_z)
+# The first ring is the pool's edge itself: the water leaves the pool there.
+for k in range(720): over_ob.data.vertices[k].co.z = pool_z
+over_w = [over_ob]
+print("WATER VERTS", sum(len(ob.data.vertices) for ob in pool_w + over_w), "pool level", round(pool_z, 3), "overflow to r", round(r_out, 3))
+pool_uv(pool_w); overflow_uv(over_w)
+
+def water_material(name, normal_img, flow, emit_img=None, strength=0.0):
+    m = material(name, base=(0.80, 0.95, 0.97), rough=0.04, normal_img=normal_img, emit_img=emit_img, strength=strength)
+    p = m.node_tree.nodes["Principled BSDF"]
+    p.inputs["Transmission Weight"].default_value = 1.0
+    p.inputs["IOR"].default_value = 1.33
+    m["aquaflowFlow"] = [float(flow[0]), float(flow[1])]
+    return m
+assign(pool_w, water_material("Pool water", img_pool_n, (0.014, 0.009)))                       # ~2.5 cm/s drift
+assign(over_w, water_material("Overflow water", img_over_n, (0.0, OVER_SPEED / OVER_LEN), emit_img=img_over_foam, strength=0.6))
+# Depth of the water for the refraction (KHR_materials_volume; written into the GLB after the export).
+WATER_VOLUME = {"Pool water": 0.14, "Overflow water": 0.09}
 
 bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", export_image_format="JPEG",
                           export_jpeg_quality=88, export_cameras=False, export_lights=False,
                           export_yup=True, export_apply=False, export_extras=True)
 print("EXPORTED", OUT, os.path.getsize(OUT))
+
+# The Blender exporter writes transmission and ior, but a volume only from its own node group:
+# add the water's thickness and tint to the GLB's JSON directly.
+import json, struct
+with open(OUT, "rb") as fh: blob = fh.read()
+jlen = struct.unpack_from("<I", blob, 12)[0]
+doc = json.loads(blob[20:20 + jlen].decode("utf-8"))
+for m in doc.get("materials", []):
+    if m.get("name") in WATER_VOLUME:
+        assert "KHR_materials_transmission" in m.get("extensions", {}), m
+        m["extensions"]["KHR_materials_volume"] = {"thicknessFactor": WATER_VOLUME[m["name"]],
+            "attenuationColor": [0.72, 0.93, 0.90], "attenuationDistance": 2.0}
+        print("WATER MATERIAL", json.dumps(m))
+doc["extensionsUsed"] = sorted(set(doc.get("extensionsUsed", [])) | {"KHR_materials_volume"})
+body = json.dumps(doc, separators=(",", ":")).encode("utf-8")
+body += b" " * (-len(body) % 4)
+rest = blob[20 + jlen:]
+with open(OUT, "wb") as fh:
+    fh.write(struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(body) + len(rest)))
+    fh.write(struct.pack("<II", len(body), 0x4E4F534A)); fh.write(body); fh.write(rest)
+print("FINAL", OUT, os.path.getsize(OUT))

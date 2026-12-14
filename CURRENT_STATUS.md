@@ -1,5 +1,12 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-14 (6): Crossed Spires — real refracting water: calm pool, overflow running from the ring down the salt slope**
+
+- **Asked:** the painted flow streaks were wrong: realistic water in the pool; the flow starts at the volcano's outer ring and runs down the diagonal salt slope; the glowing texture must show through; animated.
+- **Model only** (`crossed-spires-volcano-model.py`; no app change, the installed 1.2.111 plays it): the two water parts are now transmission materials (ior 1.33, KHR_materials_volume written into the GLB after export), so the lava and the Dallol floor are seen through the water and bend with its ripples. "Pool water": flat ring r 0.9 - 5.0 at the coping level, round ripples drifting ~2.5 cm/s. "Overflow water": from r 5.0 down to r 6.335 following the client's sheet, ripples drawn out along the flow plus light foam, running downhill at 0.55 m/s (`aquaflowFlow`). Both rebuilt as clean polar grids (24,300 vertices) that meet in one circle. GLB 51.8 MB.
+- **Verified:** Studio look and classic view, dev build, headless GPU: floor and lava visible through the water in both; two frames 0.7 s apart differ (the water moves). Frame rate in the headless test fell from about 2.4 to 1.8 per second (25 - 30 %) with the refraction; not measured in the installed app.
+- **Limits:** in the classic view the salt floor reads brighter and more saturated than in Studio look. The foam is a moving texture, not simulated water; the pool does not splash where jets land.
+
 **2026-12-14 (5): Crossed Spires — 6.5 m jets; running water from the volcano pool over the ring and down the salt; installer 1.2.111 built**
 
 - **Asked:** pattern water higher than 6 m; a water flow from the volcano pool.
