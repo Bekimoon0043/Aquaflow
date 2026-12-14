@@ -1,5 +1,12 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-14 (7): Crossed Spires music show — every section reaches 6 m**
+
+- **Asked:** in `Crossed_Spires_Volcano_Afar_Music_Show.aquapkg`, make the water go up to 6 m.
+- **Found:** the jets are 6.5 m, but the intro played at 35 % (2.3 m), the quiet sections at 45 % (2.9 m) and the mid sections at 75 % (4.9 m).
+- **Changed** (`program-crossed-spires-music.mjs`): those sections now play at 6 m (`SOFT_M`, 92 % of the jet height); loud sections, drops and the finale stay at 6.5 m. Rebuilt the package on the Desktop.
+- **Verified:** the compiled show sampled every 0.05 s: in every section every jet peaks at 6.0 - 6.5 m. Not re-rendered.
+
 **2026-12-14 (6): Crossed Spires — real refracting water: calm pool, overflow running from the ring down the salt slope**
 
 - **Asked:** the painted flow streaks were wrong: realistic water in the pool; the flow starts at the volcano's outer ring and runs down the diagonal salt slope; the glowing texture must show through; animated.

@@ -5,7 +5,7 @@
 // Only those 90 jets and their lights are used: the volcano eruption is played on them.
 //
 // Vocabulary, phrase by phrase (8 bars, cut at the analysis' section boundaries):
-//   low     jets ripple round slowly at reduced height; the lights breathe lava red on the bar
+//   low     jets ripple round slowly (6 m); the lights breathe lava red on the bar
 //   mid     odd / even jets bounce alternately on the beat
 //   high    rotating set: one lap per bar, sectors running backwards, halves trading on the beat,
 //           a two-lap ripple, an eruption (random bursts) — so each high phrase looks different
@@ -28,6 +28,11 @@ const EMBER = "#ff7a10", LAVA = "#ff3a00", GOLD = "#ffb030", WHITE = "#fff4e6", 
 
 // ── groups ───────────────────────────────────────────────────────────────────────────────────
 const jets = fixtures.filter((f) => /^run-\d\d$/.test(f.id)).sort((a, b) => a.id.localeCompare(b.id)).map((f) => f.id);
+// Heights: the quiet and mid passages play at SOFT_M (asked: up to 6 m everywhere), the loud ones
+// and the drops at the jets' full height. The dynamics are in the patterns, not in low water.
+const SOFT_M = 6;
+const FULL_M = Number(fixtures.find((f) => f.id === jets[0])?.engineering?.jetHeightM) || SOFT_M;
+const SOFT = Math.min(100, Math.round((SOFT_M / FULL_M) * 100));
 const light = (ids) => ids.map((id) => `${id}-light`);
 const G = [];
 const group = (key, name, ids, color = EMBER) => { G.push({ id: `group-${key}`, name, memberFixtureIds: ids, orderMode: "engineering", color }); return `group-${key}`; };
@@ -114,14 +119,14 @@ for (const [pi, p] of phrases.entries()) {
   if (body >= t1) continue;
 
   if (isIntro) {
-    laps(RING, "Intro · ring wakes", body, t1, 0.25, { intensity: 35, order: "clockwise" });
+    laps(RING, "Intro · ring wakes", body, t1, 0.25, { intensity: SOFT, order: "clockwise" });
     rec(RING_L, "Intro · lava breathes", "pulse", body, t1 - body, { cycles: barsIn(body, t1).length, color: LAVA, intensity: 70 });
   } else if (isBreak || p.level === "low") {
-    laps(RING, `${label} · slow ripple`, body, t1, 0.5, { intensity: 45, order: "counter-clockwise", spread: 0.6 });
+    laps(RING, `${label} · slow ripple`, body, t1, 0.5, { intensity: SOFT, order: "counter-clockwise", spread: 0.6 });
     rec(RING_L, `${label} · red throb`, "pulse", body, t1 - body, { cycles: barsIn(body, t1).length, color: isBreak ? LAVA : EMBER, intensity: 70 });
   } else if (p.level === "mid") {
-    onBeats(ODD, `${label} · odd jets on 1 & 3`, body, t1, { every: 2, offset: 0, intensity: 75 });
-    onBeats(EVEN, `${label} · even jets on 2 & 4`, body, t1, { every: 2, offset: 1, intensity: 75 });
+    onBeats(ODD, `${label} · odd jets on 1 & 3`, body, t1, { every: 2, offset: 0, intensity: SOFT });
+    onBeats(EVEN, `${label} · even jets on 2 & 4`, body, t1, { every: 2, offset: 1, intensity: SOFT });
     rec(RING_L, `${label} · ring colour`, "static", body, t1 - body, { color, intensity: 85 });
   } else {
     const look = HIGH_LOOKS[highN++ % HIGH_LOOKS.length];
