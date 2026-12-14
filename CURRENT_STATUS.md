@@ -1,5 +1,11 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-14: AquaFlow Studio 1.2.109 — installer built (imported models keep their own glow)**
+
+- **In it:** `applyNightFill` (the classic view no longer overwrites a GLB's own emission, and leaves see-through materials alone), so the Crossed Spires lava, Dallol floor light and white-hot core show in the installed app.
+- **Built:** `desktop\dist\AquaFlowSetup-1.2.109.exe` (181 MB). Frontend 234 files / 2,317 passed.
+- **Not installed:** AquaFlow was open on this PC, so the install waits until it is closed. Not checked in the installed app yet.
+
 **2026-12-12 (4): Crossed Spires — Dallol lit floor on the slope; 90 jets moved round the sculpture with a small eruption**
 
 - **Asked:** after the client's two Dallol photos, make the salt slope's floor that kind of lit, detailed texture; remove the old lights and the nozzles in the centre; move the 90 jets to 0.5 m from the sculpture with a little volcano-eruption effect; no extra nozzles.
