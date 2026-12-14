@@ -1,5 +1,16 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-14 (9): Crossed Spires F2 — the client's six boxes, 30 laser jumping jets, 6 air shooters**
+
+- **Asked:** read (without touching) `Desktop\Crossed_Spires_Roundabout_Volcano.glb` / `.aquapkg` and the client's `Crossed-spires-roundabout f2.obj` / `.mtl`; give f2 the first model's textures; on each of its six boxes 5 laser jumping jets flowing to the salt pool; 6 "compressors" circling the sculpture.
+- **f2 read:** Rhino OBJ, 1.06 M vertices, no object names, centre x 80 (the GLB's is x 40). It is the same roundabout (checked: one-sided parts sit in the same place to 0.1 mm) plus six "Concrete paving" boxes 2.0 x 1.17 x 0.66 m on r 8.90 - 10.07, every 60 degrees from the east, top level with the coping (+0.857 m), each on a low "Default" base.
+- **Model** (`frontend/scripts/crossed-spires-f2-model.py`, plain Python, no Blender): the volcano GLB byte for byte with the boxes appended, so its textures and water materials are not re-encoded. `Desktop\Crossed_Spires_Roundabout_F2.glb`, 50.3 MiB.
+- **Box texture:** first built with the volcano crust; the user corrected this: the boxes keep their own material. They now carry the MTL's "Concrete paving" on the OBJ's own UVs (one tile = 1.2 m). The two images the MTL names (`concrete_paving_1_2.png`, `concrete_paving_3.png`) were not sent (the Telegram archive holds only the OBJ and MTL files; nothing by that name on this PC), so a plain light-concrete tile is generated to the MTL's colour, after the client's own render (even light-grey blocks). The script embeds the real PNGs instead when they lie next to the OBJ.
+- **Project** (`frontend/scripts/build-crossed-spires-f2.mjs`): reads the first package and keeps its 271 fixtures and 90 s show; adds 30 `nozzle_laser_laminar` (5 across each box, 0.36 m apart, leaning 35.5 degrees toward the centre, 3.8 m arch) each with a valve and an RGB light, a 4 kW VFD pump (1,654 L/min at 7.7 m), 6 OASE AirNozzle 24 air shooters on r 3.3 set to 9 m, and a 7.5 kW air compressor. 369 fixtures, 37 patterns, 15,300 cues, 0 compile issues. `Desktop\Crossed_Spires_Roundabout_F2.aquapkg`, 63.5 MiB.
+- **Interpretation:** "compressor" was read as compressed-air shooters (water shots driven by a compressor), fed by one compressor in the plant area. Laser jets only switch on and off at full speed in the show (a slower jet would fall short, onto the paving).
+- **Verified:** dev build, headless Edge on the GPU. Studio look at 36.9 s: concrete boxes, five arches per box landing on the salt slope, air shots above the ring. Classic view, measured from the scene's own emitters: arches land at r 5.5 m (slope is r 5.0 - 6.35), air shots peak at 9.05 m. The two original Desktop files have the same sha256 as before. Renders: `Desktop\Crossed_Spires_F2_overview.png`, `_laser_box.png`, `_plan.png`.
+- **Not done:** not opened in the installed app; no test suite run (no app source changed). In the classic view the laminar arches are drawn thin and faint. The hub's `session-report.json` was not written: drive E: is not connected.
+
 **2026-12-14 (8): Crossed Spires — new song from a video, no patterns (the user programs the show)**
 
 - **Asked:** remove all patterns; turn `Downloads\video_2026-12-14_11-25-18.mp4` into a music file and put it in the project; leave the flowing water alone.
