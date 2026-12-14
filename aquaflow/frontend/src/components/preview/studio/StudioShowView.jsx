@@ -60,6 +60,7 @@ const StudioShowView = forwardRef(function StudioShowView({ cameraTrack, followC
     if (import.meta.env?.DEV) window.__aquaflowStudio = scene;
     // The site's 3D models (sculpture, buildings, the imported surroundings), as in the classic view.
     modelsRef.current = new ModelLayer(THREE, scene.scene);
+    scene.onFrame = (dt) => modelsRef.current?.advance(dt);
     return () => { modelsRef.current?.dispose(); modelsRef.current = null; scene.dispose(); sceneRef.current = null; };
   }, []);
 

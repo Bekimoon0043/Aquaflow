@@ -174,6 +174,32 @@ export function applyNightFill(T, material, intensity = 0.3) {
   return true;
 }
 
+const FLOW_MAPS = ["map", "emissiveMap", "normalMap", "roughnessMap", "metalnessMap", "alphaMap"];
+
+/**
+ * Flowing surfaces in a model: a material with the custom property `aquaflowFlow: [du, dv]`
+ * (glTF material extras; UV units per second) has its textures scrolled so the pattern travels
+ * by (du, dv) each second - running water, lava. Returns [du, dv] or null.
+ */
+export function flowOf(material) {
+  const f = material?.userData?.aquaflowFlow;
+  if (!Array.isArray(f) || f.length < 2) return null;
+  const du = Number(f[0]), dv = Number(f[1]);
+  return Number.isFinite(du) && Number.isFinite(dv) && (du || dv) ? [du, dv] : null;
+}
+
+/** Scroll a flowing material's textures to time t (seconds). The pattern moves by flow * t. */
+export function applyFlow(T, material, flow, t) {
+  const frac = (x) => x - Math.floor(x);
+  const ox = -frac(flow[0] * t), oy = -frac(flow[1] * t);     // uv' = uv + offset: the pattern moves by +flow * t
+  for (const key of FLOW_MAPS) {
+    const tex = material[key];
+    if (!tex) continue;
+    tex.wrapS = tex.wrapT = T.RepeatWrapping;
+    tex.offset.set(ox, oy);
+  }
+}
+
 /** GLB instances follow the same scene graph as nozzles and lights. */
 export class ModelLayer {
   constructor(T, scene) {
@@ -185,6 +211,15 @@ export class ModelLayer {
     this.templates = new Map();
     this.revision = 0;
     this.disposed = false;
+    this.flows = [];            // { material, flow } of flowing surfaces in the loaded models
+    this.flowTime = 0;
+  }
+
+  /** Advance flowing surfaces (running water) by dt seconds; call once per rendered frame. */
+  advance(dt) {
+    if (!this.flows.length) return;
+    this.flowTime += Math.max(0, Number(dt) || 0);
+    for (const { material, flow } of this.flows) applyFlow(this.T, material, flow, this.flowTime);
   }
 
   async template(id) {
@@ -213,8 +248,11 @@ export class ModelLayer {
       if (!object.isMesh) return;
       object.castShadow = true;
       object.receiveShadow = true;
-      for (const material of Array.isArray(object.material) ? object.material : [object.material])
+      for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
         applyNightFill(this.T, material, asset.category === "Buildings" ? 0.5 : 0.3);
+        const flow = flowOf(material);
+        if (flow && !this.flows.some((f) => f.material === material)) this.flows.push({ material, flow });
+      }
     });
     return wrapper;
   }
@@ -257,6 +295,7 @@ export class ModelLayer {
     this.revision++;
     this.root.parent?.remove(this.root);
     this.instances.clear();
+    this.flows = [];
     for (const promise of this.templates.values()) promise.then(root => root.traverse(object => {
       object.geometry?.dispose?.();
       const materials = Array.isArray(object.material) ? object.material : [object.material];

@@ -1196,6 +1196,7 @@ export class EasyScene {
       this.controls.target.set(cam.target.x, cam.target.y, cam.target.z);
       this.camera.lookAt(this.controls.target);
     } else this.controls.update();
+    this.onFrame?.(dt);                 // the host's own per-frame work (site models' flowing water)
     if (this.showSource) this._updateShowWater(); else this._updateWater(dt);
     this._updateEffects();
     if (this.showSource) this._updateShowLight(); else this._updateGlow();

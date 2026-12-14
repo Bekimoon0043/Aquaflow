@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
-import { BUILTIN_MODELS, applyNightFill, defaultVenueModels, validateGlb } from "../modelLibrary";
+import { BUILTIN_MODELS, ModelLayer, applyFlow, applyNightFill, defaultVenueModels, flowOf, validateGlb } from "../modelLibrary";
 import { venueLayout } from "../venueModels";
 
 function glb(json) {
@@ -66,5 +66,29 @@ describe("3D venue model library", () => {
     const water = new THREE.MeshStandardMaterial({ color: 0x88ccff, transparent: true, opacity: 0.2 });
     expect(applyNightFill(THREE, water, 0.3)).toBe(false);
     expect(water.emissive.getHex()).toBe(0x000000);
+  });
+
+  it("scrolls the textures of a model material that declares a flow", () => {
+    const map = new THREE.Texture(), glow = new THREE.Texture();
+    const water = new THREE.MeshStandardMaterial({ map, emissiveMap: glow, transparent: true, opacity: 0.2 });
+    expect(flowOf(water)).toBeNull();
+    water.userData.aquaflowFlow = [0, 0.25];
+    expect(flowOf(water)).toEqual([0, 0.25]);
+    expect(flowOf({ userData: { aquaflowFlow: [0, 0] } })).toBeNull();
+    expect(flowOf({ userData: { aquaflowFlow: "fast" } })).toBeNull();
+
+    applyFlow(THREE, water, [0, 0.25], 1);            // the pattern has moved +0.25 in v
+    expect(map.offset.y).toBeCloseTo(-0.25, 6);
+    expect(glow.offset.y).toBeCloseTo(-0.25, 6);
+    expect(map.wrapT).toBe(THREE.RepeatWrapping);
+    applyFlow(THREE, water, [0, 0.25], 5);            // wraps: 1.25 turns
+    expect(map.offset.y).toBeCloseTo(-0.25, 6);
+
+    const layer = new ModelLayer(THREE, new THREE.Scene());
+    layer.flows.push({ material: water, flow: [0.5, 0] });
+    layer.advance(0.5); layer.advance(0.5); layer.advance(0.5);
+    expect(map.offset.x).toBeCloseTo(-0.75, 6);
+    layer.dispose();
+    expect(layer.flows).toEqual([]);
   });
 });

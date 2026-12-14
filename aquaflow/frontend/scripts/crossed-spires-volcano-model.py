@@ -130,6 +130,31 @@ img_salt_n = save_png("dallol_floor_relief", np.stack([nx / ln, ny / ln, nz / ln
 img_salt_r = save_png("dallol_floor_roughness", np.stack([np.ones_like(d_rough), d_rough, np.zeros_like(d_rough)], axis=2), non_color=True)
 del d_col, d_emit, d_h, d_rough, gr_, gu_, nx, ny, nz, ln
 
+# ---------------------------------------------------------------- flowing water (tileable)
+# Foam streaks and ripples, long in v (the flow direction), periodic both ways (noise filtered in
+# the frequency domain). On polar UVs: u round the centre, v outward along the flow.
+def tile_noise(n, su, sv, seed):
+    rng = np.random.default_rng(seed)
+    f = np.fft.fft2(rng.standard_normal((n, n)))
+    fv, fu = np.meshgrid(np.fft.fftfreq(n), np.fft.fftfreq(n), indexing="ij")     # rows = v, cols = u
+    f *= np.exp(-2 * (math.pi ** 2) * ((fu * su) ** 2 + (fv * sv) ** 2))
+    x = np.real(np.fft.ifft2(f)); return (x - x.mean()) / x.std()
+FN = 1024
+fa, fb, fc = tile_noise(FN, 16, 130, 5), tile_noise(FN, 8, 60, 6), tile_noise(FN, 40, 180, 7)
+# Soft, wide streaks (thin ones vanish where the film is seen at a low angle).
+lines = np.exp(-(fa / 0.34) ** 2) * smooth(-0.8, 0.4, fc) + 0.55 * np.exp(-(fb / 0.25) ** 2) * smooth(-0.3, 0.8, fc)
+foam = np.clip(lines, 0, 1)
+sheen = 0.10 + 0.08 * smooth(-1.0, 1.5, fc)
+flow_glow = np.clip(foam * 0.9 + sheen, 0, 1)[..., None] * np.array([0.78, 0.93, 1.0])
+fh = fa * 0.6 + fb * 0.4
+fgv, fgu = np.gradient(fh)
+fk = 2.2
+fnx, fny, fnz = -fgu * fk, fgv * fk, np.ones_like(fh)
+fl = np.sqrt(fnx ** 2 + fny ** 2 + fnz ** 2)
+img_flow = save_png("flowing_water_foam", flow_glow.astype(np.float32))
+img_flow_n = save_png("flowing_water_ripples", np.stack([fnx / fl, fny / fl, fnz / fl], axis=2).astype(np.float32) * 0.5 + 0.5, non_color=True)
+del fa, fb, fc, lines, foam, sheen, flow_glow, fh, fgv, fgu, fnx, fny, fnz, fl
+
 # ---------------------------------------------------------------- import
 for ob in list(bpy.data.objects): bpy.data.objects.remove(ob)
 bpy.ops.import_scene.gltf(filepath=SRC)
@@ -141,10 +166,10 @@ def top(ob):
 def group(prefix):
     return [ob for ob in bpy.data.objects if top(ob).startswith(prefix) and ob.type == "MESH"]
 
-# Remove the opaque water sheets.
-for prefix in ("26 - Water over lava", "27 - Overflow water"):
-    for ob in [o for o in bpy.data.objects if top(o).startswith(prefix)]:
-        bpy.data.objects.remove(ob, do_unlink=True)
+# The two water sheets of the client's model ("26 - Water over lava": a film over the volcano pool,
+# r 0 - 5; "27 - Overflow water": the same film running over the ring and down the salt slope,
+# r 5 - 6.34) were opaque light blue and hid everything. They stay, as see-through running water:
+# see "Flowing water" below.
 
 def project_uv(objs, half):
     for ob in objs:
@@ -228,7 +253,51 @@ floor = dallol_material("Dallol floor", 1.5)
 assign(slope, floor)
 # (The LED rings of the earlier version are gone: the floor carries its own light.)
 
+# Flowing water: the film over the volcano pool runs outward, over the ring and down the salt slope
+# into its pools. Polar UVs (u: FLOW_TURNS repeats round the centre; v: one repeat every FLOW_LEN m
+# outward). AquaFlow scrolls a material that carries "aquaflowFlow" [du, dv] (UV units per second,
+# glTF UV space - the exporter flips v, so v is laid out to grow outward after the flip).
+FLOW_TURNS, FLOW_LEN, FLOW_SPEED = 8, 2.5, 0.22          # 0.22 m/s
+def flow_uv(objs):
+    for ob in objs:
+        if ob.data.users > 1: ob.data = ob.data.copy()
+        me = ob.data
+        while me.uv_layers: me.uv_layers.remove(me.uv_layers[0])
+        uv = me.uv_layers.new(name="UVMap")
+        mw = ob.matrix_world
+        co = np.array([tuple(mw @ v.co) for v in me.vertices], np.float64)
+        vu = ((np.arctan2(co[:, 1] - CY, co[:, 0] - CX) / (2 * math.pi)) % 1.0) * FLOW_TURNS
+        vv = -np.hypot(co[:, 0] - CX, co[:, 1] - CY) / FLOW_LEN
+        vi = np.empty(len(me.loops), np.int64); me.loops.foreach_get("vertex_index", vi)
+        lu = vu[vi].copy(); lv = vv[vi]
+        for poly in me.polygons:
+            a, b = poly.loop_start, poly.loop_start + poly.loop_total
+            seg = lu[a:b]
+            if seg.max() - seg.min() > FLOW_TURNS / 2: lu[a:b] = np.where(seg < FLOW_TURNS / 2, seg + FLOW_TURNS, seg)
+        uv.data.foreach_set("uv", np.stack([lu, lv], axis=1).ravel())
+
+# The client's sheets are far denser than a smooth film needs (~220,000 vertices, 13 MB): thin them,
+# so the GLB stays under AquaFlow's 60 MB model limit.
+def thin(objs, ratio):
+    for ob in objs:
+        if ob.data.users > 1: ob.data = ob.data.copy()
+        mod = ob.modifiers.new("thin", "DECIMATE"); mod.ratio = ratio
+        with bpy.context.temp_override(object=ob, active_object=ob, selected_objects=[ob]):
+            bpy.ops.object.modifier_apply(modifier=mod.name)
+thin(group("26 - Water over lava"), 0.3)
+thin(group("27 - Overflow water"), 0.15)
+water = group("26 - Water over lava") + group("27 - Overflow water")
+print("WATER VERTS", sum(len(ob.data.vertices) for ob in water))
+flow_uv(water)
+for ob in water: ob.location.z += 0.004                    # clear of the coping top and the crust (no z-fight)
+# A see-through material shows its glow times its opacity, so the foam needs strength / alpha.
+wm = material("Flowing water", base=(0.55, 0.82, 0.95), emit_img=img_flow, strength=3.2, rough=0.06, normal_img=img_flow_n)
+wm.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = 0.18
+wm.surface_render_method = "BLENDED"
+wm["aquaflowFlow"] = [0.0, FLOW_SPEED / FLOW_LEN]
+assign(water, wm)
+
 bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", export_image_format="JPEG",
                           export_jpeg_quality=88, export_cameras=False, export_lights=False,
-                          export_yup=True, export_apply=False)
+                          export_yup=True, export_apply=False, export_extras=True)
 print("EXPORTED", OUT, os.path.getsize(OUT))

@@ -7,7 +7,7 @@
 // Site (glTF metres, basin centre moved to the origin; the model is lifted 0.18 m so its lowest
 // point sits on the ground, so the volcano crust top is at +0.86 m):
 //   Centre circle  r < 4.8 m   volcano crust with glowing spiral fissures round the monument plinth
-//   Running ring   r 3.78 m, halfway between the plinth corners and the inner coping: 90 jets leaning 4° outward, each with a
+//   Running ring   r 3.78 m, halfway between the plinth corners and the inner coping: 90 jets (6.5 m) leaning 2° outward, each with a
 //                  valve and a paired RGB light (lava colours) — a small eruption round the sculpture
 //   Salt slope     r 5.0–6.35  Dallol floor: sulphur rimstone terraces, green / teal pools, lit
 //                  from within in the model itself (no separate slope lights, no centre vents)
@@ -30,7 +30,7 @@ const TOP = 0.86;                 // volcano crust / coping top in AquaFlow (mod
 // surface (y 0.02), not by fixture z; water is caught just under the crust (catchAtM).
 const MOUNT = r3(TOP - 0.02), CATCH = r3(MOUNT - 0.04);
 const toCentre = (a) => r3(((a + 180) % 360 + 360) % 360);
-const JET = "nozzle_straight_jet_dn20", JET_H = 2.2;
+const JET = "nozzle_straight_jet_dn20", JET_H = 6.5;        // full height of the patterns (asked: more than 6 m)
 const LAVA = "#ff3a00", EMBER = "#ff7a10", SALT = "#ffe4bc";
 
 // ── fixtures ─────────────────────────────────────────────────────────────────────────────────
@@ -51,11 +51,11 @@ function jetAt(reach) {
 // 90 running jets on a circle halfway between the sculpture and the inner coping ring: the plinth's
 // corners reach r 2.83 m and the coping's inner edge is at r 4.725 m (measured in the GLB), so the
 // circle is r 3.78 m, one jet every 4 degrees (~0.26 m), counted clockwise from the east (+x).
-// Each jet leans 4 degrees outward, away from the sculpture, so the water opens like an eruption;
+// Each jet leans 2 degrees outward, away from the sculpture, so the water opens like an eruption;
 // its light sits just inside it and follows it.
 const SCULPTURE_R = 2.83, COPING_IN_R = 4.725, JET_R = r3((SCULPTURE_R + COPING_IN_R) / 2);
 const onLoop = (i) => { const a = -i * 4 * DEG; return { x: JET_R * Math.cos(a), y: JET_R * Math.sin(a), nx: Math.cos(a), ny: Math.sin(a) }; };
-const TILT = 4;              // lands ~4·h·tan(4°) ≈ 0.6 m out, inside the coping (r 4.4 of 4.725)
+const TILT = 2;              // lands ~4·h·tan(2°) ≈ 0.9 m out at 6.5 m: on the crust ring (r 4.7 of 5.0), not on the salt
 for (let i = 0; i < 90; i++) {
   const n = String(i + 1).padStart(2, "0"), id = `run-${n}`, q = onLoop(i);
   const out = r3(((Math.atan2(q.ny, q.nx) / DEG) % 360 + 360) % 360);

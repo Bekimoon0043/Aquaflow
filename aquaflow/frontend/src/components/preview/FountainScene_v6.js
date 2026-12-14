@@ -2564,6 +2564,7 @@ export class FountainScene {
   // ── Main update tick ────────────────────────────────────────────────────
   _update(delta, elapsed) {
     const I = this._signals || {};
+    this._modelLayer?.advance(delta);    // flowing surfaces of placed models (running water)
     const breath = 0.72 + Math.sin(elapsed*0.62) * 0.28;
 
         // ─── RGB light field globals (runtime-controlled) ─────────────────────

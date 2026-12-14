@@ -1,5 +1,15 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-14 (5): Crossed Spires — 6.5 m jets; running water from the volcano pool over the ring and down the salt; installer 1.2.111 built**
+
+- **Asked:** pattern water higher than 6 m; a water flow from the volcano pool.
+- **Jets:** full height 6.5 m (was 2.2 m). Lean cut from 4 to 2 degrees so the water still lands on the crust ring (~0.9 m out), not on the salt. Ring pump now 3,287 L/min at 13.6 m, ~11.3 kW: the build picks `pump_dry_centrifugal_15kw` (template values; verify with the supplier).
+- **Water flow (model):** the client's two water sheets ("26 - Water over lava", "27 - Overflow water"), removed earlier because they were opaque, are back as a see-through film with soft foam streaks on polar UVs: from the volcano pool outward, over the ring, down the salt slope. Thinned from ~220,000 to 39,483 vertices; GLB 52.4 MB.
+- **Water flow (app):** a model material with the custom property `aquaflowFlow: [du, dv]` (glTF extras, UV units per second) has its textures scrolled each frame in both views (`flowOf`, `applyFlow`, `ModelLayer.advance` in `modelLibrary.js`; hooks in `FountainScene_v6._update` and `EasyScene.onFrame`). Here 0.22 m/s outward.
+- **Interpretation:** "from the volcano pool to the volcano" was read as the pool's water running outward and downhill (as the client's own overflow sheet has it). Reversing it is the sign of `aquaflowFlow` in `crossed-spires-volcano-model.py`.
+- **Verified:** frontend 234 files / 2,321 passed (1 new). Studio look renders (dev build, headless GPU) at 41 and 46 s: streaks visible on the lava, ring and slope; jets 6.5 m. The movement itself is covered by the unit test and the UV check in the GLB (v grows outward), not watched as video.
+- **Built:** `desktop\dist\AquaFlowSetup-1.2.111.exe` (replaces 1.2.110). Not installed: AquaFlow was open on this PC. In 1.2.108 the water film shows but does not move.
+
 **2026-12-14 (4): Crossed Spires — coping ring as volcano crust; the salt floor glows in its own colours**
 
 - **Asked:** the white ring between the volcano and the salt should look like the volcano; the salt texture should glow by its colours.
