@@ -25,11 +25,12 @@ INSTALL (one time)
 USE
 
 1. Type  AF  and press Enter. A window opens.
-2. Basin: press Rectangle or Circle and type the size in metres.
-   If the pool is already drawn, press "I already drew it" and click it.
-3. Items: press Nozzle, Light, Pump... and click where they go.
-   Press Enter to finish.
-4. Press SEND TO AQUAFLOW. In AquaFlow, press the green Import button.
+2. Already drawn? Press CLICK IT AND SAY WHAT IT IS. Click a line or
+   a symbol, press Enter, and choose what it is.
+3. New basin: press Rectangle or Circle and type the size in metres.
+4. New items: press Nozzle, 1D / 2D / 3D nozzle, Light, Pump... and
+   click where they go. Press Enter to finish.
+5. Press SEND TO AQUAFLOW. In AquaFlow, press the green Import button.
 
 If AquaFlow is not on this PC, SEND still saves the drawing in
 Documents\AquaFlow Drawings. Copy that file to the PC with AquaFlow

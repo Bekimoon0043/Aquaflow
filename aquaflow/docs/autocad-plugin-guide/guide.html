@@ -30,7 +30,7 @@ figure{margin:3mm 0 5mm;break-inside:avoid} figcaption{font-size:10pt;color:#4a5
 <ol class="flow">
 <li><b>1. Type AF</b>A window with buttons opens.</li>
 <li><b>2. Basin</b>Press a shape and type its size.</li>
-<li><b>3. Items</b>Press Nozzle, Light or Pump and click where they go.</li>
+<li><b>3. Items</b>Press Nozzle, Light or another button and click where they go.</li>
 <li><b>4. Send</b>AquaFlow opens. Press Import.</li>
 </ol>
 <p>You do not need a template or layer names. The plugin does that for you.</p>
@@ -66,7 +66,7 @@ figure{margin:3mm 0 5mm;break-inside:avoid} figcaption{font-size:10pt;color:#4a5
 
 <div class="page"></div>
 <section class="step" style="border-top:0;padding-top:0"><div><h2>3. Add 8 nozzles in a circle</h2>
-<ol><li>Choose <b>In a circle</b>, then press <b>Nozzle</b>.</li><li>Pick a nozzle from the list and press <b>OK</b>. To find one quickly, type a word and press <b>Find</b>.</li>
+<ol><li>Choose <b>In a circle</b>, then press <b>Nozzle</b>.</li><li>Pick a nozzle from the list and press <b>OK</b>. To find one quickly, type a word and press <b>Find</b>. It searches all AquaFlow items.</li>
 <li>Type how many (8) and the diameter of the circle (4 metres). Press <b>OK</b>.</li><li>Click the middle of the basin.</li></ol></div>
 <div><img class="win" style="width:68mm;margin-bottom:3mm" src="img/choose.png" alt="List of nozzles"><img class="win" style="width:50mm" src="img/ring.png" alt="How many, and circle diameter"></div></section>
 
@@ -102,30 +102,33 @@ figure{margin:3mm 0 5mm;break-inside:avoid} figcaption{font-size:10pt;color:#4a5
 
 <h2>Change the drawing later</h2>
 <ol><li>Open the same AutoCAD drawing and make your changes.</li><li>Type <kbd>AF</kbd> and press <b>SEND TO AQUAFLOW</b> again.</li><li>In AquaFlow, choose <b>Update my design</b> and press <b>Import</b>.</li></ol>
-<p>Items that you moved are moved in AquaFlow, and new items are added. Nothing is doubled, and your control settings stay.</p>
-<div class="note"><p><b>Two things to do in AquaFlow yourself:</b> if you delete an item in AutoCAD, delete it in AquaFlow too. If you change an item to another type, change it in AquaFlow too.</p></div>
+<p>Items that you moved are moved in AquaFlow, and new items are added. If you changed an item to another type, AquaFlow 1.2.113 or newer changes it too. Nothing is doubled, and your control settings stay.</p>
+<div class="note"><p><b>One thing to do in AquaFlow yourself:</b> if you delete an item in AutoCAD, delete it in AquaFlow too.</p></div>
 
 <div class="page"></div>
 <h2>If you already have a drawing</h2>
 <p>You do not have to draw it again. The guide <i>Use your existing AutoCAD drawing with AquaFlow</i> shows every step. In short: open your drawing and type <kbd>AF</kbd>. First check the size at the bottom of the window. If it is wrong, change <b>This drawing is in</b> (for example from millimetres to metres).</p>
-<h3>Your pool is already drawn</h3>
-<ol><li>Press <b>I already drew it: click my outline</b>, then <b>OK</b>.</li><li>Click the line around the pool. If it is made of separate lines, click all of them. Press <kbd>Enter</kbd>.</li><li>Choose <b>Basin (the pool)</b>, press <b>OK</b>, and type the water depth.</li></ol>
-<section class="step" style="border:0;padding:0"><div><h3>Your nozzles or lights are already drawn</h3>
-<ol><li>Press <b>I already drew them: click one of my symbols</b>, then <b>OK</b>.</li><li>Click one symbol and press <kbd>Enter</kbd>.</li><li>Choose if you want all that look the same, or only the one you clicked.</li><li>Pick what it is, for example a nozzle, and press <b>OK</b>.</li></ol></div>
-<img class="win" style="width:66mm;margin-top:6mm" src="img/howmany.png" alt="Use all 3 that look the same"></section>
-<p>The plugin adds its own objects on top. Your own lines and symbols are not changed.</p>
+<section class="step" style="border:0;padding:0"><div>
+<ol><li>Press <b>CLICK IT AND SAY WHAT IT IS</b>, then <b>OK</b>.</li><li>Click one line or one symbol and press <kbd>Enter</kbd>.</li>
+<li>Choose which ones: everything connected to it, all that look the same, or only what you clicked.</li>
+<li>Say what it is: basin, pipe, land, nozzle, light or any other item. Press <b>OK</b>.</li></ol>
+<p>The plugin adds its own objects on top. Your own lines and symbols are not changed.</p></div>
+<img class="win" style="width:66mm" src="img/ex_which_jet.png" alt="All 12 that look the same"></section>
 
 <h2 style="margin-top:5mm">All the buttons</h2>
 <table class="b"><tr><th>Button</th><th>What it does</th></tr>
 <tr><td>Rectangle, Circle</td><td>Makes a basin with the size you type.</td></tr>
 <tr><td>Free shape</td><td>Click the corners of the basin one by one, then press Enter. The last side is closed for you.</td></tr>
 <tr><td>Island</td><td>Makes a dry area inside the basin.</td></tr>
-<tr><td>Nozzle, Light, Pump, Valve, Laser, Fire, Fog</td><td>Adds that kind of item.</td></tr>
-<tr><td>More...</td><td>Shows all AquaFlow items.</td></tr>
+<tr><td>CLICK IT AND SAY WHAT IT IS</td><td>Uses lines and symbols that are already in your drawing.</td></tr>
+<tr><td>Nozzle</td><td>Adds a fixed nozzle.</td></tr>
+<tr><td>1D, 2D, 3D nozzle</td><td>Adds a moving nozzle.</td></tr>
+<tr><td>Light, Laser, Pump, Valve, Flame, Fireworks, Fog, Air shooter</td><td>Adds that kind of item.</td></tr>
+<tr><td>All other items</td><td>Sensors, controls, filters, electrical and everything else. Change <b>Kind</b> to see each group.</td></tr>
 <tr><td>Pipe</td><td>Choose the kind and size, click along the pipe, then press Enter.</td></tr>
 <tr><td>Other depth</td><td>Marks a part of the basin that is deeper or less deep.</td></tr>
 <tr><td>Land</td><td>Adds grass, paving, soil, rock, sand or an audience area.</td></tr>
-<tr><td>Undo last step</td><td>Removes what you added in the last step.</td></tr></table>
+<tr><td>Undo last step</td><td>Takes back what you did in the last step.</td></tr></table>
 
 <div class="page"></div>
 <h2>If something goes wrong</h2>
@@ -135,7 +138,7 @@ figure{margin:3mm 0 5mm;break-inside:avoid} figcaption{font-size:10pt;color:#4a5
 <tr><td>The window comes back before you could click</td><td>Press the same button again.</td></tr>
 <tr><td>“First choose the unit of this drawing”</td><td>Choose millimetres, metres or another unit in “This drawing is in”.</td></tr>
 <tr><td>“There is no basin yet”</td><td>Make a basin first. AquaFlow needs at least one.</td></tr>
-<tr><td>“This outline has a gap”</td><td>Select all the lines around the pool, or draw over it with Free shape.</td></tr>
+<tr><td>“The lines do not close”</td><td>Choose “Close it for me” if the gap is small. If it is large, press Cancel and click all the lines around the pool.</td></tr>
 <tr><td>“AquaFlow Studio was not found on this PC”</td><td>Your drawing is still saved in Documents\AquaFlow Drawings. Open AquaFlow, choose Design, then Import CAD drawing, and pick that file.</td></tr>
 <tr><td>AquaFlow opens but does not show your drawing</td><td>In AquaFlow, choose Design, then Import CAD drawing, and pick the file in Documents\AquaFlow Drawings.</td></tr></table>
 

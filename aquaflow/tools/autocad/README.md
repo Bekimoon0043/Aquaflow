@@ -9,12 +9,12 @@ comes in as the exact AquaFlow item, with no mapping step.
 
 1. Open any drawing in AutoCAD (a new one or your own).
 2. Type `AF` and press Enter. A window opens. After each step it comes back.
-3. **Basin:** press Rectangle, Circle or Free shape and type the size in metres.
-   If the pool is already drawn, press *I already drew it* and click its outline.
-4. **Items:** choose *One by one*, *In a circle* or *In a line*, then press Nozzle, Light,
-   Pump … and click where they go. If your drawing already has symbols, press
-   *I already drew them* and click one; AquaFlow finds the others that look the same.
-5. Press **SEND TO AQUAFLOW**. AquaFlow opens and shows what is in the drawing. Press **Import**.
+3. **Already drawn?** Press *CLICK IT AND SAY WHAT IT IS*, click a line or symbol, choose which others belong
+   with it (connected, the same looking ones, the whole layer) and say what it is: basin, depth, land, pipe or any item.
+4. **Basin:** press Rectangle, Circle or Free shape and type the size in metres.
+5. **Items:** choose *One by one*, *In a circle* or *In a line*, then press Nozzle, 1D / 2D / 3D nozzle,
+   Light, Pump … and click where they go. *All other items* has every other catalogue item.
+6. Press **SEND TO AQUAFLOW**. AquaFlow opens and shows what is in the drawing. Press **Import**.
 
 No template and no layer names are needed. In a drawing you
 already have, the AquaFlow items and outlines stay tied to your own symbols and lines: when you
@@ -31,6 +31,7 @@ that file.
 |---|---|
 | `install-autocad-plugin.cmd` | Installs the plugin for the current Windows user (run it once) |
 | `aquaflow_easy.lsp` | `AF`, the window with all steps |
+| `aquaflow_assign.lsp` | *Click it and say what it is*: similar and connected objects, links to the user's own objects |
 | `aquaflow_tools.lsp` | The single plugin commands (AFLAYERS, AFITEM, AFCHECK, …) |
 | `aquaflow_items.lsp` | The layer table the plugin uses (generated) |
 | `aquaflow_export.lsp` | `AQFEXPORT`, the JSON block export (see the end of this page) |
@@ -56,7 +57,7 @@ The full layer list with explanations is in [docs/AQUAFLOW-CAD-LAYERS.md](../../
 
 Remove it with `install-autocad-plugin.cmd /uninstall`.
 
-Without installing: `APPLOAD` `aquaflow_items.lsp` first, then `aquaflow_tools.lsp` and `aquaflow_easy.lsp`.
+Without installing: `APPLOAD` `aquaflow_items.lsp` first, then `aquaflow_tools.lsp`, `aquaflow_easy.lsp` and `aquaflow_assign.lsp`.
 
 ## Single commands
 

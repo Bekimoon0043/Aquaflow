@@ -1,5 +1,15 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-15: AutoCAD plugin 1.2.0 — click anything in an existing drawing and say what it is; 1D/2D/3D nozzles have their own buttons (app 1.2.113)**
+
+- **Asked:** all nozzles and items of AquaFlow in the plugin (1D, 2D, 3D and others); use an existing AutoCAD file: click lines, assign what they are, select similar ones.
+- **Items:** the plugin already held all 893 catalogue items, but moving nozzles were hidden under "More…". New item window: Kind (24 groups, "Moving nozzles 1D / 2D / 3D" separate), Type, and a search over everything. New buttons: 1D, 2D, 3D nozzle, Fireworks, Air shooter, All other items. Groups come from the generated catalogue (`AF_PICK_GROUPS` in `cadLayerStandard.js`).
+- **New** `tools/autocad/aquaflow_assign.lsp`, button "CLICK IT AND SAY WHAT IT IS" (replaces the two "I already drew…" buttons): click → which ones (everything connected / all that look the same, also turned symbols made of loose lines / only the clicked ones / whole layer) → what is it (basin, island, depth, land, pipe with size, guide, measurement, any item, or nothing). Small gaps can be closed, items can be spread along a line, an earlier choice is replaced, Undo takes it all back. The user's own objects are never changed. Send follows later edits, now also for pipes and loose-line symbols.
+- **App 1.2.113:** "Update my design" now changes an item's type when it was changed in AutoCAD (`withCadType` in `cadExchange.js`; addresses kept, control review flagged). A type changed in AquaFlow is still kept.
+- **Verified:** frontend 2,324 tests passed; plugin file tests passed. AutoCAD 2024 on a hidden desktop, real windows: basin, island, land, pipe, nozzles, lights, pumps assigned in an existing drawing, then moved/copied/deleted/changed and sent three times; the older buttons too. In a hidden copy of the 1.2.113 build: import 20 items, update → 13 nozzles became "Symphony 3D".
+- **Installed on this PC:** AquaFlow 1.2.113 and plugin 1.2.0. Desktop: `AquaFlow-AutoCAD-Plugin-1.2.0.zip` (replaces 1.1.2) and both PDF guides.
+- **Not done / limits:** AutoCAD asks "Always Load" again for the new files; the tests loaded the code directly, not through that question. The highlight of the chosen objects could not be seen on the hidden desktop. Lines inside a block need EXPLODE. Items deleted in AutoCAD stay in AquaFlow after an update. Very large drawings not tried. `session-report.json` not written: drive E: is not connected.
+
 **2026-12-14 (15): Crossed Spires F2 music show — a camera track for the whole song (25 shots, smooth moves, cuts on the music)**
 
 - **Asked:** add camera movement to the F2 music show, smooth, shot like a professional cameraman.
