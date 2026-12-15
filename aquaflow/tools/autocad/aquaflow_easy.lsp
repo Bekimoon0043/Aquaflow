@@ -1,12 +1,12 @@
 ;;; aquaflow_easy.lsp -- AF: one window for everything
 ;;;
-;;; Type AF in any drawing. The window has four steps: basin, items, optional extras,
-;;; Send to AquaFlow. No template, layer name or other command is needed: sizes are typed
+;;; Type AF in any drawing. The window: use what is already drawn, basin, items, optional
+;;; extras, Send to AquaFlow. No template, layer name or other command is needed: sizes are typed
 ;;; in metres whatever the drawing unit is, and every object goes on its AF- layer.
-;;; The user's own objects are never changed: "already drawn" buttons add AquaFlow
-;;; objects on top of them.
+;;; The user's own objects are never changed: "click it and say what it is"
+;;; (aquaflow_assign.lsp) adds AquaFlow objects on top of them.
 ;;;
-;;; Needs aquaflow_items.lsp and aquaflow_tools.lsp (loaded before this file).
+;;; Needs aquaflow_items.lsp and aquaflow_tools.lsp (before this file) and aquaflow_assign.lsp.
 
 (vl-load-com)
 
@@ -98,29 +98,33 @@
     (setq s (vl-string-right-trim "." (vl-string-right-trim "0" s))))
   s)
 
-;; Choose a catalogue item. code: a family code, or nil for every family.
-(defun af:choose (code / dcl id items sel res)
+(setq *af:last-group* nil)
+
+;; Choose what something is. grp: the group shown first (see *af:groups*); site: also offer
+;; areas, pipes and lines (*af:site-picks*). Returns (layer key code label group type) or nil.
+(defun af:choose (grp site / dcl id groups all types items sel res)
+  (setq groups (append (if site *af:site-groups*) *af:groups*)
+        all (append (if site *af:site-picks*) *af:items*))
+  (if (not (assoc grp groups)) (setq grp (if (assoc *af:last-group* groups) *af:last-group* (car (car groups)))))
   (setq dcl (af:dcl-write
-    (append
-      (list (strcat "af_choose : dialog { label = \""
-                    (if code (cadr (af:family-by-code code)) "All AquaFlow items") " - choose one\";"))
-      (if code nil '("  : popup_list { key = \"fam\"; label = \"Kind\"; width = 50; }"))
-      '("  : row {"
-        "    : edit_box { key = \"find\"; label = \"Search\"; edit_width = 30; }"
+    (cons (strcat "af_choose : dialog { label = \"" (if site "What is it?" "Choose an AquaFlow item") "\";")
+      '("  : popup_list { key = \"grp\"; label = \"Kind\"; width = 60; }"
+        "  : popup_list { key = \"typ\"; label = \"Type\"; width = 60; }"
+        "  : row {"
+        "    : edit_box { key = \"find\"; label = \"Search everything\"; edit_width = 30; }"
         "    : button { key = \"go\"; label = \"Find\"; fixed_width = true; }"
         "  }"
-        "  : list_box { key = \"items\"; height = 20; width = 70; }"
+        "  : list_box { key = \"items\"; height = 20; width = 76; }"
         "  errtile;"
         "  ok_cancel;"
         "}"))))
   (setq id (load_dialog dcl))
   (if (new_dialog "af_choose" id)
     (progn
-      (if (not code)
-        (af:fill-list "fam" (mapcar 'cadr *af:families*)
-          (if *af:last-item* (vl-position (af:family-by-code (caddr *af:last-item*)) *af:families*) 0)))
-      (af:choose-fill)
-      (if (not code) (action_tile "fam" "(set_tile \"find\" \"\") (af:choose-fill)"))
+      (af:fill-list "grp" (mapcar 'cadr groups) (vl-position (assoc grp groups) groups))
+      (af:choose-types)
+      (action_tile "grp" "(setq grp (car (nth (atoi $value) groups))) (set_tile \"find\" \"\") (af:choose-types)")
+      (action_tile "typ" "(set_tile \"find\" \"\") (af:choose-fill)")
       (action_tile "find" "(af:choose-fill)")
       (action_tile "go" "(af:choose-fill)")
       (action_tile "items" "(setq sel (atoi $value)) (if (= $reason 4) (done_dialog 1))")
@@ -128,22 +132,33 @@
       (setq res (start_dialog))))
   (unload_dialog id)
   (vl-file-delete dcl)
-  (if (= res 1) (setq *af:last-item* (nth sel items))))
+  (if (= res 1) (progn (setq *af:last-group* grp) (setq *af:last-item* (nth sel items)))))
 
-;; runs inside af:choose
-(defun af:choose-fill (/ find words)
-  (setq find (vl-string-trim " " (strcase (get_tile "find"))))
-  (setq words (vl-remove "" (af:split find " ")))
+;; these two run inside af:choose
+(defun af:choose-types ()
+  (setq types nil)
+  (foreach it all
+    (if (and (= (nth 4 it) grp) (not (member (nth 5 it) types))) (setq types (cons (nth 5 it) types))))
+  (setq types (reverse types))
+  (af:fill-list "typ" (if (cdr types) (cons "All types" types) '("All types")) 0)
+  (mode_tile "typ" (if (cdr types) 0 1))
+  (af:choose-fill))
+
+(defun af:choose-fill (/ words typ)
+  (setq words (vl-remove "" (af:split (vl-string-trim " " (strcase (get_tile "find"))) " "))
+        typ (atoi (get_tile "typ")))
   (setq items
     (vl-remove-if-not
       '(lambda (it)
-         (and (cond (code (= (caddr it) code))
-                    (words T)                     ; a search without a family looks everywhere
-                    (T (= (caddr it) (car (nth (atoi (get_tile "fam")) *af:families*)))))
-              (vl-every '(lambda (w) (vl-string-search w (strcase (strcat (nth 3 it) " " (car it))))) words)))
-      *af:items*))
+         (if words                                  ; a search looks in every kind
+           (vl-every '(lambda (w) (vl-string-search w
+                                    (strcase (strcat (nth 3 it) " " (car it) " " (nth 5 it) " " (cadr (assoc (nth 4 it) groups))))))
+                     words)
+           (and (= (nth 4 it) grp) (or (= typ 0) (= (nth 5 it) (nth (1- typ) types))))))
+      all))
   (setq sel (cond ((vl-position *af:last-item* items)) (0)))
-  (af:fill-list "items" (mapcar '(lambda (it) (nth 3 it)) items) sel)
+  (af:fill-list "items"
+    (mapcar '(lambda (it) (if words (strcat (nth 3 it) "   [" (cadr (assoc (nth 4 it) groups)) "]") (nth 3 it))) items) sel)
   (set_tile "error" (if items "" "Nothing found. Try a shorter word.")))
 
 ;;; ------------------------------------------------------- drawing helpers --
@@ -259,8 +274,8 @@
     (setq out (cons (list (trans (mapcar '(lambda (p q) (+ p (* f (- q p)))) a b) 1 0) 0.0) out)))
   (reverse out))
 
-(defun af:do-items (code / it v c a b pt n)
-  (if (setq it (af:choose code))
+(defun af:do-items (grp / it v c a b pt n)
+  (if (setq it (af:choose grp nil))
     (cond
       ((= *af:how* "ring")
        (if (and (setq v (af:form "Items in a circle"
@@ -278,119 +293,11 @@
                                          (itoa n) " placed): ")))
          (setq n (+ n (car (af:place-many it (list (list (trans pt 1 0) 0.0)))))))))))
 
-;;; ----------------------------------------------- things already drawn --
-
-(defun af:block-name (e / r)
-  (setq r (vl-catch-all-apply 'vla-get-EffectiveName (list (vlax-ename->vla-object e))))
-  (if (vl-catch-all-error-p r) (cdr (assoc 2 (entget e))) r))
-
-;; two symbols count as the same: same block, or same layer and size
-(defun af:symbol-id (e / ed ty)
-  (setq ed (entget e) ty (cdr (assoc 0 ed)))
-  (cond ((= ty "INSERT") (strcat "B:" (strcase (af:block-name e))))
-        ((= ty "CIRCLE") (strcat "C:" (cdr (assoc 8 ed)) ":" (rtos (cdr (assoc 40 ed)) 2 3)))
-        (T (strcat "P:" (cdr (assoc 8 ed))))))
-
-(defun af:ss-list (ss / i out)
-  (setq i 0)
-  (if ss (repeat (sslength ss) (setq out (cons (ssname ss i) out) i (1+ i))))
-  (reverse out))
-
-(defun af:own-object-p (e) (not (wcmatch (strcase (cdr (assoc 8 (entget e)))) "AF-*")))
-
-(defun af:symbol-place (e / ed)
-  (setq ed (entget e))
-  (list (if (= (cdr (assoc 0 ed)) "POINT") (cdr (assoc 10 ed)) (trans (cdr (assoc 10 ed)) e 0))
-        (if (= (cdr (assoc 0 ed)) "INSERT") (* 180.0 (/ (cdr (assoc 50 ed)) pi)) 0.0)))
-
-;; AQUAFLOW strings that tie an item to the user's own symbol (see af:follow)
-(defun af:link (e all) (list (strcat "src=" (cdr (assoc 5 (entget e)))) (strcat "sym=" (af:symbol-id e)) (if all "all=1" "all=0")))
-
-(defun af:do-convert (/ picked ids same use it r filter linked chosen all)
-  (af:follow)
-  (setq filter '((0 . "INSERT,CIRCLE,POINT")))
-  (af:hint "After OK: click ONE of your symbols (for example one nozzle), then press ENTER.\n\nAquaFlow finds the others that look the same.")
-  ;; an AquaFlow item on top of the user's symbol stands for that symbol
-  (setq picked (vl-remove nil (mapcar '(lambda (e) (if (af:own-object-p e) e (af:alive (af:xget e "src")))) (af:ss-list (ssget filter)))))
-  (if (not picked)
-    (alert "No symbol was selected.\n\nClick a block, a circle or a point that shows where an item is.")
-    (progn
-      (foreach e picked (if (not (member (af:symbol-id e) ids)) (setq ids (cons (af:symbol-id e) ids))))
-      (setq same (vl-remove-if-not '(lambda (e) (and (af:own-object-p e) (member (af:symbol-id e) ids)))
-                   (af:ss-list (ssget "_X" (append filter '((410 . "Model")))))))
-      (setq use (if (> (length same) (length picked))
-                  (af:form "How many?"
-                    (list (list "w" "Use" "list" 0
-                                (list (strcat "All " (itoa (length same)) " that look the same")
-                                      (strcat "Only the " (itoa (length picked)) " I clicked")))))
-                  '(("w" . 1))))
-      (if (and use (setq it (af:choose nil)))
-        (progn
-          (setq all (= 0 (af:val "w" use)) chosen (if all same picked) linked (af:linked-sources))
-          (setq r (af:place-many it (mapcar '(lambda (e) (append (af:symbol-place e) (list (af:link e all))))
-                                            (vl-remove-if '(lambda (e) (member (cdr (assoc 5 (entget e))) linked)) chosen))))
-          (setq r (list (car r) (- (length chosen) (car r))))
-          (alert (strcat (itoa (car r)) " x " (nth 3 it) " added on top of your symbols."
-                         (if (> (cadr r) 0) (strcat "\n" (itoa (cadr r)) " already had an AquaFlow item.") "")
-                         "\n\nYour own drawing was not changed.")))))))
-
-;; (label layer xdata)
+;; (label layer)
 (setq *af:areas*
   '(("Basin (the pool)" "AF-BASIN") ("Island inside a basin" "AF-BASIN-ISLAND")
     ("Grass" "AF-LAND-GRASS") ("Paving" "AF-LAND-PAVING") ("Planting soil" "AF-LAND-SOIL")
     ("Rock or gravel" "AF-LAND-ROCK") ("Sand" "AF-LAND-SAND") ("Audience area" "AF-LAND-AUDIENCE")))
-
-(defun af:corners (e) (cond ((cdr (assoc 90 (entget e)))) (0)))
-
-;; a curve AquaFlow can use as an area: closed, or a polyline that can simply be closed
-(defun af:area-ok-p (e)
-  (or (vlax-curve-isClosed e)
-      (and (= (cdr (assoc 0 (entget e))) "LWPOLYLINE") (>= (af:corners e) 3))))
-
-(defun af:new-since (mark / e out)
-  (setq e (if mark (entnext mark) (entnext)))
-  (while e                             ; entnext also walks through the parts of a block or old polyline
-    (if (not (member (cdr (assoc 0 (entget e))) '("ATTRIB" "VERTEX" "SEQEND"))) (setq out (cons e out)))
-    (setq e (entnext e)))
-  out)
-
-;; copies on an AF- layer; separate lines and arcs are joined into one outline (1 cm gaps allowed)
-(defun af:copy-outlines (shapes layer / mark o ss loose new old)
-  (af:ensure-layer layer (af:layer-color layer))
-  (setq mark (entlast) ss (ssadd))
-  (foreach e shapes
-    (setq o (vla-Copy (vlax-ename->vla-object e)))
-    (vla-put-Layer o layer)
-    (vla-put-Color o 256)
-    (if (member (cdr (assoc 0 (entget e))) '("LINE" "ARC"))
-      (setq loose T ss (ssadd (vlax-vla-object->ename o) ss))
-      (if (not (vlax-curve-isClosed e)) (setq ss (ssadd (vlax-vla-object->ename o) ss)))))
-  (if (and loose (> (sslength ss) 1))
-    (progn
-      (setq old (getvar "PEDITACCEPT"))
-      (setvar "PEDITACCEPT" 1)
-      (command "_.PEDIT" "_M" ss "" "_J" (af:metres 0.01) "")
-      (setvar "PEDITACCEPT" old)))
-  (setq new (af:new-since mark))
-  (if (vl-every 'af:area-ok-p new)
-    (progn (foreach e new (af:close e)) new)
-    (progn (foreach e new (entdel e)) nil)))
-
-(defun af:do-use-shape (/ shapes v area made)
-  (af:hint "After OK: click the outline you already drew, then press ENTER.\n\nIf it is made of separate lines, click all of them.")
-  (setq shapes (vl-remove-if-not 'af:own-object-p
-                 (af:ss-list (ssget '((0 . "LWPOLYLINE,POLYLINE,CIRCLE,ELLIPSE,SPLINE,LINE,ARC"))))))
-  (cond
-    ((not shapes) (alert "No outline was selected.\n\nClick the line around your basin, then press ENTER."))
-    ((not (setq v (af:form "What is this outline?" (list (list "a" "It is" "list" 0 (mapcar 'car *af:areas*)))))) nil)
-    ((not (setq area (nth (af:val "a" v) *af:areas*) made (af:copy-outlines shapes (cadr area))))
-     (alert "This outline has a gap, so AquaFlow cannot see where it ends.\n\nSelect ALL lines around it, or draw over it with Free shape."))
-    (T (if (= (cadr area) "AF-BASIN")
-         (if (setq v (af:form "Basin depth" '(("z" "Water depth (metres)" "num" "0.8"))))
-           (foreach e made (af:set-xdata e (af:pool-xdata (af:val "z" v))))))
-       (af:link-outline made shapes)
-       (af:remember made)
-       (alert (strcat "Done: " (car area) ".\n\nYour own drawing was not changed.")))))
 
 ;;; -------------------------------------------------------- steps 1 and 3 --
 
@@ -442,127 +349,23 @@
                                     (itoa (nth (af:val "d" v) *af:pipe-sizes*)))))
       (af:remember (list e)))))
 
+;; A step is a list of: a new object, ("del" object) or ("item" object its-old-item its-old-strings).
 (defun af:do-undo (/ n)
   (if *af:made*
     (progn
       (setq n 0)
-      (foreach e (car *af:made*) (if (and e (entget e)) (progn (entdel e) (setq n (1+ n)))))
+      (foreach x (car *af:made*)
+        (cond
+          ((null x))
+          ((= (type x) 'ENAME) (if (entget x) (progn (entdel x) (setq n (1+ n)))))
+          ((= (car x) "del") (if (not (entget (cadr x))) (progn (entdel (cadr x)) (setq n (1+ n)))))
+          ((entget (cadr x))
+           (if (and (caddr x) (/= (af:layer (cadr x)) (car (caddr x)))) (af:change-item (cadr x) (caddr x)))
+           (af:xset (cadr x) (cadddr x))
+           (setq n (1+ n)))))
       (setq *af:made* (cdr *af:made*))
-      (princ (strcat "\nAquaFlow: removed the last step (" (itoa n) " object(s)).")))
+      (princ (strcat "\nAquaFlow: the last step was undone (" (itoa n) " object(s)).")))
     (alert "There is nothing to undo in this window.")))
-
-;;; -------------------------------------------- following the user's drawing --
-;; An item made from the user's own symbol carries src=<handle of that symbol>, sym=<what it
-;; looks like> and all=1 when the user chose "all that look the same". An outline copied from
-;; the user's lines carries src=<their handles> and fp=<their size and place>. af:follow (run on
-;; Send) moves, removes, adds and re-copies the AquaFlow objects, so the user edits only their
-;; own drawing.
-
-(defun af:xstrings (e / x)
-  (setq x (cdr (assoc -3 (entget e '("AQUAFLOW")))))
-  (if x (vl-remove nil (mapcar '(lambda (p) (if (= 1000 (car p)) (cdr p))) (cdar x)))))
-
-;; all values of key=... (a long list is kept in several strings)
-(defun af:xvalues (e key / n)
-  (setq n (strlen key))
-  (vl-remove nil (mapcar '(lambda (s) (if (= (strcase (strcat key "=")) (strcase (substr s 1 (1+ n)))) (substr s (+ n 2))))
-                         (af:xstrings e))))
-(defun af:xget (e key) (car (af:xvalues e key)))
-
-;; set the strings; nil removes the AQUAFLOW data
-(defun af:xset (e strings)
-  (if strings (af:set-xdata e strings)
-    (entmod (append (entget e) (list (list -3 (list "AQUAFLOW")))))))
-
-;; pairs: ((key . value) ...); a nil value removes the key
-(defun af:xput (e pairs / keys)
-  (setq keys (mapcar '(lambda (p) (strcase (strcat (car p) "="))) pairs))
-  (af:xset e (append
-    (vl-remove-if '(lambda (s) (vl-some '(lambda (k) (= k (strcase (substr s 1 (strlen k))))) keys)) (af:xstrings e))
-    (vl-remove nil (mapcar '(lambda (p) (if (cdr p) (strcat (car p) "=" (cdr p)))) pairs)))))
-
-(defun af:alive (h / e) (if (and h (setq e (handent h)) (entget e)) e))
-
-(defun af:af-items () (af:ss-list (ssget "_X" '((410 . "Model") (0 . "INSERT") (2 . "AF_FIXTURE")))))
-
-;; handles of the user's symbols that already have an AquaFlow item
-(defun af:linked-sources () (vl-remove nil (mapcar '(lambda (e) (af:xget e "src")) (af:af-items))))
-
-;; size and place of the user's lines, to see that they changed
-(defun af:fingerprint (shapes / len xy p)
-  (setq len 0.0 xy 0.0)
-  (foreach e shapes
-    (setq len (+ len (vlax-curve-getDistAtParam e (vlax-curve-getEndParam e))))
-    (foreach p (list (vlax-curve-getStartPoint e) (vlax-curve-getEndPoint e)
-                     (vlax-curve-getPointAtParam e (/ (+ (vlax-curve-getStartParam e) (vlax-curve-getEndParam e)) 2.0)))
-      (setq xy (+ xy (car p) (* 3.0 (cadr p))))))
-  (strcat (rtos len 2 3) "/" (rtos xy 2 3)))
-
-;; handles in strings of at most 200 characters
-(defun af:src-strings (shapes / out cur h)
-  (setq cur "")
-  (foreach e shapes
-    (setq h (cdr (assoc 5 (entget e))))
-    (if (> (+ (strlen cur) (strlen h)) 200) (setq out (cons cur out) cur ""))
-    (setq cur (if (= cur "") h (strcat cur " " h))))
-  (reverse (cons cur out)))
-
-(defun af:link-outline (made shapes / pairs)
-  (setq pairs (cons (cons "fp" (af:fingerprint shapes)) (mapcar '(lambda (s) (cons "src" s)) (af:src-strings shapes))))
-  (foreach e made
-    (af:xset e (append (vl-remove-if '(lambda (s) (wcmatch (strcase s) "SRC=*,FP=*")) (af:xstrings e))
-                       (mapcar '(lambda (p) (strcat (car p) "=" (cdr p))) pairs)))))
-
-;; Returns (moved removed added outlines-updated outlines-removed outlines-not-updated).
-(defun af:follow (/ moved removed added redone gone stuck seen want src s pl old d r key g groups alive made keep)
-  (setq moved 0 removed 0 added 0 redone 0 gone 0 stuck 0)
-  ;; items
-  (foreach e (af:af-items)
-    (if (setq src (af:xget e "src"))
-      (cond
-        ((member src seen) (af:xput e '(("src") ("sym") ("all"))))   ; a copy of an item stands on its own
-        ((not (setq s (af:alive src))) (entdel e) (setq removed (1+ removed)))
-        (T
-         (setq seen (cons src seen) pl (af:symbol-place s) old (af:symbol-place e))
-         (if (not (equal (car pl) (car old) (af:metres 0.001)))
-           (vla-Move (vlax-ename->vla-object e) (vlax-3d-point (car old)) (vlax-3d-point (car pl))))
-         (if (> (abs (setq d (- (cadr pl) (cadr old)))) 0.01)
-           (vla-Rotate (vlax-ename->vla-object e) (vlax-3d-point (car pl)) (* pi (/ d 180.0))))
-         (if (or (not (equal (car pl) (car old) (af:metres 0.001))) (> (abs d) 0.01)) (setq moved (1+ moved)))
-         (if (and (= (af:xget e "all") "1") (setq r (af:resolve-layer (cdr (assoc 8 (entget e))))))
-           (if (not (member (cons (af:xget e "sym") (cadr r)) want)) (setq want (cons (cons (af:xget e "sym") (cadr r)) want))))))))
-  ;; new copies of symbols the user chose "all that look the same" for
-  (if want
-    (foreach s (af:ss-list (ssget "_X" '((410 . "Model") (0 . "INSERT,CIRCLE,POINT"))))
-      (if (and (af:own-object-p s) (not (member (cdr (assoc 5 (entget s))) seen))
-               (setq key (cdr (assoc (af:symbol-id s) want))))
-        (setq added (+ added (car (af:place-many (af:item-by-key key) (list (append (af:symbol-place s) (list (af:link s T)))))))
-              seen (cons (cdr (assoc 5 (entget s))) seen)))))
-  ;; outlines
-  (foreach e (af:ss-list (ssget "_X" '((410 . "Model") (0 . "LWPOLYLINE,CIRCLE,POLYLINE,ELLIPSE,SPLINE") (8 . "AF-*"))))
-    (if (setq g (af:xvalues e "src"))
-      (if (setq r (assoc g groups)) (setq groups (subst (append r (list e)) r groups)) (setq groups (cons (list g e) groups)))))
-  (foreach grp groups
-    (setq alive (vl-remove nil (mapcar 'af:alive (apply 'append (mapcar '(lambda (x) (af:split x " ")) (car grp))))))
-    (cond
-      ((not alive) (foreach e (cdr grp) (entdel e)) (setq gone (1+ gone)))
-      ((= (af:fingerprint alive) (af:xget (cadr grp) "fp")))
-      ((setq made (af:copy-outlines alive (cdr (assoc 8 (entget (cadr grp))))))
-       (setq keep (vl-remove-if '(lambda (s) (wcmatch (strcase s) "SRC=*,FP=*")) (af:xstrings (cadr grp))))
-       (foreach e made (af:xset e keep))
-       (af:link-outline made alive)
-       (foreach e (cdr grp) (entdel e))
-       (setq redone (1+ redone)))
-      (T (setq stuck (1+ stuck)))))
-  (list moved removed added redone gone stuck))
-
-(defun af:follow-text (f / parts)
-  (foreach p (reverse (list (list (nth 0 f) " moved") (list (nth 1 f) " removed") (list (nth 2 f) " added")
-                            (list (nth 3 f) " outline(s) updated") (list (nth 4 f) " outline(s) removed")))
-    (if (> (car p) 0) (setq parts (cons (strcat (itoa (car p)) (cadr p)) parts))))
-  (strcat (if parts (strcat "\n\nYour changes in the drawing were followed: " (af:join parts ", ") ".") "")
-          (if (> (nth 5 f) 0) (strcat "\n\n" (itoa (nth 5 f)) " outline(s) could not be updated because of a gap."
-                                      " Use \"I already drew it\" again.") "")))
 
 ;;; ------------------------------------------------------------------ send --
 
@@ -654,7 +457,7 @@
   (setq n (af:totals))
   (cond
     ((= 0 (car n))
-     (alert "There is no basin yet.\n\nDo step 1 first: draw the basin, or use an outline you already drew."))
+     (alert "There is no basin yet.\n\nDo step 1 first: draw the basin, or click your own lines and say they are the basin."))
     ((progn (af:stamp-ids) (not (setq path (af:write-dwg (af:send-path)))))
      (alert "The file for AquaFlow could not be saved.\n\nClose other copies of it and try again."))
     ((findfile *af:app-exe*)
@@ -671,6 +474,9 @@
 (defun af:main-lines ()
   '("af_main : dialog { label = \"AquaFlow - draw your fountain\";"
     "  : text { key = \"status\"; width = 66; }"
+    "  : boxed_column { label = \"Already drawn in this drawing?\";"
+    "    : button { key = \"assign\"; label = \"CLICK IT AND SAY WHAT IT IS\"; }"
+    "  }"
     "  : boxed_column { label = \"1.  Basin (the pool)\";"
     "    : row {"
     "      : button { key = \"rect\";   label = \"Rectangle\"; }"
@@ -678,7 +484,6 @@
     "      : button { key = \"free\";   label = \"Free shape\"; }"
     "      : button { key = \"island\"; label = \"Island\"; }"
     "    }"
-    "    : button { key = \"useshape\"; label = \"I already drew it: click my outline\"; }"
     "  }"
     "  : boxed_column { label = \"2.  Fountain items\";"
     "    : radio_row { key = \"how\";"
@@ -688,17 +493,23 @@
     "    }"
     "    : row {"
     "      : button { key = \"i_NOZ\"; label = \"Nozzle\"; }"
+    "      : button { key = \"i_M1\"; label = \"1D nozzle\"; }"
+    "      : button { key = \"i_M2\"; label = \"2D nozzle\"; }"
+    "      : button { key = \"i_M3\"; label = \"3D nozzle\"; }"
+    "    }"
+    "    : row {"
     "      : button { key = \"i_LGT\"; label = \"Light\"; }"
+    "      : button { key = \"i_LSR\"; label = \"Laser\"; }"
     "      : button { key = \"i_PMP\"; label = \"Pump\"; }"
     "      : button { key = \"i_VLV\"; label = \"Valve\"; }"
     "    }"
     "    : row {"
-    "      : button { key = \"i_LSR\"; label = \"Laser\"; }"
-    "      : button { key = \"i_FIR\"; label = \"Fire\"; }"
+    "      : button { key = \"i_FIR\"; label = \"Flame\"; }"
+    "      : button { key = \"i_PYR\"; label = \"Fireworks\"; }"
     "      : button { key = \"i_FOG\"; label = \"Fog\"; }"
-    "      : button { key = \"i_ALL\"; label = \"More...\"; }"
+    "      : button { key = \"i_FX\"; label = \"Air shooter\"; }"
     "    }"
-    "    : button { key = \"convert\"; label = \"I already drew them: click one of my symbols\"; }"
+    "    : button { key = \"i_ALL\"; label = \"All other items: sensors, controls, filters, electrical ...\"; }"
     "  }"
     "  : boxed_row { label = \"3.  Extra (you can skip this)\";"
     "    : button { key = \"pipe\";  label = \"Pipe\"; }"
@@ -743,15 +554,15 @@
   (if (if *af:pos* (new_dialog "af_main" id "" *af:pos*) (new_dialog "af_main" id))
     (progn
       (set_tile "status"
-        (if (= 0 (apply '+ n)) "Start with step 1. After each step this window comes back."
+        (if (= 0 (apply '+ n)) "Click what is already drawn, or start with step 1. This window comes back."
           (strcat "In this drawing: " (af:count-text (car n) "basin" "basins") ", "
                   (af:count-text (cadr n) "item" "items") ", " (af:count-text (caddr n) "extra" "extras") ".")))
       (set_tile "how" *af:how*)
       (af:fill-list "unit" (append (if blank '("- choose -")) (mapcar 'car *af:units*)) (cond ((af:unit-index)) (0)))
       (set_tile "size" (af:size-text))
       (action_tile "unit" "(af:set-unit (atoi $value))")
-      (foreach k '("rect" "circle" "free" "island" "useshape" "i_NOZ" "i_LGT" "i_PMP" "i_VLV" "i_LSR" "i_FIR"
-                   "i_FOG" "i_ALL" "convert" "pipe" "depth" "land" "send" "undo")
+      (foreach k '("rect" "circle" "free" "island" "assign" "i_NOZ" "i_M1" "i_M2" "i_M3" "i_LGT" "i_LSR"
+                   "i_PMP" "i_VLV" "i_FIR" "i_PYR" "i_FOG" "i_FX" "i_ALL" "pipe" "depth" "land" "send" "undo")
         (action_tile k "(af:press $key)"))
       (action_tile "cancel" "(setq *af:how* (get_tile \"how\")) (setq *af:pos* (done_dialog 0))")
       (start_dialog)))
@@ -765,10 +576,9 @@
     ((= act "circle") (af:do-basin 0))
     ((= act "free") (af:do-basin 2))
     ((= act "island") (af:do-island))
-    ((= act "useshape") (af:do-use-shape))
-    ((= act "i_ALL") (af:do-items nil))
+    ((= act "assign") (af:do-assign))
+    ((= act "i_ALL") (af:do-items "SNS"))
     ((wcmatch act "i_*") (af:do-items (substr act 3)))
-    ((= act "convert") (af:do-convert))
     ((= act "pipe") (af:do-pipe))
     ((= act "depth") (af:do-depth))
     ((= act "land") (af:do-land))

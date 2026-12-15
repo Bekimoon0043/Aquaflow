@@ -1,4 +1,4 @@
-AQUAFLOW PLUGIN FOR AUTOCAD (version 1.1.2)
+AQUAFLOW PLUGIN FOR AUTOCAD (version 1.2.0)
 
 You need: Windows and full AutoCAD 2018 or newer (not AutoCAD LT).
 Made and tested with AutoCAD 2024. Other versions are not tested yet.

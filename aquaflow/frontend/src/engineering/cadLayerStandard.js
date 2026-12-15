@@ -64,6 +64,24 @@ export const AF_FAMILIES = [
 const FAMILY_BY_CODE = new Map(AF_FAMILIES.map(f => [f.code, f]));
 const FAMILY_BY_CATEGORY = new Map(AF_FAMILIES.map(f => [f.category, f]));
 
+/**
+ * Groups of the AutoCAD plugin's item list, in the order they are shown. They only help to find
+ * an item: layers and families are not affected. Moving nozzles are split by their axes.
+ */
+export const AF_PICK_GROUPS = [
+  ["NOZ", "Nozzles (fixed)"], ["M1", "Moving nozzles 1D"], ["M2", "Moving nozzles 2D"], ["M3", "Moving nozzles 3D"],
+  ["LGT", "Lights"], ["LSR", "Lasers"], ["FIR", "Flame"], ["PYR", "Fireworks and stage effects"], ["FOG", "Fog and mist"],
+  ["FX", "Air shooters and effects"], ["FLO", "Floating fountains"], ["PRJ", "Projectors"], ["PMP", "Pumps"], ["VLV", "Valves"],
+  ["AIR", "Compressed air"], ["MOT", "Other motion drives"], ["SNS", "Sensors"], ["CTL", "Controls"], ["PWR", "Power supplies"],
+  ["ELE", "Electrical"], ["FLT", "Filters"], ["WTR", "Water treatment"], ["HYD", "Hydraulic accessories"], ["SAF", "Safety"],
+].map(([code, label]) => ({ code, label }));
+
+/** The list group of an item: its family, or M1 / M2 / M3 for 1D / 2D / 3D motion. */
+export function afPickGroup(item) {
+  const axes = item.code === "MOT" && /_([123])d_/.exec(item.key);
+  return axes ? `M${axes[1]}` : item.code;
+}
+
 /** AquaFlow pipe types (PipePropertiesPanel keys) and their layer words. */
 export const AF_PIPE_TYPES = [
   { word: "SUPPLY", pipeType: "supply", label: "Supply", color: 5 },
@@ -109,13 +127,13 @@ function buildItemLayers() {
     const name = `${AF_PREFIX}${family.code}-${stripFamilyWord(f.key, family).toUpperCase()}`;
     if (used.has(name)) { pending.push({ f, family }); continue; }
     used.add(name);
-    items.push({ name, key: f.key, code: family.code, category: f.category, label: f.label, color: family.color });
+    items.push({ name, key: f.key, code: family.code, category: f.category, label: f.label, type: f.family || "", color: family.color });
   }
   for (const { f, family } of pending) {
     let name = `${AF_PREFIX}${family.code}-${f.key.toUpperCase()}`;
     for (let n = 2; used.has(name); n++) name = `${AF_PREFIX}${family.code}-${f.key.toUpperCase()}_${n}`;
     used.add(name);
-    items.push({ name, key: f.key, code: family.code, category: f.category, label: f.label, color: family.color });
+    items.push({ name, key: f.key, code: family.code, category: f.category, label: f.label, type: f.family || "", color: family.color });
   }
   return items;
 }

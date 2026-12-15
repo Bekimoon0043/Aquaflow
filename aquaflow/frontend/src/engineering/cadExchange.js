@@ -4,6 +4,7 @@ import { createDefaultEngineeringProject } from "./engineeringProject";
 import { geometryForPoolType, polygonArea, pointInGeometry } from "./poolGeometry";
 import { basinToGeometry, legacyFromBasins, reconcileBasins, scopeDepthZones, tessellateGeometry } from "./basins";
 import { getDefaultEngineering, FIXTURE_LIBRARY } from "../data/fixtureLibrary";
+import { replaceFixtureType } from "./fixtureTypeReplacement";
 import { resolveFixtureGroup } from "../hooks/fixtureTypeMap";
 import { cadFrame, cadToPlan, planToCad, cadRotationToPlan } from "./geometryContract";
 import { createCadUnderlay, createCadUnderlayFromEntities } from "./cadUnderlay";
@@ -420,6 +421,19 @@ export function clientCadUnderlay(parsed, options = {}) {
 
 const PLUGIN_ID = /^cad-[0-9a-f]{8}-[0-9a-f]+$/i; // stamped by "Send to AquaFlow": cad-<drawing>-<handle>
 
+/**
+ * The type chosen in AquaFlow normally survives an update. Only when the plugin moved the symbol to
+ * another item layer since the last import was the item changed in AutoCAD: then the type follows.
+ * Addresses are kept and a changed control footprint is flagged (replaceFixtureType).
+ */
+function withCadType(old, f) {
+  const changedInCad = /^(import-)?cad-[0-9a-f]{8}-/i.test(String(old.id)) && old.cadLayer && f.cadLayer !== old.cadLayer
+    && f.type !== old.type && knownTypes.has(f.type);
+  if (!changedInCad) return structuredClone(old);
+  const { fixtures: [next] } = replaceFixtureType([structuredClone(old)], old.id, f.type);
+  return old.groupId === resolveFixtureGroup(old.type) ? { ...next, groupId: resolveFixtureGroup(f.type) } : next;
+}
+
 /** The current fixture id an imported AQUAFLOW id belongs to (items added by an update are "import-<id>"). */
 export function matchCadIdentity(aquaflowId, currentIds) {
   if (aquaflowId == null || aquaflowId === "") return null;
@@ -457,7 +471,7 @@ export function applyCadImport(current, preview, options = {}) {
     if (f.cadHandle) cad.cadHandle = String(f.cadHandle);
     if (f.cadBlock) cad.cadBlock = String(f.cadBlock);
     if (f.cadFields && Object.keys(f.cadFields).length) cad.cadFields = structuredClone(f.cadFields);
-    const fixture = { ...(old ? structuredClone(old) : { id: updateExisting ? `import-${f.id}` : f.id,
+    const fixture = { ...(old ? withCadType(old, f) : { id: updateExisting ? `import-${f.id}` : f.id,
       type, groupId: resolveFixtureGroup(type), zone: "medium", z: 0,
       engineering: { ...getDefaultEngineering(type), plcChannel: null, group: "", icanGroup: null, icanChannel: null, mappingStatus: "commissioning-required" } }),
       x: f.x, y: f.y, rotation: f.rotation, label: String(f.label), cadLayer: f.cadLayer, ...cad };

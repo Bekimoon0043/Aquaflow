@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 PLUGIN = Path(__file__).resolve().parents[2] / "tools" / "autocad"
-FILES = ["aquaflow_items.lsp", "aquaflow_tools.lsp", "aquaflow_easy.lsp", "aquaflow_export.lsp"]
+FILES = ["aquaflow_items.lsp", "aquaflow_tools.lsp", "aquaflow_easy.lsp", "aquaflow_assign.lsp", "aquaflow_export.lsp"]
 
 
 def lisp_code(text: str) -> str:

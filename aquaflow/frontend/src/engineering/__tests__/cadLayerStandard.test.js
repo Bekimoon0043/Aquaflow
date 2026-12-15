@@ -11,7 +11,7 @@ import { FIXTURE_LIBRARY } from "../../data/fixtureLibrary";
 import { LAND_SURFACE_TYPES } from "../siteSurfaces";
 import { DEFAULT_DEPTH_ZONES } from "../engineeringProject";
 import {
-  AF_ITEM_LAYERS, AF_FAMILY_LAYERS, AF_SITE_LAYERS, afLayerStandard, resolveAfLayer, afItemForSymbol, afLayerForItem, resolveAfItemValue,
+  AF_ITEM_LAYERS, AF_PICK_GROUPS, afPickGroup, AF_FAMILY_LAYERS, AF_SITE_LAYERS, afLayerStandard, resolveAfLayer, afItemForSymbol, afLayerForItem, resolveAfItemValue,
 } from "../cadLayerStandard";
 import { cadLayerStandardFiles } from "../cadLayerStandardFiles";
 import { previewCadImportResponse, applyCadImport, defaultCadRole } from "../cadExchange";
@@ -82,6 +82,15 @@ describe("AF layer standard", () => {
     expect(defaultCadRole("POOL_OUTLINE")).toBe("pool");
   });
 
+  it("the plugin's item list shows every catalogue item, with 1D, 2D and 3D nozzles as own groups", () => {
+    const groups = new Set(AF_PICK_GROUPS.map(g => g.code));
+    expect(AF_ITEM_LAYERS.filter(l => !groups.has(afPickGroup(l)))).toEqual([]);
+    for (const g of groups) expect(AF_ITEM_LAYERS.some(l => afPickGroup(l) === g), g).toBe(true);
+    const group = key => afPickGroup(AF_ITEM_LAYERS.find(l => l.key === key));
+    expect(["motion_nozzle_1d_tilt_motor", "motion_nozzle_2d_pan_tilt_motor", "motion_nozzle_3d_robotic_module"].map(group)).toEqual(["M1", "M2", "M3"]);
+    expect(group("nozzle_geyser")).toBe("NOZ");
+  });
+
   it("generated files (plugin data, layer list, backend table) are up to date", () => {
     const root = resolve(__dirname, "../../../..");
     const norm = s => s.replace(/\r\n/g, "\n");
@@ -150,5 +159,24 @@ describe("importing a drawing made with AF layers (real backend response)", () =
     expect(project.site_surfaces).toHaveLength(2);
     expect(project.guide_paths).toHaveLength(1);
     expect(project.guide_paths[0].uuid).toBeTruthy();
+  });
+
+  it("an update follows an item changed in AutoCAD, but keeps a type changed in AquaFlow", () => {
+    const first = preview(), id = "cad-12345678-2A";
+    first.fixtures[0] = { ...first.fixtures[0], id, hasIdentity: true, type: "nozzle_geyser", cadLayer: "AF-NOZ-GEYSER" };
+    const project = applyCadImport({}, first, { depth: 1.2 });
+    const placed = project.fixtures.find(f => f.id === id);
+    placed.engineering.dmxUniverse = 3;
+    const update = (current, type, cadLayer) => {
+      const p = preview();
+      p.fixtures = [{ ...p.fixtures[0], id, hasIdentity: true, type, cadLayer }];
+      return applyCadImport(current, p, { mode: "update" }).fixtures.find(f => f.id === id);
+    };
+    const changed = update(project, "motion_nozzle_3d_robotic_module", "AF-MOT-NOZZLE_3D_ROBOTIC_MODULE");
+    expect(changed).toMatchObject({ type: "motion_nozzle_3d_robotic_module", cadLayer: "AF-MOT-NOZZLE_3D_ROBOTIC_MODULE" });
+    expect(changed.engineering.dmxUniverse).toBe(3);
+    const edited = clone(project);
+    edited.fixtures.find(f => f.id === id).type = "nozzle_straight_jet_dn15";
+    expect(update(edited, "nozzle_geyser", "AF-NOZ-GEYSER").type).toBe("nozzle_straight_jet_dn15");
   });
 });
