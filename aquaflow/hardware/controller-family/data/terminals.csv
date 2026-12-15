@@ -1,0 +1,99 @@
+module,connector,pin,signal,direction,domain,description
+HEAD,X1,1,+24V_L,in,cabinet side (may be earthed),"Logic supply, 24 V DC from supply A"
+HEAD,X1,2,0V_L,in,cabinet side (may be earthed),Logic supply return
+HEAD,X1,3,FE,-,cabinet side (may be earthed),Functional earth
+HEAD,X2,1,DMXA_D+,in/out,isolated port (wet side when the cable enters the basin),"DMX512/RDM port A, data +"
+HEAD,X2,2,DMXA_D-,in/out,isolated port (wet side when the cable enters the basin),"DMX512/RDM port A, data -"
+HEAD,X2,3,DMXA_COM,-,isolated port (wet side when the cable enters the basin),Port A isolated common
+HEAD,X2,4,DMXA_SH,-,isolated port (wet side when the cable enters the basin),Shield landing; link to chassis is fitted but removable
+HEAD,X3,1,DMXB_D+,in/out,isolated port (wet side when the cable enters the basin),"DMX512/RDM port B, data +"
+HEAD,X3,2,DMXB_D-,in/out,isolated port (wet side when the cable enters the basin),"DMX512/RDM port B, data -"
+HEAD,X3,3,DMXB_COM,-,isolated port (wet side when the cable enters the basin),Port B isolated common
+HEAD,X3,4,DMXB_SH,-,isolated port (wet side when the cable enters the basin),Shield landing; link to chassis is fitted but removable
+HEAD,X4,1,RTU_D1,in/out,isolated port (cabinet),"Modbus RTU to pump drives, B(+)"
+HEAD,X4,2,RTU_D0,in/out,isolated port (cabinet),"Modbus RTU to pump drives, A(-)"
+HEAD,X4,3,RTU_COM,-,isolated port (cabinet),Isolated common
+HEAD,X4,4,RTU_SH,-,isolated port (cabinet),Shield landing
+HEAD,X5,1,AUDIO_L,out,isolated,"Line out, left"
+HEAD,X5,2,AUDIO_R,out,isolated,"Line out, right"
+HEAD,X5,3,AUDIO_GND,-,isolated,Audio reference
+HEAD,ETH1,RJ45,Ethernet 1,in/out,cabinet side (may be earthed),10/100 Ethernet to the PC or the site network
+HEAD,ETH2,RJ45,Ethernet 2,in/out,cabinet side (may be earthed),Second switch port for daisy-chaining
+HEAD,USB,USB-C,Service,in/out,cabinet side (may be earthed),Service and recovery port
+DO-16,X1,1,+24V_A,in,"wet side (SELV, unearthed)",Group A feed from supply B through its fuse terminal and the safety relay contact
+DO-16,X1,2,0V_A,in,"wet side (SELV, unearthed)",Group A return (reference for diagnostics)
+DO-16,X2,1,Q0,out,"wet side (SELV, unearthed)","Valve output 0, high-side switched 24 V DC; valve 0 V returns land on cabinet terminals"
+DO-16,X2,2,Q1,out,"wet side (SELV, unearthed)","Valve output 1, high-side switched 24 V DC; valve 0 V returns land on cabinet terminals"
+DO-16,X2,3,Q2,out,"wet side (SELV, unearthed)","Valve output 2, high-side switched 24 V DC; valve 0 V returns land on cabinet terminals"
+DO-16,X2,4,Q3,out,"wet side (SELV, unearthed)","Valve output 3, high-side switched 24 V DC; valve 0 V returns land on cabinet terminals"
+DO-16,X2,5,Q4,out,"wet side (SELV, unearthed)","Valve output 4, high-side switched 24 V DC; valve 0 V returns land on cabinet terminals"
+DO-16,X2,6,Q5,out,"wet side (SELV, unearthed)","Valve output 5, high-side switched 24 V DC; valve 0 V returns land on cabinet terminals"
+DO-16,X2,7,Q6,out,"wet side (SELV, unearthed)","Valve output 6, high-side switched 24 V DC; valve 0 V returns land on cabinet terminals"
+DO-16,X2,8,Q7,out,"wet side (SELV, unearthed)","Valve output 7, high-side switched 24 V DC; valve 0 V returns land on cabinet terminals"
+DO-16,X3,1,+24V_B,in,"wet side (SELV, unearthed)",Group B feed from supply B through its fuse terminal and the safety relay contact
+DO-16,X3,2,0V_B,in,"wet side (SELV, unearthed)",Group B return (reference for diagnostics)
+DO-16,X4,1,Q8,out,"wet side (SELV, unearthed)","Valve output 8, high-side switched 24 V DC; valve 0 V returns land on cabinet terminals"
+DO-16,X4,2,Q9,out,"wet side (SELV, unearthed)","Valve output 9, high-side switched 24 V DC; valve 0 V returns land on cabinet terminals"
+DO-16,X4,3,Q10,out,"wet side (SELV, unearthed)","Valve output 10, high-side switched 24 V DC; valve 0 V returns land on cabinet terminals"
+DO-16,X4,4,Q11,out,"wet side (SELV, unearthed)","Valve output 11, high-side switched 24 V DC; valve 0 V returns land on cabinet terminals"
+DO-16,X4,5,Q12,out,"wet side (SELV, unearthed)","Valve output 12, high-side switched 24 V DC; valve 0 V returns land on cabinet terminals"
+DO-16,X4,6,Q13,out,"wet side (SELV, unearthed)","Valve output 13, high-side switched 24 V DC; valve 0 V returns land on cabinet terminals"
+DO-16,X4,7,Q14,out,"wet side (SELV, unearthed)","Valve output 14, high-side switched 24 V DC; valve 0 V returns land on cabinet terminals"
+DO-16,X4,8,Q15,out,"wet side (SELV, unearthed)","Valve output 15, high-side switched 24 V DC; valve 0 V returns land on cabinet terminals"
+DI-16,X1,1,+24V_A,out,cabinet side (may be earthed),"Sensor supply for group A (cabinet signals), current-limited"
+DI-16,X1,2,I0,in,cabinet side (may be earthed),"Input 0, 24 V, 2 to 3 mA, wire-break detection"
+DI-16,X1,3,I1,in,cabinet side (may be earthed),"Input 1, 24 V, 2 to 3 mA, wire-break detection"
+DI-16,X1,4,I2,in,cabinet side (may be earthed),"Input 2, 24 V, 2 to 3 mA, wire-break detection"
+DI-16,X1,5,I3,in,cabinet side (may be earthed),"Input 3, 24 V, 2 to 3 mA, wire-break detection"
+DI-16,X1,6,I4,in,cabinet side (may be earthed),"Input 4, 24 V, 2 to 3 mA, wire-break detection"
+DI-16,X1,7,I5,in,cabinet side (may be earthed),"Input 5, 24 V, 2 to 3 mA, wire-break detection"
+DI-16,X1,8,I6,in,cabinet side (may be earthed),"Input 6, 24 V, 2 to 3 mA, wire-break detection"
+DI-16,X1,9,I7,in,cabinet side (may be earthed),"Input 7, 24 V, 2 to 3 mA, wire-break detection"
+DI-16,X1,10,COM_A,-,cabinet side (may be earthed),"Group A common, isolated from the other group"
+DI-16,X2,1,+24V_B,out,"wet side (SELV, unearthed)","Sensor supply for group B (basin signals), current-limited"
+DI-16,X2,2,I8,in,"wet side (SELV, unearthed)","Input 8, 24 V, 2 to 3 mA, wire-break detection"
+DI-16,X2,3,I9,in,"wet side (SELV, unearthed)","Input 9, 24 V, 2 to 3 mA, wire-break detection"
+DI-16,X2,4,I10,in,"wet side (SELV, unearthed)","Input 10, 24 V, 2 to 3 mA, wire-break detection"
+DI-16,X2,5,I11,in,"wet side (SELV, unearthed)","Input 11, 24 V, 2 to 3 mA, wire-break detection"
+DI-16,X2,6,I12,in,"wet side (SELV, unearthed)","Input 12, 24 V, 2 to 3 mA, wire-break detection"
+DI-16,X2,7,I13,in,"wet side (SELV, unearthed)","Input 13, 24 V, 2 to 3 mA, wire-break detection"
+DI-16,X2,8,I14,in,"wet side (SELV, unearthed)","Input 14, 24 V, 2 to 3 mA, wire-break detection; pulse capture for a wind sensor"
+DI-16,X2,9,I15,in,"wet side (SELV, unearthed)","Input 15, 24 V, 2 to 3 mA, wire-break detection; pulse capture for a wind sensor"
+DI-16,X2,10,COM_B,-,"wet side (SELV, unearthed)","Group B common, isolated from the other group"
+AIO-4,X1,1,+24V_0,out,isolated group,"Channel 0 loop supply for two-wire transmitters, current-limited"
+AIO-4,X1,2,S0,in/out,isolated group,"Channel 0 signal: 0-10 V or 0/4-20 mA, input or output, set in software"
+AIO-4,X1,3,0V_0,-,isolated group,Channel 0 return
+AIO-4,X2,1,+24V_1,out,isolated group,"Channel 1 loop supply for two-wire transmitters, current-limited"
+AIO-4,X2,2,S1,in/out,isolated group,"Channel 1 signal: 0-10 V or 0/4-20 mA, input or output, set in software"
+AIO-4,X2,3,0V_1,-,isolated group,Channel 1 return
+AIO-4,X3,1,+24V_2,out,isolated group,"Channel 2 loop supply for two-wire transmitters, current-limited"
+AIO-4,X3,2,S2,in/out,isolated group,"Channel 2 signal: 0-10 V or 0/4-20 mA, input or output, set in software"
+AIO-4,X3,3,0V_2,-,isolated group,Channel 2 return
+AIO-4,X4,1,+24V_3,out,isolated group,"Channel 3 loop supply for two-wire transmitters, current-limited"
+AIO-4,X4,2,S3,in/out,isolated group,"Channel 3 signal: 0-10 V or 0/4-20 mA, input or output, set in software"
+AIO-4,X4,3,0V_3,-,isolated group,Channel 3 return
+DMX-4,X1,1,DMX1_D+,in/out,isolated port (wet side when the cable enters the basin),"DMX512/RDM port 1, data +"
+DMX-4,X1,2,DMX1_D-,in/out,isolated port (wet side when the cable enters the basin),"DMX512/RDM port 1, data -"
+DMX-4,X1,3,DMX1_COM,-,isolated port (wet side when the cable enters the basin),Port 1 isolated common
+DMX-4,X1,4,DMX1_SH,-,isolated port (wet side when the cable enters the basin),Shield landing; link to chassis is fitted but removable
+DMX-4,X2,1,DMX2_D+,in/out,isolated port (wet side when the cable enters the basin),"DMX512/RDM port 2, data +"
+DMX-4,X2,2,DMX2_D-,in/out,isolated port (wet side when the cable enters the basin),"DMX512/RDM port 2, data -"
+DMX-4,X2,3,DMX2_COM,-,isolated port (wet side when the cable enters the basin),Port 2 isolated common
+DMX-4,X2,4,DMX2_SH,-,isolated port (wet side when the cable enters the basin),Shield landing; link to chassis is fitted but removable
+DMX-4,X3,1,DMX3_D+,in/out,isolated port (wet side when the cable enters the basin),"DMX512/RDM port 3, data +"
+DMX-4,X3,2,DMX3_D-,in/out,isolated port (wet side when the cable enters the basin),"DMX512/RDM port 3, data -"
+DMX-4,X3,3,DMX3_COM,-,isolated port (wet side when the cable enters the basin),Port 3 isolated common
+DMX-4,X3,4,DMX3_SH,-,isolated port (wet side when the cable enters the basin),Shield landing; link to chassis is fitted but removable
+DMX-4,X4,1,DMX4_D+,in/out,isolated port (wet side when the cable enters the basin),"DMX512/RDM port 4, data +"
+DMX-4,X4,2,DMX4_D-,in/out,isolated port (wet side when the cable enters the basin),"DMX512/RDM port 4, data -"
+DMX-4,X4,3,DMX4_COM,-,isolated port (wet side when the cable enters the basin),Port 4 isolated common
+DMX-4,X4,4,DMX4_SH,-,isolated port (wet side when the cable enters the basin),Shield landing; link to chassis is fitted but removable
+PWR-MON,X1,1,VB1+,in,"wet side (SELV, unearthed)","Voltage sense, wet-side supply B1 (high impedance, no load current)"
+PWR-MON,X1,2,VB1-,in,"wet side (SELV, unearthed)","Voltage sense return, supply B1"
+PWR-MON,X1,3,VB2+,in,"wet side (SELV, unearthed)","Voltage sense, wet-side supply B2 (high impedance, no load current)"
+PWR-MON,X1,4,VB2-,in,"wet side (SELV, unearthed)","Voltage sense return, supply B2"
+PWR-MON,X2,1,SR1,in,cabinet side (may be earthed),"Safety relay status input 1 (monitoring only, normally closed = healthy)"
+PWR-MON,X2,2,SR2,in,cabinet side (may be earthed),"Safety relay status input 2 (monitoring only, normally closed = healthy)"
+PWR-MON,X2,3,SR3,in,cabinet side (may be earthed),"Safety relay status input 3 (monitoring only, normally closed = healthy)"
+PWR-MON,X2,4,SR4,in,cabinet side (may be earthed),"Safety relay status input 4 (monitoring only, normally closed = healthy)"
+PWR-MON,X2,5,SR_COM,-,cabinet side (may be earthed),Status input common

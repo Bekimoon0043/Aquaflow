@@ -1,0 +1,4 @@
+case,HEAD,DO-16,DI-16,AIO-4,DMX-4,PWR-MON,rail_length_mm
+"Installed site: 64 valves, 7 pumps",1,4,2,2,1,1,413.6
+"Lebu: 134 valves, 4 pumps, 146 lights",1,9,1,1,1,1,545.2
+"Software contract maximum: 512 valves, 16 pumps",1,32,3,4,1,1,1541.6
