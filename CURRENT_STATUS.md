@@ -1,5 +1,17 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-15 (PLC project): engineering foundation for LuxuryCon's own PLC, milestone M0**
+
+- **Asked:** the master brief for a complete own-brand PLC (hardware, firmware, runtime, AquaFlow Engineering Studio), boards from China, product completed in Ethiopia. First assignment: twelve foundation documents, no boards yet.
+- **Made** `LuxuryCon-PLC/` (start with its `README.md`): charter, four audits, 138 requirements, 24 risks, roadmap with milestone M1 task by task, decision log, first-prototype scope, site survey form, four architecture documents with five diagrams, technology selection, component research, China-Ethiopia matrix, cost model, four evidence notes with sources.
+- **Proposed, not approved:** HEAD of two boards (Linux board and real-time board); PLC program runs on the real-time board; Raspberry Pi CM5, STM32H563, STM32G0B1, CAN FD, TI TPS274C65; own small runtime with bytecode; the first prototype is driven by today's AquaFlow through the existing S7 contract.
+- **Corrects the earlier design pack:** valve outputs need an external freewheel path (driver chips alone fail with 20 W coils at 5 operations a second, 0.5 H assumed); ME-IO housing allows too little heat for DO-16; DMX data needs its own bus.
+- **Cost estimate, no quotes:** first prototype about $114k-328k, without own staff, instruments, standards and lawyer. First real pump and valves after about 11-19 months, if the missing roles are filled.
+- **Verified:** workbooks recalculated in Excel with 0 formula errors; links, document IDs, decision and requirement references checked by script; all five diagrams looked at.
+- **Not done / limits:** no schematic, board, firmware or test. Blocked on valve voltage and current, pump drive type, a qualified electronics engineer, and a qualified review of the fountain wiring rules. Ethiopian duty rates are from 2019. The 3D models still show the old housing sizes.
+- **Next:** milestone M1 in `Development_Roadmap.xlsx`; the first three tasks are the site survey, hiring the engineer, and running the existing contract on the purchased S7-1215C.
+- `session-report.json` not written: drive E: is not connected and this was not a hub task.
+
 **2026-12-15 (hardware research 2): own-brand controller — research report, modular design pack with eight diagrams and 3D, module specs, quote requests**
 
 - **Asked:** deep research on building a PLC for AquaFlow that controls the fountain and the lights, ready for manufacture, with diagrams, 3D and everything needed. Kimi worked on the same question at the same time (`aquaflow/hardware/afc-1/`, not touched here).

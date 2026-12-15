@@ -2,6 +2,8 @@
 
 **Revision 0.1, 15 December 2026. Design intent, nothing built or tested.**
 
+> **Partly superseded.** Work continues in `LuxuryCon-PLC/`. Do not use two points below: the "no flyback diode" rule for valve outputs (a driver chip alone cannot absorb fast switching of 20 W coils) and the ME-IO housing for DO-16 (too little heat allowed). See `LuxuryCon-PLC/01_System_Architecture/Hardware_Architecture.md`.
+
 This is the starting specification to hand to a hardware design partner. Every rating is a target for them to confirm or challenge. The reasoning and sources are in `reports/AquaFlow fountain controller hardware.md`; pin-level terminals are in `data/terminals.csv` and candidate parts in `data/key-parts.csv`.
 
 ## Rules that apply to every module

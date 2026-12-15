@@ -1,0 +1,33 @@
+# Decision Log
+
+| | |
+|---|---|
+| Document ID | LCP-PM-007 |
+| Version | 0.1 |
+| Date | 2026-12-15 |
+| Responsible role | Chief Industrial Automation Architect; Project owner decides |
+| Status | Living document. **No decision is approved yet** |
+| Requirements covered | All with status TBD |
+| Related documents | AUD-003, AUD-004, Technology_Selection_Report.md |
+| Revision history | 0.1 first issue |
+
+| ID | Question | Proposal | Reason | Decided by | Needs first | State |
+|---|---|---|---|---|---|---|
+| D-001 | One or two boards in the HEAD? | Two: HEAD-CPU and HEAD-RT | The processor can be replaced; control lives without Linux | Owner, electronics engineer | – | PROPOSED |
+| D-002 | Where does the PLC program run? | On HEAD-RT only | The brief forbids Linux as the only time-critical part | Electronics and runtime engineers | – | PROPOSED |
+| D-003 | What happens to the AFC-1 design? | Stop it as a separate board. Use its operating rules, fault list and test plan here; use its DMX ideas in DMX-4 | Two hardware projects split a small team | Owner | Q-18 | PROPOSED |
+| D-004 | What is the Siemens rack for? | Test reference. Selling cabinets with it is a separate business choice | LuxuryCon does not want a relabelled Siemens PLC | Owner | Q-19 | PROPOSED |
+| D-005 | PLC runtime | Own small core with bytecode | Technology_Selection_Report.md, section 2 | Owner, runtime engineer | M1-09; offers; lawyer | PROPOSED |
+| D-006 | Microcontrollers | STM32H563 for HEAD-RT; STM32G0B1 for modules | Section 4 | Electronics engineer | ST longevity in writing; stock | PROPOSED |
+| D-007 | Module bus | CAN FD, 10 ms cycle, 2 Mbit/s data; separate enable line; second bus for lighting | Section 5 | Embedded engineer | M1-10 | PROPOSED |
+| D-008 | Linux computer module | Raspberry Pi CM5, 2 GB / 16 GB, no radio | Section 3 | Electronics engineer | Heat test at 60 °C; offer for phyCORE-i.MX 93 | PROPOSED |
+| D-009 | Housing family | Phoenix Contact ME MAX for modules, 35 mm for DO-16; HEAD open | RE-04: ME-IO cannot carry the heat of DO-16 | Mechanical engineer | Samples | PROPOSED |
+| D-010 | DMX ports on the HEAD | Two | Enough for small sites; more through DMX-4 | Owner | – | PROPOSED |
+| D-011 | Ethernet on HEAD-RT | Leave space, do not fit | Keeps the network away from the real-time side | Electronics engineer | – | PROPOSED |
+| D-012 | DMX-4 with its own Ethernet | No | Simpler; HEAD already receives Art-Net and sACN | Owner | – | PROPOSED |
+| D-013 | Analog module type | Open | Depends on the pump drives | Electronics engineer | Q-05 | TBD |
+| D-014 | Music from the controller | Later | Not needed for the first prototype | Owner | Q-11 | PROPOSED |
+| D-015 | Valve driver and turn-off path | TI TPS274C65 with an external freewheel path | RE-04: the chip alone cannot absorb fast switching of 20 W coils | Electronics engineer | M1-01, M1-02, M1-11 | PROPOSED |
+| D-016 | Work split China and Ethiopia | Tested boards from China; product completed in Ethiopia | Manufacturing_Responsibility_Matrix.md | Owner | Customs ruling | PROPOSED |
+
+To approve: the decider writes name and date in the state column, and the architect changes the linked requirement in the register.
