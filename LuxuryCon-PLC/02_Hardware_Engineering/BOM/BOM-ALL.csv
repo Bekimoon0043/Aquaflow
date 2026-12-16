@@ -21,7 +21,7 @@ LC-PS,D1,1,SMCJ33A + reverse FET,various,Input surge / reverse protection,Quote
 LC-PS,U2,1,STM32G0B1CBT6,ST,Supervisor MCU,"1.16-1.20 USD @1k LCSC (EXTRACT, RE-02)"
 LC-PS,U2B,1,TCAN1462VDRQ1,TI,CAN FD,"0.63 USD LCSC (EXTRACT, RE-02)"
 LC-PS,U3,1,ISOW7841,TI,Isolated field-supply monitors,"5.79-6.68 USD (READ, RE-06)"
-LC-PS,U4,1,ISO1228DFBR,TI,Safety-relay status inputs (2 used),"2.037 USD (READ, RE-06)"
+LC-PS,U4,1,ISO1228DFBR,TI,Safety-relay status inputs (2 used),"2.037 USD (READ, RE-06); Digi-Key 4.52 (1) / 2.856 (100) USD, no stock until 2027-02 (EXTRACT, RE-08)"
 LC-PS,J1/J2,2,2 x 6 pin header,TBD,LC-BUS,Quote
 LC-PS,X1,1,P20 plug + PCB header,Phoenix Contact class (ASSUMPTION),"1 x 20 push-in plug, 3.5 mm pitch, 8 A 160 V",Quote
 LC-PS,MECH,1,Housing 35 mm,Custom (China extrusion + moulding),"Aluminium 6063-T5 extrusion, anodised, U-profile with side heat path; PC/ABS V-0 front cover and end caps","Quote (die USD 300-5,000, EXTRACT RE-06)"
@@ -37,7 +37,7 @@ LC-DI32,F1/D1/D2,1,PTC 1 A + SMBJ33A + reverse FET,various,24V_SYS input protect
 LC-DI32,J1/J2,2,"2 x 6 pin header 2.54 mm, right angle",TBD (Samtec / Würth class),LC-BUS connectors to the U-connector,Quote
 LC-DI32,LED,1,Status LEDs + light pipes,TBD,RUN / ERR + one per channel,Quote
 LC-DI32,C/R,1,Passives (bus side),various,"Decoupling, CAN termination option, pull-ups",Quote
-LC-DI32,U40+,4,ISO1228DFBR,TI,"8-ch isolated digital input (type 1/3), SPI","2.037 USD (READ, RE-06)"
+LC-DI32,U40+,4,ISO1228DFBR,TI,"8-ch isolated digital input (type 1/3), SPI","2.037 USD (READ, RE-06); Digi-Key 4.52 (1) / 2.856 (100) USD, no stock until 2027-02 (EXTRACT, RE-08)"
 LC-DI32,R100+,32,1 k MELF 0204,Vishay class,RTHR surge resistor per input,Quote
 LC-DI32,C100+,32,1 nF 100 V X7R,various,CFIL per input,Quote
 LC-DI32,R164+,4,13 k 1 %,various,"RPAR, sets 2.9 mA input current",Quote
@@ -56,7 +56,7 @@ LC-DI16,F1/D1/D2,1,PTC 1 A + SMBJ33A + reverse FET,various,24V_SYS input protect
 LC-DI16,J1/J2,2,"2 x 6 pin header 2.54 mm, right angle",TBD (Samtec / Würth class),LC-BUS connectors to the U-connector,Quote
 LC-DI16,LED,1,Status LEDs + light pipes,TBD,RUN / ERR + one per channel,Quote
 LC-DI16,C/R,1,Passives (bus side),various,"Decoupling, CAN termination option, pull-ups",Quote
-LC-DI16,U40+,2,ISO1228DFBR,TI,"8-ch isolated digital input (type 1/3), SPI","2.037 USD (READ, RE-06)"
+LC-DI16,U40+,2,ISO1228DFBR,TI,"8-ch isolated digital input (type 1/3), SPI","2.037 USD (READ, RE-06); Digi-Key 4.52 (1) / 2.856 (100) USD, no stock until 2027-02 (EXTRACT, RE-08)"
 LC-DI16,R100+,16,1 k MELF 0204,Vishay class,RTHR surge resistor per input,Quote
 LC-DI16,C100+,16,1 nF 100 V X7R,various,CFIL per input,Quote
 LC-DI16,R164+,2,13 k 1 %,various,"RPAR, sets 2.9 mA input current",Quote
@@ -299,7 +299,7 @@ LC-HSC4,U20,1,ISO7721,TI,Isolated UART bus MCU <-> field MCU,Quote
 LC-HSC4,U20B,1,ISO7710F,TI,"Isolated EN_TO_FIELD, default LOW when unpowered",Quote
 LC-HSC4,U21,1,STM32G030K8T6,ST,"Field-side MCU (diagnostics, SPI to field chips)",Quote
 LC-HSC4,U90+,1,STM32G474,ST,"Counter MCU (advanced timers, encoder mode)",Quote
-LC-HSC4,U91+,2,ISO1228DFBR,TI,"24 V A/B/Z inputs, parallel mode (200 kHz)","2.037 USD (READ, RE-06)"
+LC-HSC4,U91+,2,ISO1228DFBR,TI,"24 V A/B/Z inputs, parallel mode (200 kHz)","2.037 USD (READ, RE-06); Digi-Key 4.52 (1) / 2.856 (100) USD, no stock until 2027-02 (EXTRACT, RE-08)"
 LC-HSC4,U92,1,AM26C32,TI,RS-422 receiver for 5 V encoders (HSC-4 only),Quote (part NOT VERIFIED in RE-06)
 LC-HSC4,U93,2,TPS274C65,TI,Fast compare outputs 0.5 A,Quote
 LC-HSC4,U61,1,ISOW7841,TI,Isolated supply + link,"5.79-6.68 USD (READ, RE-06)"
@@ -321,7 +321,7 @@ LC-HSC8,U20,1,ISO7721,TI,Isolated UART bus MCU <-> field MCU,Quote
 LC-HSC8,U20B,1,ISO7710F,TI,"Isolated EN_TO_FIELD, default LOW when unpowered",Quote
 LC-HSC8,U21,1,STM32G030K8T6,ST,"Field-side MCU (diagnostics, SPI to field chips)",Quote
 LC-HSC8,U90+,2,STM32G474,ST,"Counter MCU (advanced timers, encoder mode)",Quote
-LC-HSC8,U91+,2,ISO1228DFBR,TI,"24 V A/B/Z inputs, parallel mode (200 kHz)","2.037 USD (READ, RE-06)"
+LC-HSC8,U91+,2,ISO1228DFBR,TI,"24 V A/B/Z inputs, parallel mode (200 kHz)","2.037 USD (READ, RE-06); Digi-Key 4.52 (1) / 2.856 (100) USD, no stock until 2027-02 (EXTRACT, RE-08)"
 LC-HSC8,U93,2,TPS274C65,TI,Fast compare outputs 0.5 A,Quote
 LC-HSC8,U61,1,ISOW7841,TI,Isolated supply + link,"5.79-6.68 USD (READ, RE-06)"
 LC-HSC8,X1,1,P40 plug + PCB header,Phoenix Contact class (ASSUMPTION),"2 x 20 double-level push-in plug, 3.5 mm pitch, 8 A 160 V",Quote

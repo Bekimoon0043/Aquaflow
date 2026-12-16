@@ -47,6 +47,8 @@ Also: [decision log](00_Project_Management/Decision_Log.md), [site survey form](
 - per module: the specification, functional schematic, PCB placement plan and main-part BOM;
 - the prototype test plan and open items.
 
+Revision P1a (2026-12-16) corrects LC-DI32 / DI16: the ISO1228 needs a field supply, so each input group now has its own L+ and M on P40 (RE-08).
+
 **Status: PROPOSED.** The package has no Gerber files and no tested hardware. It is for review and quotation, not for production.
 
 | Content | Location |
@@ -59,9 +61,42 @@ Also: [decision log](00_Project_Management/Decision_Log.md), [site survey form](
 
 **Rebuild the package from `tools/lcplc/`, in this order:**
 
-1. `python schematics.py`, `python pcb_layout.py` and `python bom.py`.
+1. `python schematics.py ../../03_PCB_Design/Schematics`, `python pcb_layout.py` and `python bom.py`.
 2. `blender -b --factory-startup --python blender_model.py -- <CAD dir> renders` (Cycles on the CPU, about 3 min).
 3. `python build_pdf.py` (needs Microsoft Edge).
+
+## Design package LCP-DP-002: LC-C24 compact controller (2026-12-16)
+
+**[LC-C24_Compact_Controller_Design_Package_P1.pdf](12_Documentation/LC-C24_Compact_Controller_Design_Package_P1.pdf)**, 37 pages, for manufacturers.
+
+The LC-C24 is an all-in-one CPU in the class of a 12-input / 8-output compact PLC. The benchmark is the S7-200 SMART CPU SR20 / ST20, studied in RE-07. It comes in two variants:
+
+- **LC-C24R:** 100-240 V AC supply, 10 relay outputs.
+- **LC-C24T:** 24 V DC supply, 10 transistor outputs.
+
+Both variants have 14 DI, 2 AI, 2 x Ethernet, RS-485 and DMX. Both are programmed from AquaFlow and take up to 8 LC-PLC modules on LC-BUS. On day one, AquaFlow reaches the controller through its existing Modbus TCP driver, using a holding-register mirror.
+
+The parts are checked in RE-08.
+
+| Content | Location |
+|---|---|
+| Functional schematics CSC-01 to CSC-10 | [03_PCB_Design/Schematics_LC-C24](03_PCB_Design/Schematics_LC-C24/) |
+| PCB placement plans (4) | [03_PCB_Design/Placement_LC-C24](03_PCB_Design/Placement_LC-C24/) |
+| BOMs | [BOM-LC-C24R.csv](02_Hardware_Engineering/BOM/BOM-LC-C24R.csv), [BOM-LC-C24T.csv](02_Hardware_Engineering/BOM/BOM-LC-C24T.csv) |
+| Outline and wiring drawings | [04_Mechanical_Engineering/Drawings_LC-C24](04_Mechanical_Engineering/Drawings_LC-C24/) |
+| 3D model, glTF with modules, renders 11-16 | [04_Mechanical_Engineering/CAD](04_Mechanical_Engineering/CAD/) |
+
+**Rebuild the package from `tools/lcplc/`:**
+
+1. Run these four generators:
+   - `python compact_schematics.py ../../03_PCB_Design/Schematics_LC-C24`
+   - `python compact_layout.py ../../03_PCB_Design/Placement_LC-C24`
+   - `python compact_bom.py ../../02_Hardware_Engineering/BOM`
+   - `python compact_drawings.py ../../04_Mechanical_Engineering/Drawings_LC-C24`
+2. `blender -b --factory-startup --python blender_compact.py -- ../../04_Mechanical_Engineering/CAD renders`
+3. `python build_pdf_compact.py`
+
+**Status: PROPOSED.** The package has no Gerber files and no tested hardware.
 
 ## Labels
 

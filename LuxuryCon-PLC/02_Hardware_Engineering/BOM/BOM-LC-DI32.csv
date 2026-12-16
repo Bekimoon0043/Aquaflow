@@ -9,7 +9,7 @@ F1/D1/D2,1,PTC 1 A + SMBJ33A + reverse FET,various,24V_SYS input protection,Quot
 J1/J2,2,"2 x 6 pin header 2.54 mm, right angle",TBD (Samtec / Würth class),LC-BUS connectors to the U-connector,Quote
 LED,1,Status LEDs + light pipes,TBD,RUN / ERR + one per channel,Quote
 C/R,1,Passives (bus side),various,"Decoupling, CAN termination option, pull-ups",Quote
-U40+,4,ISO1228DFBR,TI,"8-ch isolated digital input (type 1/3), SPI","2.037 USD (READ, RE-06)"
+U40+,4,ISO1228DFBR,TI,"8-ch isolated digital input (type 1/3), SPI","2.037 USD (READ, RE-06); Digi-Key 4.52 (1) / 2.856 (100) USD, no stock until 2027-02 (EXTRACT, RE-08)"
 R100+,32,1 k MELF 0204,Vishay class,RTHR surge resistor per input,Quote
 C100+,32,1 nF 100 V X7R,various,CFIL per input,Quote
 R164+,4,13 k 1 %,various,"RPAR, sets 2.9 mA input current",Quote

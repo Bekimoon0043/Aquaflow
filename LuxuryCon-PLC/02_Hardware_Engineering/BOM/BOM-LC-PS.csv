@@ -4,7 +4,7 @@ D1,1,SMCJ33A + reverse FET,various,Input surge / reverse protection,Quote
 U2,1,STM32G0B1CBT6,ST,Supervisor MCU,"1.16-1.20 USD @1k LCSC (EXTRACT, RE-02)"
 U2B,1,TCAN1462VDRQ1,TI,CAN FD,"0.63 USD LCSC (EXTRACT, RE-02)"
 U3,1,ISOW7841,TI,Isolated field-supply monitors,"5.79-6.68 USD (READ, RE-06)"
-U4,1,ISO1228DFBR,TI,Safety-relay status inputs (2 used),"2.037 USD (READ, RE-06)"
+U4,1,ISO1228DFBR,TI,Safety-relay status inputs (2 used),"2.037 USD (READ, RE-06); Digi-Key 4.52 (1) / 2.856 (100) USD, no stock until 2027-02 (EXTRACT, RE-08)"
 J1/J2,2,2 x 6 pin header,TBD,LC-BUS,Quote
 X1,1,P20 plug + PCB header,Phoenix Contact class (ASSUMPTION),"1 x 20 push-in plug, 3.5 mm pitch, 8 A 160 V",Quote
 MECH,1,Housing 35 mm,Custom (China extrusion + moulding),"Aluminium 6063-T5 extrusion, anodised, U-profile with side heat path; PC/ABS V-0 front cover and end caps","Quote (die USD 300-5,000, EXTRACT RE-06)"

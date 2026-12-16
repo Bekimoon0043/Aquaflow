@@ -25,7 +25,7 @@ P = {  # part -> (manufacturer, price note)
     "ISO7721": ("TI", "Quote"),
     "ISO7710F": ("TI", "Quote"),
     "STM32G030K8T6": ("ST", "Quote"),
-    "ISO1228DFBR": ("TI", "2.037 USD (READ, RE-06)"),
+    "ISO1228DFBR": ("TI", "2.037 USD (READ, RE-06); Digi-Key 4.52 (1) / 2.856 (100) USD, no stock until 2027-02 (EXTRACT, RE-08)"),
     "TPS274C65": ("TI", "Quote"),
     "TPS272C45": ("TI", "Quote"),
     "VNI8200XP": ("ST", "Quote (second source, 0.7 A variant)"),

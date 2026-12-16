@@ -350,22 +350,23 @@ s.note(260, 700, [
 # SCH-03  DI-32
 s = sheet(3, "Field side: 32 x 24 V DC inputs, IEC 61131-2 type 1/3 (channel 1 of 32 shown)", "LC-DI32", "U40-U43 R100-R163 C100-C131 TVS per group")
 s.barrier(760, 80, 1040, "ISOLATION INSIDE U40 (3 kVrms basic)")
-J = s.conn(80, 130, "X1", "Front plug P40", ["I0", "I1", "...", "I7", "1M", "1M", "I8-I15", "2M", "I16-I23", "3M", "I24-I31", "4M", "24V sense"], "l")
+J = s.conn(80, 130, "X1", "Front plug P40", ["I0", "I1", "...", "I7", "1L+", "1M", "I8-I15", "2L+ 2M", "I16-I23", "3L+ 3M", "I24-I31", "4L+ 4M"], "l")
 x = J["I0"][0]
 s.w(J["I0"], (200, J["I0"][1]))
 s.two("R", 200, J["I0"][1], "R100", "1 k MELF surge (RTHR)", vertical=False, L=120)
 s.w((320, J["I0"][1]), (420, J["I0"][1])); pass
 s.dot(340, J["I0"][1]); s.two("C", 340, J["I0"][1], "C100", "1 nF 100 V (CFIL)", vertical=True, L=60); s.net(340, J["I0"][1] + 60, "1M", "l")
-u = s.ic(440, 130, 220, "U40", "ISO1228 (8-ch isolated input)", ["IN1", "IN2-IN8", "RPAR (13 k)", "RILIM (1 k)", "FGND"], ["VCC1 3V3", "SCLK", "SDI", "SDO", "CS", "OUT1-8 (par.)", "GND1"], pitch=26)
+u = s.ic(440, 130, 220, "U40", "ISO1228 (8-ch isolated input)", ["IN1", "IN2-IN8", "AVCC (1L+)", "RPAR (13 k)", "RILIM (1 k)", "FGND"], ["VCC1 3V3", "SCLK", "SDI", "SDO", "CS", "OUT1-8 (par.)", "GND1"], pitch=26)
 s.w((420, J["I0"][1]), (420, u["IN1"][1]), u["IN1"])
-s.net(u["FGND"][0], u["FGND"][1], "1M", "l")
+s.net(u["FGND"][0], u["FGND"][1], "1M", "l"); s.net(u["AVCC (1L+)"][0], u["AVCC (1L+)"][1], "1L+", "l")
 s.net(u["RPAR (13 k)"][0], u["RPAR (13 k)"][1], "R164 13k", "l"); s.t(250, 420, "R164 13 k 1 % on RPAR sets 2.9 mA per input", 10)
 for nm, lab in (("r:SCLK", "SPI1 SCK (bus MCU)"), ("r:SDI", "SPI1 MOSI"), ("r:SDO", "SPI1 MISO"), ("r:CS", "CS_DI1"), ("r:VCC1 3V3", "+3V3 (100 nF)")):
     s.net(u[nm][0], u[nm][1], lab)
-s.two("TVSB", 200, 560, "TVS1", "SMBJ33CA per group (1M-24V)", vertical=True, L=70); s.net(200, 560, "24V sense (X1-13)", "r"); s.net(200, 630, "1M", "r")
+s.two("TVSB", 200, 560, "TVS1", "SMBJ33CA per group (1L+ to 1M)", vertical=True, L=70); s.net(200, 560, "1L+ (X1)", "r"); s.net(200, 630, "1M", "r")
 s.note(80, 700, [
     "U40-U43: one ISO1228 per group of 8; each group isolated from the bus and from the other groups (3 kVrms).",
-    "No isolated supply needed: the field side of ISO1228 is powered from the input current.",
+    "Field supply needed: ISO1228 AVCC from the group L+ (8.5-36 V sink, 13-36 V source; RE-08), 100 R + 1 uF. Corrected in P1a.",
+    "P40: 32 inputs + 4 L+ + 4 M = 40 poles. Missing L+ = all 8 inputs of the group read OFF (group fault bit).",
     "Reference circuit values from the ISO1228 datasheet (RE-06): RTHR 1 k surge, RPAR 13 k -> 2.9 mA per input.",
     "Surge without TVS: 1 k surge resistor withstands 1 kV (sink mode). TVS per group for long field lines.",
     "Wire-break: enabled per channel by SPI; needs a 47 k-100 k bleed resistor at the sensor (documented in manual).",
@@ -493,7 +494,7 @@ q = s.ic(560, 560, 200, "U92", "AM26C32 RS-422 receiver (5 V)", ["A+/A-", "B+/B-
 s.t(560, 690, "Input mode per channel by solder-free jumper in firmware: 24 V (U91) or RS-422 (U92), OR-ed at U90 pins.", 10)
 o = s.ic(1260, 380, 190, "U93", "TPS274C65 (fast outputs)", ["IN1-4", "VS = 1L+"], ["DO_A0", "DO_B0", "DO_A1", "DO_B1"])
 s.note(230, 760, [
-    "ISO1228 in parallel mode with filter bypassed: 1.5 Mbps, 667 ns minimum pulse -> 200 kHz 24 V encoders (RE-06).",
+    "ISO1228 in parallel mode with filter bypassed: 1.5 Mbps, 667 ns minimum pulse -> 200 kHz 24 V encoders (RE-06); AVCC from the 24 V encoder supply (RE-08).",
     "RS-422 path up to 1 MHz count rate (5 V encoders, line receiver, field side).",
     "STM32G474 has enough advanced timers for 4 quadrature channels; HSC-8 uses two counter MCUs (count to be confirmed).",
     "Compare outputs switch within one timer event; TPS274C65 switching delay to be measured for compare precision.",

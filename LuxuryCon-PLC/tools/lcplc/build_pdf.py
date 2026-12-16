@@ -108,7 +108,7 @@ def contents():
              "4  Product family and feasibility of the requested modules", "5  The 32-channel modules: design decisions", "6  System architecture, backplane and safety principle",
              "7  Mechanical design and 3D model", "8  Power and thermal budget", "9  Module chapters: specification, circuit, PCB placement, BOM",
              "10 Prototype verification plan", "11 Compliance, open items and risks", "12 File index"]
-    rev = table(["Rev", "Date", "Change", "By"], [[F.REV, F.DATE, "First issue: family of 17 modules, 11 schematic sheets, 17 placement plans, 17 BOMs, 3D model", "Architect (AI-assisted draft, not yet reviewed)"]])
+    rev = table(["Rev", "Date", "Change", "By"], [[F.REV, F.DATE, "First issue: family of 17 modules, 11 schematic sheets, 17 placement plans, 17 BOMs, 3D model", "Architect (AI-assisted draft, not yet reviewed)"], [F.REV + "a", "2026-12-16", "LC-DI32 / DI16 corrected: ISO1228 needs a field supply (AVCC) - each group now has L+ and M on P40 (RE-08); ISO1228 stock and price risk added", "Architect (AI-assisted, not yet reviewed)"]])
     labels = table(["Label", "Meaning"], [["VERIFIED / READ", "Read in a reliable source (maker data sheet or product page)"], ["EXTRACT", "From a search extract or third-party page; confirm before relying on it"],
                                           ["CALC", "Calculated by us from stated inputs"], ["PROPOSED", "Our design intent; needs engineering review"],
                                           ["ASSUMPTION", "Not checked; must be confirmed"], ["TBD", "Decision needed"], ["TESTED", "Shown on real hardware. Nothing in this package is TESTED yet"]])
@@ -178,13 +178,13 @@ def family_page():
 def dense_page():
     rows = [
         ["Circuit", "4 x ISO1228 (8 ch each), sink inputs, SPI daisy chain", "8 x TPS274C65 (4 ch each), SPI, current sense; 8 x TPS272C45 on DQ16H"],
-        ["Isolation", "Inside ISO1228, 3 kVrms basic; group to group and group to bus. No isolated supply needed", "ISO7721 + ISO7710F between bus MCU and field MCU; 4 mm creepage target across the gap"],
-        ["Grouping", "4 groups of 8, own common each (1M-4M)", "4 groups of 8, one L+ and one M pole per group"],
+        ["Isolation", "Inside ISO1228, 3 kVrms basic; group to group and group to bus. Field side fed from the group L+ (AVCC, RE-08)", "ISO7721 + ISO7710F between bus MCU and field MCU; 4 mm creepage target across the gap"],
+        ["Grouping", "4 groups of 8, own L+ and M each (1L+/1M-4L+/4M)", "4 groups of 8, one L+ and one M pole per group"],
         ["Power distribution", "Field side powered by the inputs", "Group feed 6 A on one 8 A plug pole; 70 um copper, traces >= 3 mm; field logic 5 V from L+ through a diode-OR"],
         ["Max current", "2.9 mA per input", "1 A per channel, 6 A per group, 24 A per module"],
         ["Thermal", "About 2.8 W with all inputs at 30 V", "Conduction 32 x 0.75^2 x 0.11 = 2.0 W at 24 A; freewheel about 1.5 W at 5 switchings/s; logic 1 W: about 4.5 W (CALC)"],
         ["Short circuit / overload", "Inputs current-limited; TVS per group", "Driver current limit and thermal shutdown per channel; latched off, reset by command; group supply monitored"],
-        ["Connector", "P40 2 x 20, 3.5 mm: 32 inputs + 4 commons + 24 V sense", "P40: 32 outputs + 4 L+ + 4 M = 40 poles; 6 A per group on an 8 A pole (plug derating at 60 degC to be confirmed)"],
+        ["Connector", "P40 2 x 20, 3.5 mm: 32 inputs + 4 L+ + 4 M = 40 poles", "P40: 32 outputs + 4 L+ + 4 M = 40 poles; 6 A per group on an 8 A pole (plug derating at 60 degC to be confirmed)"],
         ["PCB density", "Low: 4 SSOP-38 + 32 MELF resistors", "High: 8 driver packages + 32 diodes in 54 x 104 mm field zone; 4 layers, thermal vias, gap pad to the aluminium wall"],
         ["Reliability", "MELF resistors take 1 kV surge; wire-break detection", "Per-channel diagnosis; outputs off on bus loss, OUT_EN low or field MCU reset (HW-029)"]]
     body = '<p>The 32-channel modules are designed as their own boards, not as two 16-channel designs side by side. The table lists the questions the owner asked for every 32-channel module.</p>' + \

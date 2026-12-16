@@ -1,5 +1,36 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-16 (PLC project): LC-C24 compact controller, design package LCP-DP-002**
+
+- **Asked:** from photos of a Siemens S7-200 SMART CPU SR20, study what it can do and design our own PLC of this type, programmable from AquaFlow, with everything a PLC manufacturer needs.
+- **Made:**
+  - `LuxuryCon-PLC/12_Documentation/LC-C24_Compact_Controller_Design_Package_P1.pdf` (LCP-DP-002, 37 pages, PROPOSED). Two variants:
+    - LC-C24R: 100-240 V AC supply, 10 relays.
+    - LC-C24T: 24 V DC supply, 10 transistor outputs.
+  - Both variants: 14 DI, 2 AI, 2 x Ethernet, RS-485, DMX, LC-BUS for up to 8 LC-PLC modules, an option slot, and an STM32H563 with no Linux.
+  - RE-07 (SR20 / ST20 study, from the maker's manual) and RE-08 (component evidence and Digi-Key prices).
+  - Drawings and models: 10 schematic sheets, 4 placement plans, 2 BOMs, 2 drawings, a Blender model, glTF with modules, and renders 11-16.
+  - Requirements HW-121 to HW-130, risk R-25, decisions D-020 / D-021.
+- **Corrections from RE-08:**
+  - Inputs: 14 x ISO1211, because the ISO1228 needs a field supply and has no stock.
+  - Ethernet switch: KSZ8863RLLI (industrial temperature).
+  - Power supply: the IRM-30 is 69.5 x 39 mm and gives about 23 W at 60 degC, so the C24R expansion feed is limited to 0.25 A.
+  - FRAM: FM25V02A, so retentive memory is 16 KB.
+  - RTC backup target is 7 days. The part is TBD, because a 1 F supercap gives only about 2.8 days.
+  - RS-485 is rated 500 kbit/s.
+- **DP-001 fix (rev P1a):** LC-DI32 / DI16 had "no field supply needed" for the ISO1228, which is wrong. Each group now has L+ and M on P40. The schematic, BOM and PDF were rebuilt.
+- **AquaFlow link:** AquaFlow's Modbus TCP driver reads and writes holding registers only (FC03 / FC06). The C24 therefore mirrors all I/O into holding registers 40001-40099, so it works with AquaFlow without new code.
+- **Verified:**
+  - Every regenerated schematic, placement plan and render was looked at.
+  - PDF pages were checked for overflow.
+  - Workbooks were recalculated with 0 formula errors.
+- **Not done / limits:**
+  - No pin-level schematic, no layout and no Gerbers. Nothing is tested.
+  - C24R heat is 12.1 W (CALC, with the PSU at 80 % worst case) against the 12.9 W plastic limit, so the thermal test comes first.
+  - The PS1 61010 acceptance and its external fuse are open.
+  - Many prices are "Quote".
+  - `session-report.json` was not written (not a LUXHUB-AUTO task).
+
 **2026-12-16 (PLC project): Siemens benchmark and a design package for the LC-PLC module family**
 
 - **Asked:** research Siemens PLCs, design something better, with 3D (Blender), circuits and a detailed PDF to send to a manufacturer. The owner set the module family (DI 16/32, DQ 16/32, relay 8/16, AI 8/16, AQ 4/8, temperature 8/16, HSC 4/8), with 32-channel DI/DQ primary.

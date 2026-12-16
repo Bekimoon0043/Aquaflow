@@ -13,7 +13,7 @@ U20,1,ISO7721,TI,Isolated UART bus MCU <-> field MCU,Quote
 U20B,1,ISO7710F,TI,"Isolated EN_TO_FIELD, default LOW when unpowered",Quote
 U21,1,STM32G030K8T6,ST,"Field-side MCU (diagnostics, SPI to field chips)",Quote
 U90+,2,STM32G474,ST,"Counter MCU (advanced timers, encoder mode)",Quote
-U91+,2,ISO1228DFBR,TI,"24 V A/B/Z inputs, parallel mode (200 kHz)","2.037 USD (READ, RE-06)"
+U91+,2,ISO1228DFBR,TI,"24 V A/B/Z inputs, parallel mode (200 kHz)","2.037 USD (READ, RE-06); Digi-Key 4.52 (1) / 2.856 (100) USD, no stock until 2027-02 (EXTRACT, RE-08)"
 U93,2,TPS274C65,TI,Fast compare outputs 0.5 A,Quote
 U61,1,ISOW7841,TI,Isolated supply + link,"5.79-6.68 USD (READ, RE-06)"
 X1,1,P40 plug + PCB header,Phoenix Contact class (ASSUMPTION),"2 x 20 double-level push-in plug, 3.5 mm pitch, 8 A 160 V",Quote

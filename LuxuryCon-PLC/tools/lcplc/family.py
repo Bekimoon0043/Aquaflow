@@ -69,7 +69,7 @@ MODULES = [
      "i_ch": None, "groups": None, "isolation": "Monitoring inputs isolated", "p_typ": 0.8, "p_max": 1.5, "status": "PROPOSED", "led": 6},
 
     {"code": "LC-DI32", "name": "Digital input 32 x 24 V DC", "family": "DI", "width": 35.0, "plug": "P40", "channels": 32,
-     "groups": "4 groups of 8, each group isolated from the others and from the bus", "i_ch": 0.0026,
+     "groups": "4 groups of 8 with own L+ and M (L+ feeds the ISO1228 field side, AVCC); each group isolated from the others and from the bus", "i_ch": 0.0026,
      "summary": "IEC 61131-2 type 1/3, sink inputs. Wire-break detection per channel. Filter 0.1 to 20 ms. Two inputs per group usable as 1 kHz counters.",
      "isolation": "Group to bus and group to group: 1.5 kV AC 1 min class (to be set by the rule review)", "p_typ": 1.6, "p_max": 3.0, "status": "PROPOSED", "led": 32},
     {"code": "LC-DI16", "name": "Digital input 16 x 24 V DC", "family": "DI", "width": 35.0, "plug": "P20", "channels": 16,
