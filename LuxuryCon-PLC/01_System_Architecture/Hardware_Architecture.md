@@ -3,17 +3,35 @@
 | | |
 |---|---|
 | Document ID | LCP-SYS-002 |
-| Version | 0.1 |
-| Date | 2026-12-15 |
+| Version | 0.2 |
+| Date | 2026-12-16 |
 | Responsible role | Electronics engineer (not yet named) |
 | Status | PROPOSED. Draft for engineering review, gate G1 |
-| Requirements covered | HW-001 to HW-072, EL-001 to EL-007, MEC-001 to MEC-005 |
-| Related documents | System_Architecture.md, Component_Research.md, RE-02, RE-04 |
-| Revision history | 0.1 first issue |
+| Requirements covered | HW-001 to HW-120, EL-001 to EL-007, MEC-001 to MEC-005 |
+| Related documents | System_Architecture.md, Component_Research.md, RE-02, RE-04, RE-05, RE-06, LCP-DP-001 design package |
+| Revision history | 0.1 first issue; 0.2 module family of 17 modules with 32-channel DI/DQ primary (section 0), housing D-017 |
 
 ![HEAD boards](System_Diagrams/DIA-002_HEAD_Boards.svg)
 
 There is no schematic yet. This document fixes blocks, interfaces and limits, so that a qualified engineer can start one after the site survey.
+
+## 0. Module family (from 2026-12-16)
+
+The owner set the module family on 2026-12-16: DI 16/32, DQ 16/32, relay 8/16, AI 8/16, AQ 4/8, temperature 8/16 and HSC 4/8, with 32-channel DI and DQ as the main configuration. The design package **LCP-DP-001** ([PDF](../12_Documentation/LC-PLC_Design_Package_P1.pdf)) holds the specification, functional schematic, PCB placement plan and main-part BOM of every module. The data comes from one file, `tools/lcplc/family.py`. Sections 4 to 8 below describe the earlier DO-16 and stay valid for its circuit ideas; where they differ, the family data wins.
+
+| Module | Key data (PROPOSED) |
+|---|---|
+| LC-DQ32 | 8 x TPS274C65, 1 A per channel, 6 A per group of 8, 24 A per module; aluminium housing needed, 0.5 A per channel in ME MAX |
+| LC-DQ16H | 8 x TPS272C45, 2 A per channel, 4 groups of 4, 16 A per module. Replaces "DO-16H" |
+| LC-DI32 / DI16 | 4 x ISO1228, 4 isolated groups of 8; DI16 is the same board half fitted |
+| LC-DR16 / DR8 | Finder 34.51 class, one column across an 8 mm reinforced gap; DR16 6 A single, 2 A all-on |
+| LC-AI8 / AI16 | ADS8688 + ISOW7841 |
+| LC-AQ4 / AQ8 | DAC8775 (1 or 2) + SN6505B isolated 12 V |
+| LC-TI8 / TI16 | LTC2983, one isolated area per module |
+| LC-HSC4 / HSC8 | STM32G474 + ISO1228 parallel mode, RS-422 on HSC4 |
+| LC-DMX4, LC-PS, LC-CPU | As before; LC-PS feeds 24V_SYS for further bus segments, up to 40 modules (D-019) |
+
+Every isolated module uses the same bus side (SCH-01): STM32G0B1, CAN FD, OUT_EN gate, LED drivers, and a field MCU behind ISO7721 + ISO7710F (default-low enable). Housing: ME MAX for prototypes (D-009), aluminium extrusion proposed for series (D-017, owner decision open).
 
 ## 1. HEAD-RT board
 

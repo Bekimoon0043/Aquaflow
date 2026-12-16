@@ -3,13 +3,13 @@
 | | |
 |---|---|
 | Document ID | LCP-PM-007 |
-| Version | 0.1 |
-| Date | 2026-12-15 |
+| Version | 0.2 |
+| Date | 2026-12-16 |
 | Responsible role | Chief Industrial Automation Architect; Project owner decides |
 | Status | Living document. **No decision is approved yet** |
 | Requirements covered | All with status TBD |
 | Related documents | AUD-003, AUD-004, Technology_Selection_Report.md |
-| Revision history | 0.1 first issue |
+| Revision history | 0.1 first issue; 0.2 added D-017 to D-019 (module family, LCP-DP-001) |
 
 | ID | Question | Proposal | Reason | Decided by | Needs first | State |
 |---|---|---|---|---|---|---|
@@ -21,7 +21,7 @@
 | D-006 | Microcontrollers | STM32H563 for HEAD-RT; STM32G0B1 for modules | Section 4 | Electronics engineer | ST longevity in writing; stock | PROPOSED |
 | D-007 | Module bus | CAN FD, 10 ms cycle, 2 Mbit/s data; separate enable line; second bus for lighting | Section 5 | Embedded engineer | M1-10 | PROPOSED |
 | D-008 | Linux computer module | Raspberry Pi CM5, 2 GB / 16 GB, no radio | Section 3 | Electronics engineer | Heat test at 60 °C; offer for phyCORE-i.MX 93 | PROPOSED |
-| D-009 | Housing family | Phoenix Contact ME MAX for modules, 35 mm for DO-16; HEAD open | RE-04: ME-IO cannot carry the heat of DO-16 | Mechanical engineer | Samples | PROPOSED |
+| D-009 | Housing family | Phoenix Contact ME MAX for modules, 35 mm for DO-16; HEAD open. For series production see D-017 | RE-04: ME-IO cannot carry the heat of DO-16 | Mechanical engineer | Samples | PROPOSED |
 | D-010 | DMX ports on the HEAD | Two | Enough for small sites; more through DMX-4 | Owner | – | PROPOSED |
 | D-011 | Ethernet on HEAD-RT | Leave space, do not fit | Keeps the network away from the real-time side | Electronics engineer | – | PROPOSED |
 | D-012 | DMX-4 with its own Ethernet | No | Simpler; HEAD already receives Art-Net and sACN | Owner | – | PROPOSED |
@@ -29,5 +29,8 @@
 | D-014 | Music from the controller | Later | Not needed for the first prototype | Owner | Q-11 | PROPOSED |
 | D-015 | Valve driver and turn-off path | TI TPS274C65 with an external freewheel path | RE-04: the chip alone cannot absorb fast switching of 20 W coils | Electronics engineer | M1-01, M1-02, M1-11 | PROPOSED |
 | D-016 | Work split China and Ethiopia | Tested boards from China; product completed in Ethiopia | Manufacturing_Responsibility_Matrix.md | Owner | Customs ruling | PROPOSED |
+| D-017 | Series housing | Aluminium 6063 extrusion with PC/ABS covers for series production; ME MAX (D-009) stays for prototypes and pilot | 32 outputs or 16 relays in 35 mm need a heat path; RE-04, RE-06, LCP-DP-001 | Owner, mechanical engineer | Quote for die, profile, covers; thermal test | TBD |
+| D-018 | Module family | 17 modules, 32-channel DI/DQ primary; DQ16H is a 2 A module, not a half DQ32; DR16 at 2 A all-on; TI with one isolated area | Owner requirement 2026-12-16; LCP-DP-001 section 3 | Owner, electronics engineer | Review of LCP-DP-001 | PROPOSED |
+| D-019 | Maximum modules per HEAD | 40 (SYS-004), with 4 A logic per bus segment and LC-PS for further segments | CAN FD addressing and logic power budget | Electronics engineer | Bus load test (M1-10) | PROPOSED |
 
 To approve: the decider writes name and date in the state column, and the architect changes the linked requirement in the register.

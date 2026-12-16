@@ -1,0 +1,20 @@
+﻿Ref,Qty,Part,Manufacturer,Function,Price / evidence
+U1,1,STM32G0B1CBT6,ST,"Bus MCU, CAN FD controller, module firmware","1.16-1.20 USD @1k LCSC (EXTRACT, RE-02)"
+U2,1,TCAN1462VDRQ1,TI,"CAN FD transceiver, LC-BUS CAN1","0.63 USD LCSC (EXTRACT, RE-02)"
+U3,1,LMR36006,TI,Buck 24V_SYS -> 3.3 V,Quote
+U6,1,TPS7A1601,TI,"60 V LDO, OUT_EN / always-on rail",Quote
+U4,2,TLC5925,TI,16-ch constant-current LED drivers (status LEDs),Quote
+U5,2,74LVC1G08,Nexperia / TI,"OUT_EN AND gate, DETECT chain gate",Quote
+F1/D1/D2,1,PTC 1 A + SMBJ33A + reverse FET,various,24V_SYS input protection,Quote
+J1/J2,2,"2 x 6 pin header 2.54 mm, right angle",TBD (Samtec / Würth class),LC-BUS connectors to the U-connector,Quote
+LED,1,Status LEDs + light pipes,TBD,RUN / ERR + one per channel,Quote
+C/R,1,Passives (bus side),various,"Decoupling, CAN termination option, pull-ups",Quote
+U40+,4,ISO1228DFBR,TI,"8-ch isolated digital input (type 1/3), SPI","2.037 USD (READ, RE-06)"
+R100+,32,1 k MELF 0204,Vishay class,RTHR surge resistor per input,Quote
+C100+,32,1 nF 100 V X7R,various,CFIL per input,Quote
+R164+,4,13 k 1 %,various,"RPAR, sets 2.9 mA input current",Quote
+TVS1+,4,SMBJ33CA,Littelfuse / various,Group surge clamp,Quote
+X1,1,P40 plug + PCB header,Phoenix Contact class (ASSUMPTION),"2 x 20 double-level push-in plug, 3.5 mm pitch, 8 A 160 V",Quote
+MECH,1,Housing 35 mm,Custom (China extrusion + moulding),"Aluminium 6063-T5 extrusion, anodised, U-profile with side heat path; PC/ABS V-0 front cover and end caps","Quote (die USD 300-5,000, EXTRACT RE-06)"
+MECH2,1,"DIN clip, FE spring, gap pad 3 W/mK",Custom / TBD,"Rail mounting, functional earth, thermal path",Quote
+PCB,1,"Main PCB 112 x 98 mm, 4 layer",PCB maker,See placement plan; outer copper 70 um on DQ/DR,Quote

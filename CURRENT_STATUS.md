@@ -1,5 +1,30 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-16 (PLC project): Siemens benchmark and a design package for the LC-PLC module family**
+
+- **Asked:** research Siemens PLCs, design something better, with 3D (Blender), circuits and a detailed PDF to send to a manufacturer. The owner set the module family (DI 16/32, DQ 16/32, relay 8/16, AI 8/16, AQ 4/8, temperature 8/16, HSC 4/8), with 32-channel DI/DQ primary.
+- **Made:**
+  - `LuxuryCon-PLC/12_Documentation/LC-PLC_Design_Package_P1.pdf` (LCP-DP-001, 70 pages, PROPOSED).
+  - RE-05 Siemens benchmark and RE-06 component evidence.
+  - 11 functional schematic sheets, 17 PCB placement plans and 17 BOMs.
+  - Blender model, glTF and 7 renders.
+  - Generators in `LuxuryCon-PLC/tools/lcplc/`.
+  - Requirements HW-100 to HW-120 (153 in all) and decisions D-017 to D-019.
+- **Engineering changes, with reasons:**
+  - DQ16 becomes DQ16H at 2 A per channel; a 16 x 0.5 A module would only be half of a DQ32.
+  - DQ32 rated 1 A per channel only in the proposed aluminium housing; 0.5 A per channel in ME MAX.
+  - DR16 rated 2 A per contact with all 16 on, as one column of relays across an 8 mm reinforced gap.
+  - Temperature modules get one isolated area per module.
+  - DQ32 plug pins: one L+ and one M per group, since 40 poles = 32 + 4 + 4.
+  - Up to 40 modules per HEAD, matching SYS-004.
+- **Verified:** workbooks recalculated with 0 formula errors; every schematic, placement plan, render and PDF page looked at; Blender renders with Cycles on the CPU (no Vulkan GPU on this PC).
+- **Not done / limits:**
+  - No pin-level schematic, no PCB layout and no Gerbers. Nothing is tested.
+  - Driver, relay and plug prices are "Quote".
+  - The aluminium housing (D-017) needs an owner decision and a thermal test.
+  - The 6 W aluminium limit is an assumption.
+- **Next:** send the PDF for phase A review and quotation; insulation coordination by a qualified engineer; site survey for valve data.
+
 **2026-12-15 (PLC project): engineering foundation for LuxuryCon's own PLC, milestone M0**
 
 - **Asked:** the master brief for a complete own-brand PLC (hardware, firmware, runtime, AquaFlow Engineering Studio), boards from China, product completed in Ethiopia. First assignment: twelve foundation documents, no boards yet.

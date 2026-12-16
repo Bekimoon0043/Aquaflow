@@ -1,0 +1,19 @@
+﻿Ref,Qty,Part,Manufacturer,Function,Price / evidence
+U1,1,STM32G0B1CBT6,ST,"Bus MCU, CAN FD controller, module firmware","1.16-1.20 USD @1k LCSC (EXTRACT, RE-02)"
+U2,1,TCAN1462VDRQ1,TI,"CAN FD transceiver, LC-BUS CAN1","0.63 USD LCSC (EXTRACT, RE-02)"
+U3,1,LMR36006,TI,Buck 24V_SYS -> 3.3 V,Quote
+U6,1,TPS7A1601,TI,"60 V LDO, OUT_EN / always-on rail",Quote
+U4,2,TLC5925,TI,16-ch constant-current LED drivers (status LEDs),Quote
+U5,2,74LVC1G08,Nexperia / TI,"OUT_EN AND gate, DETECT chain gate",Quote
+F1/D1/D2,1,PTC 1 A + SMBJ33A + reverse FET,various,24V_SYS input protection,Quote
+J1/J2,2,"2 x 6 pin header 2.54 mm, right angle",TBD (Samtec / Würth class),LC-BUS connectors to the U-connector,Quote
+LED,1,Status LEDs + light pipes,TBD,RUN / ERR + one per channel,Quote
+C/R,1,Passives (bus side),various,"Decoupling, CAN termination option, pull-ups",Quote
+U100-103,4,ISO1410,TI,Isolated RS-485 transceiver per DMX port,Quote
+U104-107,4,SN6505B,TI,Isolated supply per port,"1.66 USD (READ, RE-06)"
+T1-4,4,Isolation transformer,Würth / Bourns class,Per-port supply (part NOT VERIFIED),Quote
+D110+,4,SM712,Semtech / various,Port A/B surge clamp,Quote
+X1,1,P20 plug + PCB header,Phoenix Contact class (ASSUMPTION),"1 x 20 push-in plug, 3.5 mm pitch, 8 A 160 V",Quote
+MECH,1,Housing 35 mm,Custom (China extrusion + moulding),"Aluminium 6063-T5 extrusion, anodised, U-profile with side heat path; PC/ABS V-0 front cover and end caps","Quote (die USD 300-5,000, EXTRACT RE-06)"
+MECH2,1,"DIN clip, FE spring, gap pad 3 W/mK",Custom / TBD,"Rail mounting, functional earth, thermal path",Quote
+PCB,1,"Main PCB 112 x 98 mm, 4 layer",PCB maker,See placement plan; outer copper 70 um on DQ/DR,Quote

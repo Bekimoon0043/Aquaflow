@@ -52,7 +52,7 @@ d.box(350, 95, 200, 110, ["HEAD-CPU", "Linux computer module", "network, storage
 d.box(350, 260, 200, 110, ["HEAD-RT", "real-time controller", "runs the PLC program", "interlocks, watchdog"], "rt")
 d.line([(450, 205), (450, 260)], both=True)
 d.text(460, 237, "internal link")
-for i, (n, t) in enumerate((("DO-16", "16 outputs"), ("DI-16", "16 inputs"), ("AIO-4", "4 analog"), ("DMX-4", "4 DMX ports"), ("PWR-MON", "monitoring only"))):
+for i, (n, t) in enumerate((("DQ32 / DQ16H", "32 x 1 A or 16 x 2 A"), ("DI32 / DI16", "32 or 16 inputs"), ("AI AQ TI HSC", "analog, temp, count"), ("DMX4 / DR16", "DMX ports, relays"), ("LC-PS", "bus power, monitoring"))):
     y = 95 + i * 57
     d.box(650, y, 140, 46, [n, t], "own")
     d.line([(600, y + 23), (650, y + 23)], both=True)

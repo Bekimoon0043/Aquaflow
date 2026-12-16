@@ -1,0 +1,348 @@
+﻿Module,Ref,Qty,Part,Manufacturer,Function,Price / evidence
+LC-CPU,M1,1,CM5002016,Raspberry Pi,"Raspberry Pi CM5 2 GB / 16 GB, no radio (HEAD-CPU)","92.50 USD list Nov 2026 (READ, RE-02)"
+LC-CPU,U1,1,STM32H563VIT6,ST,HEAD-RT real-time MCU,"6.86 USD @25 TME, ZIT6 variant (EXTRACT, RE-02)"
+LC-CPU,U2,1,TPS3430,TI,Window watchdog -> OUT_EN,"0.75 USD @1k LCSC (EXTRACT, RE-02)"
+LC-CPU,U3,1,High-side switch 24 V,TBD,OUT_EN driver to bus pin 9,Quote
+LC-CPU,U4,2,TCAN1462VDRQ1,TI,"CAN1 I/O, CAN2 lighting","0.63 USD LCSC (EXTRACT, RE-02)"
+LC-CPU,U5,1,FRAM 256 kbit SPI,Infineon / Fujitsu class,"Event log, retain data",Quote
+LC-CPU,U6,1,TPS2660,TI,24 V input eFuse,Quote
+LC-CPU,U7,1,Isolated RS-485 (ISO1410 class),TI,Drives / Modbus RTU,Quote
+LC-CPU,U10,1,Ethernet switch 3-port + 2 x RJ45 magjack,TBD (Microchip KSZ class),2 Ethernet ports,Quote
+LC-CPU,U11,1,ATECC608C,Microchip,Secure element,"0.75-1.04 USD (EXTRACT, RE-02)"
+LC-CPU,U12,1,RV-3032-C7,Micro Crystal,RTC + supercap,"3.53 USD @1 (EXTRACT, RE-02)"
+LC-CPU,U13,2,ISO1410,TI,Isolated DMX/RDM ports,Quote
+LC-CPU,U14,1,Buck 24 V -> 5 V 3 A,TI (TBD),CM5 supply,Quote
+LC-CPU,X1,1,P20 plug + PCB header,Phoenix Contact class (ASSUMPTION),"1 x 20 push-in plug, 3.5 mm pitch, 8 A 160 V",Quote
+LC-CPU,MECH,1,Housing 70 mm,Custom (China extrusion + moulding),"Aluminium 6063-T5 extrusion, anodised, U-profile with side heat path; PC/ABS V-0 front cover and end caps","Quote (die USD 300-5,000, EXTRACT RE-06)"
+LC-CPU,MECH2,1,"DIN clip, FE spring, gap pad 3 W/mK",Custom / TBD,"Rail mounting, functional earth, thermal path",Quote
+LC-CPU,PCB,1,"Main PCB 112 x 98 mm, 4 layer",PCB maker,See placement plan; outer copper 70 um on DQ/DR,Quote
+LC-PS,U1,2,TPS2660,TI,eFuse 60 V 2.2 A (x2 for 4 A),Quote
+LC-PS,D1,1,SMCJ33A + reverse FET,various,Input surge / reverse protection,Quote
+LC-PS,U2,1,STM32G0B1CBT6,ST,Supervisor MCU,"1.16-1.20 USD @1k LCSC (EXTRACT, RE-02)"
+LC-PS,U2B,1,TCAN1462VDRQ1,TI,CAN FD,"0.63 USD LCSC (EXTRACT, RE-02)"
+LC-PS,U3,1,ISOW7841,TI,Isolated field-supply monitors,"5.79-6.68 USD (READ, RE-06)"
+LC-PS,U4,1,ISO1228DFBR,TI,Safety-relay status inputs (2 used),"2.037 USD (READ, RE-06)"
+LC-PS,J1/J2,2,2 x 6 pin header,TBD,LC-BUS,Quote
+LC-PS,X1,1,P20 plug + PCB header,Phoenix Contact class (ASSUMPTION),"1 x 20 push-in plug, 3.5 mm pitch, 8 A 160 V",Quote
+LC-PS,MECH,1,Housing 35 mm,Custom (China extrusion + moulding),"Aluminium 6063-T5 extrusion, anodised, U-profile with side heat path; PC/ABS V-0 front cover and end caps","Quote (die USD 300-5,000, EXTRACT RE-06)"
+LC-PS,MECH2,1,"DIN clip, FE spring, gap pad 3 W/mK",Custom / TBD,"Rail mounting, functional earth, thermal path",Quote
+LC-PS,PCB,1,"Main PCB 112 x 98 mm, 4 layer",PCB maker,See placement plan; outer copper 70 um on DQ/DR,Quote
+LC-DI32,U1,1,STM32G0B1CBT6,ST,"Bus MCU, CAN FD controller, module firmware","1.16-1.20 USD @1k LCSC (EXTRACT, RE-02)"
+LC-DI32,U2,1,TCAN1462VDRQ1,TI,"CAN FD transceiver, LC-BUS CAN1","0.63 USD LCSC (EXTRACT, RE-02)"
+LC-DI32,U3,1,LMR36006,TI,Buck 24V_SYS -> 3.3 V,Quote
+LC-DI32,U6,1,TPS7A1601,TI,"60 V LDO, OUT_EN / always-on rail",Quote
+LC-DI32,U4,2,TLC5925,TI,16-ch constant-current LED drivers (status LEDs),Quote
+LC-DI32,U5,2,74LVC1G08,Nexperia / TI,"OUT_EN AND gate, DETECT chain gate",Quote
+LC-DI32,F1/D1/D2,1,PTC 1 A + SMBJ33A + reverse FET,various,24V_SYS input protection,Quote
+LC-DI32,J1/J2,2,"2 x 6 pin header 2.54 mm, right angle",TBD (Samtec / Würth class),LC-BUS connectors to the U-connector,Quote
+LC-DI32,LED,1,Status LEDs + light pipes,TBD,RUN / ERR + one per channel,Quote
+LC-DI32,C/R,1,Passives (bus side),various,"Decoupling, CAN termination option, pull-ups",Quote
+LC-DI32,U40+,4,ISO1228DFBR,TI,"8-ch isolated digital input (type 1/3), SPI","2.037 USD (READ, RE-06)"
+LC-DI32,R100+,32,1 k MELF 0204,Vishay class,RTHR surge resistor per input,Quote
+LC-DI32,C100+,32,1 nF 100 V X7R,various,CFIL per input,Quote
+LC-DI32,R164+,4,13 k 1 %,various,"RPAR, sets 2.9 mA input current",Quote
+LC-DI32,TVS1+,4,SMBJ33CA,Littelfuse / various,Group surge clamp,Quote
+LC-DI32,X1,1,P40 plug + PCB header,Phoenix Contact class (ASSUMPTION),"2 x 20 double-level push-in plug, 3.5 mm pitch, 8 A 160 V",Quote
+LC-DI32,MECH,1,Housing 35 mm,Custom (China extrusion + moulding),"Aluminium 6063-T5 extrusion, anodised, U-profile with side heat path; PC/ABS V-0 front cover and end caps","Quote (die USD 300-5,000, EXTRACT RE-06)"
+LC-DI32,MECH2,1,"DIN clip, FE spring, gap pad 3 W/mK",Custom / TBD,"Rail mounting, functional earth, thermal path",Quote
+LC-DI32,PCB,1,"Main PCB 112 x 98 mm, 4 layer",PCB maker,See placement plan; outer copper 70 um on DQ/DR,Quote
+LC-DI16,U1,1,STM32G0B1CBT6,ST,"Bus MCU, CAN FD controller, module firmware","1.16-1.20 USD @1k LCSC (EXTRACT, RE-02)"
+LC-DI16,U2,1,TCAN1462VDRQ1,TI,"CAN FD transceiver, LC-BUS CAN1","0.63 USD LCSC (EXTRACT, RE-02)"
+LC-DI16,U3,1,LMR36006,TI,Buck 24V_SYS -> 3.3 V,Quote
+LC-DI16,U6,1,TPS7A1601,TI,"60 V LDO, OUT_EN / always-on rail",Quote
+LC-DI16,U4,2,TLC5925,TI,16-ch constant-current LED drivers (status LEDs),Quote
+LC-DI16,U5,2,74LVC1G08,Nexperia / TI,"OUT_EN AND gate, DETECT chain gate",Quote
+LC-DI16,F1/D1/D2,1,PTC 1 A + SMBJ33A + reverse FET,various,24V_SYS input protection,Quote
+LC-DI16,J1/J2,2,"2 x 6 pin header 2.54 mm, right angle",TBD (Samtec / Würth class),LC-BUS connectors to the U-connector,Quote
+LC-DI16,LED,1,Status LEDs + light pipes,TBD,RUN / ERR + one per channel,Quote
+LC-DI16,C/R,1,Passives (bus side),various,"Decoupling, CAN termination option, pull-ups",Quote
+LC-DI16,U40+,2,ISO1228DFBR,TI,"8-ch isolated digital input (type 1/3), SPI","2.037 USD (READ, RE-06)"
+LC-DI16,R100+,16,1 k MELF 0204,Vishay class,RTHR surge resistor per input,Quote
+LC-DI16,C100+,16,1 nF 100 V X7R,various,CFIL per input,Quote
+LC-DI16,R164+,2,13 k 1 %,various,"RPAR, sets 2.9 mA input current",Quote
+LC-DI16,TVS1+,2,SMBJ33CA,Littelfuse / various,Group surge clamp,Quote
+LC-DI16,X1,1,P20 plug + PCB header,Phoenix Contact class (ASSUMPTION),"1 x 20 push-in plug, 3.5 mm pitch, 8 A 160 V",Quote
+LC-DI16,MECH,1,Housing 35 mm,Custom (China extrusion + moulding),"Aluminium 6063-T5 extrusion, anodised, U-profile with side heat path; PC/ABS V-0 front cover and end caps","Quote (die USD 300-5,000, EXTRACT RE-06)"
+LC-DI16,MECH2,1,"DIN clip, FE spring, gap pad 3 W/mK",Custom / TBD,"Rail mounting, functional earth, thermal path",Quote
+LC-DI16,PCB,1,"Main PCB 112 x 98 mm, 4 layer",PCB maker,See placement plan; outer copper 70 um on DQ/DR,Quote
+LC-DQ32,U1,1,STM32G0B1CBT6,ST,"Bus MCU, CAN FD controller, module firmware","1.16-1.20 USD @1k LCSC (EXTRACT, RE-02)"
+LC-DQ32,U2,1,TCAN1462VDRQ1,TI,"CAN FD transceiver, LC-BUS CAN1","0.63 USD LCSC (EXTRACT, RE-02)"
+LC-DQ32,U3,1,LMR36006,TI,Buck 24V_SYS -> 3.3 V,Quote
+LC-DQ32,U6,1,TPS7A1601,TI,"60 V LDO, OUT_EN / always-on rail",Quote
+LC-DQ32,U4,2,TLC5925,TI,16-ch constant-current LED drivers (status LEDs),Quote
+LC-DQ32,U5,2,74LVC1G08,Nexperia / TI,"OUT_EN AND gate, DETECT chain gate",Quote
+LC-DQ32,F1/D1/D2,1,PTC 1 A + SMBJ33A + reverse FET,various,24V_SYS input protection,Quote
+LC-DQ32,J1/J2,2,"2 x 6 pin header 2.54 mm, right angle",TBD (Samtec / Würth class),LC-BUS connectors to the U-connector,Quote
+LC-DQ32,LED,1,Status LEDs + light pipes,TBD,RUN / ERR + one per channel,Quote
+LC-DQ32,C/R,1,Passives (bus side),various,"Decoupling, CAN termination option, pull-ups",Quote
+LC-DQ32,U20,1,ISO7721,TI,Isolated UART bus MCU <-> field MCU,Quote
+LC-DQ32,U20B,1,ISO7710F,TI,"Isolated EN_TO_FIELD, default LOW when unpowered",Quote
+LC-DQ32,U21,1,STM32G030K8T6,ST,"Field-side MCU (diagnostics, SPI to field chips)",Quote
+LC-DQ32,U30-U37,8,TPS274C65,TI,"4-ch smart high-side switch, SPI, current sense",Quote
+LC-DQ32,D100+,32,SS24,various,Freewheel diode per channel (D-015),Quote
+LC-DQ32,TVS100+,32,SMAJ12A or 0 R,various,Optional fast-release clamp in series with D100 (fit after valve tests),Quote
+LC-DQ32,TVS1-4,4,SMBJ33A,Littelfuse / various,Group L+ surge clamp,Quote
+LC-DQ32,U22,1,TPS7A1601,TI,Field 5 V from L+ groups (diode-OR),Quote
+LC-DQ32,C/R,1,Passives (field side),various,"Output 22 nF caps, L+ sense dividers, bulk caps 47 uF 50 V per group",Quote
+LC-DQ32,X1,1,P40 plug + PCB header,Phoenix Contact class (ASSUMPTION),"2 x 20 double-level push-in plug, 3.5 mm pitch, 8 A 160 V",Quote
+LC-DQ32,MECH,1,Housing 35 mm,Custom (China extrusion + moulding),"Aluminium 6063-T5 extrusion, anodised, U-profile with side heat path; PC/ABS V-0 front cover and end caps","Quote (die USD 300-5,000, EXTRACT RE-06)"
+LC-DQ32,MECH2,1,"DIN clip, FE spring, gap pad 3 W/mK",Custom / TBD,"Rail mounting, functional earth, thermal path",Quote
+LC-DQ32,PCB,1,"Main PCB 112 x 98 mm, 4 layer",PCB maker,See placement plan; outer copper 70 um on DQ/DR,Quote
+LC-DQ16H,U1,1,STM32G0B1CBT6,ST,"Bus MCU, CAN FD controller, module firmware","1.16-1.20 USD @1k LCSC (EXTRACT, RE-02)"
+LC-DQ16H,U2,1,TCAN1462VDRQ1,TI,"CAN FD transceiver, LC-BUS CAN1","0.63 USD LCSC (EXTRACT, RE-02)"
+LC-DQ16H,U3,1,LMR36006,TI,Buck 24V_SYS -> 3.3 V,Quote
+LC-DQ16H,U6,1,TPS7A1601,TI,"60 V LDO, OUT_EN / always-on rail",Quote
+LC-DQ16H,U4,2,TLC5925,TI,16-ch constant-current LED drivers (status LEDs),Quote
+LC-DQ16H,U5,2,74LVC1G08,Nexperia / TI,"OUT_EN AND gate, DETECT chain gate",Quote
+LC-DQ16H,F1/D1/D2,1,PTC 1 A + SMBJ33A + reverse FET,various,24V_SYS input protection,Quote
+LC-DQ16H,J1/J2,2,"2 x 6 pin header 2.54 mm, right angle",TBD (Samtec / Würth class),LC-BUS connectors to the U-connector,Quote
+LC-DQ16H,LED,1,Status LEDs + light pipes,TBD,RUN / ERR + one per channel,Quote
+LC-DQ16H,C/R,1,Passives (bus side),various,"Decoupling, CAN termination option, pull-ups",Quote
+LC-DQ16H,U20,1,ISO7721,TI,Isolated UART bus MCU <-> field MCU,Quote
+LC-DQ16H,U20B,1,ISO7710F,TI,"Isolated EN_TO_FIELD, default LOW when unpowered",Quote
+LC-DQ16H,U21,1,STM32G030K8T6,ST,"Field-side MCU (diagnostics, SPI to field chips)",Quote
+LC-DQ16H,U30-U37,8,TPS272C45,TI,"2-ch smart high-side switch, SPI, current sense",Quote
+LC-DQ16H,D100+,16,SS24,various,Freewheel diode per channel (D-015),Quote
+LC-DQ16H,TVS100+,16,SMAJ12A or 0 R,various,Optional fast-release clamp in series with D100 (fit after valve tests),Quote
+LC-DQ16H,TVS1-4,4,SMBJ33A,Littelfuse / various,Group L+ surge clamp,Quote
+LC-DQ16H,U22,1,TPS7A1601,TI,Field 5 V from L+ groups (diode-OR),Quote
+LC-DQ16H,C/R,1,Passives (field side),various,"Output 22 nF caps, L+ sense dividers, bulk caps 47 uF 50 V per group",Quote
+LC-DQ16H,X1,1,P40 plug + PCB header,Phoenix Contact class (ASSUMPTION),"2 x 20 double-level push-in plug, 3.5 mm pitch, 8 A 160 V",Quote
+LC-DQ16H,MECH,1,Housing 35 mm,Custom (China extrusion + moulding),"Aluminium 6063-T5 extrusion, anodised, U-profile with side heat path; PC/ABS V-0 front cover and end caps","Quote (die USD 300-5,000, EXTRACT RE-06)"
+LC-DQ16H,MECH2,1,"DIN clip, FE spring, gap pad 3 W/mK",Custom / TBD,"Rail mounting, functional earth, thermal path",Quote
+LC-DQ16H,PCB,1,"Main PCB 112 x 98 mm, 4 layer",PCB maker,See placement plan; outer copper 70 um on DQ/DR,Quote
+LC-DR16,U1,1,STM32G0B1CBT6,ST,"Bus MCU, CAN FD controller, module firmware","1.16-1.20 USD @1k LCSC (EXTRACT, RE-02)"
+LC-DR16,U2,1,TCAN1462VDRQ1,TI,"CAN FD transceiver, LC-BUS CAN1","0.63 USD LCSC (EXTRACT, RE-02)"
+LC-DR16,U3,1,LMR36006,TI,Buck 24V_SYS -> 3.3 V,Quote
+LC-DR16,U6,1,TPS7A1601,TI,"60 V LDO, OUT_EN / always-on rail",Quote
+LC-DR16,U4,2,TLC5925,TI,16-ch constant-current LED drivers (status LEDs),Quote
+LC-DR16,U5,2,74LVC1G08,Nexperia / TI,"OUT_EN AND gate, DETECT chain gate",Quote
+LC-DR16,F1/D1/D2,1,PTC 1 A + SMBJ33A + reverse FET,various,24V_SYS input protection,Quote
+LC-DR16,J1/J2,2,"2 x 6 pin header 2.54 mm, right angle",TBD (Samtec / Würth class),LC-BUS connectors to the U-connector,Quote
+LC-DR16,LED,1,Status LEDs + light pipes,TBD,RUN / ERR + one per channel,Quote
+LC-DR16,C/R,1,Passives (bus side),various,"Decoupling, CAN termination option, pull-ups",Quote
+LC-DR16,K1+,16,34.51.7.024.0010,Finder,"Slim relay 6 A 250 V, reinforced coil-contact",Quote
+LC-DR16,U50,3,TPL7407L,TI,7-ch coil driver with internal diodes,"0.34 USD (READ, RE-06)"
+LC-DR16,U51,2,74HC595 class,various,Shift register for coil drive,Quote
+LC-DR16,RV1-4,4,S14K275,TDK,Varistor per common (optional fit),Quote
+LC-DR16,F2,1,PTC 1 A,various,Coil supply 24V_COIL from 24V_SYS,Quote
+LC-DR16,X1,1,P24H plug + PCB header,Phoenix Contact class (ASSUMPTION),"2 x 12 push-in plug, 5.0 mm pitch, 250 V, 12 A 320 V",Quote
+LC-DR16,MECH,1,Housing 35 mm,Custom (China extrusion + moulding),"Aluminium 6063-T5 extrusion, anodised, U-profile with side heat path; PC/ABS V-0 front cover and end caps","Quote (die USD 300-5,000, EXTRACT RE-06)"
+LC-DR16,MECH2,1,"DIN clip, FE spring, gap pad 3 W/mK",Custom / TBD,"Rail mounting, functional earth, thermal path",Quote
+LC-DR16,PCB,1,"Main PCB 112 x 98 mm, 4 layer",PCB maker,See placement plan; outer copper 70 um on DQ/DR,Quote
+LC-DR8,U1,1,STM32G0B1CBT6,ST,"Bus MCU, CAN FD controller, module firmware","1.16-1.20 USD @1k LCSC (EXTRACT, RE-02)"
+LC-DR8,U2,1,TCAN1462VDRQ1,TI,"CAN FD transceiver, LC-BUS CAN1","0.63 USD LCSC (EXTRACT, RE-02)"
+LC-DR8,U3,1,LMR36006,TI,Buck 24V_SYS -> 3.3 V,Quote
+LC-DR8,U6,1,TPS7A1601,TI,"60 V LDO, OUT_EN / always-on rail",Quote
+LC-DR8,U4,2,TLC5925,TI,16-ch constant-current LED drivers (status LEDs),Quote
+LC-DR8,U5,2,74LVC1G08,Nexperia / TI,"OUT_EN AND gate, DETECT chain gate",Quote
+LC-DR8,F1/D1/D2,1,PTC 1 A + SMBJ33A + reverse FET,various,24V_SYS input protection,Quote
+LC-DR8,J1/J2,2,"2 x 6 pin header 2.54 mm, right angle",TBD (Samtec / Würth class),LC-BUS connectors to the U-connector,Quote
+LC-DR8,LED,1,Status LEDs + light pipes,TBD,RUN / ERR + one per channel,Quote
+LC-DR8,C/R,1,Passives (bus side),various,"Decoupling, CAN termination option, pull-ups",Quote
+LC-DR8,K1+,8,34.51.7.024.0010,Finder,"Slim relay 6 A 250 V, reinforced coil-contact",Quote
+LC-DR8,U50,2,TPL7407L,TI,7-ch coil driver with internal diodes,"0.34 USD (READ, RE-06)"
+LC-DR8,U51,1,74HC595 class,various,Shift register for coil drive,Quote
+LC-DR8,RV1-4,4,S14K275,TDK,Varistor per common (optional fit),Quote
+LC-DR8,F2,1,PTC 1 A,various,Coil supply 24V_COIL from 24V_SYS,Quote
+LC-DR8,X1,1,P24H plug + PCB header,Phoenix Contact class (ASSUMPTION),"2 x 12 push-in plug, 5.0 mm pitch, 250 V, 12 A 320 V",Quote
+LC-DR8,MECH,1,Housing 35 mm,Custom (China extrusion + moulding),"Aluminium 6063-T5 extrusion, anodised, U-profile with side heat path; PC/ABS V-0 front cover and end caps","Quote (die USD 300-5,000, EXTRACT RE-06)"
+LC-DR8,MECH2,1,"DIN clip, FE spring, gap pad 3 W/mK",Custom / TBD,"Rail mounting, functional earth, thermal path",Quote
+LC-DR8,PCB,1,"Main PCB 112 x 98 mm, 4 layer",PCB maker,See placement plan; outer copper 70 um on DQ/DR,Quote
+LC-AI8,U1,1,STM32G0B1CBT6,ST,"Bus MCU, CAN FD controller, module firmware","1.16-1.20 USD @1k LCSC (EXTRACT, RE-02)"
+LC-AI8,U2,1,TCAN1462VDRQ1,TI,"CAN FD transceiver, LC-BUS CAN1","0.63 USD LCSC (EXTRACT, RE-02)"
+LC-AI8,U3,1,LMR36006,TI,Buck 24V_SYS -> 3.3 V,Quote
+LC-AI8,U6,1,TPS7A1601,TI,"60 V LDO, OUT_EN / always-on rail",Quote
+LC-AI8,U4,2,TLC5925,TI,16-ch constant-current LED drivers (status LEDs),Quote
+LC-AI8,U5,2,74LVC1G08,Nexperia / TI,"OUT_EN AND gate, DETECT chain gate",Quote
+LC-AI8,F1/D1/D2,1,PTC 1 A + SMBJ33A + reverse FET,various,24V_SYS input protection,Quote
+LC-AI8,J1/J2,2,"2 x 6 pin header 2.54 mm, right angle",TBD (Samtec / Würth class),LC-BUS connectors to the U-connector,Quote
+LC-AI8,LED,1,Status LEDs + light pipes,TBD,RUN / ERR + one per channel,Quote
+LC-AI8,C/R,1,Passives (bus side),various,"Decoupling, CAN termination option, pull-ups",Quote
+LC-AI8,U20,1,ISO7721,TI,Isolated UART bus MCU <-> field MCU,Quote
+LC-AI8,U20B,1,ISO7710F,TI,"Isolated EN_TO_FIELD, default LOW when unpowered",Quote
+LC-AI8,U21,1,STM32G030K8T6,ST,"Field-side MCU (diagnostics, SPI to field chips)",Quote
+LC-AI8,U60+,1,ADS8688IDBTR,TI,"8-ch 16-bit +/-10.24 V ADC, single 5 V","8.04 USD (READ, RE-06)"
+LC-AI8,U61,1,ISOW7841,TI,Isolated SPI + 0.65 W isolated 5 V,"5.79-6.68 USD (READ, RE-06)"
+LC-AI8,R201+,8,250 R 0.1 % 0.25 W,various,Current-mode shunt,Quote
+LC-AI8,Q200+,8,Analog switch / photo-MOS,TBD,Switches the shunt in for current mode,Quote
+LC-AI8,F200+,8,PTC 50 mA,various,Shunt protection (24 V on a current input),Quote
+LC-AI8,TVS200+,8,SMBJ15CA,various,Input clamp,Quote
+LC-AI8,X1,1,P40 plug + PCB header,Phoenix Contact class (ASSUMPTION),"2 x 20 double-level push-in plug, 3.5 mm pitch, 8 A 160 V",Quote
+LC-AI8,MECH,1,Housing 35 mm,Custom (China extrusion + moulding),"Aluminium 6063-T5 extrusion, anodised, U-profile with side heat path; PC/ABS V-0 front cover and end caps","Quote (die USD 300-5,000, EXTRACT RE-06)"
+LC-AI8,MECH2,1,"DIN clip, FE spring, gap pad 3 W/mK",Custom / TBD,"Rail mounting, functional earth, thermal path",Quote
+LC-AI8,PCB,1,"Main PCB 112 x 98 mm, 4 layer",PCB maker,See placement plan; outer copper 70 um on DQ/DR,Quote
+LC-AI16,U1,1,STM32G0B1CBT6,ST,"Bus MCU, CAN FD controller, module firmware","1.16-1.20 USD @1k LCSC (EXTRACT, RE-02)"
+LC-AI16,U2,1,TCAN1462VDRQ1,TI,"CAN FD transceiver, LC-BUS CAN1","0.63 USD LCSC (EXTRACT, RE-02)"
+LC-AI16,U3,1,LMR36006,TI,Buck 24V_SYS -> 3.3 V,Quote
+LC-AI16,U6,1,TPS7A1601,TI,"60 V LDO, OUT_EN / always-on rail",Quote
+LC-AI16,U4,2,TLC5925,TI,16-ch constant-current LED drivers (status LEDs),Quote
+LC-AI16,U5,2,74LVC1G08,Nexperia / TI,"OUT_EN AND gate, DETECT chain gate",Quote
+LC-AI16,F1/D1/D2,1,PTC 1 A + SMBJ33A + reverse FET,various,24V_SYS input protection,Quote
+LC-AI16,J1/J2,2,"2 x 6 pin header 2.54 mm, right angle",TBD (Samtec / Würth class),LC-BUS connectors to the U-connector,Quote
+LC-AI16,LED,1,Status LEDs + light pipes,TBD,RUN / ERR + one per channel,Quote
+LC-AI16,C/R,1,Passives (bus side),various,"Decoupling, CAN termination option, pull-ups",Quote
+LC-AI16,U20,1,ISO7721,TI,Isolated UART bus MCU <-> field MCU,Quote
+LC-AI16,U20B,1,ISO7710F,TI,"Isolated EN_TO_FIELD, default LOW when unpowered",Quote
+LC-AI16,U21,1,STM32G030K8T6,ST,"Field-side MCU (diagnostics, SPI to field chips)",Quote
+LC-AI16,U60+,2,ADS8688IDBTR,TI,"8-ch 16-bit +/-10.24 V ADC, single 5 V","8.04 USD (READ, RE-06)"
+LC-AI16,U61,1,ISOW7841,TI,Isolated SPI + 0.65 W isolated 5 V,"5.79-6.68 USD (READ, RE-06)"
+LC-AI16,R201+,16,250 R 0.1 % 0.25 W,various,Current-mode shunt,Quote
+LC-AI16,Q200+,16,Analog switch / photo-MOS,TBD,Switches the shunt in for current mode,Quote
+LC-AI16,F200+,16,PTC 50 mA,various,Shunt protection (24 V on a current input),Quote
+LC-AI16,TVS200+,16,SMBJ15CA,various,Input clamp,Quote
+LC-AI16,X1,1,P40 plug + PCB header,Phoenix Contact class (ASSUMPTION),"2 x 20 double-level push-in plug, 3.5 mm pitch, 8 A 160 V",Quote
+LC-AI16,MECH,1,Housing 35 mm,Custom (China extrusion + moulding),"Aluminium 6063-T5 extrusion, anodised, U-profile with side heat path; PC/ABS V-0 front cover and end caps","Quote (die USD 300-5,000, EXTRACT RE-06)"
+LC-AI16,MECH2,1,"DIN clip, FE spring, gap pad 3 W/mK",Custom / TBD,"Rail mounting, functional earth, thermal path",Quote
+LC-AI16,PCB,1,"Main PCB 112 x 98 mm, 4 layer",PCB maker,See placement plan; outer copper 70 um on DQ/DR,Quote
+LC-AQ4,U1,1,STM32G0B1CBT6,ST,"Bus MCU, CAN FD controller, module firmware","1.16-1.20 USD @1k LCSC (EXTRACT, RE-02)"
+LC-AQ4,U2,1,TCAN1462VDRQ1,TI,"CAN FD transceiver, LC-BUS CAN1","0.63 USD LCSC (EXTRACT, RE-02)"
+LC-AQ4,U3,1,LMR36006,TI,Buck 24V_SYS -> 3.3 V,Quote
+LC-AQ4,U6,1,TPS7A1601,TI,"60 V LDO, OUT_EN / always-on rail",Quote
+LC-AQ4,U4,2,TLC5925,TI,16-ch constant-current LED drivers (status LEDs),Quote
+LC-AQ4,U5,2,74LVC1G08,Nexperia / TI,"OUT_EN AND gate, DETECT chain gate",Quote
+LC-AQ4,F1/D1/D2,1,PTC 1 A + SMBJ33A + reverse FET,various,24V_SYS input protection,Quote
+LC-AQ4,J1/J2,2,"2 x 6 pin header 2.54 mm, right angle",TBD (Samtec / Würth class),LC-BUS connectors to the U-connector,Quote
+LC-AQ4,LED,1,Status LEDs + light pipes,TBD,RUN / ERR + one per channel,Quote
+LC-AQ4,C/R,1,Passives (bus side),various,"Decoupling, CAN termination option, pull-ups",Quote
+LC-AQ4,U20,1,ISO7721,TI,Isolated UART bus MCU <-> field MCU,Quote
+LC-AQ4,U20B,1,ISO7710F,TI,"Isolated EN_TO_FIELD, default LOW when unpowered",Quote
+LC-AQ4,U21,1,STM32G030K8T6,ST,"Field-side MCU (diagnostics, SPI to field chips)",Quote
+LC-AQ4,U70+,1,DAC8775IRWFR,TI,"4-ch 16-bit V/I output, buck-boost per channel","26.85 USD (READ, RE-06)"
+LC-AQ4,U72,1,SN6505B,TI,Push-pull driver for isolated 12 V,"1.66 USD (READ, RE-06)"
+LC-AQ4,T72,1,Isolation transformer 1:2.2,Würth / Bourns class,Isolated 12 V for the DAC (part NOT VERIFIED),Quote
+LC-AQ4,U73,1,ISO7741,TI,Isolated SPI to the DAC,"1.29-1.76 USD (READ, RE-06)"
+LC-AQ4,L70+,4,100 uH >= 0.5 A,various,Buck-boost inductor per channel,Quote
+LC-AQ4,D70+,4,SMAJ36CA,various,Output clamp per channel,Quote
+LC-AQ4,X1,1,P20 plug + PCB header,Phoenix Contact class (ASSUMPTION),"1 x 20 push-in plug, 3.5 mm pitch, 8 A 160 V",Quote
+LC-AQ4,MECH,1,Housing 35 mm,Custom (China extrusion + moulding),"Aluminium 6063-T5 extrusion, anodised, U-profile with side heat path; PC/ABS V-0 front cover and end caps","Quote (die USD 300-5,000, EXTRACT RE-06)"
+LC-AQ4,MECH2,1,"DIN clip, FE spring, gap pad 3 W/mK",Custom / TBD,"Rail mounting, functional earth, thermal path",Quote
+LC-AQ4,PCB,1,"Main PCB 112 x 98 mm, 4 layer",PCB maker,See placement plan; outer copper 70 um on DQ/DR,Quote
+LC-AQ8,U1,1,STM32G0B1CBT6,ST,"Bus MCU, CAN FD controller, module firmware","1.16-1.20 USD @1k LCSC (EXTRACT, RE-02)"
+LC-AQ8,U2,1,TCAN1462VDRQ1,TI,"CAN FD transceiver, LC-BUS CAN1","0.63 USD LCSC (EXTRACT, RE-02)"
+LC-AQ8,U3,1,LMR36006,TI,Buck 24V_SYS -> 3.3 V,Quote
+LC-AQ8,U6,1,TPS7A1601,TI,"60 V LDO, OUT_EN / always-on rail",Quote
+LC-AQ8,U4,2,TLC5925,TI,16-ch constant-current LED drivers (status LEDs),Quote
+LC-AQ8,U5,2,74LVC1G08,Nexperia / TI,"OUT_EN AND gate, DETECT chain gate",Quote
+LC-AQ8,F1/D1/D2,1,PTC 1 A + SMBJ33A + reverse FET,various,24V_SYS input protection,Quote
+LC-AQ8,J1/J2,2,"2 x 6 pin header 2.54 mm, right angle",TBD (Samtec / Würth class),LC-BUS connectors to the U-connector,Quote
+LC-AQ8,LED,1,Status LEDs + light pipes,TBD,RUN / ERR + one per channel,Quote
+LC-AQ8,C/R,1,Passives (bus side),various,"Decoupling, CAN termination option, pull-ups",Quote
+LC-AQ8,U20,1,ISO7721,TI,Isolated UART bus MCU <-> field MCU,Quote
+LC-AQ8,U20B,1,ISO7710F,TI,"Isolated EN_TO_FIELD, default LOW when unpowered",Quote
+LC-AQ8,U21,1,STM32G030K8T6,ST,"Field-side MCU (diagnostics, SPI to field chips)",Quote
+LC-AQ8,U70+,2,DAC8775IRWFR,TI,"4-ch 16-bit V/I output, buck-boost per channel","26.85 USD (READ, RE-06)"
+LC-AQ8,U72,1,SN6505B,TI,Push-pull driver for isolated 12 V,"1.66 USD (READ, RE-06)"
+LC-AQ8,T72,1,Isolation transformer 1:2.2,Würth / Bourns class,Isolated 12 V for the DAC (part NOT VERIFIED),Quote
+LC-AQ8,U73,1,ISO7741,TI,Isolated SPI to the DAC,"1.29-1.76 USD (READ, RE-06)"
+LC-AQ8,L70+,8,100 uH >= 0.5 A,various,Buck-boost inductor per channel,Quote
+LC-AQ8,D70+,8,SMAJ36CA,various,Output clamp per channel,Quote
+LC-AQ8,X1,1,P40 plug + PCB header,Phoenix Contact class (ASSUMPTION),"2 x 20 double-level push-in plug, 3.5 mm pitch, 8 A 160 V",Quote
+LC-AQ8,MECH,1,Housing 35 mm,Custom (China extrusion + moulding),"Aluminium 6063-T5 extrusion, anodised, U-profile with side heat path; PC/ABS V-0 front cover and end caps","Quote (die USD 300-5,000, EXTRACT RE-06)"
+LC-AQ8,MECH2,1,"DIN clip, FE spring, gap pad 3 W/mK",Custom / TBD,"Rail mounting, functional earth, thermal path",Quote
+LC-AQ8,PCB,1,"Main PCB 112 x 98 mm, 4 layer",PCB maker,See placement plan; outer copper 70 um on DQ/DR,Quote
+LC-TI8,U1,1,STM32G0B1CBT6,ST,"Bus MCU, CAN FD controller, module firmware","1.16-1.20 USD @1k LCSC (EXTRACT, RE-02)"
+LC-TI8,U2,1,TCAN1462VDRQ1,TI,"CAN FD transceiver, LC-BUS CAN1","0.63 USD LCSC (EXTRACT, RE-02)"
+LC-TI8,U3,1,LMR36006,TI,Buck 24V_SYS -> 3.3 V,Quote
+LC-TI8,U6,1,TPS7A1601,TI,"60 V LDO, OUT_EN / always-on rail",Quote
+LC-TI8,U4,2,TLC5925,TI,16-ch constant-current LED drivers (status LEDs),Quote
+LC-TI8,U5,2,74LVC1G08,Nexperia / TI,"OUT_EN AND gate, DETECT chain gate",Quote
+LC-TI8,F1/D1/D2,1,PTC 1 A + SMBJ33A + reverse FET,various,24V_SYS input protection,Quote
+LC-TI8,J1/J2,2,"2 x 6 pin header 2.54 mm, right angle",TBD (Samtec / Würth class),LC-BUS connectors to the U-connector,Quote
+LC-TI8,LED,1,Status LEDs + light pipes,TBD,RUN / ERR + one per channel,Quote
+LC-TI8,C/R,1,Passives (bus side),various,"Decoupling, CAN termination option, pull-ups",Quote
+LC-TI8,U20,1,ISO7721,TI,Isolated UART bus MCU <-> field MCU,Quote
+LC-TI8,U20B,1,ISO7710F,TI,"Isolated EN_TO_FIELD, default LOW when unpowered",Quote
+LC-TI8,U21,1,STM32G030K8T6,ST,"Field-side MCU (diagnostics, SPI to field chips)",Quote
+LC-TI8,U80,1,LTC2983,ADI,20-input TC / RTD converter with CJC,"29.02 USD @1ku list (EXTRACT, RE-06)"
+LC-TI8,U61,1,ISOW7841,TI,Isolated SPI + supply,"5.79-6.68 USD (READ, RE-06)"
+LC-TI8,RS80,1,Sense resistor 0.1 % 10 ppm,various,RTD reference,Quote
+LC-TI8,CJ80,1,Cold-junction sensor (thermistor / diode),TBD,On the plug terminals,Quote
+LC-TI8,R80/C80,8,1 k + 100 nF C0G,various,Input filter per channel,Quote
+LC-TI8,X1,1,P40 plug + PCB header,Phoenix Contact class (ASSUMPTION),"2 x 20 double-level push-in plug, 3.5 mm pitch, 8 A 160 V",Quote
+LC-TI8,MECH,1,Housing 35 mm,Custom (China extrusion + moulding),"Aluminium 6063-T5 extrusion, anodised, U-profile with side heat path; PC/ABS V-0 front cover and end caps","Quote (die USD 300-5,000, EXTRACT RE-06)"
+LC-TI8,MECH2,1,"DIN clip, FE spring, gap pad 3 W/mK",Custom / TBD,"Rail mounting, functional earth, thermal path",Quote
+LC-TI8,PCB,1,"Main PCB 112 x 98 mm, 4 layer",PCB maker,See placement plan; outer copper 70 um on DQ/DR,Quote
+LC-TI16,U1,1,STM32G0B1CBT6,ST,"Bus MCU, CAN FD controller, module firmware","1.16-1.20 USD @1k LCSC (EXTRACT, RE-02)"
+LC-TI16,U2,1,TCAN1462VDRQ1,TI,"CAN FD transceiver, LC-BUS CAN1","0.63 USD LCSC (EXTRACT, RE-02)"
+LC-TI16,U3,1,LMR36006,TI,Buck 24V_SYS -> 3.3 V,Quote
+LC-TI16,U6,1,TPS7A1601,TI,"60 V LDO, OUT_EN / always-on rail",Quote
+LC-TI16,U4,2,TLC5925,TI,16-ch constant-current LED drivers (status LEDs),Quote
+LC-TI16,U5,2,74LVC1G08,Nexperia / TI,"OUT_EN AND gate, DETECT chain gate",Quote
+LC-TI16,F1/D1/D2,1,PTC 1 A + SMBJ33A + reverse FET,various,24V_SYS input protection,Quote
+LC-TI16,J1/J2,2,"2 x 6 pin header 2.54 mm, right angle",TBD (Samtec / Würth class),LC-BUS connectors to the U-connector,Quote
+LC-TI16,LED,1,Status LEDs + light pipes,TBD,RUN / ERR + one per channel,Quote
+LC-TI16,C/R,1,Passives (bus side),various,"Decoupling, CAN termination option, pull-ups",Quote
+LC-TI16,U20,1,ISO7721,TI,Isolated UART bus MCU <-> field MCU,Quote
+LC-TI16,U20B,1,ISO7710F,TI,"Isolated EN_TO_FIELD, default LOW when unpowered",Quote
+LC-TI16,U21,1,STM32G030K8T6,ST,"Field-side MCU (diagnostics, SPI to field chips)",Quote
+LC-TI16,U80,1,LTC2983,ADI,20-input TC / RTD converter with CJC,"29.02 USD @1ku list (EXTRACT, RE-06)"
+LC-TI16,U61,1,ISOW7841,TI,Isolated SPI + supply,"5.79-6.68 USD (READ, RE-06)"
+LC-TI16,RS80,1,Sense resistor 0.1 % 10 ppm,various,RTD reference,Quote
+LC-TI16,CJ80,1,Cold-junction sensor (thermistor / diode),TBD,On the plug terminals,Quote
+LC-TI16,R80/C80,16,1 k + 100 nF C0G,various,Input filter per channel,Quote
+LC-TI16,X1,1,P40 plug + PCB header,Phoenix Contact class (ASSUMPTION),"2 x 20 double-level push-in plug, 3.5 mm pitch, 8 A 160 V",Quote
+LC-TI16,MECH,1,Housing 35 mm,Custom (China extrusion + moulding),"Aluminium 6063-T5 extrusion, anodised, U-profile with side heat path; PC/ABS V-0 front cover and end caps","Quote (die USD 300-5,000, EXTRACT RE-06)"
+LC-TI16,MECH2,1,"DIN clip, FE spring, gap pad 3 W/mK",Custom / TBD,"Rail mounting, functional earth, thermal path",Quote
+LC-TI16,PCB,1,"Main PCB 112 x 98 mm, 4 layer",PCB maker,See placement plan; outer copper 70 um on DQ/DR,Quote
+LC-HSC4,U1,1,STM32G0B1CBT6,ST,"Bus MCU, CAN FD controller, module firmware","1.16-1.20 USD @1k LCSC (EXTRACT, RE-02)"
+LC-HSC4,U2,1,TCAN1462VDRQ1,TI,"CAN FD transceiver, LC-BUS CAN1","0.63 USD LCSC (EXTRACT, RE-02)"
+LC-HSC4,U3,1,LMR36006,TI,Buck 24V_SYS -> 3.3 V,Quote
+LC-HSC4,U6,1,TPS7A1601,TI,"60 V LDO, OUT_EN / always-on rail",Quote
+LC-HSC4,U4,2,TLC5925,TI,16-ch constant-current LED drivers (status LEDs),Quote
+LC-HSC4,U5,2,74LVC1G08,Nexperia / TI,"OUT_EN AND gate, DETECT chain gate",Quote
+LC-HSC4,F1/D1/D2,1,PTC 1 A + SMBJ33A + reverse FET,various,24V_SYS input protection,Quote
+LC-HSC4,J1/J2,2,"2 x 6 pin header 2.54 mm, right angle",TBD (Samtec / Würth class),LC-BUS connectors to the U-connector,Quote
+LC-HSC4,LED,1,Status LEDs + light pipes,TBD,RUN / ERR + one per channel,Quote
+LC-HSC4,C/R,1,Passives (bus side),various,"Decoupling, CAN termination option, pull-ups",Quote
+LC-HSC4,U20,1,ISO7721,TI,Isolated UART bus MCU <-> field MCU,Quote
+LC-HSC4,U20B,1,ISO7710F,TI,"Isolated EN_TO_FIELD, default LOW when unpowered",Quote
+LC-HSC4,U21,1,STM32G030K8T6,ST,"Field-side MCU (diagnostics, SPI to field chips)",Quote
+LC-HSC4,U90+,1,STM32G474,ST,"Counter MCU (advanced timers, encoder mode)",Quote
+LC-HSC4,U91+,2,ISO1228DFBR,TI,"24 V A/B/Z inputs, parallel mode (200 kHz)","2.037 USD (READ, RE-06)"
+LC-HSC4,U92,1,AM26C32,TI,RS-422 receiver for 5 V encoders (HSC-4 only),Quote (part NOT VERIFIED in RE-06)
+LC-HSC4,U93,2,TPS274C65,TI,Fast compare outputs 0.5 A,Quote
+LC-HSC4,U61,1,ISOW7841,TI,Isolated supply + link,"5.79-6.68 USD (READ, RE-06)"
+LC-HSC4,X1,1,P40 plug + PCB header,Phoenix Contact class (ASSUMPTION),"2 x 20 double-level push-in plug, 3.5 mm pitch, 8 A 160 V",Quote
+LC-HSC4,MECH,1,Housing 35 mm,Custom (China extrusion + moulding),"Aluminium 6063-T5 extrusion, anodised, U-profile with side heat path; PC/ABS V-0 front cover and end caps","Quote (die USD 300-5,000, EXTRACT RE-06)"
+LC-HSC4,MECH2,1,"DIN clip, FE spring, gap pad 3 W/mK",Custom / TBD,"Rail mounting, functional earth, thermal path",Quote
+LC-HSC4,PCB,1,"Main PCB 112 x 98 mm, 4 layer",PCB maker,See placement plan; outer copper 70 um on DQ/DR,Quote
+LC-HSC8,U1,1,STM32G0B1CBT6,ST,"Bus MCU, CAN FD controller, module firmware","1.16-1.20 USD @1k LCSC (EXTRACT, RE-02)"
+LC-HSC8,U2,1,TCAN1462VDRQ1,TI,"CAN FD transceiver, LC-BUS CAN1","0.63 USD LCSC (EXTRACT, RE-02)"
+LC-HSC8,U3,1,LMR36006,TI,Buck 24V_SYS -> 3.3 V,Quote
+LC-HSC8,U6,1,TPS7A1601,TI,"60 V LDO, OUT_EN / always-on rail",Quote
+LC-HSC8,U4,2,TLC5925,TI,16-ch constant-current LED drivers (status LEDs),Quote
+LC-HSC8,U5,2,74LVC1G08,Nexperia / TI,"OUT_EN AND gate, DETECT chain gate",Quote
+LC-HSC8,F1/D1/D2,1,PTC 1 A + SMBJ33A + reverse FET,various,24V_SYS input protection,Quote
+LC-HSC8,J1/J2,2,"2 x 6 pin header 2.54 mm, right angle",TBD (Samtec / Würth class),LC-BUS connectors to the U-connector,Quote
+LC-HSC8,LED,1,Status LEDs + light pipes,TBD,RUN / ERR + one per channel,Quote
+LC-HSC8,C/R,1,Passives (bus side),various,"Decoupling, CAN termination option, pull-ups",Quote
+LC-HSC8,U20,1,ISO7721,TI,Isolated UART bus MCU <-> field MCU,Quote
+LC-HSC8,U20B,1,ISO7710F,TI,"Isolated EN_TO_FIELD, default LOW when unpowered",Quote
+LC-HSC8,U21,1,STM32G030K8T6,ST,"Field-side MCU (diagnostics, SPI to field chips)",Quote
+LC-HSC8,U90+,2,STM32G474,ST,"Counter MCU (advanced timers, encoder mode)",Quote
+LC-HSC8,U91+,2,ISO1228DFBR,TI,"24 V A/B/Z inputs, parallel mode (200 kHz)","2.037 USD (READ, RE-06)"
+LC-HSC8,U93,2,TPS274C65,TI,Fast compare outputs 0.5 A,Quote
+LC-HSC8,U61,1,ISOW7841,TI,Isolated supply + link,"5.79-6.68 USD (READ, RE-06)"
+LC-HSC8,X1,1,P40 plug + PCB header,Phoenix Contact class (ASSUMPTION),"2 x 20 double-level push-in plug, 3.5 mm pitch, 8 A 160 V",Quote
+LC-HSC8,MECH,1,Housing 35 mm,Custom (China extrusion + moulding),"Aluminium 6063-T5 extrusion, anodised, U-profile with side heat path; PC/ABS V-0 front cover and end caps","Quote (die USD 300-5,000, EXTRACT RE-06)"
+LC-HSC8,MECH2,1,"DIN clip, FE spring, gap pad 3 W/mK",Custom / TBD,"Rail mounting, functional earth, thermal path",Quote
+LC-HSC8,PCB,1,"Main PCB 112 x 98 mm, 4 layer",PCB maker,See placement plan; outer copper 70 um on DQ/DR,Quote
+LC-DMX4,U1,1,STM32G0B1CBT6,ST,"Bus MCU, CAN FD controller, module firmware","1.16-1.20 USD @1k LCSC (EXTRACT, RE-02)"
+LC-DMX4,U2,1,TCAN1462VDRQ1,TI,"CAN FD transceiver, LC-BUS CAN1","0.63 USD LCSC (EXTRACT, RE-02)"
+LC-DMX4,U3,1,LMR36006,TI,Buck 24V_SYS -> 3.3 V,Quote
+LC-DMX4,U6,1,TPS7A1601,TI,"60 V LDO, OUT_EN / always-on rail",Quote
+LC-DMX4,U4,2,TLC5925,TI,16-ch constant-current LED drivers (status LEDs),Quote
+LC-DMX4,U5,2,74LVC1G08,Nexperia / TI,"OUT_EN AND gate, DETECT chain gate",Quote
+LC-DMX4,F1/D1/D2,1,PTC 1 A + SMBJ33A + reverse FET,various,24V_SYS input protection,Quote
+LC-DMX4,J1/J2,2,"2 x 6 pin header 2.54 mm, right angle",TBD (Samtec / Würth class),LC-BUS connectors to the U-connector,Quote
+LC-DMX4,LED,1,Status LEDs + light pipes,TBD,RUN / ERR + one per channel,Quote
+LC-DMX4,C/R,1,Passives (bus side),various,"Decoupling, CAN termination option, pull-ups",Quote
+LC-DMX4,U100-103,4,ISO1410,TI,Isolated RS-485 transceiver per DMX port,Quote
+LC-DMX4,U104-107,4,SN6505B,TI,Isolated supply per port,"1.66 USD (READ, RE-06)"
+LC-DMX4,T1-4,4,Isolation transformer,Würth / Bourns class,Per-port supply (part NOT VERIFIED),Quote
+LC-DMX4,D110+,4,SM712,Semtech / various,Port A/B surge clamp,Quote
+LC-DMX4,X1,1,P20 plug + PCB header,Phoenix Contact class (ASSUMPTION),"1 x 20 push-in plug, 3.5 mm pitch, 8 A 160 V",Quote
+LC-DMX4,MECH,1,Housing 35 mm,Custom (China extrusion + moulding),"Aluminium 6063-T5 extrusion, anodised, U-profile with side heat path; PC/ABS V-0 front cover and end caps","Quote (die USD 300-5,000, EXTRACT RE-06)"
+LC-DMX4,MECH2,1,"DIN clip, FE spring, gap pad 3 W/mK",Custom / TBD,"Rail mounting, functional earth, thermal path",Quote
+LC-DMX4,PCB,1,"Main PCB 112 x 98 mm, 4 layer",PCB maker,See placement plan; outer copper 70 um on DQ/DR,Quote

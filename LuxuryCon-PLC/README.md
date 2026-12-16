@@ -2,7 +2,7 @@
 
 LuxuryCon's own industrial controller and its programming software, AquaFlow Engineering Studio. Boards are made in China; the product is assembled, programmed and tested in Ethiopia.
 
-**State on 2026-12-15: project foundation, milestone M0. There is no schematic, no board, no firmware and no test result.** Every design statement is a proposal until a qualified engineer has signed it.
+**State on 2026-12-16: milestone M0 plus a proposed design package (functional schematics, placement plans, BOMs, 3D model). There is no pin-level schematic, no PCB layout, no board, no firmware and no test result.** Every design statement is a proposal until a qualified engineer has signed it.
 
 ## Read in this order
 
@@ -35,6 +35,33 @@ LuxuryCon's own industrial controller and its programming software, AquaFlow Eng
 | 12 | Roadmap | [Development_Roadmap.xlsx](00_Project_Management/Development_Roadmap.xlsx) |
 
 Also: [decision log](00_Project_Management/Decision_Log.md), [site survey form](00_Project_Management/Site_Survey_Form.xlsx), [research evidence](99_Research_Evidence/).
+
+## Design package LCP-DP-001 (2026-12-16)
+
+**[LC-PLC_Design_Package_P1.pdf](12_Documentation/LC-PLC_Design_Package_P1.pdf)**, 70 pages, for manufacturers and design partners. It covers:
+
+- a Siemens benchmark (RE-05);
+- the 17-module family, with 32-channel DI/DQ as the primary configuration, and the feasibility of every requested module;
+- the 3D model;
+- power and thermal budgets;
+- per module: the specification, functional schematic, PCB placement plan and main-part BOM;
+- the prototype test plan and open items.
+
+**Status: PROPOSED.** The package has no Gerber files and no tested hardware. It is for review and quotation, not for production.
+
+| Content | Location |
+|---|---|
+| Functional schematics, 11 sheets | [03_PCB_Design/Schematics](03_PCB_Design/Schematics/) |
+| PCB placement plans, 17 | [03_PCB_Design/Placement](03_PCB_Design/Placement/) |
+| BOMs, 17 + all | [02_Hardware_Engineering/BOM](02_Hardware_Engineering/BOM/) |
+| 3D model (Blender, glTF) and renders | [04_Mechanical_Engineering/CAD](04_Mechanical_Engineering/CAD/) |
+| Generators | [tools/lcplc](tools/lcplc/) |
+
+**Rebuild the package from `tools/lcplc/`, in this order:**
+
+1. `python schematics.py`, `python pcb_layout.py` and `python bom.py`.
+2. `blender -b --factory-startup --python blender_model.py -- <CAD dir> renders` (Cycles on the CPU, about 3 min).
+3. `python build_pdf.py` (needs Microsoft Edge).
 
 ## Labels
 

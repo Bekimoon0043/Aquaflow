@@ -1,0 +1,18 @@
+﻿Ref,Qty,Part,Manufacturer,Function,Price / evidence
+M1,1,CM5002016,Raspberry Pi,"Raspberry Pi CM5 2 GB / 16 GB, no radio (HEAD-CPU)","92.50 USD list Nov 2026 (READ, RE-02)"
+U1,1,STM32H563VIT6,ST,HEAD-RT real-time MCU,"6.86 USD @25 TME, ZIT6 variant (EXTRACT, RE-02)"
+U2,1,TPS3430,TI,Window watchdog -> OUT_EN,"0.75 USD @1k LCSC (EXTRACT, RE-02)"
+U3,1,High-side switch 24 V,TBD,OUT_EN driver to bus pin 9,Quote
+U4,2,TCAN1462VDRQ1,TI,"CAN1 I/O, CAN2 lighting","0.63 USD LCSC (EXTRACT, RE-02)"
+U5,1,FRAM 256 kbit SPI,Infineon / Fujitsu class,"Event log, retain data",Quote
+U6,1,TPS2660,TI,24 V input eFuse,Quote
+U7,1,Isolated RS-485 (ISO1410 class),TI,Drives / Modbus RTU,Quote
+U10,1,Ethernet switch 3-port + 2 x RJ45 magjack,TBD (Microchip KSZ class),2 Ethernet ports,Quote
+U11,1,ATECC608C,Microchip,Secure element,"0.75-1.04 USD (EXTRACT, RE-02)"
+U12,1,RV-3032-C7,Micro Crystal,RTC + supercap,"3.53 USD @1 (EXTRACT, RE-02)"
+U13,2,ISO1410,TI,Isolated DMX/RDM ports,Quote
+U14,1,Buck 24 V -> 5 V 3 A,TI (TBD),CM5 supply,Quote
+X1,1,P20 plug + PCB header,Phoenix Contact class (ASSUMPTION),"1 x 20 push-in plug, 3.5 mm pitch, 8 A 160 V",Quote
+MECH,1,Housing 70 mm,Custom (China extrusion + moulding),"Aluminium 6063-T5 extrusion, anodised, U-profile with side heat path; PC/ABS V-0 front cover and end caps","Quote (die USD 300-5,000, EXTRACT RE-06)"
+MECH2,1,"DIN clip, FE spring, gap pad 3 W/mK",Custom / TBD,"Rail mounting, functional earth, thermal path",Quote
+PCB,1,"Main PCB 112 x 98 mm, 4 layer",PCB maker,See placement plan; outer copper 70 um on DQ/DR,Quote
