@@ -245,7 +245,7 @@ def tests():
             ["T-08", "Thermal (first test)", "Full load in steps from 25 to 60 degC, with and without vent slots; air at PS1, processor, switch, relays", "All parts within derated limits; loss vs CALC in section 8"],
             ["T-09", "Supply", "C60R: 85-264 V AC, dips and interruptions, inrush; C60T: 19.2-28.8 V, reverse polarity", "No reset in permitted dips; measured close-out time shorter than the measured hold-up time"],
             ["T-10", "EMC pre-scan", "ESD, burst, surge, conducted / radiated RF to IEC 61131-2 / IEC 61000-6-2 levels; emissions IEC 61000-6-4", "Pass with margin before the lab test"],
-            ["T-11", "RTC backup", "Measure VBAT current and backup time with the chosen part", ">= 7 days (target)"],
+            ["T-11", "RTC backup with OB-BAT", "Measure VBAT current; calculate the time from the CR2032 capacity", ">= 1 year (target)"],
             ["T-12", "AquaFlow", "Connect from AquaFlow by Modbus TCP and LC-Link; run a show with 24 valves and DMX; scan time", "10 ms scan with 50 % reserve"]]
     return page("Prototype verification plan", table(["ID", "Area", "Test", "Pass criterion (PROPOSED)"], rows, "small ids") +
                 '<p class="note">Nothing in this package is TESTED. Results go into test reports with raw data (phase D).</p>', "14")
@@ -266,7 +266,7 @@ def compliance():
 <li>Housing: insulating rib at every mains or relay plug next to a 3.5 mm plug (4.2 mm or more between the plug bodies, calc/insulation.py).</li>
 <li>Surge on a digital input: 500 V from a line to its common (calc/inputs.py). More needs slower inputs.</li>
 <li>IEC distance values are taken from TI application notes (READ), not from the standards; the certifier confirms them.</li>
-<li>RTC backup part, Ethernet switch second source, plug brand: as LCP-DP-002 open items.</li>
+<li>Ethernet switch second source, plug brand: as LCP-DP-002 open items.</li>
 <li>Prices marked "Quote"; plug parts (Phoenix Contact class are ASSUMPTION).</li>
 <li>110 V DC supply option (SR60 has it): not offered until a DC-rated module is chosen.</li></ol>'''
     risks = table(["Risk", "Mitigation"], [

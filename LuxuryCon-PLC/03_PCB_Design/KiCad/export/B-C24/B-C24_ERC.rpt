@@ -1,25 +1,7 @@
-ERC report (2026-12-17T20:21:54+0300, Encoding UTF8)
+ERC report (2026-12-17T22:32:17+0300, Encoding UTF8)
 Report includes: Errors, Warnings, Exclusions
 
 ***** Sheet /
-[footprint_link_issues]: Footprint 'RTC_Backup_Coin' not found in library 'LC_PLC'.
-    ; warning
-    @(62.23 mm, 334.01 mm): Symbol C10 [CP]
-[footprint_link_issues]: Footprint 'LED_Kingbright_APHB1608' not found in library 'LC_PLC'.
-    ; warning
-    @(171.45 mm, 60.96 mm): Symbol LED6 [LED_BI]
-[footprint_link_issues]: Footprint 'USB_C_Receptacle_GCT_USB4235_Vertical' not found in library 'LC_PLC'.
-    ; warning
-    @(157.48 mm, 46.99 mm): Symbol X50 [USB4235]
-[footprint_link_issues]: Footprint 'SW_SPDT_CK_JS102011SCQN_Vertical' not found in library 'LC_PLC'.
-    ; warning
-    @(151.13 mm, 220.98 mm): Symbol S1 [JS102011]
-[footprint_link_issues]: Footprint 'RJ45_Taoglas_TMJD4012BENL_Vertical' not found in library 'LC_PLC'.
-    ; warning
-    @(241.30 mm, 49.53 mm): Symbol X1 [TMJD4012BENL]
-[footprint_link_issues]: Footprint 'RJ45_Taoglas_TMJD4012BENL_Vertical' not found in library 'LC_PLC'.
-    ; warning
-    @(241.30 mm, 130.81 mm): Symbol X2 [TMJD4012BENL]
 
 ***** Sheet /cpu/
 
@@ -33,4 +15,4 @@ Report includes: Errors, Warnings, Exclusions
 
 ***** Sheet /leds_c24/
 
- ** ERC messages: 6  Errors 0  Warnings 6
+ ** ERC messages: 0  Errors 0  Warnings 0

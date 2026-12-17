@@ -19,10 +19,10 @@
 | LC-C24R | Gap between relay bodies in a row (mm) | 5.0 | 5.0 | OK |
 | LC-C24R | Contact area to the nearest coil pin, K1 A1 (mm) | 8.2 | 6.3 | OK |
 | LC-C24R | Contact area to the nearest low-voltage copper, TVS6/7 (mm) | 6.3 | 6.3 | OK |
-| LC-C24R | Mains pin of PS1 to the nearest coil pin, K1 A2 (mm) | 14.7 | 6.3 | OK |
+| LC-C24R | Mains pin of PS1 to the nearest coil pin, K1 A2 (mm) | 15.1 | 6.3 | OK |
 | LC-C24R | Smallest track gap inside a group (mm) | 2.5 | 2.5 | OK |
 | LC-C24R | Smallest track gap between two groups (mm) | 3.0 | 3.0 | OK |
-| LC-C24R | Track edge to the nearest screw centre (mm) | 3.1 | 3.0 | OK |
+| LC-C24R | Track edge to the nearest screw centre (mm) | 3.0 | 3.0 | OK |
 | LC-C24R | Outputs and commons with a complete track on the outer layers | 13 | 13 | OK |
 | LC-C60R | Gap between relay bodies in a row (mm) | 5.0 | 5.0 | OK |
 | LC-C60R | Contact area to the nearest coil pin, K1 A1 (mm) | 8.1 | 6.3 | OK |

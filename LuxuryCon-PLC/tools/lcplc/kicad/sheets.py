@@ -32,7 +32,7 @@ def phoenix(levels, poles, pitch):
     """(header, plug) of the terminal family: push-in plug, header vertical on the board."""
     if pitch == 5.08:
         return f"MSTBVA 2,5/{poles:>2}-G-5,08", f"FKC 2,5/{poles:>2}-ST-5,08"
-    return (f"MCDNV 1,5/{poles:>2}-G1-3,5 P26THR", f"DFMC 1,5/{poles:>2}-ST-3,5") if levels == 2 else (f"MCV 1,5/{poles:>2}-G-3,5", f"FMC 1,5/{poles:>2}-ST-3,5")
+    return (f"DMCV 1,5/{poles:>2}-G1-3,5 P20THR", f"DFMC 1,5/{poles:>2}-ST-3,5") if levels == 2 else (f"MCV 1,5/{poles:>2}-G-3,5", f"FMC 1,5/{poles:>2}-ST-3,5")
 
 
 def terminal(s, ref, value, names, nets, fp):
@@ -414,7 +414,7 @@ for i, (u, nm, bias) in enumerate((("U60", "RS485", "681R 0805"), ("U61", "DMX",
     s.bank(f"{u}_VO", f"{u}_G2", (f"C{b + 4}", "10n 50V"), (f"C{b + 5}", "1u 25V"), (f"C{b + 6}", "10u 25V"))
     s.bank(f"{u}_VI", f"{u}_GI", (f"C{b + 7}", "100n 50V"))
 s.block("Test points")
-s.tp(*[(f"TP{50 + i}", x) for i, x in enumerate(("RS485_TX", "RS485_RX", "RS485_DE", "DMX_TX", "DMX_RX", "DMX_DE", "U60_G2", "U60_VO", "U61_G2", "U61_VO", "RS485_A", "RS485_B"))])
+s.tp(*[(f"TP{50 + i}", x) for i, x in enumerate(("RS485_TX", "RS485_RX", "RS485_DE", "DMX_TX", "DMX_RX", "DMX_DE", "U60_VO", "U61_VO"))])
 
 # ------------------------------------------------------------------ board-to-board map, one table for all boards
 J60 = ["+3V3"] * 4 + ["M", "M", "+5V", "+5V", "M", "PFAIL_N", "PG_3V3", "OUT_EN", "U1_FLT", "U2_FLT", "U1_IMON", "U2_IMON", "BOARD_ID", "M", "AI0_U", "AI0_I", "AI1_U", "AI1_I", "M", "AI0_I_EN_N", "AI1_I_EN_N",
@@ -497,8 +497,8 @@ s.block("Reset, boot, debug", "BOOT0 low: start from flash. J50: pads for a Tag-
 s.chain("PG_3V3", ("R101", "100R"), "NRST", ("C125", "100n 50V"), "M")
 s.chain("BOOT0", ("R102", "10k"), "M")
 s.ic("J50", "TC2030", {"VCC": "+3V3", "SWDIO": "SWDIO", "nRST": "NRST", "SWCLK": "SWCLK", "GND": "M", "SWO": None})
-s.block("Clock backup", "C10 feeds VBAT. Part still open (target 7 days). Option board OB-BAT feeds VBAT through D11.")
-s.chain("+3V3", ("D10", "BAT54H"), "VB_C", ("R10", "1k"), "VBAT", ("C10", "RTC backup 3.3V", "CP"), "M")
+s.block("Clock backup", "No backup on this board (DP-15 D). VBAT runs from +3V3 through D10. The option board OB-BAT feeds it through D11.")
+s.chain("+3V3", ("D10", "BAT54H"), "VBAT")
 s.chain("OB_VBAT", ("D11", "BAT54H"), "VBAT")
 s.bank("VBAT", "M", ("C126", "100n 50V"))
 s.block("Board identification and fault inputs")
@@ -691,6 +691,6 @@ PROJECTS = {
 SOURCES = {  # where a rail is fed when no IC pin of type "power output" drives it
     "+24V_INT": "C24T, C60T: X10 through F2 and Q3. C24R, C60R: PS1", "M": "Internal ground, returns to PS1 or X10", "M_F": "Field ground, terminal X13 M", "FE": "Earth terminal X10 PE / FE",
     "VHOLD": "+24V_INT through D3; C11 through D4", "+3V3": "U5 through L1 (board B and C: connector)", "+5V": "U6 through L2 (board B and C: connector)", "24V_RLY": "+24V_INT through Q1",
-    "3V3_F": "Field buck through L50", "1L+": "Terminal X13", "2L+": "Terminal X13", "3L+": "Terminal X15", "VBAT": "D10, C10 or the option board", "+3V3A": "+3V3 through FB20", "24V_SYS": "J63, from U2 on board A",
+    "3V3_F": "Field buck through L50", "1L+": "Terminal X13", "2L+": "Terminal X13", "3L+": "Terminal X15", "VBAT": "D10 or the option board", "+3V3A": "+3V3 through FB20", "24V_SYS": "J63, from U2 on board A",
     "VDDA": "+3V3 through FB10", "K_1V8A": "+1V8 through FB21", "VF": "1L+ ... through D95 ...", "U60_VDD": "+5V through FB60", "U61_VDD": "+5V through FB63", "U60_VI": "U60 VISOOUT through FB61", "U61_VI": "U61 VISOOUT through FB64",
 }

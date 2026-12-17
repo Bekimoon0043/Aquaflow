@@ -129,7 +129,7 @@ def board_a(x0, y, c, variant="R"):
 def board_b60(x0, y, c):
     """Board B60: its own parts plus the CPU core copied from board B."""
     p = L6.board_b60()
-    core = ("U10", "U11", "U12", "U13", "U14/15", "U20", "Y1/Y20", "Y2/C10")
+    core = ("U10", "U11", "U12", "U13", "U14/15", "U20", "Y1/Y20", "Y2")
     p.geo += [g for g in L6.CL.board_b().geo if g[0] in core]
     BC_board("B", p, x0, Z1 - 2 - (L6.J_Y - 13), y, c)
 

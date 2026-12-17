@@ -88,7 +88,7 @@ TI data sheets: `https://www.ti.com/lit/ds/symlink/<part>.pdf`, with the file na
 | VGSOT36C-G3-08 | Its own data sheet. The catalogue gives 36 V, 71 V at 5.6 A, -55 to 150 degC (EXTRACT). Pinout taken as GSOT36C |
 | ABS07-32.768KHZ-7-T | Values are EXTRACT. The sheet behind the catalogue link belongs to another maker |
 | J60 / J61 | 2 x 20, 1.27 mm, 12 mm between the boards: the pair of lead styles must be fixed with the maker |
-| C10 | Clock backup: decision DP-15 |
+| C10 | Removed: no clock backup on the board (DP-15 D, 2026-12-17) |
 | Phoenix Contact headers and plugs | Order numbers of the pole counts not in section 5; data sheets not opened |
 
 ## 5. Stage 2 additions

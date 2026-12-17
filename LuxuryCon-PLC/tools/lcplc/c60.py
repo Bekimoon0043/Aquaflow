@@ -121,7 +121,7 @@ BENCH = [  # Siemens values READ in RE-07 (system manual) or PHOTO (owner's phot
     ("Ethernet", "1 port X1 P1 (PHOTO), S7 / PROFINET / Modbus TCP by library (RE-07)", "2 ports with switch; LC-Link, Modbus TCP built in, Art-Net / sACN in"),
     ("Serial port", "RS-485 X20 on a 9-pole D-sub (PHOTO), up to 187.5 kbit/s (RE-07)", "Isolated RS-485 up to 500 kbit/s + isolated DMX512 / RDM (push-in plug)"),
     ("Memory", "30 KB program, 20 KB data, 10 KB retentive (RE-07)", "256 KB program, 128 KB data, 16 KB retentive FRAM; 12 MB show store"),
-    ("Clock backup", "7 days supercap; 1 year with SB BA01 (RE-07)", "Target >= 7 days (part TBD, RE-08); years with OB-BAT"),
+    ("Clock backup", "7 days supercap; 1 year with SB BA01 (RE-07)", "None in the basic product (DP-15): set again by a PC or the network after a power cut. With OB-BAT: CR2032, >= 1 year (target)"),
     ("Card slot", "microSD X50 (PHOTO)", "microSD behind the top flap"),
     ("Expansion", "6 modules + 1 signal board (RE-07)", "8 LC-PLC modules + 1 option board; more with LC-PS"),
     ("Size", "175 x 100 x 81 mm, 611.5 g (SR60, RE-07)", "175 x 158 x 95 mm (taller: 5 mm between relays, terminal covers, 2 RJ45, mains module)"),

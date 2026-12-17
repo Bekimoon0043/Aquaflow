@@ -1,0 +1,360 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-17T21:05:46+0300",
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "9.0.9",
+    "schematic_parity": [],
+    "source": "C-LCBUS.kicad_pcb",
+    "unconnected_items": [],
+    "violations": [
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 72.0,
+                        "y": 50.0
+                    },
+                    "uuid": "4c6a5474-ad2b-46dc-9db2-e1d042995e1f"
+                },
+                {
+                    "description": "Segment of J40 on F.Silkscreen",
+                    "pos": {
+                        "x": 69.99,
+                        "y": 62.76
+                    },
+                    "uuid": "0d5c360b-6c25-4fea-9512-4696ca08d83f"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 72.0,
+                        "y": 50.0
+                    },
+                    "uuid": "4c6a5474-ad2b-46dc-9db2-e1d042995e1f"
+                },
+                {
+                    "description": "Segment of J40 on F.Silkscreen",
+                    "pos": {
+                        "x": 69.99,
+                        "y": 65.3
+                    },
+                    "uuid": "e7a1f56b-63a6-4028-a015-d4a4a0b62f3c"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 72.0,
+                        "y": 50.0
+                    },
+                    "uuid": "4c6a5474-ad2b-46dc-9db2-e1d042995e1f"
+                },
+                {
+                    "description": "Segment of J40 on F.Silkscreen",
+                    "pos": {
+                        "x": 69.99,
+                        "y": 67.84
+                    },
+                    "uuid": "14faf49d-b2e5-4c0e-8f93-1c8659ccd073"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 72.0,
+                        "y": 50.0
+                    },
+                    "uuid": "4c6a5474-ad2b-46dc-9db2-e1d042995e1f"
+                },
+                {
+                    "description": "Segment of J40 on F.Silkscreen",
+                    "pos": {
+                        "x": 69.99,
+                        "y": 70.38
+                    },
+                    "uuid": "80bfa9b3-5d23-4a64-91d8-7cff63602078"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 72.0,
+                        "y": 50.0
+                    },
+                    "uuid": "4c6a5474-ad2b-46dc-9db2-e1d042995e1f"
+                },
+                {
+                    "description": "Segment of J40 on F.Silkscreen",
+                    "pos": {
+                        "x": 69.99,
+                        "y": 72.92
+                    },
+                    "uuid": "5b981516-d1f9-47be-88e9-4d49ebb754e8"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 72.0,
+                        "y": 50.0
+                    },
+                    "uuid": "4c6a5474-ad2b-46dc-9db2-e1d042995e1f"
+                },
+                {
+                    "description": "Segment of J40 on F.Silkscreen",
+                    "pos": {
+                        "x": 75.99,
+                        "y": 63.62
+                    },
+                    "uuid": "eaae5904-4ad8-4a43-b3d0-595689613da0"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 72.0,
+                        "y": 50.0
+                    },
+                    "uuid": "4c6a5474-ad2b-46dc-9db2-e1d042995e1f"
+                },
+                {
+                    "description": "Segment of J40 on F.Silkscreen",
+                    "pos": {
+                        "x": 75.99,
+                        "y": 66.16
+                    },
+                    "uuid": "dbe25762-e2ad-4e23-a4da-b29e5d49b6b2"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 72.0,
+                        "y": 50.0
+                    },
+                    "uuid": "4c6a5474-ad2b-46dc-9db2-e1d042995e1f"
+                },
+                {
+                    "description": "Segment of J40 on F.Silkscreen",
+                    "pos": {
+                        "x": 75.99,
+                        "y": 68.7
+                    },
+                    "uuid": "2562261d-1541-4d9e-acb9-099833b17a68"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 72.0,
+                        "y": 50.0
+                    },
+                    "uuid": "4c6a5474-ad2b-46dc-9db2-e1d042995e1f"
+                },
+                {
+                    "description": "Segment of J40 on F.Silkscreen",
+                    "pos": {
+                        "x": 75.99,
+                        "y": 71.24
+                    },
+                    "uuid": "265c2e9b-6f69-4e5e-bbcf-e60291f0caf7"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 72.0,
+                        "y": 50.0
+                    },
+                    "uuid": "4c6a5474-ad2b-46dc-9db2-e1d042995e1f"
+                },
+                {
+                    "description": "Segment of J40 on F.Silkscreen",
+                    "pos": {
+                        "x": 75.99,
+                        "y": 73.78
+                    },
+                    "uuid": "3fda2e19-dee8-459b-93cf-c1ff14fe0e26"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 72.0,
+                        "y": 50.0
+                    },
+                    "uuid": "4c6a5474-ad2b-46dc-9db2-e1d042995e1f"
+                },
+                {
+                    "description": "Rectangle of J40 on F.Silkscreen",
+                    "pos": {
+                        "x": 69.99,
+                        "y": 60.22
+                    },
+                    "uuid": "97a52c55-555b-4723-82b2-f50759b9c660"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Reference field of D700",
+                    "pos": {
+                        "x": 55.9,
+                        "y": 59.3
+                    },
+                    "uuid": "6c83cc85-5dfa-414e-9484-20c43939a5be"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Reference field of U70",
+                    "pos": {
+                        "x": 55.1,
+                        "y": 65.3
+                    },
+                    "uuid": "f78bc6de-50f7-401f-9486-85047d52a253"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Reference field of J63",
+                    "pos": {
+                        "x": 55.9,
+                        "y": 73.01
+                    },
+                    "uuid": "ecafca97-3052-42f8-8a5d-90109aadb670"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Segment of C701 on F.Silkscreen",
+                    "pos": {
+                        "x": 55.21,
+                        "y": 65.04058
+                    },
+                    "uuid": "2bf2abf1-b7bf-466b-b0a7-67a2528abf25"
+                },
+                {
+                    "description": "Reference field of U70",
+                    "pos": {
+                        "x": 55.1,
+                        "y": 65.3
+                    },
+                    "uuid": "f78bc6de-50f7-401f-9486-85047d52a253"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Reference field of J62",
+                    "pos": {
+                        "x": 66.5,
+                        "y": 75.115
+                    },
+                    "uuid": "618f39b7-5567-4c71-8dfc-0af706ceb391"
+                },
+                {
+                    "description": "Rectangle of J40 on F.Silkscreen",
+                    "pos": {
+                        "x": 67.23,
+                        "y": 59.27
+                    },
+                    "uuid": "f2c663c6-1ff8-4bdc-a906-9015228601f3"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        }
+    ]
+}

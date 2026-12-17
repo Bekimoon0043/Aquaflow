@@ -39,7 +39,7 @@ F2 = {  # function text by designator; a key "<product>:<ref>" wins over "<ref>"
     "U11": "16 MB QSPI flash: program slots, shows", "U12": "256 Kbit FRAM: retentive data, settings", "U13": "Secure element: device identity, signed packages",
     "LED6": "BUS lamp, two colours",
     "U14": "Window watchdog -> OUT_EN", "U15": "OUT_EN = WDO AND RUN_OK AND PFAIL_N (3-input AND)", "U16": "LED drivers, R-EXT 7.15 k 1 %",
-    "Y1": "Processor clock", "Y2": "RTC clock", "Y20": "Ethernet switch clock", "C10": "RTC backup, >= 7 days wanted", "X50": "Service port USB-C, vertical",
+    "Y1": "Processor clock", "Y2": "RTC clock", "Y20": "Ethernet switch clock", "X50": "Service port USB-C, vertical",
     "U18": "USB ESD protection", "X51": "microSD: program transfer, shows, logs", "S1": "RUN / STOP switch", "X30": "Option slot", "J60": "Board B <-> board A",
     "J50": "Debug pads, no part fitted", "D10": "VBAT: battery / supply change-over", "U70": "CAN FD transceiver, LC-BUS", "D700": "Surge protection LC-BUS",
     "J40": "LC-BUS to the U-connector", "J62": "Board A <-> board C, signals only (with ribbon cable)", "J63": "Board A <-> board C: 2 x 24V_SYS, 2 x M (cable AWG 20)",

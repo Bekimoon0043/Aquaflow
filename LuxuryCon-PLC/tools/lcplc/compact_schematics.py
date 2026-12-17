@@ -83,7 +83,7 @@ s.block(70, 450, 300, 150, "Digital inputs X11 (CSC-06)", ["I0.0-I0.5: 3 x ISO12
 s.block(70, 630, 300, 110, "Analog inputs X12 (CSC-09)", ["2 x 0-10 V / 0-20 mA, 12 bit", "+/-30 V safe, not isolated: AIM = M"])
 s.block(70, 770, 300, 220, "Outputs X13", ["C24R (CSC-07): 10 relays Finder 34.51 class,", "   driver TPL7407L, coil supply 24V_RLY", "   switched by OUT_EN (hardware off)", "C24T (CSC-08): Q0.0-Q0.3 fast push-pull,", "   Q0.4-Q1.1 high-side drivers on an", "   isolated field side, EN default LOW", "Contacts / field side: isolated from M"], "#fdeee6")
 s.barrier(400, 440, 1000, "FIELD | LOGIC")
-s.block(560, 160, 480, 420, "Board B: CPU (CSC-04 / 05)", ["U10 STM32H563ZIT6 (LQFP144), 250 MHz, 2 MB flash", "U11 16 MB QSPI NOR (2 program slots, shows)", "U12 FRAM 256 Kbit (retain 16 KB)", "U13 ATECC608C secure element (device identity)", "U14 TPS3430, U15: OUT_EN = WDO AND RUN_OK AND PFAIL_N", "U20 KSZ8863RLLI switch -> X1 P1, X1 P2 (RJ45)", "X50 USB-C service   X51 microSD", "S1 RUN / STOP switch   LEDs via U16/U17 TLC5925", "Y1 25 MHz, Y2 32.768 kHz, C10 supercap -> VBAT", "X30 option slot (SPI, UART, I2C, 2 GPIO, 3V3, 24V)", "", "Runs: LC runtime (bytecode, 10 ms + 1 ms tasks),", "show player, LC-Link, Modbus TCP, Art-Net / sACN in,", "DMX out, LC-BUS master, web diagnostics.", "No Linux. No program runs outside the scan watchdog."], "#e7f0f8", BLU)
+s.block(560, 160, 480, 420, "Board B: CPU (CSC-04 / 05)", ["U10 STM32H563ZIT6 (LQFP144), 250 MHz, 2 MB flash", "U11 16 MB QSPI NOR (2 program slots, shows)", "U12 FRAM 256 Kbit (retain 16 KB)", "U13 ATECC608C secure element (device identity)", "U14 TPS3430, U15: OUT_EN = WDO AND RUN_OK AND PFAIL_N", "U20 KSZ8863RLLI switch -> X1 P1, X1 P2 (RJ45)", "X50 USB-C service   X51 microSD", "S1 RUN / STOP switch   LEDs via U16/U17 TLC5925", "Y1 25 MHz, Y2 32.768 kHz, VBAT from +3V3 or OB-BAT", "X30 option slot (SPI, UART, I2C, 2 GPIO, 3V3, 24V)", "", "Runs: LC runtime (bytecode, 10 ms + 1 ms tasks),", "show player, LC-Link, Modbus TCP, Art-Net / sACN in,", "DMX out, LC-BUS master, web diagnostics.", "No Linux. No program runs outside the scan watchdog."], "#e7f0f8", BLU)
 s.block(560, 620, 480, 150, "Ports X20 / X21 (CSC-10)", ["U60 isolated RS-485 (integrated DC-DC): Modbus RTU", "U61 isolated RS-485: DMX512-A / RDM", "SM712 TVS, termination switch, shield to FE", "each port isolated from M and from each other"], "#fdeee6")
 s.block(1120, 160, 470, 200, "Board C: LC-BUS (CSC-10)", ["J40 2 x 6 header, right wall (U-connector)", "U70 TCAN1462 CAN FD, 120 R termination (CPU end)", "24V_SYS: C24T 1.8 A (eFuse U2); C24R none, use LC-PS", "OUT_EN, DETECT_OUT high (first in chain), FE", "-> up to 8 LC-PLC modules (LCP-DP-001)", "-> more modules with LC-PS"], "#e7f0f8", BLU)
 s.block(1120, 400, 470, 170, "Ethernet", ["X1 P1 / P2: 10/100, auto-MDIX, internal switch", "LC-Link (AquaFlow, TLS), Modbus TCP,", "Art-Net / sACN in, NTP, HTTP diagnostics,", "S7-compatible DB profile (option, legal TBD)", "Magnetics 1.5 kV; termination in the jack, to FE"], "#e7f0f8", BLU)
@@ -210,7 +210,7 @@ s.note(60, 830, [
 
 # =====================================================================================
 # CSC-04  CPU core
-s = sheet(4, "CPU core: STM32H563, memories, clocks, RTC backup, USB-C, microSD, watchdog and OUT_EN", "LC-C24 / LC-C60 board B shared", "U10-U19 Y1 Y2 C10 X50 X51 S1 J50 J60 J61")
+s = sheet(4, "CPU core: STM32H563, memories, clocks, RTC backup, USB-C, microSD, watchdog and OUT_EN", "LC-C24 / LC-C60 board B shared", "U10-U19 Y1 Y2 D10 X50 X51 S1 J50 J60 J61")
 m = s.ic(620, 120, 300, "U10", "STM32H563ZIT6 (LQFP144, 85 C, 2 MB)",
          ["VDD x11 / VDDA", "VBAT", "NRST", "BOOT0", "PH0/PH1 HSE 25 MHz", "PC14/PC15 LSE 32.768 kHz", "SWDIO / SWCLK", "USB_DP / USB_DM", "SDMMC1 (4 bit)", "OCTOSPI1 (quad)", "SPI1 (FRAM)", "I2C1", "PFAIL_N (EXTI)", "RUN/STOP (S1)"],
          ["ETH RMII (9)", "FDCAN1 -> LC-BUS", "FDCAN2 -> option slot", "USART2 -> RS-485", "USART3 -> DMX", "GPIO/EXTI -> DI I0.6-I1.5 (C24)", "TIM2/3/4, 5, 8, LPTIM4 -> fast DI", "TIM1/15/16/17 -> pulse outputs", "GPIO / SPI2 -> DQ, relays", "ADC1 x4 -> AI, x2 IMON, x1 ID", "SPI4 -> LEDs, option slot", "WDI -> U14", "RUN_OK -> U15", "VSS"], pitch=26)
@@ -226,14 +226,11 @@ s.net(m["SPI1 (FRAM)"][0], m["SPI1 (FRAM)"][1], "U12 FM25V02A FRAM 256 Kbit", "l
 s.net(m["I2C1"][0], m["I2C1"][1], "U13 ATECC608C + option ID", "l")
 s.net(m["PFAIL_N (EXTI)"][0], m["PFAIL_N (EXTI)"][1], "PFAIL_N (CSC-03)", "l")
 s.net(m["RUN/STOP (S1)"][0], m["RUN/STOP (S1)"][1], "S1 slide switch, 10 k + 100 nF", "l")
-# VBAT supercap
-s.net(m["VBAT"][0], m["VBAT"][1], "VBAT (C10 below)", "l")
-s.two("DS", 130, 600, "D10", "BAT54 (charge)", vertical=False, L=80); s.net(130, 600, "+3V3", "l")
-s.two("R", 210, 600, "R10", "1 k", vertical=False, L=70); s.w((280, 600), (330, 600)); s.dot(300, 600)
-s.two("CP", 300, 600, "C10", "RTC backup: 85 C supercap or ML coin cell (TBD)", vertical=True, L=60); s.gnd(300, 660)
+# VBAT: no backup part on the board (DP-15)
+s.net(m["VBAT"][0], m["VBAT"][1], "VBAT (D10 below)", "l")
+s.two("DS", 130, 600, "D10", "BAT54H", vertical=False, L=80); s.net(130, 600, "+3V3", "l"); s.w((210, 600), (330, 600))
 s.net(330, 600, "VBAT")
-s.t(90, 710, "C10 -> U10 VBAT (0.5 uA typ.). Days = C x dV / (I_VBAT + leakage): 1 F / 7 uA gives about 2.8 days (RE-08). Target >= 7 days.", 10, italic=True)
-s.t(90, 726, "OB-BAT option board: CR2032 for years of backup.", 10, italic=True)
+s.t(90, 710, "No clock backup on the board (DP-15). Option board OB-BAT (CR2032) feeds VBAT through D11.", 10, italic=True)
 # watchdog and OUT_EN
 wd = s.ic(1280, 120, 200, "U14", "TPS3430 window watchdog", ["WDI", "CWD (window set)", "SET0/1"], ["WDO"])
 s.net(wd["WDI"][0], wd["WDI"][1], "WDI (U10)", "l")

@@ -41,7 +41,7 @@ T23, T235, T236 = "Package_TO_SOT_SMD:SOT-23", "Package_TO_SOT_SMD:SOT-23-5", "P
 
 # ------------------------------------------------------------------ power
 ic("TPS26600PWP", "1,2 IN w; 3 UVLO i; 5 OVP i; 6 MODE i; 7 SHDN i; 12 dVdT p; 9 GND w | 15,16 OUT W; 14 FLT c; 10 IMON o; 11 ILIM p; 8,17 RTN p; 4,13 NC n",
-   "TI", "TPS26600PWPR", "Package_SO:HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP3.4x5mm", TI + "tps2660.pdf", "READ SLVSDG2G p.4-8, 21-25, RE-10", desc="eFuse 60 V")
+   "TI", "TPS26600PWPR", "Package_SO:HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP3.4x5mm_Mask3x3mm_ThermalVias", TI + "tps2660.pdf", "READ SLVSDG2G p.4-8, 21-25, RE-10", desc="eFuse 60 V")
 ic("LM74700DBV", "6 ANODE p; 3 EN i; 1 VCAP p; 2 GND w | 4 CATHODE p; 5 GATE o", "TI", "LM74700QDBVRQ1", T236, TI + "lm74700-q1.pdf", "READ p.3, 5, RE-10", desc="Ideal diode controller")
 BUCK = "2,10 VIN w; 9 EN i; 5 VCC p; 6 AGND w; 1,11 PGND w | 4 BOOT p; 12 SW o; 3 NC p; 7 FB i; 8 PG c"
 ic("LMR36015A", BUCK, "TI", "LMR36015ARNXR", "LC_PLC:VQFN-HR-12_RNX_2x3mm", TI + "lmr36015.pdf", "READ, RE-10", desc="Buck 60 V 1.5 A 400 kHz")
@@ -68,7 +68,7 @@ ic("ISO7740F", "1 VCC1 w; 3 INA i; 4 INB i; 5 INC i; 6 IND i; 7 NC n; 2,8 GND1 w
 P41 = "1 VCC1 w; 3 INA i; 4 INB i; 5 INC i; 6 OUTD t; 7 EN1 i; 2,8 GND1 w | 16 VCC2 w; 14 OUTA t; 13 OUTB t; 12 OUTC t; 11 IND i; 10 EN2 i; 9,15 GND2 w"
 ic("ISO7741", P41, "TI", "ISO7741DBQR", QS16, TI + "iso7741.pdf", "READ SLLSEP4, RE-10", desc="Isolator 3/1, default high", width=30.48)
 ic("ISO7741F", P41, "TI", "ISO7741FDBQR", QS16, TI + "iso7741.pdf", "READ SLLSEP4, RE-10", desc="Isolator 3/1, default low", width=30.48)
-ic("ISO7721F", "1 VCC1 w; 3 INB i; 2 OUTA o; 4 GND1 w | 8 VCC2 w; 6 OUTB o; 7 INA i; 5 GND2 w", "TI", "ISO7721FDR", SO8, TI + "iso7721.pdf", "READ p.6, RE-10", desc="Isolator 1/1, default low", width=30.48)
+ic("ISO7721F", "1 VCC1 w; 3 INB i; 2 OUTA o; 4 GND1 w | 8 VCC2 w; 6 OUTB o; 7 INA i; 5 GND2 w", "TI", "ISO7721FDR", "LC_PLC:SOIC-8_D0008B_HV", TI + "iso7721.pdf", "READ p.6, RE-10", desc="Isolator 1/1, default low", width=30.48)
 ic("ISOW1412", "1 VIO w; 2 D i; 4 R t; 3 DE i; 5 ~{RE} i; 8 EN/~{FLT} b; 7 OUT o; 9 VDD w; 6 GNDIO w; 10 GND1 w | 12 VISOOUT W; 16 VISOIN w; 13 MODE i; 14 IN i; 20 A i; 19 B i; 17 Y o; 18 Z o; 11 GND2 p; 15 GISOIN p",
    "TI", "ISOW1412DFMR", "LC_PLC:SOIC-20W_DFM", TI + "isow1412.pdf", "READ p.5, 38, 41, RE-10", desc="Isolated RS-485 with DC/DC", width=33.02)
 ic("TCAN1462", "1 TXD i; 4 RXD o; 8 STB i; 5 VIO w; 3 VCC w; 2 GND w | 7 CANH b; 6 CANL b", "TI", "TCAN1462VDRQ1", SO8, TI + "tcan1462-q1.pdf", "READ, RE-10", desc="CAN FD transceiver")
@@ -76,17 +76,17 @@ ic("TPD2E2U06", "3 IO1 p; 5 IO2 p | 4 GND p; 1,2 NC n", "TI", "TPD2E2U06DRLR", "
 
 # ------------------------------------------------------------------ outputs
 ic("DRV8844", "16 nRESET i; 17 nSLEEP i; 27 IN1 i; 26 EN1 i; 25 IN2 i; 24 EN2 i; 23 IN3 i; 22 EN3 i; 21 IN4 i; 20 EN4 i; 18 nFAULT c; 15 V3P3OUT p; 19 LGND w | 4,11 VM w; 3 VCP p; 1 CP1 p; 2 CP2 p; 5 OUT1 o; 7 OUT2 o; 8 OUT3 o; 10 OUT4 o; 6 SRC12 p; 9 SRC34 p; 14,28,29 VNEG w; 12,13 NC n",
-   "TI", "DRV8844PWPR", "Package_SO:HTSSOP-28-1EP_4.4x9.7mm_P0.65mm_EP2.85x5.4mm", TI + "drv8844.pdf", "READ SLVSBA2E, RE-10", desc="4 half-bridges 60 V")
+   "TI", "DRV8844PWPR", "Package_SO:HTSSOP-28-1EP_4.4x9.7mm_P0.65mm_EP2.85x5.4mm_ThermalVias", TI + "drv8844.pdf", "READ SLVSBA2E, RE-10", desc="4 half-bridges 60 V")
 ic("TPS274C65AS", "9 SCLK i; 8 SDI i; 7 SDO t; 10 ~{CS} i; 3 DO_EN i; 2 ~{FLT} c; 1 READY c; 28 DSPI i; 29 REG_EN p; 30 ADDCFG p; 6 ISNS p; 4 VDD p; 5,21,41 GND w | 14,15,16,17,34,35,36,37 VS w; 38,39 OUT1 o; 32,33 OUT2 o; 12,13 OUT3 o; 18,19 OUT4 o; 11 RCB3 n; 20 RCB4 n; 31 RCB2 n; 40 RCB1 n; 22 LEDOUT1 n; 23 LEDOUT2 n; 24 LEDOUT3 n; 25 LEDOUT4 n; 26,27 DNC n",
-   "TI", "TPS274C65ASRHAR", "LC_PLC:VQFN-40-1EP_RHA_6x6mm_P0.5mm", TI + "tps274c65.pdf", "READ SLVSFZ2C p.4-7, 76-77, RE-10", desc="High-side switch 4 x 72 mohm, SPI", width=33.02)
+   "TI", "TPS274C65ASRHAR", "Package_DFN_QFN:Texas_RHA0040B_VQFN-40-1EP_6x6mm_P0.5mm_EP4.15x4.15mm_ThermalVias", TI + "tps274c65.pdf", "READ SLVSFZ2C p.4-7, 76-77, RE-10", desc="High-side switch 4 x 72 mohm, SPI", width=33.02)
 ic("TPS272C45C", "16 EN1 i; 15 EN2 i; 12 DIA_EN i; 13 SEL i; 14 LATCH i; 10 ~{FLT} c; 11 SNS o; 19 VDD w; 21 ILIM1 p; 20 ILIM2 p; 18 ILIMD p; 17,25 GND w | 8,9,23,24 VS w; 1,2,3 OUT1 o; 5,6,7 OUT2 o; 4,22 NC n",
-   "TI", "TPS272C45CRHFR", "LC_PLC:VQFN-24-1EP_RHF_4x5mm_P0.5mm", TI + "tps272c45.pdf", "READ SLVSF24C p.3-7, 20, 52, RE-10", desc="High-side switch 2 x 45 mohm")
+   "TI", "TPS272C45CRHFR", "Package_DFN_QFN:Texas_RHF0024A_VQFN-24-1EP_4x5mm_P0.5mm_EP2.65x3.65mm_ThermalVias", TI + "tps272c45.pdf", "READ SLVSF24C p.3-7, 20, 52, RE-10", desc="High-side switch 2 x 45 mohm")
 ic("TPL7407L", "1 IN1 i; 2 IN2 i; 3 IN3 i; 4 IN4 i; 5 IN5 i; 6 IN6 i; 7 IN7 i; 8 GND w | 9 COM w; 16 OUT1 c; 15 OUT2 c; 14 OUT3 c; 13 OUT4 c; 12 OUT5 c; 11 OUT6 c; 10 OUT7 c",
    "TI", "TPL7407LDR", SO16, TI + "tpl7407l.pdf", "READ SLRS066D, RE-10", desc="7 low-side drivers")
 ic("74HC595", "14 SER i; 11 SRCLK i; 12 RCLK i; 10 ~{SRCLR} i; 13 ~{OE} i; 16 VCC w; 8 GND w | 15 QA t; 1 QB t; 2 QC t; 3 QD t; 4 QE t; 5 QF t; 6 QG t; 7 QH t; 9 QH' o",
    "TI", "SN74HC595DR", SO16, TI + "sn74hc595.pdf", "READ, RE-10", second="Nexperia 74HC595D,118", desc="Shift register")
 ic("74LVC1G04", "2 A i; 5 VCC w | 4 Y o; 3 GND w; 1 NC n", "TI", "SN74LVC1G04DBVR", T235, TI + "sn74lvc1g04.pdf", "READ, RE-10", second="Nexperia 74LVC1G04GV,125", desc="Inverter")
-ic("FINDER-34.51", "A1 A1 p; A2 A2 p | 11 11 p; 14 14 p; 12 12 p", "Finder", "34.51.7.024.0010", "LC_PLC:Relay_SPDT_Finder_34.51_Vertical", "https://cdn.findernet.com/app/uploads/S34EN.pdf", "READ, RE-08 / RE-10", desc="Relay 24 V DC, 6 A", prefix="K", value="34.51.7.024")
+ic("FINDER-34.51", "A1 A1 p; A2 A2 p | 11 11 p; 14 14 p; 12 12 p", "Finder", "34.51.7.024.0010", "Relay_THT:Relay_SPDT_Finder_34.51_Vertical", "https://cdn.findernet.com/app/uploads/S34EN.pdf", "READ, RE-08 / RE-10", desc="Relay 24 V DC, 6 A", prefix="K", value="34.51.7.024")
 ic("TCA9555", "22 SCL i; 23 SDA b; 1 ~{INT} c; 21 A0 i; 2 A1 i; 3 A2 i; 24 VCC w; 12 GND w | " + "; ".join(f"{4 + i} P0{i} b" for i in range(8)) + "; " + "; ".join(f"{13 + i} P1{i} b" for i in range(8)),
    "TI", "TCA9555PWR", "Package_SO:TSSOP-24_4.4x7.8mm_P0.65mm", TI + "tca9555.pdf", "READ, RE-10", second="NXP PCA9555PW,118", desc="16-bit I2C expander")
 
@@ -179,7 +179,6 @@ ELKO = {
     "470u 35V": ("Panasonic", "EEU-FR1V471", "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm", "Nichicon / Rubycon, 105 C low ESR", "READ FR table, RE-10"),
     "820u 35V": ("Panasonic", "EEU-FR1V821L", "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm", "Nichicon / Rubycon, 105 C low ESR, 10 x 25 mm", "READ FR table: 10 x 25 mm, 18 mohm, 2.47 A, RE-10"),
     "100u 50V": ("Panasonic", "EEU-FR1H101", "Capacitor_THT:CP_Radial_D8.0mm_P3.50mm", "Nichicon / Rubycon, 105 C low ESR", "READ FR table, RE-10"),
-    "RTC backup 3.3V": ("TBD", "TBD", "LC_PLC:RTC_Backup_Coin", "ML-type coin cell or 85 C supercap", "TBD. Candidate Panasonic EECRG0V105V is discontinued and rated from -25 C (EXTRACT). Decision DP-15"),
 }
 _d = lambda mfr, mpn, fp, second="none", ev="NOT VERIFIED": (mfr, mpn, fp, second, ev)
 DI = {  # polarised two-pin: pin 1 = K, pin 2 = A (KiCad diode footprints)
@@ -195,7 +194,7 @@ MISC = {  # L, FB, F, RV, Y
     "10u 4A": _d("Bourns", "SRP6540-100M", "LC_PLC:L_Bourns_SRP6540", "any shielded 10 uH, Isat 4 A, 80 mohm, same pads", "READ series table, RE-10"),
     "15u 1.8A": _d("Bourns", "SRN5040TA-150M", "LC_PLC:L_Bourns_SRN5040TA", "any shielded 15 uH, Isat 1.8 A, 80 mohm, same pads", "READ series table, RE-10"),
     "FB 600R": _d("Murata", "BLM18AG601SN1D", "Inductor_SMD:L_0603_1608Metric", "any 600 R at 100 MHz, 0603"), "FB 330R": _d("Murata", "BLM15EX331SN1D", "Inductor_SMD:L_0402_1005Metric", "none", "READ name in ISOW1412 sheet p.41"),
-    "3.15AT 250V": _d("Schurter", "3403.0171.24", "LC_PLC:Fuse_Schurter_UMT250", "none", "READ, RE-10"), "5AT 125VDC": _d("Schurter", "3403.0173.24", "LC_PLC:Fuse_Schurter_UMT250", "none", "READ, RE-10"),
+    "3.15AT 250V": _d("Schurter", "3403.0171.24", "Fuse:Fuse_Schurter_UMT250", "none", "READ, RE-10"), "5AT 125VDC": _d("Schurter", "3403.0173.24", "Fuse:Fuse_Schurter_UMT250", "none", "READ, RE-10"),
     "S14K275": _d("TDK", "B72214S0271K101", "Varistor:RV_Disc_D15.5mm_W5mm_P7.5mm", "Littelfuse V14E275P", "READ, RE-10"),
     "25MHz CL10": _d("ECS", "ECS-250-10-33B-CWN-TR", "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm", "any 3225, CL 10 pF, 40 R or less, -40 to 85 C", "READ ECS-33B rev 2019: +/-25 ppm, 40 R, RE-10"),
     "32.768kHz CL7": _d("Abracon", "ABS07-32.768KHZ-7-T", "Crystal:Crystal_SMD_3215-2Pin_3.2x1.5mm", "any 3215, CL 7 pF, 70 k or less", "EXTRACT: 7 pF, 70 k, 20 ppm, -40 to 85 C"),

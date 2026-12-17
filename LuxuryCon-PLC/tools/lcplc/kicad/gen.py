@@ -126,7 +126,7 @@ class Sheet:
 
     def tp(self, *nets):
         """Test points: (ref, net)."""
-        ps = [self._pcb(r, "TP", net, "TestPoint:TestPoint_Pad_D1.5mm", {"1": net}) for r, net in nets]
+        ps = [self._pcb(r, "TP", net, "TestPoint:TestPoint_Pad_D1.0mm", {"1": net}) for r, net in nets]
         for i in range(0, len(ps), 12):
             self._add(("tps", ps[i:i + 12]), *ps[i:i + 12])
 
@@ -585,7 +585,8 @@ def build(out, sheets, projects, sources):
             d.text(fx + 39, fy - .8, sources[f])
         lib.update(d.syms)
         write(out, p, p + ".kicad_sch", d.file(root[p], "A3" if len(ns) < 16 else "A2", title, "\n".join(tail) + '\n(sheet_instances (path "/" (page "1")))'))
-        write(out, p, p + ".kicad_pro", '{\n  "meta": {"filename": "%s.kicad_pro", "version": 3},\n  "sheets": []\n}\n' % p)
+        if not os.path.exists(os.path.join(out, p, p + ".kicad_pro")):      # pcb/build_pcb.py adds the design rules to this file
+            write(out, p, p + ".kicad_pro", '{\n  "meta": {"filename": "%s.kicad_pro", "version": 3},\n  "sheets": []\n}\n' % p)
         write(out, p, "sym-lib-table", table("sym", "kicad_sym", "Symbols of the LC-C24 / LC-C60"))
         write(out, p, "fp-lib-table", table("fp", "pretty", "Footprints of the LC-C24 / LC-C60, drawn in Stage 3"))
         nets = {}

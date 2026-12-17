@@ -45,7 +45,7 @@ SECTIONS = ["1  Document control", "2  What we ask from the manufacturer", "3  T
 
 def control():
     rev = table(["Rev", "Date", "Change", "By"], [["P2", C.DATE, RD.CHANGES["LC-C24"], "Hardware release engineer (AI-assisted, not yet reviewed)"], ["P1", "2026-12-16", "First issue. Benchmark from RE-07; component checks from RE-08 applied before issue "
-                                                  "(14 x ISO1211, KSZ8863RLLI, IRM-30 size and 60 degC derating, FRAM FM25V02A, RTC backup target, RS-485 500 kbit/s)",
+                                                  "(14 x ISO1211, KSZ8863RLLI, IRM-30 size and 60 degC derating, FRAM FM25V02A, RTC backup only as option OB-BAT, RS-485 500 kbit/s)",
                                                   "Architect (AI-assisted draft, not yet reviewed)"]], "small")
     labels = table(["Label", "Meaning"], [["READ", "Read in the maker's data sheet or product page"], ["EXTRACT", "From a distributor page or search extract; confirm before relying on it"],
                                           ["CALC", "Calculated by us from stated inputs"], ["PROPOSED", "Our design intent; needs engineering review"],
@@ -230,7 +230,7 @@ def tests():
             ["T-08", "Thermal", "First test. Full load in steps from 25 to 60 degC, with and without vent slots; air at PS1, processor, switch, relays", "All parts within derated limits; loss vs CALC in section 8"],
             ["T-09", "Supply", "C24R: 85-264 V AC, dips and interruptions; C24T: 19.2-28.8 V, reverse polarity", "No reset in permitted dips; measured close-out time shorter than the measured hold-up time"],
             ["T-10", "EMC pre-scan", "ESD, burst, surge, conducted / radiated RF to IEC 61131-2 / IEC 61000-6-2 levels; emissions IEC 61000-6-4", "Pass with margin before the lab test"],
-            ["T-11", "RTC backup", "Measure VBAT current and backup time with the chosen part", ">= 7 days (target)"],
+            ["T-11", "RTC backup with OB-BAT", "Measure VBAT current; calculate the time from the CR2032 capacity", ">= 1 year (target)"],
             ["T-12", "AquaFlow", "Connect from AquaFlow by Modbus TCP and LC-Link; run a show with DMX; scan time", "10 ms scan with 50 % reserve"]]
     return page("Prototype verification plan", table(["ID", "Area", "Test", "Pass criterion (PROPOSED)"], rows, "small ids") +
                 '<p class="note">Nothing in this package is TESTED. Results go into test reports with raw data (phase D).</p>', "14")
@@ -242,7 +242,7 @@ def compliance():
             ["Market", "CE first; UL / cULus later", "TBD"], ["Materials", "RoHS, REACH; UL 94 V-0 housing", "PROPOSED"]]
     open_items = '''<ol class="note">
 <li>PS1: confirm IEC 62368-1 / 61558 approvals are accepted in a 61010-2-201 product, (RE-08 R2).</li>
-<li>RTC backup part: 85 degC low-leakage supercap or ML-type coin cell, >= 7 days (RE-08 R7).</li>
+<li>Clock backup: no part on the board. Without OB-BAT the clock must be set again after a power cut (DP-15).</li>
 <li>Ethernet switch KSZ8863RLLI: 33-week lead time and single source; evaluate LAN9303I as a second footprint (NOT VERIFIED).</li>
 <li>Pin assignment of every signal is planned (calc/pinplan.py, calc/timers.py); open it once in CubeMX (Stage 2).</li>
 <li>Housing 158 mm high (DP-14 B): new mould and front cover for the family; quote.</li>

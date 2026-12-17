@@ -205,7 +205,7 @@
 (property "Description" "" (at 35.56 181.61 0) (effects (font (size 1.27 1.27)) (hide yes)))
 (pin "1" (uuid "8f4f779c-4d3b-580e-9f43-67f13bb31da7"))
 (instances (project "B-C24" (path "/a40a7d4d-20ff-5e50-aa5c-2bcb2f1afdca" (reference "#PWR_root_B-C24_6") (unit 1)))))
-(text "D10, C10 or the option board" (exclude_from_sim no) (at 59.32 180.81 0) (effects (font (size 1.27 1.27)) (justify left top)) (uuid "2e18514d-a556-5b2e-b909-a29ef7a5314c"))
+(text "D10 or the option board" (exclude_from_sim no) (at 59.32 180.81 0) (effects (font (size 1.27 1.27)) (justify left top)) (uuid "2e18514d-a556-5b2e-b909-a29ef7a5314c"))
 (symbol (lib_id "LC_PLC:PWR_FLAG") (at 20.32 191.77 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "ddb95745-45b8-5d33-af5c-c89b7a001b0c")
 (property "Reference" "#FLG8" (at 20.32 191.77 0) (effects (font (size 1.27 1.27)) (hide yes)))
 (property "Value" "PWR_FLAG" (at 20.32 191.77 0) (effects (font (size 1.27 1.27)) (hide yes)))

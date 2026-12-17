@@ -6,7 +6,7 @@
 | Version | P2 |
 | Date | 2026-12-17 |
 | Responsible role | Hardware release engineer (AI-assisted, not reviewed) |
-| Status | STAGE 2 COMPLETE, WAITING FOR THE OWNER'S APPROVAL. Nothing is TESTED |
+| Status | STAGE 2 COMPLETE AND APPROVED by the project owner (choice dialog, 2026-12-17). Nothing is TESTED |
 | Requirements | HW-121 to HW-140 |
 | Related | 03_PCB_Design/KiCad/, 05_Engineering_Calcs/schematic_values.md, 12_Documentation/P2_change_log.md part E, DECISIONS_PENDING.md, RE-10 section 5 |
 | Revision history | P2: first issue |
@@ -15,7 +15,7 @@
 
 All seven boards now have a pin-level schematic in KiCad 9.0.9. The electrical rules check (ERC) reports **0 errors** and 113 warnings. All 113 warnings have the same cause, explained below.
 
-One decision is open: **DP-15, the clock backup part C10**. Stage 3 needs it.
+**DP-15 was decided with the approval: option D.** No clock backup on the board; only the option board OB-BAT gives it. C10 and R10 were removed at the start of Stage 3, so the part counts and the ERC text below are the state before that change.
 
 There is still no layout and no Gerber file. The boards cannot be ordered yet.
 
@@ -77,7 +77,7 @@ A page check found an error that the ERC cannot see: the mains terminal X10 was 
 
 ## Open items
 
-1. **DP-15: clock backup C10.** See [DECISIONS_PENDING.md](../DECISIONS_PENDING.md). The place and the charging circuit depend on it.
+1. **DP-15: clock backup C10.** Decided: option D, see [DECISIONS_PENDING.md](../DECISIONS_PENDING.md).
 2. **Availability.** These parts had no stock at the one assembler checked (JLCPCB, 2026-12-17): STM32H563ZIT6, TPS274C65ASRHAR, ISOW1412DFMR, LMR36015ARNXR, ISO7740FDBQR, ISO7741FDBQR, TPS3430WDRCR, TCAN1462VDRQ1, TMJD4012BENL, USB4235-03-C, fuse 3403.0171.24. Other distributors were not checked for all of them.
 3. **Order codes to confirm.** J60 / J61 (Samtec FW-20-05-L-D-385-075 and CLP-120-02-L-D) were built by the maker's rule, and the stacking header is made to order. Phoenix terminals: one order number per family was found, none for the 3.5 mm plugs and the single-row 3.5 mm header.
 4. **Data sheet not opened (NOT VERIFIED by maker document):** ATECC608C, BAV199, BAT54H, BZT52C9V1, VGSOT36C, SMAJ33CA, SS16, SS26, the 4 LED types, Micro-Fit 43045-0412, ferrite BLM18AG601SN1D, pulse curve of R11, and all ceramic capacitors. Their order codes exist (EXTRACT). The capacitance that remains at 24 V and at 5 V is not checked.
@@ -245,7 +245,7 @@ RESULT: steps and text check passed; read the designator list above
 
 ## Next
 
-Stage 3 (PCB layout) starts only after the owner's written approval of this report and the decision DP-15.
+**Approved:** project owner, choice dialog, 2026-12-17 (Stage 2 and DP-15 option D). Stage 3 may start. This is not approval of later stages.
 
 | Approval | Name | Date |
 |---|---|---|

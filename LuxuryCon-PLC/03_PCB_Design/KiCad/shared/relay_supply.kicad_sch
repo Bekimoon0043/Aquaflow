@@ -301,7 +301,7 @@
 (symbol (lib_id "LC_PLC:TP") (at 44.45 76.2 0) (unit 1) (exclude_from_sim yes) (in_bom no) (on_board yes) (dnp no) (uuid "34be93cb-9dcb-54c5-ac4d-aa5833bd78a3")
 (property "Reference" "TP12" (at 44.45 71.882 0) (effects (font (size 1.27 1.27))))
 (property "Value" "24V_RLY" (at 44.45 80.01 0) (effects (font (size 1.27 1.27)) (hide yes)))
-(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm" (at 44.45 71.882 0) (effects (font (size 1.27 1.27)) (hide yes)))
+(property "Footprint" "TestPoint:TestPoint_Pad_D1.0mm" (at 44.45 71.882 0) (effects (font (size 1.27 1.27)) (hide yes)))
 (property "Datasheet" "~" (at 44.45 71.882 0) (effects (font (size 1.27 1.27)) (hide yes)))
 (property "Description" "" (at 44.45 71.882 0) (effects (font (size 1.27 1.27)) (hide yes)))
 (property "Manufacturer" "-" (at 44.45 71.882 0) (effects (font (size 1.27 1.27)) (hide yes)))

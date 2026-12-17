@@ -44,8 +44,8 @@ Stages 0 to 2 of the release plan are done: corrected design, calculations, pin-
 |---|---|
 | [release/STAGE_0_REPORT.md](release/STAGE_0_REPORT.md) | Stage 0: what changed, check results, open items |
 | [release/STAGE_1_REPORT.md](release/STAGE_1_REPORT.md) | Stage 1: calculations, part choice, owner decisions |
-| [release/STAGE_2_REPORT.md](release/STAGE_2_REPORT.md) | Stage 2: schematics, ERC output. Waits for the owner's approval |
-| [DECISIONS_PENDING.md](DECISIONS_PENDING.md) | 15 decisions of the owner, with options and cost. DP-15 is open |
+| [release/STAGE_2_REPORT.md](release/STAGE_2_REPORT.md) | Stage 2: schematics, ERC output. Approved |
+| [DECISIONS_PENDING.md](DECISIONS_PENDING.md) | 15 decisions of the owner, with options and cost. None is open |
 | [P2_change_log.md](12_Documentation/P2_change_log.md) | Every finding, the change, the file and line, the evidence |
 | [05_Engineering_Calcs](05_Engineering_Calcs/) | Calculations, made by the scripts in [tools/lcplc/calc](tools/lcplc/calc/) |
 | [RE-10](99_Research_Evidence/RE-10_release_parts.md) | Data-sheet check of every part, and what is NOT VERIFIED |

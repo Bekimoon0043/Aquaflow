@@ -149,10 +149,10 @@ def plug_w(key, variant="R"):
 PS1_X, PS1_PRIMARY, PS1_BAND = 2, 12, 8
 PS1_PINS24 = [("AC/N", 6, 59), ("AC/L", 6, 64.5), ("+V", 67.5, 55.5), ("-V", 67.5, 64.5)]
 # digital inputs: one ISO1212 (SSOP-16, body 4.9 mm wide, 6.0 mm over the leads) serves two channels, 2.45 mm each
-RELAYS24 = [(3 + 10 * k, 80) for k in range(10)]   # DP-08: 10 mm pitch; DP-14 B: one row on the taller board
+RELAYS24 = [(0.5 + 10 * k, 80) for k in range(10)]   # DP-08: 10 mm pitch; DP-14 B: one row. Starts at 0.5 so that the port signals pass K10 on the right edge (6.3 mm)
 DY = 33          # mm, extra board height of DP-14 B: everything at the bottom edge moves down by this
 J_Y = 44         # mm, position of J60 / J61 on every board A (and so of the CPU board in the housing)
-CONTACT24 = [(0.5, 94, 69.7, 153.5), (0.5, 94, 100.5, 121.3)]      # contact copper only here (calc/relay_fit.py)
+CONTACT24 = [(0.5, 94, 69.7, 153.5), (0.5, 94, 93.1, 121.3)]      # contact copper only here (calc/relay_fit.py)
 DI_X24 = [(f"U{30 + i}", 27 + i * 5.4) for i in range(3)] + [(f"U{33 + i}", 47.5 + i * 5.4) for i in range(4)]
 DI_Y = {"ic": 22.6}
 
@@ -295,7 +295,7 @@ def board_b():
     p.part("U10", 40.5, 19, 22, 22, "STM32H563ZIT6 (LQFP144, 22 x 22 mm over leads)", "mcu", "R")
     p.part("U20", 20, 24, 10, 10, "KSZ8863RLLI switch (LQFP48, -40-85 C)", "ic", "R")
     p.part("Y1/Y20", 32, 24, 7, 4, "25 MHz crystals (U10, U20)", "passive", "R")
-    p.part("Y2/C10", 32, 30, 7, 6, "32.768 kHz crystal + RTC backup cell (part TBD)", "passive", "R")
+    p.part("Y2", 32, 30, 7, 6, "32.768 kHz crystal and load capacitors", "passive", "R")
     p.part("U11", 64.5, 20, 6, 5, "W25Q128JV 16 MB QSPI", "ic", "R")
     p.part("U12", 72, 20, 6, 5, "FM25V02A FRAM 256 Kbit", "ic", "R")
     p.part("U13", 79.5, 20, 4, 4, "ATECC608C secure element", "ic", "R")

@@ -123,7 +123,8 @@ DECISIONS = [
                   ("B. Rechargeable cell (ML / MS type)", "Small and no service part, but the small types found are not rated for 85 degC (NOT VERIFIED)"),
                   ("C. Capacitor for some hours only, time from the network", "Cheapest. After a long power cut the clock is wrong until a PC or time server answers. The promise of 7 days must go"),
                   ("D. No part on the board; clock backup only with the option board OB-BAT (CR2032)", "No cost in the base product; the customer buys the option. The promise of 7 days moves to the option")],
-         rec="A. Stage 3 (layout) needs the answer, because the place on board B depends on it."),
+         rec="A. Stage 3 (layout) needs the answer, because the place on board B depends on it.",
+         done="D: no clock backup on the board. C10 and R10 are removed. The option board OB-BAT (CR2032) gives the backup. Without it the clock must be set again after a power cut."),
 ]
 OPEN = [d for d in DECISIONS if "done" not in d]
 DECIDED = "DP-01 to " + [d["id"] for d in DECISIONS if "done" in d][-1]
