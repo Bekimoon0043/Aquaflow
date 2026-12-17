@@ -21,6 +21,9 @@
 import { TransformGizmo } from "./transformGizmo";
 import { SceneGraph, NODE_TYPES } from "./sceneGraph";
 import { SceneHistory } from "./sceneHistory";
+import { AimGuides, fixtureOfNode } from "./aimGuides";
+import { isJumpingJet, poolsOf } from "../../../engineering/jetAim";
+import { basinOuterPoints } from "../../../engineering/basins";
 import {
   TOOLS, DEFAULT_TOOL, readModifiers, matchShortcut, shouldDuplicate, GRID_SNAP_M,
 } from "./editorSnapping";
@@ -60,6 +63,13 @@ export class SceneEditor {
 
     this.gizmo = new TransformGizmo(THREE);
     this.root.add(this.gizmo.root);
+    this.aimGuides = new AimGuides(THREE);
+    this.root.add(this.aimGuides.group);
+    // Work light, pool outline and 1 m grid: a night scene is too dark to edit in.
+    this.workGroup = new THREE.Group();
+    this.workGroup.name = "editor-work-view";
+    this.root.add(this.workGroup);
+    this.root.visible = false;
     this.scene.add(this.root);
 
     this.proxies = new Map();   // nodeId -> Mesh
@@ -100,7 +110,55 @@ export class SceneEditor {
     this.enabled = !!on;
     this.root.visible = this.enabled;
     if (!this.enabled) this.gizmo.root.visible = false;
+    this._syncAim();
+    this._syncWorkView();
     this._emit("enabled");
+  }
+
+  _clearWorkView() {
+    for (const o of [...this.workGroup.children]) { o.geometry?.dispose(); o.material?.dispose(); this.workGroup.remove(o); }
+  }
+
+  _syncWorkView() {
+    this._clearWorkView();
+    if (!this.enabled) return;
+    const T = this.T, pools = poolsOf(this.planFrame?.getDesign?.() || {});
+    this.workGroup.add(new T.AmbientLight(0xffffff, 1.6));
+    const box = this._designBox(), size = box ? Math.max(8, Math.ceil(Math.max(box.max.x - box.min.x, box.max.z - box.min.z)) + 8) : 12;
+    const n = Math.min(80, 2 * Math.ceil(size / 2)), grid = new T.GridHelper(n, n, 0x4a6f8c, 0x27394a);
+    if (box) grid.position.set(Math.round((box.min.x + box.max.x) / 2), 0.02, Math.round((box.min.z + box.max.z) / 2));
+    grid.material.transparent = true; grid.material.opacity = 0.55; grid.material.depthWrite = false; grid.material.toneMapped = false;
+    this.workGroup.add(grid);
+    for (const pool of pools) {
+      const ring = basinOuterPoints(pool).map((p) => this.planFrame.toWorld(p));
+      if (ring.length < 3) continue;
+      const line = new T.Line(new T.BufferGeometry().setFromPoints([...ring, ring[0]].map((p) => new T.Vector3(p.x, 0.05, p.z))),
+        new T.LineBasicMaterial({ color: 0x7fd4ff, depthTest: false, toneMapped: false }));
+      line.renderOrder = 8900;
+      this.workGroup.add(line);
+    }
+  }
+
+  /** Box round the pools and the fountain hardware; trees, people and buildings are left out. */
+  _designBox() {
+    const pts = poolsOf(this.planFrame?.getDesign?.() || {}).flatMap((pool) => basinOuterPoints(pool)).map((p) => ({ y: 0, ...this.planFrame.toWorld(p) }));
+    for (const n of this.graph.nodes.values()) if (![NODE_TYPES.MODEL, NODE_TYPES.GROUP, NODE_TYPES.CAMERA].includes(n.type)) pts.push(this.graph.worldPosition(n.id));
+    if (!pts.length) return null;
+    const of = (f, k) => f(...pts.map((p) => Number(p[k]) || 0));
+    return { min: { x: of(Math.min, "x"), y: of(Math.min, "y"), z: of(Math.min, "z") }, max: { x: of(Math.max, "x"), y: of(Math.max, "y"), z: of(Math.max, "z") } };
+  }
+
+  /** Look at the whole fountain from above one side. False when the design is empty. */
+  frameDesign() {
+    const box = this._designBox();
+    if (!box) return false;
+    const r = Math.max(1.5, Math.hypot(box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z) / 2);
+    this.focus.set((box.min.x + box.max.x) / 2, (box.min.y + box.max.y) / 2, (box.min.z + box.max.z) / 2);
+    const dir = this.camera.position.clone().set(0.55, 0.75, 0.75).normalize();
+    this.camera.position.copy(this.focus).addScaledVector(dir, r * 2.5);
+    this.camera.lookAt(this.focus);
+    this._emit("camera");
+    return true;
   }
 
   setTool(tool) {
@@ -129,7 +187,7 @@ export class SceneEditor {
         const geo = new T.OctahedronGeometry(0.13, 0);
         const mat = new T.MeshBasicMaterial({
           color: this._baseColorFor(node.type),
-          transparent: true, opacity: 0.85, depthTest: true, toneMapped: false,
+          transparent: true, opacity: 0.85, depthTest: node.type === NODE_TYPES.MODEL, toneMapped: false,
           wireframe: false,
         });
         mesh = new T.Mesh(geo, mat);
@@ -152,7 +210,11 @@ export class SceneEditor {
       this.proxies.delete(id);
     }
     this._updateGizmo();
+    this._syncAim();
   }
+
+  /** The arcs of the jumping jets: only drawn while editing. */
+  _syncAim() { if (this.enabled) this.aimGuides.sync(this.graph, this.planFrame); }
 
   _baseColorFor(type) {
     switch (type) {
@@ -177,7 +239,7 @@ export class SceneEditor {
     mesh.scale.setScalar(selected ? 1.45 : 1.0);
   }
 
-  _repaintAll() { for (const id of this.proxies.keys()) this._paint(id); }
+  _repaintAll() { for (const id of this.proxies.keys()) this._paint(id); this._syncAim(); }
 
   _updateGizmo() {
     const center = this.graph.selectionCenter();
@@ -559,6 +621,7 @@ export class SceneEditor {
   /** Frame the current selection, or the whole scene when nothing is selected. */
   focusSelection() {
     const ids = this.graph.selected();
+    if (!ids.length && this.frameDesign()) return;
     const pts = (ids.length ? ids : [...this.graph.nodes.keys()])
       .map(id => this.graph.worldPosition(id));
     if (pts.length === 0) return;
@@ -680,6 +743,34 @@ export class SceneEditor {
     return changed;
   }
 
+  // ── jumping jets: direction and throw (engineering/jetAim.js) ─────────────
+  /** Selected jumping jets as plan fixtures; a selected group stands for the jets in it. */
+  aimJets() {
+    const inside = (id) => { const n = this.graph.get(id); return !n ? [] : n.type === NODE_TYPES.GROUP ? n.childIds.flatMap(inside) : [n]; };
+    return [...new Set(this.graph.selected().flatMap(inside))].filter((n) => n.type === NODE_TYPES.NOZZLE && !this.graph.isLocked(n.id))
+      .map((n) => fixtureOfNode(this.graph, n, this.planFrame)).filter(isJumpingJet);
+  }
+
+  aimPools() { return poolsOf(this.planFrame?.getDesign?.() || {}); }
+
+  /** Apply change(fixture) => fixture to the turn and the engineering data of every selected jumping jet. */
+  changeJets(change, label = "Turn jets") {
+    const jets = this.aimJets();
+    if (!jets.length) return 0;
+    this.history.checkpoint(label, { coalesceKey: `jets:${label}:${jets.map((f) => f.id).join()}` });
+    this.graph.transaction(() => {
+      for (const f of jets) {
+        const next = change(f), rot = this.graph.get(f.id).transform.rotation;
+        // The plan turns the other way round than the 3D up axis.
+        this.graph.setTransform(f.id, { rotation: { ...rot, y: rot.y - (next.rotation - f.rotation) } });
+        this.graph.setProps(f.id, { engineering: next.engineering });
+      }
+    }, "transform");
+    this.syncProxies();
+    this._emit("transform");
+    return jets.length;
+  }
+
   setNodeVisible(id, visible) {
     this.history.checkpoint(visible ? "Show object" : "Hide object");
     const changed = this.graph.setVisible(id, visible);
@@ -794,6 +885,8 @@ export class SceneEditor {
     for (const m of this.proxies.values()) { m.geometry.dispose(); m.material.dispose(); }
     this.proxies.clear();
     this.gizmo.dispose();
+    this.aimGuides.clear();
+    this._clearWorkView();
     this.scene.remove(this.root);
   }
 }

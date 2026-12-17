@@ -3,6 +3,7 @@
 // as files ('aquaflow-pattern-types').
 import { COLOR_MODES, CUSTOM_KIND, DEFAULT_DRAWN } from './wavePatterns';
 import { cleanLayers } from './layers';
+import { JUMP_SHARE } from './jumps';
 import { cleanMotion } from './motionPatterns';
 
 export const TYPES_FORMAT = 'aquaflow-pattern-types';
@@ -35,6 +36,7 @@ export function cleanField(raw = {}) {
     f.points = pts.length > 1 ? pts : DEFAULT_DRAWN;
   }
   if (raw.inward) f.inward = true;
+  if (raw.jump) { f.jump = true; f.jumpShare = Math.min(95, Math.max(5, num(raw.jumpShare, JUMP_SHARE))); } // jumps.js
   const layers = cleanLayers(raw.layers);
   if (layers.length) { f.layers = layers; f.mainAmount = Math.min(100, Math.max(0, num(raw.mainAmount, 100))); }
   return f;

@@ -1,3 +1,4 @@
+import { cutJumps } from './patterns/jumps';
 import { generateAutoTracks } from '../runtime/autoTrackGenerator';
 import { createSiteWaterTrack } from './siteShowCompiler';
 import { getFixtureInfo } from './fixtureTypeResolver';
@@ -181,7 +182,7 @@ export function edgeEase(ease, duration) {
 export function compileStudio(studio, items) {
   const groups = new Map(studio.groups.map(g => [g.id, g]));
   const ids = new Set(items.map(i => i.id));
-  const clips = [...studio.legacyClips];
+  let clips = [...studio.legacyClips];
   const issues = [];
   studio.legacyClips.forEach(c => {
     if (!ids.has(c.fixtureId)) issues.push(`Missing fixture for ${c.name || c.id}`);
@@ -305,6 +306,7 @@ export function compileStudio(studio, items) {
     });
     if (clips.length > 50000) { issues.push('Show exceeds 50,000 resolved clips. Reduce cycles or split the show.'); break; }
   }
+  clips = cutJumps(clips, studio.recipes, items); // jumping jets: full power or nothing (patterns/jumps.js)
   for (const issue of validatePyroCues(clips, items)) issues.push(issue.message);
   // Generated patterns already start early by the water's rise (pattern.leadS): every clip of
   // such a pattern carries it, so the site sync never adds the rise twice (siteSync.js).

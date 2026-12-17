@@ -217,7 +217,19 @@ describe("engineering round trip", () => {
       id: "outlet-1", type: "nozzle_geyser", x: 7, y: 4, z: 0.25,
       zone: "center", engineering: { flowLpm: 82, pressureBar: 2.6 },
     });
-    expect(saved.rotation).toBeCloseTo(48, 8);
+    // three.js turns the other way round than the plan (plan +y = world +z).
+    expect(saved.rotation).toBeCloseTo(-48, 8);
+  });
+
+  it("keeps every plan rotation all the way round, upright", () => {
+    for (let deg = 0; deg < 360; deg += 15) {
+      const fixture = { id: "j", type: "nozzle_jumping_jet", x: 1, y: 2, rotation: deg, engineering: { jetHeightM: 3 } };
+      const graph = new SceneGraph();
+      importEngineeringFixtures(graph, [fixture]);
+      const [saved] = graphToEngineeringFixtures(graph, [fixture]);
+      expect(Math.cos((saved.rotation - deg) * Math.PI / 180), String(deg)).toBeCloseTo(1, 9);
+      expect(Math.abs(saved.tiltX) + Math.abs(saved.tiltZ), String(deg)).toBeLessThan(1e-6);
+    }
   });
 
   it("round-trips through a non-origin pool center without accumulating an offset", () => {

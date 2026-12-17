@@ -11,6 +11,7 @@
 import { DESIGN_HEIGHT_RANGE_M } from "../components/preview/jetPhysics.js";
 import { REFERENCE_PREVIEW_3D } from "../data/fixtureReferenceProducts.js";
 import { aimOf, mountHeightOf, isSteelFrameType } from "../components/preview/elevatedNozzles.js";
+import { aimedEngineering } from "../engineering/jetAim.js";
 import { parseFraming, framingForRenderer } from "../components/preview/lightFraming.js";
 
 export const NOZZLE_3D = {
@@ -324,7 +325,7 @@ export function fixturesToNozzleConfigs(fixtures) {
         zone:     f.zone,
 groupId: f.groupId || resolveFixtureGroup(f.type),
         // Pass engineering data through for reference
-        engineering: eng,
+        engineering: aimedEngineering(f.type, eng, f.rotation),
         // Foam / frothy jets draw as thick white aerated columns (nozzleEmitters geyser).
         ...(eng.aerated === true || /foam|frothy|snowy|schaum/.test(String(f.type || "").toLowerCase()) ? { aerated: true } : {}),
       });

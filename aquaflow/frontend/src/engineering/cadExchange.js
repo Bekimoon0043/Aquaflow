@@ -7,6 +7,7 @@ import { getDefaultEngineering, FIXTURE_LIBRARY } from "../data/fixtureLibrary";
 import { replaceFixtureType } from "./fixtureTypeReplacement";
 import { resolveFixtureGroup } from "../hooks/fixtureTypeMap";
 import { cadFrame, cadToPlan, planToCad, cadRotationToPlan } from "./geometryContract";
+import { aimNewJets, isJumpingJet, poolsOf } from "./jetAim";
 import { createCadUnderlay, createCadUnderlayFromEntities } from "./cadUnderlay";
 import { LAND_SURFACE_TYPES } from "./siteSurfaces";
 import { apiUrl } from "../api/apiClient";
@@ -461,6 +462,7 @@ export function applyCadImport(current, preview, options = {}) {
   const matches = new Map((current.fixtures || []).map(f => [String(f.id), f]));
   const importedIds = new Set();
   const idByCandidate = new Map();
+  const added = new Set();
   const imported = preview.fixtures.map(f => {
     const old = updateExisting && f.hasIdentity ? matches.get(f.id) : null;
     const type = old?.type || f.type;
@@ -474,8 +476,10 @@ export function applyCadImport(current, preview, options = {}) {
     const fixture = { ...(old ? withCadType(old, f) : { id: updateExisting ? `import-${f.id}` : f.id,
       type, groupId: resolveFixtureGroup(type), zone: "medium", z: 0,
       engineering: { ...getDefaultEngineering(type), plcChannel: null, group: "", icanGroup: null, icanChannel: null, mappingStatus: "commissioning-required" } }),
-      x: f.x, y: f.y, rotation: f.rotation, label: String(f.label), cadLayer: f.cadLayer, ...cad };
+      // A block that was never turned in CAD keeps the direction its jumping jet got in AquaFlow.
+      x: f.x, y: f.y, rotation: old && !f.rotation && isJumpingJet(old) ? old.rotation || 0 : f.rotation, label: String(f.label), cadLayer: f.cadLayer, ...cad };
     if (f.candidateId) idByCandidate.set(String(f.candidateId), fixture.id);
+    if (!old) added.add(fixture.id);
     return fixture;
   });
   // Updating a site never deletes hardware records that were omitted from a CAD drawing.
@@ -511,6 +515,9 @@ export function applyCadImport(current, preview, options = {}) {
     base.basins = reconcileBasins({ basins: keepGeometry ? current.basins : [], geometry: base.geometry,
       poolType: base.pool_type, params: base.params });
   }
+  // New jumping jets that would throw over the pool wall are aimed into the pool.
+  const pools = poolsOf(base);
+  base.fixtures = base.fixtures.map(f => (added.has(f.id) ? aimNewJets([f], pools)[0] : f));
   if (Array.isArray(preview.landSurfaces)) {
     // Re-import replaces only CAD-derived land; hand-drawn surfaces are kept when updating.
     const kept = updateExisting ? (current.site_surfaces || current.siteSurfaces || []).filter(s => !s.cadHandle) : [];

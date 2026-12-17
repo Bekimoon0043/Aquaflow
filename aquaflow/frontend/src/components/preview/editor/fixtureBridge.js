@@ -17,8 +17,11 @@ import { equipmentAssetForEngineeringType } from "../equipmentAssets";
 import { classifyFixtureType, resolveFixtureType } from "../../../hooks/fixtureTypeMap";
 import { FIXTURE_LIBRARY } from "../../../data/fixtureLibrary";
 import { engineeringToWorld, worldToEngineering } from "../../../engineering/geometryContract";
+import { aimedEngineering } from "../../../engineering/jetAim";
 
 const R2D = 180 / Math.PI;
+// A plan rotation runs from +x toward +y (= world +z); a turn about the 3D up axis runs the other way.
+const flip = deg => (deg ? -deg : 0);
 
 /** Reuse persisted group IDs so hierarchy references remain stable across saves. */
 function ensureGroup(graph, groups, groupId) {
@@ -51,6 +54,12 @@ function worldRotation(graph, id) {
   const cy = Math.cos(y);
   const x = Math.abs(cy) > 1e-6 ? Math.atan2(r21, r22) : Math.atan2(-r12, r11);
   const z = Math.abs(cy) > 1e-6 ? Math.atan2(r10, r00) : 0;
+  // The same turn has two spellings: 215° reads as y = -35° with x and z at 180°. The plan keeps
+  // only the turn, so take the spelling that is upright.
+  if (Math.abs(x) + Math.abs(z) > Math.PI + 1e-6) {
+    const back = a => (a > 0 ? a - Math.PI : a + Math.PI);
+    return { x: back(x) * R2D, y: back(-y) * R2D, z: back(z) * R2D };
+  }
   return { x: x * R2D, y: y * R2D, z: z * R2D };
 }
 
@@ -76,7 +85,10 @@ export function graphToNozzles(graph) {
       tiltZ: rot.z || 0,
       rotationY: rot.y || 0,
       groupId: node.parentId || null,
-      engineering: node.props.engineering || null,
+      engineering: aimedEngineering(node.props.engineeringType, node.props.engineering, flip(rot.y)) || null,
+      // The same fields the engineering sync sends, so a jet looks the same while it is being turned.
+      ...(node.props.engineeringType ? { rotation: flip(rot.y), fixtureType: node.props.engineeringType } : {}),
+      ...(Number(node.props.engineering?.jetHeightM) > 0 ? { designHeightM: Number(node.props.engineering.jetHeightM) } : {}),
     });
   }
   return out;
@@ -206,7 +218,7 @@ export function importEngineeringFixtures(graph, fixtures = [], { center = { cx:
       position: { x: world.x, y: fixture.z ?? 0, z: world.z },
       rotation: {
         x: fixture.tiltX ?? mapped.tiltX ?? 0,
-        y: fixture.rotation ?? fixture.rotationY ?? 0,
+        y: fixture.rotation != null ? flip(Number(fixture.rotation)) : fixture.rotationY ?? 0,
         z: fixture.tiltZ ?? mapped.tiltZ ?? 0,
       },
       visible: fixture.visible !== false,
@@ -261,7 +273,7 @@ export function graphToEngineeringFixtures(graph, existingFixtures = [], { cente
       x: engineeringPosition.x,
       y: engineeringPosition.y,
       z: engineeringPosition.z,
-      rotation: rotation.y || 0,
+      rotation: flip(rotation.y),
       tiltX: rotation.x || 0,
       tiltZ: rotation.z || 0,
       // The graph hierarchy is authoritative here. Falling back to the old record

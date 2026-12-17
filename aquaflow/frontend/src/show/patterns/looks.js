@@ -9,14 +9,15 @@ import { FIELD_KINDS, defaultField, fieldGeometry, fieldLevel, lampColour, layer
 import { myTypes } from './customPatterns';
 import { cleanMotion, motionAxesOf, motionPatternRecipes, motionPoint } from './motionPatterns';
 import { fitField, fitInfo } from './fitPattern';
-import { LIGHT_LOOKS, MOTION_LOOKS, WATER_LOOKS } from './readyLooks';
+import { JUMP_LOOKS, LIGHT_LOOKS, MOTION_LOOKS, WATER_LOOKS } from './readyLooks';
+import { jumpEdge, jumps } from './jumps';
 import { builderGroups, isJetItem, isLightItem, isWaterItem } from './patternPresets';
 
 /** The shelf's tabs. A look is in one of them (`look.tab`). */
-export const LOOK_TABS = [['all', 'All'], ['mine', '★ Mine'], ['water', 'Water'], ['1d', '1D swing'], ['2d', '2D aim'], ['3d', '3D head'], ['lights', 'Lights']];
+export const LOOK_TABS = [['all', 'All'], ['mine', '★ Mine'], ['water', 'Water'], ['jump', 'Jumps'], ['1d', '1D swing'], ['2d', '2D aim'], ['3d', '3D head'], ['lights', 'Lights']];
 
 const ready = l => { const kind = l.field.kind || 'custom'; return { light: null, accent: false, ...l, mine: false, kind, field: defaultField(kind, l.field), motion: l.motion ? cleanMotion(l.motion) : null }; };
-const READY = [...WATER_LOOKS, ...MOTION_LOOKS, ...LIGHT_LOOKS].map(ready);
+const READY = [...WATER_LOOKS, ...JUMP_LOOKS, ...MOTION_LOOKS, ...LIGHT_LOOKS].map(ready);
 
 /** Every look: my patterns first, then the ready-made ones. */
 export function lookList(studio) {
@@ -45,13 +46,13 @@ export function lookGroups(studio, items) {
     if (members.every(isLightItem)) lamps.push({ ...g, ...fitInfo(members) });
     else if (members.every(isWaterItem) && members.some(isJetItem)) {
       const kinds = [...new Set(members.filter(isJetItem).map(i => nozzleKind(i).id))];
-      jets.push({ ...g, ...fitInfo(members.filter(isJetItem)), axes: Math.min(...members.map(motionAxesOf)), nozzle: kinds.length === 1 ? kinds[0] : null });
+      jets.push({ ...g, ...fitInfo(members.filter(isJetItem)), axes: Math.min(...members.map(motionAxesOf)), nozzle: kinds.length === 1 ? kinds[0] : null, jumps: members.some(jumps) });
     }
   }
   return { jets, lamps };
 }
 
-export const groupForStudio = ({ source, quick, count, line, axes, nozzle, ...group }) => group;
+export const groupForStudio = ({ source, quick, count, line, axes, nozzle, jumps: _jumps, ...group }) => group;
 
 /** The group a look really uses: a moving look needs nozzles that can move, a light look needs lamps. Null = it cannot run here. */
 export function lookTarget(look, target, groups, lights = null) {
@@ -64,6 +65,9 @@ export function lookTarget(look, target, groups, lights = null) {
 /** A ready-made look with as many waves as this group can show. The user's own looks stay as they are. */
 export const lookField = (look, info) => (look.mine ? look.field : fitField(look.field, info));
 
+/** Ready-made water looks on jumping jets cut the water, so it leaps instead of sinking back over the land. */
+export const jumpField = (look, field) => (look.mine || look.motion || look.lamps || field.jump !== undefined ? field : { ...field, jump: true });
+
 const LAMP_LEVELS = { low: 10, high: 100, lowFar: 10, highFar: 100, stairs: 0 };
 
 /**
@@ -75,6 +79,7 @@ export function lookRecipes(look, { target, onLamps = false, lights = null, ligh
   const order = target.orderMode === 'counter-clockwise' ? 'counter-clockwise' : 'clockwise';
   const common = { start, duration, name: look.name };
   look = { ...look, field: lookField(look, target) };
+  if (target.jumps && !onLamps) look = { ...look, field: jumpField(look, look.field) };
   if (look.motion) return motionPatternRecipes({ ...common, groupId: target.id, lightGroupId: lights?.id, field: { ...look.field, ...field }, motion: look.motion, light: L, order });
   if (onLamps) {
     // Lights only: the wave runs over the lamps' brightness.
@@ -133,7 +138,7 @@ export function lookStage(target, items, order = target?.orderMode === 'counter-
     /** Geometry for a wave and its layers (same numbers as the compiled show). */
     dots(field) {
       const key = startKey(field);
-      if (!cache.has(key)) { const all = fieldGeometry(members, field, { ring: /clockwise/.test(order) }); cache.set(key, keep.map(i => all[i])); }
+      if (!cache.has(key)) { const all = fieldGeometry(members, field, { ring: /clockwise/.test(order) }); cache.set(key, keep.map(i => (jumps(members[i]) ? { ...all[i], jumps: true } : all[i]))); }
       return cache.get(key);
     },
   };
@@ -152,13 +157,15 @@ export function cssColour(field, light, g, t, duration = 1e6) {
 export function drawLook(ctx, stage, look, { t, width, height, light = null, onLamps = false }) {
   ctx.clearRect(0, 0, width, height);
   const L = { ...(look.light || {}), ...(light || {}) };
-  const field = { ...lookField(look, stage.info), ease: 0 };
+  const field = { ...(onLamps ? lookField(look, stage.info) : jumpField(look, lookField(look, stage.info))), ease: 0 };
+  const lowest = field.low ?? 0, highest = field.high ?? 100, edge = lowest + (highest - lowest) * jumpEdge(field.jumpShare);
   const dots = stage.dots(field);
   const rx = width / 2 - 8, tall = onLamps ? 0 : height * 0.4, ry = (height - tall) / 2 - 7, cy = height - 7 - ry;
   ctx.lineCap = 'round';
   // Far jets first, so near ones stand in front.
   for (const g of [...dots].sort((a, b) => a.ny - b.ny)) {
-    const level = fieldLevel(field, g, t, 1e6) / 100;
+    const wave = fieldLevel(field, g, t, 1e6);
+    const level = (field.jump && g.jumps && !onLamps ? (wave >= edge ? highest : 0) : wave) / 100;
     const x = width / 2 + g.nx * rx, y = cy + g.ny * ry;
     ctx.strokeStyle = ctx.fillStyle = cssColour(field, L, g, t);
     if (onLamps) {

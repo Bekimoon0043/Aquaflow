@@ -20,6 +20,7 @@ import { useProgrammerSong } from '../../../music/musicSync';
 import { grid as beatGrid } from '../../../music/beatSync';
 import { placePattern, placementNote, snapToMusic } from '../../../show/placePattern';
 import { groupForStudio, lookGroups, lookRecipes } from '../../../show/patterns/looks';
+import { JUMP_SHARE, jumps } from '../../../show/patterns/jumps';
 import { addLayer, canLayer, MAX_LAYERS, blockLayers } from '../../../show/patterns/layers';
 import LayersPanel from './LayersPanel';
 import LooksShelf from './LooksShelf';
@@ -72,6 +73,17 @@ function runsOnLamps(block, groups, items) {
   return own.length > 0 && own.every(id => lampIds.has(id));
 }
 
+/** Jumping jets in this pattern: cut their water into leaps, and choose how long a piece is. */
+function JumpControl({ field, members, onPatch, onPatchLive }) {
+  if (!field.jump && !members?.some(jumps)) return null;
+  return <>
+    <label className="seq-check" title="The water is cut on and off at full power, so every piece flies over the pool and lands in the same place">
+      <input type="checkbox" checked={!!field.jump} onChange={e => onPatch({ field: e.target.checked ? { jump: true, jumpShare: field.jumpShare ?? JUMP_SHARE, high: 100, highFar: 100 } : { jump: false } })} /> Jump (cut the water into leaps)</label>
+    {field.jump ? <Num label="Length of each leap" value={field.jumpShare ?? JUMP_SHARE} min={5} max={95} step={5} suffix="%" onChange={(v, live) => (live ? onPatchLive : onPatch)({ field: { jumpShare: v } })} />
+      : <p className="seq-hint seq-warn">Without Jump the arcs sink back over the edge each time the water goes down.</p>}
+  </>;
+}
+
 function FieldInspector({ block, groups, members, onLamps, onPatch, onPatchLive }) {
   const f = block.water.field || {};
   const lightField = block.lights?.field || {};
@@ -95,6 +107,7 @@ function FieldInspector({ block, groups, members, onLamps, onPatch, onPatchLive 
       {num('highFar', 'Highest at far end', 0, 100, 1, '%')}
       {num('stairs', 'Stair steps (0 = smooth slope)', 0, 12, 1)}
     </>}
+    {!onLamps && <JumpControl field={f} members={members} onPatch={onPatch} onPatchLive={onPatchLive} />}
     <div className="seq-section">Movement</div>
     {controls.has('period') && num('period', f.kind === 'stadium' ? 'Seconds per lap' : f.kind === 'sweep' ? 'Seconds per trip' : 'Seconds per wave', 0.5, 30, 0.1, 's')}
     {controls.has('crests') && num('crests', 'Waves', 1, 12, f.kind === 'rolling' ? 0.01 : 1)}
@@ -166,7 +179,7 @@ function MotionInspector({ block, members, onPatch, onPatchLive }) {
   </>;
 }
 
-function RecipeInspector({ block, onPatch }) {
+function RecipeInspector({ block, members, onPatch }) {
   const recipe = block.water;
   const points = recipe.envelope || [];
   const setPoint = (index, key, raw) => {
@@ -194,6 +207,7 @@ function RecipeInspector({ block, onPatch }) {
     <p className="seq-hint">{recipe.attribute === 'motion_angle' ? 'Moving-nozzle angle' : recipe.effect === 'static' ? 'Constant water or light level' : 'Keyed curve'} · editable copy</p>
     <Num label={recipe.attribute === 'motion_angle' ? 'Motion scale' : 'Level'} value={recipe.intensity} min={0} max={100} step={1} suffix="%" onChange={v => onPatch({ intensity: v })} />
     <label className="seq-field"><span>Colour</span><input type="color" value={recipe.color || '#65d9d0'} onChange={e => onPatch({ color: e.target.value })} /></label>
+    {recipe.attribute !== 'motion_angle' && recipe.effect !== 'static' && (recipe.jump || members?.some(jumps)) && <label className="seq-check"><input type="checkbox" checked={!!recipe.jump} onChange={e => onPatch({ jump: e.target.checked })} /> Jump (cut the water into leaps)</label>}
     {recipe.effect === 'curve' && <>
       <Num label="Cycles" value={recipe.cycles} min={1} max={32} step={1} onChange={v => onPatch({ cycles: Math.round(v) })} />
       <Num label="Phase spread" value={recipe.spread} min={0} max={1} step={0.05} onChange={v => onPatch({ spread: v })} />
@@ -496,7 +510,7 @@ export default function PreviewSequence({ studio, items, definitions, time, play
           {selected.type === 'field' && <FieldInspector block={selected} groups={groups} members={members} onLamps={onLamps}
             onPatch={p => patch(p)} onPatchLive={p => patch(p, true)} />}
           {selected.type === 'builder' && <button onClick={() => onEditInBuilder(selected.recipeIds[0])}>{selected.kindLabel === 'Beat pattern' ? '♩ Edit the beats' : '✦ Edit in builder'}</button>}
-          {selected.type === 'recipe' && <RecipeInspector block={selected} onPatch={p => onChange(s => updateRecipeBlock(s, selected, p))} />}
+          {selected.type === 'recipe' && <RecipeInspector block={selected} members={members} onPatch={p => onChange(s => updateRecipeBlock(s, selected, p))} />}
           {selected.type === 'recorded' && <p className="seq-hint">Recorded pattern ({selected.legacyIds.length} cues). You can move or delete it.
             To change its shape, add a new pattern with “+ Add pattern”.</p>}
           <div className="seq-actions">

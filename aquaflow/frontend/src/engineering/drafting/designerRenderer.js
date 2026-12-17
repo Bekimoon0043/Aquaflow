@@ -12,6 +12,7 @@ import { getEngineeringSymbol, drawEngSymbol } from "./designerCatalog";
 import { entityKey, fixtureLayerKey } from "./entities";
 import { drawDraftingOverlays } from "./overlays";
 import { isPyroType, pyroProduct } from "../../show/pyro";
+import { isJumpingJet, jetLanding, landsInPool } from "../jetAim";
 
 const DRAFT_COLORS = { pool: "#00ffcc", land: "#a7e38c", depth: "#7ec8e3" };
 
@@ -602,6 +603,20 @@ if (isLayerVisible("pipework")) { renderPipes(ctx, wx, wy, zoom); }
     const symbol = getEngineeringSymbol(f.type);
     const rotation = f.rotation || 0;
     const scale = Math.max(0.7, Math.min(1.4, zoom / 30));
+
+    // A jumping jet shows where its water goes: green lands in a pool, red on the land.
+    if (isJumpingJet(f)) {
+      const land = jetLanding(f), lx = wx(land.x), ly = wy(land.y);
+      ctx.save();
+      ctx.strokeStyle = landsInPool(f, basins) === false ? "#ff5a4a" : "#3ddc84";
+      ctx.globalAlpha = isSelected ? 1 : 0.6;
+      ctx.lineWidth = isSelected ? 2 : 1.2;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(lx, ly); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(lx, ly, 5, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
 
     if (isSelected) {
       ctx.save();

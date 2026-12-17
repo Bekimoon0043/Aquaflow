@@ -14,6 +14,8 @@ import FixtureTrustPanel from "./FixtureTrustPanel"; // AF-NEXT-012
 import { FIXTURE_TYPES } from "../../../engineering/drafting/designerCatalog";
 import { MIXED, sharedFieldValues } from "../../../engineering/drafting/selection";
 import { deliveredDuty } from "../../../engineering/pumpDuty";
+import JetAimSection from "./JetAimSection";
+import { isJumpingJet, turnJet } from "../../../engineering/jetAim";
 import FixtureConnectionsSection from "./connections/FixtureConnectionsSection"; // pump / valve / nozzle / light links
 
 const t = (f) => String(f?.type || "");
@@ -155,12 +157,13 @@ export function sharedEngineeringFields(fixtures = []) {
 
 export default function FixturePropertiesPanel({
   fixtures, selectedIndices = [], params, safeDepthZones, solvedHydraulics, poolMetrics,
-  onUpdateFixtures, onApplyTrust, onHydraulics, onDelete, onSelectSimilar, onGroup, onUngroup, groupCount = 0,
+  onUpdateFixtures, onApplyTrust, onHydraulics, onDelete, onSelectSimilar, onGroup, onUngroup, groupCount = 0, pools = [],
 }) {
   const selected = selectedIndices.map((i) => fixtures[i]).filter(Boolean);
   if (!selected.length) return null;
   const update = (patchFn, label) => onUpdateFixtures((prev) => prev.map((f, i) => (selectedIndices.includes(i) ? patchFn(f) : f)), label);
   const setEngineering = (key, value) => update((f) => ({ ...f, engineering: { ...(f.engineering || getDefaultEngineering(f.type)), [key]: value } }));
+  const aim = <JetAimSection fixtures={selected} pools={pools} onChange={(change, label) => update((f) => (isJumpingJet(f) ? change(f) : f), label)} />;
   const actions = (
     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4, marginBottom: 6 }}>
       <button type="button" onClick={onSelectSimilar} title="Select every fixture of the same type / CAD block"
@@ -179,8 +182,9 @@ export default function FixturePropertiesPanel({
       <div style={{ padding: "8px 10px", borderBottom: "1px solid #0a2030" }} data-testid="multi-fixture-properties">
         <div style={{ color: "#ffcc00", fontSize: 9, marginBottom: 5, fontWeight: "bold" }}>⧉ {selected.length} FIXTURES SELECTED</div>
         {actions}
+        {aim}
         <NumberField label="Rotation (°)" min={0} max={360} step={5} color="#ffcc00" value={shared.rotation} mixed={shared.rotation === MIXED}
-          onChange={(v) => update((f) => ({ ...f, rotation: v }), "Rotate fixtures")} />
+          onChange={(v) => update((f) => (isJumpingJet(f) ? turnJet(f, v) : { ...f, rotation: v }), "Rotate fixtures")} />
         <div style={{ marginBottom: 5 }}>
           <div style={fieldLabel}>Depth zone</div>
           <select aria-label="Depth zone" value={shared.zone === MIXED ? "" : (shared.zone || "medium")} onChange={(e) => update((f) => ({ ...f, zone: e.target.value }))}
@@ -221,7 +225,8 @@ export default function FixturePropertiesPanel({
         hydraulicParams={params} volumeLitres={poolMetrics.capacityLitres}
         onApply={onApplyTrust} onHydraulics={onHydraulics} />
       {actions}
-      {[["X pos (m)", "x"], ["Y pos (m)", "y"], ["Rotation (°)", "rotation"]].map(([label, key]) => (
+      {aim}
+      {[["X pos (m)", "x"], ["Y pos (m)", "y"], ...(isJumpingJet(sf) ? [] : [["Rotation (°)", "rotation"]])].map(([label, key]) => (
         <div key={key} style={{ marginBottom: 5 }}>
           <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 2 }}>
             <span style={{ color: "#7ab", fontSize: 9 }}>{label}</span>

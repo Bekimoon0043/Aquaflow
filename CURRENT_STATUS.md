@@ -1,5 +1,16 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-17: Jumping jets can be turned, Edit in the 3D preview works, and patterns can jump (1.2.114)**
+
+- **Asked:** in the user's project (obn.aqua) the jumping jets throw out of the pool and cannot be turned, Edit in the 3D preview does nothing, and a pattern makes the water slide over the land instead of jumping.
+- **Causes:** jets imported from CAD have rotation 0. The Studio look covered the editor, and Edit framed every tree and building, so the fountain was a dark speck 118 m away. Pattern waves lowered the jet's level instead of cutting the water.
+- **Made:**
+  - Jet direction controls in Site Design and in 3D Edit: Aim into the pool, turn, landing distance, and a green / red landing arc (`engineering/jetAim.js`). New and CAD-imported jumping jets that would water the land are aimed into the pool.
+  - Edit opens on the fountain with work light, pool outline, grid and its own sidebar tab. Turning past 90 degrees is saved correctly, and the 3D turn now matches the plan.
+  - Patterns: a Jump switch with leap length (`show/patterns/jumps.js`), on by default for jumping jets, and a Jumps tab with 11 looks. Lamps stay on while the water is in the air.
+- **Verified:** 2337 tests pass. Headless run with the user's file: select, aim, typed angle, gizmo drag, Jump switch, Jumps shelf, 2D aim, and the water lands in the pool.
+- **Not done:** 1.2.114 installer is built in `aquaflow/desktop/dist` but not installed (the app was open). Landing distances are calculated with simple air drag, not measured on a real nozzle.
+
 **2026-12-16 (PLC project): LC-C60 compact controller (LCP-DP-003) and manufacturing request packages for LC-C24 and LC-C60**
 
 - **Asked:** from photos of a Siemens S7-200 SMART CPU SR60, research it and build our own version, then make files for both PLCs that can be sent to a PCB / PCBA company.

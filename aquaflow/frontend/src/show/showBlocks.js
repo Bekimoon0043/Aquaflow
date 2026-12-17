@@ -129,6 +129,9 @@ export function defaultFieldGroups(studio, items) {
     motionByAxes: { 1: pick(i => motionAxesOf(i) >= 1), 2: pick(i => motionAxesOf(i) >= 2), 3: pick(i => motionAxesOf(i) >= 3) } };
 }
 
+// The lamps stay on while the jets jump: water in the air is lit only by a lamp that is on now.
+const litJumps = ({ jump, jumpShare, ...field }) => field; // eslint-disable-line no-unused-vars
+
 /** Recipes for a new wave-field pattern (water + matching lights). */
 export function fieldUnitRecipes({ kind, start, duration, name, waterGroupId, lightGroupId, field = {}, light = {}, order = 'clockwise', unitId = null }) {
   const unit = unitId || uid('pattern');
@@ -138,7 +141,7 @@ export function fieldUnitRecipes({ kind, start, duration, name, waterGroupId, li
   if (waterGroupId) recipes.push({ ...base(waterGroupId), name: name || fieldKind(kind).label, color: light.color || '#65d9d0',
     attribute: 'level', field: f, pattern: { id: unit, role: 'water', kind: f.kind } });
   if (lightGroupId) recipes.push({ ...base(lightGroupId), name: `${name || fieldKind(kind).label} · lights`, color: light.color || '#4f8cff',
-    attribute: 'level', field: { ...f, low: light.low ?? 6, high: light.high ?? 20, lowFar: light.low ?? 6, highFar: light.high ?? 20, stairs: 0,
+    attribute: 'level', field: { ...litJumps(f), low: f.jump ? light.high ?? 20 : light.low ?? 6, high: light.high ?? 20, lowFar: f.jump ? light.high ?? 20 : light.low ?? 6, highFar: light.high ?? 20, stairs: 0,
       colorMode: light.colorMode || 'solid', rainbowPeriod: light.rainbowPeriod ?? 10, ...(light.colors ? { colors: light.colors } : {}) },
     pattern: { id: unit, role: 'lights', kind: f.kind } });
   return { recipes, unitId: unit };
@@ -161,11 +164,13 @@ export function updateFieldUnit(studio, block, patch) {
     if (x.effect !== 'field') return x;
     let field = { ...x.field };
     if (patch.kind && patch.kind !== field.kind) {
-      const keep = { low: field.low, high: field.high, lowFar: field.lowFar, highFar: field.highFar, stairs: field.stairs, ease: field.ease, colorMode: field.colorMode, rainbowPeriod: field.rainbowPeriod, colors: field.colors, layers: field.layers, mainAmount: field.mainAmount };
+      const keep = { low: field.low, high: field.high, lowFar: field.lowFar, highFar: field.highFar, stairs: field.stairs, ease: field.ease, colorMode: field.colorMode, rainbowPeriod: field.rainbowPeriod, colors: field.colors, layers: field.layers, mainAmount: field.mainAmount, jump: field.jump, jumpShare: field.jumpShare };
       field = { ...defaultField(patch.kind), ...Object.fromEntries(Object.entries(keep).filter(([, v]) => v !== undefined)) };
     }
     const shared = { ...(patch.field || {}) };
     if (lights) for (const k of ['low', 'high', 'lowFar', 'highFar', 'stairs']) delete shared[k];
+    if (lights && shared.jump) field = { ...field, low: field.high, lowFar: field.high };
+    if (lights) { delete shared.jump; delete shared.jumpShare; }
     field = { ...field, ...shared };
     let color = x.color;
     if (lights && patch.light) {
@@ -191,6 +196,7 @@ export function updateRecipeBlock(studio, block, patch) {
     const next = { ...recipe };
     for (const key of ['name', 'groupId', 'color', 'order']) if (patch[key] !== undefined) next[key] = patch[key];
     for (const key of ['intensity', 'cycles', 'spread']) if (Number.isFinite(patch[key])) next[key] = patch[key];
+    if (patch.jump !== undefined) next.jump = !!patch.jump;
     if (Array.isArray(patch.envelope)) next.envelope = patch.envelope.map(p => ({ time: Number(p.time), value: Number(p.value) }));
     return next;
   }) };

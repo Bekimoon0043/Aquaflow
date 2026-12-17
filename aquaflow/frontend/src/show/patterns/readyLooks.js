@@ -38,6 +38,23 @@ export const WATER_LOOKS = [
   water('soft-breath', 'Soft breath', 'A long, calm breath that moves slowly along: for mist, foam and curtains', { shape: 'sine', path: 'around', crests: 0.5, period: 12, low: 45, high: 80, ease: 2 }, { for: ['mist', 'geyser', 'curtain', 'basket'] }),
 ];
 
+// Jumping jets: the water is cut at the nozzle (jumps.js), so every piece flies the same arc.
+// `width` sets how long a piece is: 0.05 = a short dart, 0.2 = a long rope.
+const jump = (id, name, hint, field) => water(id, name, hint, { shape: 'pulse', low: 0, high: 100, ease: 0, jump: true, jumpShare: 50, ...field }, { tab: 'jump', for: ['jumping'] });
+export const JUMP_LOOKS = [
+  jump('jump-run', 'Jump one by one', 'One jet after another throws a piece of water over the pool', { width: 0.1, path: 'around', crests: 1, period: 3 }),
+  jump('jump-together', 'Jump together', 'All jets throw at the same moment, again and again', { width: 0.12, path: 'together', period: 2 }),
+  jump('jump-darts', 'Darts', 'Short quick darts, one jet after another', { width: 0.06, path: 'around', crests: 1, period: 1.5 }),
+  jump('jump-ropes', 'Long ropes', 'Long ropes of water with a short gap that runs along', { width: 0.2, path: 'around', crests: 1, period: 4 }),
+  jump('jump-swap', 'Leap and swap', 'Every other jet leaps, then its neighbours leap', { width: 0.11, path: 'together', opposite: true, period: 2.4 }),
+  jump('jump-middle-out', 'Jump from the middle', 'The middle jet leaps first, then the jets on both sides', { width: 0.09, path: 'from-point', origin: 'centre', crests: 0.6, period: 3 }),
+  jump('jump-to-middle', 'Jump to the middle', 'The outer jets leap first and the leaps close in the middle', { width: 0.09, path: 'from-point', origin: 'centre', inward: true, crests: 0.6, period: 3 }),
+  jump('jump-back-forth', 'There and back', 'The leap runs to the last jet and comes back', { width: 0.07, path: 'around', crests: 1, motion: 'there-and-back', period: 5 }),
+  jump('jump-double', 'Double leap', 'Two quick leaps, a rest, and two again', { ...drawn([0, 1], [0.14, 1], [0.15, 0], [0.28, 0], [0.29, 1], [0.43, 1], [0.44, 0], [1, 0]), path: 'together', period: 3 }),
+  jump('jump-popcorn', 'Popcorn', 'Short pieces leap here and there', { width: 0.06, path: 'random', period: 1.8 }),
+  jump('jump-doors', 'Arches open and close', 'The arches open one after another, stand, and close one after another', { ...drawn([0, 0], [0.04, 0], [0.05, 1], [0.6, 1], [0.61, 0], [1, 0]), path: 'around', crests: 0.4, period: 8 }),
+];
+
 export const MOTION_LOOKS = [
   moving(1, 'swing-together', 'Swing together', 'All nozzles lean left and right together', { amplitudeDeg: 35 }),
   moving(1, 'swing-wave', 'Wind in the grass', 'The swing runs along the group, like wind over a field', { amplitudeDeg: 32 }, { path: 'around', crests: 1 }),

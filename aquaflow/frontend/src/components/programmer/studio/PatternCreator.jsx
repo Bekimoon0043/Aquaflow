@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ORIGINS, PATHS, SHAPES, fieldGeometry, fieldLevel, shapeValue } from '../../../show/patterns/wavePatterns';
 import { EXAMPLES, cleanType, exportTypes, importTypes, loadMyTypes, myTypes, saveMyTypes, saveTypeToProject, upsertType } from '../../../show/patterns/customPatterns';
+import { jumps } from '../../../show/patterns/jumps';
 import { defaultFieldGroups, fieldUnitRecipes, resizeBlock, updateFieldUnit, updateMotionUnit } from '../../../show/showBlocks';
 import { MOTION_MODES, cleanMotion, motionAxesOf, motionPatternRecipes } from '../../../show/patterns/motionPatterns';
 import { placementNote } from '../../../show/placePattern';
@@ -119,7 +120,11 @@ export function creatorTypeFromAsset(asset) {
 }
 
 export default function PatternCreator({ studio, items, start = 0, editBlock = null, asset = null, place = null, onChange, onAdded, onClose, onExportFile }) {
-  const initial = editBlock ? creatorTypeFromBlock(editBlock) : asset ? creatorTypeFromAsset(asset) : cleanType({ name: 'My pattern', field: { shape: 'sine', path: 'around' } });
+  const startsOnJumpingJets = () => {
+    const ids = new Set(defaultFieldGroups(studio, items).water?.memberFixtureIds || []);
+    return items.some(i => ids.has(i.id) && jumps(i));
+  };
+  const initial = editBlock ? creatorTypeFromBlock(editBlock) : asset ? creatorTypeFromAsset(asset) : cleanType({ name: 'My pattern', field: { shape: 'sine', path: 'around', ...(startsOnJumpingJets() ? { jump: true } : {}) } });
   const [type, setType] = useState(initial);
   const [farEnd, setFarEnd] = useState(initial.field.lowFar !== undefined && (initial.field.lowFar !== initial.field.low || initial.field.highFar !== initial.field.high));
   const [note, setNote] = useState('');
@@ -278,6 +283,8 @@ export default function PatternCreator({ studio, items, start = 0, editBlock = n
         <section><h4>{axes ? 'Water layer' : onLamps ? '4 · Brightness' : '4 · Water height'}</h4>
           <Slider label="Lowest" value={f.low} min={0} max={100} suffix="%" onChange={low => set({ low })} />
           <Slider label="Highest" value={f.high} min={0} max={100} suffix="%" onChange={high => set({ high })} />
+          {!axes && !onLamps && <label className="pc-check"><input type="checkbox" checked={!!f.jump} onChange={e => set({ jump: e.target.checked, ...(e.target.checked ? { high: 100, highFar: 100 } : {}) })} /> Jump: jumping jets cut the water into leaps</label>}
+          {!axes && !onLamps && f.jump && <Slider label="Length of each leap" value={f.jumpShare ?? 40} min={5} max={95} step={5} suffix="%" onChange={jumpShare => set({ jumpShare })} />}
           <label className="pc-check"><input type="checkbox" checked={farEnd} onChange={e => { setFarEnd(e.target.checked); if (e.target.checked && f.lowFar === undefined) set({ lowFar: f.low, highFar: f.high, stairs: 0 }); }} /> Different height at the far end (slope or stairs)</label>
           {farEnd && <><Slider label="Lowest at far end" value={f.lowFar ?? f.low} min={0} max={100} suffix="%" onChange={lowFar => set({ lowFar })} />
             <Slider label="Highest at far end" value={f.highFar ?? f.high} min={0} max={100} suffix="%" onChange={highFar => set({ highFar })} />

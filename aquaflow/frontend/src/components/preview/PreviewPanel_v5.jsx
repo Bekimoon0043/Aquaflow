@@ -184,6 +184,11 @@ export default function PreviewPanel() {
   // Panel visibility
   const tab = renderSettings.sidebarTab;
   const setTab = setRenderField("sidebarTab"); // render | design | signals | info
+  // Edit brings its own controls (position, jet direction, library) into view.
+  const toggleEdit = () => {
+    if (!editMode) { setSidebarOpen(true); setTab("design"); }
+    setEditMode(!editMode);
+  };
 
   // Sidebar width is draggable and shared with the shell's persisted layout, so the
   // preview remembers it the same way every other panel does.
@@ -693,7 +698,7 @@ if (sitePreview.active && sitePreview.plan) {
   useEffect(() => {
     sceneRef.current?.setEditorMode?.(editMode);
     if (editMode) editorRef.current?.focusSelection?.();
-  }, [editMode]);
+  }, [editMode, editorReady]); // editorReady: a rebuilt scene has a new editor, which must be switched on too
 
   useEffect(() => { sceneRef.current?.setEnvironment(env); }, [env]);
   useEffect(() => { sceneRef.current?.setCameraMode(cam); setFreeLook(false); }, [cam]);
@@ -918,7 +923,7 @@ if (sitePreview.active && sitePreview.plan) {
         {renderSettings.studioLook !== false && (
           <StudioShowView ref={studioShowRef} cameraTrack={cameraTrack} followCamera={cam === CAMERA_MODES.ANIMATED}
             song={resolveExportSong({ source: sitePreview.active && sitePreview.plan ? "site-preview" : "timeline", site: sitePreview, programmerSong: programmerSong || liveAssetFiles.get(SONG_ASSET) || null })}
-            render={renderSettings} namedView={studioNamedView} onClose={() => updateRender({ studioLook: false })} />
+            render={renderSettings} namedView={studioNamedView} hidden={editMode} /* Edit works in the view below this one */ onClose={() => updateRender({ studioLook: false })} />
         )}
       </div>
       {freeLook && cam === CAMERA_MODES.ANIMATED && (
@@ -936,9 +941,9 @@ if (sitePreview.active && sitePreview.plan) {
         border:"1px solid rgba(26,107,58,0.38)", boxShadow:"0 10px 28px rgba(0,0,0,0.28)",
         backdropFilter:"blur(8px)", fontFamily:"var(--font-mono)",
       }}>
-        <button onClick={() => setEditMode(v => !v)} title={editMode ? "Return to review mode" : "Edit objects in the viewport"} style={{
+        <button onClick={toggleEdit} title={editMode ? "Return to review mode" : "Edit objects in the viewport"} style={{
           ...btnSm(editMode, "#c9a227"), minWidth:52, padding:"4px 8px", color:editMode?"#e8d5a0":"#9aaa96",
-        }}>{editMode ? "Edit" : "Object"}</button>
+        }}>{editMode ? "✓ Done" : "✎ Edit"}</button>
         <button onClick={() => { setEditMode(true); setAddMenuOpen(v => !v); }}
           aria-expanded={addMenuOpen} title="Add fixtures and 3D models"
           style={{ ...btnSm(addMenuOpen, "#3ddc84"), padding:"4px 9px", color:addMenuOpen?"#9fffc1":"#9aaa96", fontWeight:800 }}>
@@ -1070,7 +1075,7 @@ if (sitePreview.active && sitePreview.plan) {
           {/* ── DESIGN TAB — the 3D editing workspace ── */}
           {tab==="design" && (<>
             <button
-              onClick={() => setEditMode(v => !v)}
+              onClick={toggleEdit}
               title="Select fixtures, move or rotate them with the gizmo, drag in new fixtures and type exact coordinates"
               style={{
                 ...btnSm(editMode), width:"100%", textAlign:"center",
@@ -1080,9 +1085,9 @@ if (sitePreview.active && sitePreview.plan) {
             </button>
 
             {editMode && editorRef.current && (<>
+              <div style={{ marginBottom:10 }}><Inspector editor={editorRef.current} /></div>
               <div style={{ marginBottom:10 }}><LibraryPalette editor={editorRef.current} /></div>
               <div style={{ marginBottom:10 }}><SceneTree editor={editorRef.current} /></div>
-              <div style={{ marginBottom:10 }}><Inspector editor={editorRef.current} /></div>
               <div style={{ marginBottom:10 }}><ShortcutHint /></div>
             </>)}
           </>)}

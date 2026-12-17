@@ -12,6 +12,7 @@ import {
 import { fillSong, grid, syncPatternOptions } from '../../../music/beatSync';
 import { attachSong, useSongBeats } from '../../../music/musicSync';
 import { PatternPreview } from './PatternCreator';
+import { jumps } from '../../../show/patterns/jumps';
 import { useStems } from '../../../music/stemSync';
 import { STEM_ROLES } from '../../../music/stemAnalysis';
 import { availableSources, programFromStems, songStem, sourceById, suggestRows } from '../../../music/stemProgram';
@@ -112,6 +113,7 @@ export default function PatternBuilder({ studio, items, params = {}, showLength 
     : { enabled: false, groupId: defaultLights, color: '#4f8cff', level: 30 });
   const [syncOn, setSyncOn] = useState(!!edit?.state.sync);
   const base = useRef(edit ? { recipeIds: edit.unit.recipeIds, unitId: edit.unit.id } : null);
+  const [jumpOn, setJumpOn] = useState(() => (edit ? studio.recipes.some(r => edit.unit.recipeIds.includes(r.id) && r.jump) : true));
   const [applied, setApplied] = useState([]);
   const [raise, setRaise] = useState(null);
   const [note, setNote] = useState(edit ? 'Editing pattern' : '');
@@ -171,7 +173,7 @@ export default function PatternBuilder({ studio, items, params = {}, showLength 
     const previous = [...applied].reverse().find(a => !a.fill) || base.current;
     const result = buildPatternUnit(studio, { preset, options: finalOptions, group, items,
       lights: !lightOnly && lights.enabled && lightGroup ? { group: lightGroup, color: lights.color, level: lights.level } : null,
-      unitId: previous?.unitId || null, replaceIds: previous?.recipeIds || [] });
+      jump: jumpOn && members.some(jumps), unitId: previous?.unitId || null, replaceIds: previous?.recipeIds || [] });
     let next = result.studio;
     const g = synced?.info ? grid(analysis) : null;
     if (g) next = { ...next, tempo: [{ time: Math.round(g.beatOrigin * 1000) / 1000, bpm: synced.info.bpm }] };
@@ -417,6 +419,8 @@ export default function PatternBuilder({ studio, items, params = {}, showLength 
         </select>
       </label>}
       {controls.crests && <Slider label={lightOnly ? 'Light crests' : 'Crests'} min={1} max={4} value={options.crests} onChange={v => set({ crests: v })} tip="How many crests chase each other around the group" />}
+      {!lightOnly && members.some(jumps) && <label className="pb-row pb-check" title="The water is cut on and off at full power, so every piece flies the same arc and lands in the pool">
+        <input type="checkbox" checked={jumpOn} onChange={e => setJumpOn(e.target.checked)} /> Jump (cut the water into leaps)</label>}
       {controls.smoothness && <div className="pb-row" title="Shape of each crest"><span>{lightOnly ? 'Fade shape' : 'Shape'}</span>
         <div className="pb-segment" role="radiogroup" aria-label="Shape">
           {SMOOTHNESS.map(([id, label]) => <button key={id} role="radio" aria-checked={options.smoothness === id} className={options.smoothness === id ? 'active' : ''} onClick={() => set({ smoothness: id })}>{label}</button>)}

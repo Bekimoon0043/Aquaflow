@@ -410,7 +410,7 @@ export function builderStateFromUnit(unit, groups) {
  * their place and ids, so an Update is an in-place edit; builder-made groups left
  * unused are tidied away. Returns { studio, recipes, recipeIds, unitId, timing }.
  */
-export function buildPatternUnit(studio, { preset, options, group, items, lights = null, unitId = null, replaceIds = [], tag = {}, name }) {
+export function buildPatternUnit(studio, { preset, options, group, items, lights = null, unitId = null, replaceIds = [], tag = {}, name, jump = false }) {
   const replace = new Set(replaceIds);
   const removed = studio.recipes.filter(r => replace.has(r.id));
   const firstIndex = studio.recipes.findIndex(r => replace.has(r.id));
@@ -420,7 +420,7 @@ export function buildPatternUnit(studio, { preset, options, group, items, lights
   const reuse = { water: removed.filter(r => r.pattern?.role !== 'lights').map(r => r.id), lights: removed.filter(r => r.pattern?.role === 'lights').map(r => r.id) };
   const water = applyPattern({ ...studio, recipes: kept }, { preset, options, group, items, name });
   let next = water.studio;
-  const mark = (recipe, role, groupRef, k) => ({ ...recipe, id: reuse[role][k] || recipe.id,
+  const mark = (recipe, role, groupRef, k) => ({ ...recipe, id: reuse[role][k] || recipe.id, ...(jump && role === 'water' ? { jump: true } : {}),
     pattern: { ...recipe.pattern, id, role, group: groupRef,
       ...(role === 'water' && lights?.group ? { lights: { level: lights.level, color: lights.color } } : {}), ...tag } });
   const added = water.recipes.map((r, k) => mark(r, 'water', group.id, k));

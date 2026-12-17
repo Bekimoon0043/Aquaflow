@@ -29,7 +29,7 @@ function showClips(plan, timelineTracks) {
   }));
 }
 
-const StudioShowView = forwardRef(function StudioShowView({ cameraTrack, followCamera = true, song = null, render = {}, namedView = null, onClose }, ref) {
+const StudioShowView = forwardRef(function StudioShowView({ cameraTrack, followCamera = true, song = null, render = {}, namedView = null, hidden = false, onClose }, ref) {
   const hostRef = useRef(null);
   const sceneRef = useRef(null);
   const fixtures = useEngineeringStore((s) => s.fixtures);
@@ -169,7 +169,7 @@ const StudioShowView = forwardRef(function StudioShowView({ cameraTrack, followC
   useImperativeHandle(ref, () => ({ renderVideo }));
 
   return (
-    <div style={{ position: "absolute", inset: 0, zIndex: 5, background: "#050b16" }}>
+    <div style={{ position: "absolute", inset: 0, zIndex: 5, background: "#050b16", ...(hidden ? { visibility: "hidden", pointerEvents: "none" } : {}) }}>
       <div ref={hostRef} style={{ position: "absolute", inset: 0 }} />
       <div style={{ position: "absolute", left: 12, bottom: 12, display: "flex", gap: 6, alignItems: "center", zIndex: 6 }}>
         <span style={{ fontSize: 11, color: "#9fd8ff", background: "rgba(11,18,32,0.85)", padding: "4px 8px", borderRadius: 5 }}>Studio look</span>

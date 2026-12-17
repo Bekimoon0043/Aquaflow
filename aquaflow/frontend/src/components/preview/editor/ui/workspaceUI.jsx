@@ -15,6 +15,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { NODE_TYPES } from "../sceneGraph";
 import { FIXTURE_PALETTE, changeNozzleKind, paletteSpec } from "../fixtureBridge";
 import { TOOLS, SHORTCUTS } from "../editorSnapping";
+import JetAimSection from "../../../panels/designer/JetAimSection";
 import { BUILTIN_MODELS, importGlb, listImportedModels } from "../../modelLibrary";
 
 const MONO = "monospace";
@@ -36,7 +37,7 @@ function btn(active, color = C.accent) {
   return {
     padding: "3px 8px", fontSize: 10, cursor: "pointer", borderRadius: 3,
     background: active ? `${color}22` : "transparent",
-    color: active ? color : C.dim,
+    color: active ? color : C.text,
     border: `1px solid ${active ? color + "66" : C.line}`,
     fontFamily: MONO, flexShrink: 0,
   };
@@ -73,9 +74,9 @@ export function EditorToolbar({ editor, onExitEditor, onSave, saveLabel = "Save"
       display: "flex", gap: 4, alignItems: "center", padding: "6px 8px", borderRadius: 6,
       background: "rgba(3,8,18,0.88)", border: `1px solid ${C.line}`, backdropFilter: "blur(6px)",
     }}>
-      <Tool id={TOOLS.SELECT} glyph="⬚" title="Select (Q)" />
-      <Tool id={TOOLS.MOVE} glyph="✥" title="Move (W)" />
-      <Tool id={TOOLS.ROTATE} glyph="⟳" title="Rotate (E)" />
+      <Tool id={TOOLS.SELECT} glyph="⬚ Select" title="Select (Q)" />
+      <Tool id={TOOLS.MOVE} glyph="✥ Move" title="Move (W)" />
+      <Tool id={TOOLS.ROTATE} glyph="⟳ Turn" title="Rotate (E)" />
       <span style={{ width: 1, height: 16, background: C.line, margin: "0 3px" }} />
       <button title="Focus selection (F)" onClick={() => editor.focusSelection()} style={btn(false)}>◎</button>
       <button title={history.undoLabel ? `Undo ${history.undoLabel} (Ctrl+Z)` : "Nothing to undo"}
@@ -305,6 +306,7 @@ export function Inspector({ editor }) {
   }, [single, graph, editor]);
 
   if (!editor) return null;
+  const aim = <JetAimSection fixtures={editor.aimJets()} pools={editor.aimPools()} onChange={(change, text) => editor.changeJets(change, text)} />;
   if (ids.length === 0) {
     return (
       <div>
@@ -323,6 +325,7 @@ export function Inspector({ editor }) {
           {ids.length} objects selected. The gizmo moves them together; select one to type
           exact values.
         </div>
+        {aim}
       </div>
     );
   }
@@ -330,11 +333,12 @@ export function Inspector({ editor }) {
   const t = single.transform;
   const world = graph.worldPosition(single.id);
 
-  const Num = ({ group, axis, value }) => {
+  // Plain functions, not components: a component made anew on every render would lose the text being typed.
+  const numBox = (group, axis, value) => {
     const key = `${group}.${axis}`;
     const shown = draft && draft.key === key ? draft.value : (Math.round(value * 1000) / 1000);
     return (
-      <input
+      <input key={axis} aria-label={`${group} ${axis}`}
         value={shown}
         onChange={e => setDraft({ key, value: e.target.value })}
         onBlur={() => {
@@ -354,13 +358,13 @@ export function Inspector({ editor }) {
     );
   };
 
-  const Row = ({ title, group, vec, unit }) => (
+  const row = (title, group, vec, unit) => (
     <div style={{ marginBottom: 6 }}>
       <div style={{ color: C.text, fontSize: 9, fontFamily: MONO, marginBottom: 2 }}>
         {title} <span style={{ color: C.dim }}>{unit}</span>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 3 }}>
-        {["x", "y", "z"].map(a => <Num key={a} group={group} axis={a} value={vec[a] || 0} />)}
+        {["x", "y", "z"].map(a => numBox(group, a, vec[a] || 0))}
       </div>
     </div>
   );
@@ -377,8 +381,9 @@ export function Inspector({ editor }) {
           color: C.accent, fontSize: 11, fontFamily: MONO, outline: "none",
         }} />
 
-      <Row title="Position" group="position" vec={t.position} unit="m" />
-      <Row title="Rotation" group="rotation" vec={t.rotation} unit="deg" />
+      {aim}
+      {row("Position", "position", t.position, "m")}
+      {row("Rotation", "rotation", t.rotation, "deg")}
 
       <div style={{ marginBottom: 6 }}>
         <div style={{ color: C.text, fontSize: 9, fontFamily: MONO, marginBottom: 2 }}>Size</div>

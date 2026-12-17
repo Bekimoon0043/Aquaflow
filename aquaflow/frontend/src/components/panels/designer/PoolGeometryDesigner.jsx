@@ -59,6 +59,7 @@ import { drawPenOverlay, sizePenOverlay } from "../../../engineering/drafting/pe
 import { PenResultBar, PenSettingsPanel, PEN_TARGET_LABEL } from "./PenToolPanel";
 import DynamicInputOverlay from "../../../engineering/drafting/DynamicInputOverlay";
 import FixturePropertiesPanel from "./FixturePropertiesPanel";
+import { aimNewJets } from "../../../engineering/jetAim";
 import { buildBomCsv, buildProjectPayload as composeProjectPayload, downloadTextFile as saveTextFile, safeFileName } from "./designerExport";
 import {
   DimensionsSection, FixturePickerSection, LayersSection, PoolPropertiesSection, PoolTypeSection, ProjectHeaderSection,
@@ -1018,14 +1019,14 @@ export default function PoolGeometryDesigner() {
     const ft = FIXTURE_TYPES.find(t => t.key === requestedType);
     if (!ft) { setSaveStatus("That equipment model is not in the library."); return false; }
     pushUndo("Place fixture");
-    const entity = createFixtureEntity({
+    const [entity] = aimNewJets([createFixtureEntity({
       type: requestedType,
       x: Math.round(world.x * 10) / 10,
       y: Math.round(world.y * 10) / 10,
       label: `${ft.label} ${fixtures.filter(f=>f.type===requestedType).length+1}`,
       zone: depthZone,
       owner: ownerForPoint(basins, world),
-    });
+    })], basins);
     setFixtures(prev => [...prev, entity]);
     setSelection([keyOf(entity)]);
     setSelectedObject("fixture");
@@ -1935,7 +1936,7 @@ export default function PoolGeometryDesigner() {
           onUpdateFixtures={updateFixturesBatch}
           onApplyTrust={(next) => { pushUndo("Replace fixture type"); setFixtures(next); }} onHydraulics={setSolvedHydraulics}
           onDelete={deleteSelectedFixture} onSelectSimilar={selectSimilarFixtures} onGroup={groupSelection} onUngroup={ungroupSelection}
-          groupCount={selection.reduce((n, key) => n + groupsContaining(groups, key).length, 0)} />
+          pools={basins} groupCount={selection.reduce((n, key) => n + groupsContaining(groups, key).length, 0)} />
         {activePipeForPanel && (
           <PipePropertiesPanel
             pipe={activePipeForPanel} selectedNode={selectedNode} selectedSegment={selectedSegment}

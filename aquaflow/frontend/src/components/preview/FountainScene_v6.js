@@ -2302,6 +2302,7 @@ export class FountainScene {
         tiltX: cfg.tiltX ?? 0,
         tiltZ: cfg.tiltZ ?? 0,
 	rotationY: cfg.rotationY ?? 0,
+        ...(cfg.rotation !== undefined ? { rotation: cfg.rotation } : {}),
 	groupId: cfg.groupId || null,
         engineering: cfg.engineering || null,
         // Without this every nozzle silently fell back to its generic per-type height.
@@ -2424,6 +2425,8 @@ export class FountainScene {
         tiltX: c.tiltX || 0,
         tiltZ: c.tiltZ || 0,
 	rotationY: c.rotationY || 0,
+        // Plan direction of aimed jets, fans and swings. An arch nobody turned keeps aiming at the middle.
+        ...(Number.isFinite(c.rotation) && (c.rotation !== 0 || c.type !== NOZZLE_TYPES.ARCH) ? { rotation: c.rotation } : {}),
 	groupId: c.groupId || null,
         engineering: c.engineering || null,
         designHeightM: c.designHeightM ?? null, // 100 % apex (jetPhysics.launchSpeed)

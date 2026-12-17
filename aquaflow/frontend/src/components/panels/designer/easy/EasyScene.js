@@ -451,7 +451,8 @@ export function outletsOf(jet, t, rot, src = null) {
   } else if (kind === "mist") {
     for (let i = 0; i < 16; i += 1) out.push({ th: 0.2 + (i % 4) * 0.25, ph: i * 2.39996, spread: 0.25, mist: true });
   } else if (kind === "jumping") {
-    out.push({ th: 0.62, ph: rot, spread: 0.008, pulse: true });
+    // Its lean is its own (engineering.aimDeg, jetAim.js); its direction is the fixture's rotation.
+    out.push({ th: jet.aimTiltDeg > 0 ? (Math.min(80, jet.aimTiltDeg) * Math.PI) / 180 : 0.62, ph: rot, spread: 0.008, pulse: true });
   } else if (kind === "swing") {
     out.push({ th: 0.45 * Math.sin(t * 1.3), ph: rot, spread: 0.03 });
   } else if (kind === "geyser") {
