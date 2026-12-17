@@ -22,18 +22,18 @@ import c60_bom as CB60
 e, table, page = BP.e, BP.table, BP.page
 ROOT = BP.ROOT
 OUT = os.path.join(ROOT, "07_Manufacturing_China")
-DATE = "2026-12-16"
-REV = "P1"
+DATE = C24.DATE
+REV = C24.REV
 # Fill in before sending, then run this script again:
 CONTACT = "[name, e-mail and phone of the LuxuryCon buyer - fill in before sending]"
 DUE = "[date - fill in before sending]"
 
 # Package suffixes that the MPN itself fixes (READ from the part number); everything else is chosen in layout.
-PKG = {"ISO1212DBQR": "SSOP-16 (DBQ)", "STM32H563VIT6": "LQFP-100", "FM25V02A": "SOIC-8 (confirm suffix)", "ISO1211": "SOIC-8 (D, confirm suffix)"}
+PKG = {"ISO1212DBQR": "SSOP-16 (DBQ)", "STM32H563ZIT6": "LQFP-144", "FM25V02A": "SOIC-8 (confirm suffix)", "ISO7740FDBQR": "SSOP-16 (DBQ)"}
 
 PRODUCTS = {
     "LC-C24": {
-        "C": C24, "CB": CB24, "doc": "LCP-DP-002", "pdf": "LC-C24_Compact_Controller_Design_Package_P1.pdf",
+        "C": C24, "CB": CB24, "doc": "LCP-DP-002", "pdf": "LC-C24_Compact_Controller_Design_Package_P2.pdf",
         "variants": ["LC-C24R", "LC-C24T"],
         "boards": [("A-R", "Board A, C24R (AC supply, 10 relays)", "LC-C24R"), ("A-T", "Board A, C24T (24 V DC, transistor outputs)", "LC-C24T"),
                    ("B", "Board B, CPU board", None), ("C", "Board C, LC-BUS board", None)],
@@ -43,7 +43,7 @@ PRODUCTS = {
         "io": "14 DI, 10 relay or transistor outputs, 2 AI",
     },
     "LC-C60": {
-        "C": C60, "CB": CB60, "doc": "LCP-DP-003", "pdf": "LC-C60_Compact_Controller_Design_Package_P1.pdf",
+        "C": C60, "CB": CB60, "doc": "LCP-DP-003", "pdf": "LC-C60_Compact_Controller_Design_Package_P2.pdf",
         "variants": ["LC-C60R", "LC-C60T"],
         "boards": [("A-R", "Board A, C60R (AC supply, 24 relays)", "LC-C60R"), ("A-T", "Board A, C60T (24 V DC, transistor outputs)", "LC-C60T"),
                    ("B60", "Board B60, CPU board", None), ("C", "Board C, LC-BUS board (same part as LC-C24)", None)],
@@ -117,7 +117,7 @@ def rfq_html(name, p):
     cover = f'''<section class="page cover">
 <div class="brand">LuxuryCon · Request for quotation · {name}</div>
 <h1 class="title">RFQ-{name}-01: PCB design, PCB fabrication, PCB assembly and test<br/>{name} compact controller ({var})</h1>
-<p class="sub">DIN-rail PLC CPU, {p["io"]}, two variants. Design basis: {p["doc"]} rev P1 (attached). We ask for a quotation for the complete path from the
+<p class="sub">DIN-rail PLC CPU, {p["io"]}, two variants. Design basis: {p["doc"]} rev {REV} (attached). We ask for a quotation for the complete path from the
 functional design in this package to assembled and tested boards.</p>
 <div class="stamp"><b>READ THIS FIRST.</b> This package is a <b>design-transfer package</b>, not a set of production data. It contains functional schematics, placement plans,
 bills of materials, mechanical drawings, a 3D concept model and test requirements. It does <b>not</b> contain Gerber files, a routed PCB layout or a pin-level netlist.

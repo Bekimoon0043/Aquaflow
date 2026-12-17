@@ -1,4 +1,4 @@
-"""LC-C24 compact controller: dimension drawing and example fountain wiring diagram (SVG), rev P1.
+"""LC-C24 compact controller: dimension drawing and example fountain wiring diagram (SVG), rev P2.
 
 DWG-C24-01  Outline and mounting dimensions (PROPOSED)
 DWG-C24-02  Terminal assignment and example fountain wiring (PROPOSED, typical application)
@@ -98,7 +98,7 @@ def outline():
     d.t(mx, my, "MOUNTING AND CLEARANCES (PROPOSED)", 14, weight="700")
     lines = [
         f"DIN rail {C.HOUSING['rail']}; or panel: 2 x M4 screw lugs on the rail axis, 135 mm apart (pull-out lugs, top and bottom).",
-        "Free space for convection: 25 mm above and below, 0 mm left (LC-BUS modules attach), 0 mm right.",
+        "Ventilation slots in the top and bottom walls (DP-01). Keep 25 mm free above and below; 0 mm left and right (LC-BUS modules attach on the right).",
         "Front: 35 mm free in front of the terminal covers for wiring; 70 mm with Ethernet plugs fitted.",
         f"Ambient: {C.HOUSING['ambient']}.",
         f"Altitude: {C.HOUSING['altitude']}. Protection {C.HOUSING['ip']}; mount in an IP54 or better cabinet.",
@@ -143,7 +143,7 @@ def wiring():
     dev(60, 560, 380, 120, "Ethernet", ["X1 P1  AquaFlow PC / laptop (programming, live view)", "X1 P2  next controller or Art-Net / sACN console", "Line topology, no external switch needed"])
     d.l((440, 620), (cx, 620))
     # right: outputs
-    dev(1180, 120, 420, 150, "Relay outputs (via interposing contactors)", ["Q0.0  pump 1 contactor coil (230 V AC)", "Q0.1  pump 2 contactor coil", "Q0.2  lighting power contactor", "Q0.4-Q0.7  24 V valve groups (small valves only)", "RC snubber at each AC coil; diode at DC coils"])
+    dev(1180, 120, 420, 150, "Relay outputs (via interposing contactors)", ["Q0.0  pump 1 contactor coil (230 V AC)", "Q0.1  pump 2 contactor coil", "Q0.2  lighting power contactor", "Q0.4-Q0.7  24 V valve groups (small valves only)", "RC snubber at each AC coil; diode at every DC coil"])
     d.l((cx + cw, 330), (1110, 330), (1110, 195), (1180, 195))
     dev(1180, 300, 420, 110, "RS-485: Modbus RTU", ["VFD pump 1 / VFD pump 2 (speed, status)", "120 R termination at both ends (switch S2)", "Shielded twisted pair, shield to FE at one end"])
     d.l((cx + cw, 355), (1180, 355))

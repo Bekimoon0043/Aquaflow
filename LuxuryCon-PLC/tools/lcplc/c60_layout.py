@@ -1,4 +1,4 @@
-"""LC-C60 compact controller: PCB placement plans (SVG), rev P1 - PROPOSED, not a layout.
+"""LC-C60 compact controller: PCB placement plans (SVG), rev P2 - PROPOSED, not a layout.
 
 Board A (171 x 121 mm, C60R and C60T) and board B60 (171 x 66 mm). Board C is the LC-C24 board C (PCB-C24-C).
 Usage: python c60_layout.py <out_dir>
@@ -15,6 +15,12 @@ Plan, plug_w = CL.Plan, CL.plug_w
 K = 3.4           # px per mm (board 171 mm wide)
 TOP = [("X10", 1), ("X11", 24), ("X14", 62), ("X12", 111), ("X20", 139)]
 BOT = [("X13", 1), ("X15", 84)]
+# PS1 (IRM-60): zone rule as compact_layout.py. Pin positions CALC from the maker's drawing (READ)
+PS1_Y = 27
+PS1_PINS60 = [("AC/N", 7.3, 67.25), ("AC/L", 7.3, 74.0), ("+V", 83.3, 32.75), ("-V", 83.3, 38.25)]
+# digital inputs: half of each group on the front, half on the rear, same x range, so no group crosses another
+DI_GROUPS = [("1M", 24.0, 300, 4), ("2M", 43.0, 304, 4), ("3M", 59.8, 308, 4), ("4M", 76.6, 312, 4), ("5M", 93.4, 316, 2)]
+DI_YIC = 18.2
 
 
 def board_a(variant):
@@ -23,12 +29,13 @@ def board_a(variant):
     p = Plan(f"PCB-{variant}-A", f"Board A, IO / power board, {'C60R relay + AC supply' if r else 'C60T transistor + 24 V DC'}", W, H, K)
     p.zone(0, 0, W, H, "logic")
     if r:
-        p.zone(0, 0, 18, 86, "mains", "MAINS")
-        p.gap(18, 0, 4, 30, "")
+        p.zone(0, 0, CL.PS1_X + CL.PS1_PRIMARY, 80, "mains", "MAINS")
+        p.gap(CL.PS1_X + CL.PS1_PRIMARY, 0, CL.PS1_BAND, 80, "")
     else:
         p.zone(0, 0, 22, 24, "field", "24 V IN")
-    p.zone(23, 0, 86, 33, "field", "DI field (1M-5M)")
-    p.gap(23, 33, 86, 2.5, "isolation inside U300-U317")
+    for nm, x, _, n in DI_GROUPS:
+        p.zone(x - 0.3, 12, (n // 2) * 5.4 + (4.4 if nm == "1M" else 0.1), DI_YIC + 1.2 - 12, "field")
+    p.gap(23.7, DI_YIC + 1.2, 76, 3.7, "isolation inside U300-U317")
     p.zone(137, 0, 34, 30, "port", "PORTS")
     p.gap(137, 30, 34, 3, "port isolation")
     if r:
@@ -46,35 +53,44 @@ def board_a(variant):
         p.part(key if key != "X20" else "X20/21", x, 1, plug_w(key), 11, names[key], "conn")
     for key, x in BOT:
         p.part(key, x, 109, plug_w(key), 11, names[key], "conn")
-    p.part("U300-U308", 24, 15, 84, 5, "ISO1212 x9, row 1 (1M, 2M, I2.0-I2.1)", "iso")
-    p.part("U309-U317", 24, 21, 84, 5, "ISO1212 x9, row 2 (3M, 4M, 5M)", "iso")
-    p.part("R300+", 24, 27.5, 84, 4, "RTHR / RSENSE MELF resistors, TVS3-TVS7 per group", "passive")
-    p.part("U80/Q80", 111, 15, 14, 9, "AI front end (as LC-C24 CSC-09)", "ic")
-    p.part("U98/U99", 111, 26, 14, 5, "TCA9555 class input expanders (I2C)", "ic")
+    for g, (nm, x, u0, n) in enumerate(DI_GROUPS):
+        for k in range(n):
+            side = "F" if k < n / 2 else "R"
+            CL.di_block(p, f"U{u0 + k}", x + (k % (n // 2)) * 5.4, DI_YIC - 5.8, side, nm == "1M", f"ISO1212 DBQ, group {nm}, pitch 5.4 mm" if k == 0 else "ISO1212", tvs=False)
+    for k, side in enumerate("FR"):
+        p.part(f"TVS {side}", 34.9, 12.4, 3.7, 6.2, f"TVS SOD-123FL x3 (I0.{k * 3}-I0.{k * 3 + 2})", "passive", side)
+    p.part("Q80/81", 111, 15, 15, 7.3, "N-MOSFET SOT-223 x2 (AI current path)", "ic")
+    p.part("U80/81", 127.5, 15, 6.5, 8, "TLV9062 x2 AI buffers, dividers 0.1 %", "ic")
+    p.part("D80-87", 111, 22.8, 15, 4, "AI surge, Schottky, zener, clamp; R801 / R805", "passive")
+    p.part("U98/U99", 111, 28, 17, 8, "TCA9555 x2 input expanders (I2C), TSSOP-24", "ic")
     p.part("U60/61", 140, 14, 22, 8, "Isolated RS-485 transceivers (RS-485, DMX)", "iso")
     p.part("TVS6/7", 140, 23, 22, 4, "SM712 + termination switches S2/S3", "passive")
-    p.part("J60", 24, 40, 36, 5, "Board-to-board to B60, 2 x 20, 1.27 mm (stack 12 mm)", "conn")
-    p.part("J61", 62, 40, 36, 5, "Board-to-board to B60, 2 x 20, 1.27 mm", "conn")
-    p.part("J62", 160, 62, 9, 7, "10-way 1.27 mm IDC to board C (LC-BUS)", "conn", "R")
+    p.part("J60", 24, 40.5, 36, 5, "Board-to-board to B60, 2 x 20, 1.27 mm, SMD (stack 12 mm)", "conn")
+    p.part("J61", 62, 40.5, 36, 5, "Board-to-board to B60, 2 x 20, 1.27 mm, SMD", "conn")
+    p.part("J62", 160, 62, 9, 7, "10-way 1.27 mm IDC to board C (signals)", "conn", "R")
+    p.part("J63", 149, 62, 10, 9, "4-way 3.0 mm power connector to board C", "conn", "R")
+    p.part("C11", 118, 60, 13, 13, "820 uF 35 V CPU hold-up, D3 / D4 / R11 (size ASSUMPTION)", "pwr", "R")
     p.part("U5/U6", 140, 36, 20, 9, "LMR36015 3.3 V + LMR36006 5 V bucks", "pwr", "R")
     p.part("U7", 162, 48, 7, 5, "TLV3011 power-fail", "ic", "R")
     if r:
         pl, pw, _ = C.POWER["psu_size"]
-        p.part("F1/RV1", 2, 13, 14, 13, "Fuse + S14K275 varistor (+ C1 X2)", "pwr", "R")
-        p.part("PS1", 2, 27, pl, pw, f"{C.POWER['psu']} AC/DC {pl:g} x {pw:g} x {C.POWER['psu_size'][2]:g} mm (READ, RE-09), rear, AC pins left", "pwr", "R")
+        p.part("F1/RV1", 1, 12.6, 13, 14, "Fuse + S14K275 varistor (+ C1 X2)", "pwr", "R")
+        p.part("PS1", 2, PS1_Y, pl, pw, f"{C.POWER['psu']} AC/DC {pl:g} x {pw:g} x {C.POWER['psu_size'][2]:g} mm (READ), turned 180 deg: AC pins left", "pwr", "R")
+        for nm, x, y in PS1_PINS60:
+            p.part(nm, x - 1, y - 1, 2, 2, "PS1 pin (position CALC from the maker's drawing)", "conn")
         p.part("U1/U2", 100, 47, 14, 7, "TPS2660 eFuses: sensor 0.45 A, 24V_SYS 0.6 A", "ic", "R")
         p.part("C2", 118, 46, 12, 12, "470 uF 35 V electrolytic, 105 C", "pwr", "R")
         p.part("Q1/Q2", 134, 50, 10, 6, "24V_RLY switch (OUT_EN)", "pwr", "R")
         for k in range(24):
-            p.part(f"K{k + 1}", 9 + k * 6.6, 80, 5, 28, "Finder 34.51 x24, one row, 6.6 mm pitch, contacts down" if k == 0 else "relay", "relay", "R")
+            p.part(f"K{k + 1}", 9 + k * 6.6, 80, 5, 28, "K1-K24: Finder 34.51, one row, 6.6 mm pitch, contacts down" if k == 0 else "relay", "relay", "R")
         p.part("U91-U94", 24, 64, 60, 6, "TPL7407L x4 relay drivers (logic side)", "ic")
-        p.part("U95-U97", 88, 64, 30, 6, "74HC595 x3 (OE from /OUT_EN)", "ic")
+        p.part("U90/95-97", 88, 64, 30, 6, "74HC595 x3, inverter 74LVC1G04 for OE", "ic")
     else:
-        p.part("F2/D2", 2, 14, 9, 8, "4 A fuse + SMBJ33A", "pwr")
-        p.part("U4/Q3", 12, 14, 9, 8, "LM74700 ideal diode + MOSFET", "ic")
-        p.part("U1/U2", 100, 47, 14, 7, "TPS2660 eFuses: sensor 0.45 A, 24V_SYS 2.2 A", "ic", "R")
+        p.part("F2/D2", 2, 14, 9, 8, "F2 5 A time-lag + SMBJ33A + SMBJ26A", "pwr")
+        p.part("U4/Q3", 12, 14, 9, 8, "LM74700 ideal diode + 80/100 V MOSFET", "ic")
+        p.part("U1/U2", 100, 47, 14, 7, "TPS2660 eFuses: sensor 0.45 A, 24V_SYS 2.0 A", "ic", "R")
         p.part("C3", 118, 46, 12, 12, "220 uF 35 V electrolytic", "pwr", "R")
-        p.part("U50-52", 6, 80, 30, 9, "ISO7741 x2 + ISO7710F, straddle the gap", "iso")
+        p.part("U50-52", 6, 80, 30, 9, "ISO7740F, ISO7741, ISO7710F: straddle the gap", "iso")
         p.part("U53/54", 4, 92, 12, 6, "UCC27524 gate drivers x2", "ic")
         p.part("Q50-57", 18, 92, 24, 10, "8 x MOSFET (4 push-pull stages)", "pwr", "R")
         for i in range(5):
@@ -85,20 +101,23 @@ def board_a(variant):
         p.hole(x, y)
     p.notes = ([
         "4 layers, 1.6 mm FR-4 Tg 170; 70 um outer copper (relay commons, 24 V).",
-        "PS1 (rear) bridges the mains / SELV boundary with its own reinforced isolation: AC pins",
-        "  in the mains zone, DC pins at the right end; no other copper under PS1.",
-        "Mains zone: no copper of other nets within 6 mm (reinforced) - final value from the insulation review.",
+        "PS1 (rear) bridges the mains / SELV boundary with its own reinforced isolation. Zones under PS1:",
+        "  x 2-14: mains nets only, all layers. x 14-22: no copper, no parts, no vias, all layers.",
+        "  x 22-89: copper on inner layers and front, SMD parts on the front only; rear: no exposed copper.",
+        "OPEN for the layout: the -V pin ends about 1 mm above J61 (CALC). Move J61 (both boards) if the footprint needs it.",
+        "Mains zone: no copper of other nets within 6.3 mm (reinforced) - final value from the insulation review.",
         "Relay contact nets: 8 mm to coil / logic copper, milled slot under the relay row;",
         "  >= 3 mm + slot between commons 1L-6L. Commons: 8 A traces, >= 3 mm or pour.",
-        "OPEN: Finder recommends >= 5 mm between relays (RE-09); 24 relays in 171 mm allow 1.6 mm.",
+        "OPEN (DP-08): Finder recommends >= 5 mm between relays (READ); 24 relays in 171 mm allow 1.6 mm.",
         "  At 2 A the contact heat is about 1/9 of the 6 A value; Finder confirmation + test T-08 required.",
     ] if r else [
         "4 layers, 1.6 mm FR-4 Tg 170; 70 um outer copper (output groups, 24 V).",
-        "No mains on this board. 24 V input protected by F2, D2 and the ideal diode U4.",
+        "No mains on this board. 24 V input protected by F2, D2 + D5 and the ideal diode U4.",
         "DQ field side: own ground (M) and planes; U50-U52 straddle the 4 mm gap.",
         "Thermal vias under U55-U59 and the MOSFETs into an inner copper pour.",
     ]) + [
-        "Isolated zones (DI groups, ports): no plane crosses a gap; 4 mm target between groups.",
+        "Inputs: ICs on both sides, each group in one x range; at least 4.4 mm between groups (4 mm needed).",
+        "  The rear ICs are in the space above PS1. No plane crosses an isolation gap.",
         "Front-side parts under board B60: max. height 8 mm (stack height 12 mm).",
         "Terminal headers on the front side; plugs reach the front through the cover.",
         "Board ID resistor on J60 tells the firmware the variant (C60R / C60T).",
@@ -113,15 +132,16 @@ def board_b60():
     p.zone(0, 0, W, H, "logic")
     p.part("LEDs", 3, 3, 30, 6, "RUN STOP ERROR MAINT SHOW BUS (bicolour)", "passive")
     p.part("LED DI", 40, 3, 126, 5, "36 DI LEDs 0603 (3.5 mm pitch light pipes)", "passive")
-    p.part("LED DQ", 40, 10, 84, 5, "24 DQ LEDs 0603", "passive")
+    p.part("LED DQ", 40, 9, 88, 4, "24 DQ LEDs 0603 + AI fault", "passive")
     p.part("X51", 3, 0.5, 15, 1.8, "microSD at the top edge (card from above, behind flap)", "conn")
-    p.part("X1 P1", 2, 42, 16, 22, "Vertical RJ45 + magnetics + LEDs (as board B)", "conn")
-    p.part("X1 P2", 20, 42, 16, 22, "Vertical RJ45 + magnetics + LEDs", "conn")
+    p.part("X1 P1", 1.5, 45, 16.9, 16.2, "TMJD4012BENL vertical RJ45, 17 mm high (READ)", "conn")
+    p.part("X1 P2", 20, 45, 16.9, 16.2, "TMJD4012BENL vertical RJ45", "conn")
     p.part("X50", 40, 52, 10, 5, "Vertical USB-C receptacle", "conn")
+    p.part("U18", 51, 53, 3, 3, "TPD2E2U06 USB ESD, next to X50", "ic")
     p.part("S1", 40, 44, 10, 5, "RUN / STOP slide switch", "mech")
     p.part("X30", 62, 42, 18, 4, "Option slot 2 x 10, 1.27 mm", "conn")
     p.rect(58, 36, 40, 28, stroke="#555", sw=1, dash="6 3")
-    p.part("CPU core", 20, 18, 80, 16, "Same placement as PCB-C24-B: U10 U11 U12 U13 U14/15 U20 Y1 Y2 Y20", "mcu", "R")
+    p.part("CPU core", 20, 18.2, 80, 22.8, "Same placement as PCB-C24-B: U10 U11 U12 U13 U14/15 U20 Y1 Y2 Y20", "mcu", "R")
     p.part("U16/17", 104, 20, 14, 5, "TLC5925 x2 (as board B)", "ic", "R")
     p.part("U86-U88", 122, 20, 40, 5, "TLC5925 x3 (extra I/O LEDs)", "ic", "R")
     p.part("J60", 24, 13, 36, 5, "Board-to-board to board A (mates J60)", "conn", "R")
@@ -131,6 +151,7 @@ def board_b60():
     p.notes = [
         "6 layers as board B. The CPU core (x 0-101) is copied from the PCB-C24-B layout unchanged,",
         "  so both products share one validated CPU layout (only the outline and LED area change).",
+        "Same 6 mm shift of both boards to the rear as LC-C24 (RJ45 height).",
         "LED field matches the light-pipe grid of the C60 front cover (3.5 mm pitch).",
         "Only X1, X50, S1, LEDs, X30, X51 are user-accessible; J50 closed by the label.",
     ]
@@ -146,4 +167,8 @@ if __name__ == "__main__":
     for p in (board_a("C60R"), board_a("C60T"), board_b60()):
         with open(os.path.join(out, f"{p.code}_placement.svg"), "w", encoding="utf8") as f:
             f.write(p.svg())
-        print(p.code, len(p.parts), "parts")
+        band = (14, PS1_Y, 22, PS1_Y + 52) if "C60R" in p.code else None
+        p.check([n for n, _, _ in PS1_PINS60], band)
+    ends = [x + (n // 2) * 5.4 - 0.5 for _, x, _, n in DI_GROUPS]
+    ends[0] = 38.6     # TVS block of 1M
+    print("DI group distances (mm):", ", ".join(f"{a[0]}-{b[0]} {b[1] - e:.1f}" for a, b, e in zip(DI_GROUPS, DI_GROUPS[1:], ends)))

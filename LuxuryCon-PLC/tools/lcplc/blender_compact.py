@@ -140,70 +140,49 @@ def housing(x0, c, variant="R", explode=0.0, flaps=True, label=True):
         cyl(f"C24 lug {zz}", x0 + HW / 2, -1.5, zz + (4 if zz > 0 else -4), 3.0, 3, "y", M["body"], c)
 
 
-def board_a(x0, y, c, variant="R"):
-    """Board A at y (front face), parts: headers on the front, tall parts on the rear."""
-    W, H = C.BOARDS["A"]["size"]
-    xb, zt = x0 + BX, Z1 - 2
-    box("A PCB", xb, xb + W, y, y + 1.6, zt - H, zt, M["pcb"], c)
+def board_from_plan(prefix, plan, x0, z_top, y, c):
+    """Build a board from its placement plan (compact_layout / c60_layout), so model and plan cannot differ."""
+    xb = x0 + BX
+    box(f"{prefix} PCB", xb, xb + plan.W, y, y + 1.6, z_top - plan.H, z_top, M["pcb"], c)
 
-    def P(name, x, yy, w, h, d, m, front=True):   # x, yy: placement-plan mm (from top-left), d = height
-        if front:
-            box(f"A {name}", xb + x, xb + x + w, y - d, y, zt - yy - h, zt - yy, m, c)
+    def height(ref, kind):
+        for k, h in (("X1 P", 17), ("X50", 7), ("X51", 2), ("X", 12), ("PS1", C.PS1_H if hasattr(C, "PS1_H") else 24), ("C11", 25), ("C2", 14), ("C3", 14), ("F1", 9), ("U5/U6", 4), ("J", 5), ("S1", 4), ("LED", 0.8)):
+            if ref.startswith(k):
+                return h
+        return {"relay": 15.7, "iso": 1.8, "mcu": 1.6, "ic": 1.5, "passive": 1.2, "pwr": 2.0, "conn": 0.8, "mech": 2.0}[kind]
+    mats = {"relay": M["relay"], "conn": M["bus"], "pwr": M["xfmr"], "passive": M["lever"], "mech": M["lever"]}
+    for ref, side, x, yy, w, h, kind in plan.geo:
+        if ref in ("Label", "CPU core"):
+            continue
+        m = M["elcap"] if ref in ("C2", "C3", "C11", "F1/RV1") else M["rj45"] if ref.startswith(("X1 P", "X50", "X51")) else mats.get(kind, M["ic"])
+        z0, z1 = z_top - yy - h, z_top - yy
+        d = height(ref, kind)
+        if ref.startswith("LED"):
+            n = max(1, int(w / 3.5))
+            for row in range(2 if ref == "LED" else 1):
+                for i in range(n):
+                    box(f"{prefix} {ref} {row}-{i}", xb + x + i * 3.5, xb + x + i * 3.5 + 1.6, y - d, y, z1 - 1.5 - row * 6, z1 - 0.7 - row * 6, M["led_y"] if "DQ" in ref or row else M["led_g"], c)
+        elif side == "F":
+            box(f"{prefix} {ref}", xb + x, xb + x + w, y - d, y, z0, z1, m, c)
         else:
-            box(f"A {name}", xb + x, xb + x + w, y + 1.6, y + 1.6 + d, zt - yy - h, zt - yy, m, c)
-    for key, x, yy in (("X10", 1, 1), ("X11", 30, 1), ("X12", 66, 1), ("X13", 1, 109), ("X20", 76, 109)):
-        P(f"header {key}", x, yy, CL.plug_w(key), 11, 6, M["bus"])
-    P("J60", 24, 40, 36, 5, 5, M["bus"]); P("J61", 62, 40, 36, 5, 5, M["bus"])
-    for i in range(6):
-        P(f"ISO1211 {i}", 29 + i * 4.6, 15, 4, 5, 1.6, M["ic"])
-    for i in range(8):
-        P(f"ISO1211 {6 + i}", 29 + i * 4.1, 21, 3.4, 4.5, 1.6, M["ic"])
-    P("eFuses", 76, 47, 14, 7, 1.4, M["ic"], False)
-    P("bucks", 78, 14, 20, 9, 4, M["xfmr"], False)
-    P("bulk cap", 76, 27, 10, 10, 12, M["elcap"], False)
-    P("iso RS-485", 76, 92, 22, 8, 2.5, M["ic"])
-    if variant == "R":
-        P("PS1 AC/DC module", 2, 30, 69.5, 39, 24, M["xfmr"], False)
-        P("fuse + varistor", 2, 15, 11, 13, 9, M["elcap"], False)
-        for k in range(10):
-            P(f"relay K{k + 1}", 3 + k * 6.6, 76, 5, 28, 15.7, M["relay"], False)
-        P("relay drivers", 22, 66, 22, 6, 1.4, M["ic"])
-    else:
-        P("ideal diode", 13, 15, 10, 8, 1.4, M["ic"])
-        P("isolators", 6, 80, 30, 9, 1.6, M["ic"])
-        P("MOSFETs", 18, 92, 24, 10, 1.6, M["ic"], False)
-        P("TPS274C65", 44, 92, 8, 7, 1.2, M["ic"])
-        P("TPS272C45", 54, 92, 7, 7, 1.2, M["ic"])
-        P("gate drivers", 4, 92, 12, 6, 1.4, M["ic"])
+            box(f"{prefix} {ref}", xb + x, xb + x + w, y + 1.6, y + 1.6 + d, z0, z1, m, c)
+
+
+YA = -HD + 31      # board A front face; P2: 6 mm further back than P1 (the vertical RJ45 is 17 mm high)
+
+
+def board_a(x0, y, c, variant="R"):
+    board_from_plan("A", CL.board_a("C24" + variant), x0, Z1 - 2, y, c)
 
 
 def board_b(x0, y, c):
-    W, H = C.BOARDS["B"]["size"]
-    xb, zt = x0 + BX, ZT - 1
-    box("B PCB", xb, xb + W, y, y + 1.6, zt - H, zt, M["pcb"], c)
-
-    def P(name, x, yy, w, h, d, m, front=True):
-        if front:
-            box(f"B {name}", xb + x, xb + x + w, y - d, y, zt - yy - h, zt - yy, m, c)
-        else:
-            box(f"B {name}", xb + x, xb + x + w, y + 1.6, y + 1.6 + d, zt - yy - h, zt - yy, m, c)
-    P("RJ45 P1", 2, 42, 16, 22, 13.5, M["rj45"]); P("RJ45 P2", 20, 42, 16, 22, 13.5, M["rj45"])
-    P("USB-C", 40, 52, 10, 5, 7, M["rj45"]); P("RUN/STOP", 40, 44, 10, 5, 4, M["lever"])
-    P("option slot", 62, 42, 18, 4, 6, M["bus"]); P("microSD", 3, 0.5, 15, 1.8, 2, M["rj45"])
-    for i in range(32):
-        P(f"LED {i}", 40 + (i % 16) * 3.5, 4 + (i // 16) * 6, 1.6, 0.8, 0.6, M["led_g"] if i % 3 else M["led_y"])
-    P("STM32H563", 42, 20, 16, 16, 1.6, M["ic"], False)
-    P("Ethernet switch", 20, 24, 10, 10, 1.6, M["ic"], False)
-    P("QSPI", 62, 20, 6, 5, 1.2, M["ic"], False); P("FRAM", 70, 20, 6, 5, 1.2, M["ic"], False)
-    P("secure element", 78, 20, 4, 4, 0.8, M["ic"], False); P("LED drivers", 62, 28, 14, 5, 1.2, M["ic"], False)
-    P("J60", 24, 13, 36, 5, 6, M["bus"], False); P("J61", 62, 13, 36, 5, 6, M["bus"], False)
-    P("RTC backup cell", 32, 30, 7, 6, 5, M["elcap"], False)
+    board_from_plan("B", CL.board_b(), x0, ZT - 1, y, c)
 
 
 # ------------------------------------------------------------------ scenes
 hero = coll("C24R hero")
 housing(0, hero, "R")
-board_a(0, -HD + 25, hero, "R")
+board_a(0, YA, hero, "R")
 for o in hero.objects:
     o.location.x += 2.0
 
@@ -216,8 +195,8 @@ for o in pair.objects:
 expl = coll("C24 exploded")
 housing(0, expl, "R", explode=12.0, flaps=False)
 before = set(expl.objects)
-board_a(0, -HD + 25, expl, "R")
-board_b(0, -HD + 25 - 14 - 12, expl)
+board_a(0, YA, expl, "R")
+board_b(0, YA - 14 - 12, expl)
 for o in expl.objects:
     if o.name.startswith("C24 front") or o.name.startswith("C24 status") or o.name.startswith("C24 DI LED") or o.name.startswith("C24 DQ LED") \
             or o.name.startswith("C24 RJ45") or o.name.startswith("C24 USB") or o.name.startswith("C24 switch") or o.name.startswith("C24 option") \

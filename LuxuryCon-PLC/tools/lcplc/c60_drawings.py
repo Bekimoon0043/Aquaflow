@@ -1,4 +1,4 @@
-"""LC-C60 compact controller: outline drawing and example fountain wiring (SVG), rev P1 - PROPOSED.
+"""LC-C60 compact controller: outline drawing and example fountain wiring (SVG), rev P2 - PROPOSED.
 
 DWG-C60-01  Outline and mounting dimensions
 DWG-C60-02  Terminal assignment and example fountain wiring (typical application)
@@ -33,7 +33,7 @@ def outline():
         d.r(fx + (x + 2) * k, fy + (HH - 15) * k, w * k, 11 * k, fill="#c4c9cd"); d.t(fx + (x + 2 + w / 2) * k, fy + (HH - 8) * k, key, 10, "middle", "700")
     for i, lab in enumerate(("P1", "P2")):
         d.r(fx + (4 + 18 * i) * k, fy + (HH / 2 + 35 - 17) * k, 16 * k, 14 * k, fill="#aab"); d.t(fx + (12 + 18 * i) * k, fy + (HH / 2 + 35 - 9) * k, lab, 10, "middle")
-    d.r(fx + 5 * k, fy + (HH / 2 - 37 + 19) * k, (HW - 10) * k, 14 * k, fill="#333"); d.t(fx + HW / 2 * k, fy + (HH / 2 - 37 + 27) * k, "LED window (66 LEDs)", 11, "middle", color="#fff")
+    d.r(fx + 5 * k, fy + (HH / 2 - 37 + 19) * k, (HW - 10) * k, 14 * k, fill="#333"); d.t(fx + HW / 2 * k, fy + (HH / 2 - 37 + 27) * k, "LED window (67 light pipes)", 11, "middle", color="#fff")
     d.r(fx + 58 * k, fy + (HH / 2 + 35 - 21) * k, 42 * k, 18 * k, fill="#c9ced3"); d.t(fx + 79 * k, fy + (HH / 2 + 35 - 11) * k, "Option X30", 10, "middle")
     d.dim(fx, fy + HH * k, fx + HW * k, 0, f"{HW:g}", off=40)
     d.dim(fx, fy, 0, fy + HH * k, f"{HH:g}", off=-40, vertical=True)
@@ -49,7 +49,7 @@ def outline():
     d.t(mx, my, "MOUNTING AND CLEARANCES (PROPOSED)", 14, weight="700")
     for i, s in enumerate([
         f"DIN rail {C.HOUSING['rail']}; or panel: 4 x M4 screw lugs (2 top, 2 bottom), 135 mm apart vertically, 140 mm horizontally.",
-        "Ventilation slots in the top and bottom walls (C60R heat about 21 W, CALC); keep 25 mm free above and below; LC-BUS modules attach on the right.",
+        f"Ventilation slots in the top and bottom walls (C60R heat about {C.loss('LC-C60R'):.0f} W, CALC); keep 25 mm free above and below; LC-BUS modules attach on the right.",
         "Front: 35 mm free in front of the terminal covers; 70 mm with Ethernet plugs fitted.",
         f"Ambient: {C.HOUSING['ambient']}.",
         f"Altitude: {C.HOUSING['altitude']}. Protection {C.HOUSING['ip']}; mount in an IP54 or better cabinet.",
@@ -87,7 +87,7 @@ def wiring():
     d.l((440, 485), (cx, 485))
     dev(60, 570, 380, 110, "Ethernet", ["X1 P1  AquaFlow PC (programming, live view)", "X1 P2  lighting console (Art-Net / sACN) or", "next controller (line topology)"])
     d.l((440, 625), (cx, 625))
-    dev(1180, 110, 440, 170, "Relay outputs (6 groups of 4)", ["Q0.0-Q0.3  pump 1-4 contactor coils (230 V AC)", "Q0.4-Q0.7  light circuits 1-4 contactors", "Q1.0-Q2.7  24 V solenoid valves (small,", "   <= 2 A each, own 24 V supply per group)", "RC snubber at AC coils; diode at DC coils"])
+    dev(1180, 110, 440, 170, "Relay outputs (6 groups of 4)", ["Q0.0-Q0.3  pump 1-4 contactor coils (230 V AC)", "Q0.4-Q0.7  light circuits 1-4 contactors", "Q1.0-Q2.7  24 V solenoid valves (small, <= 2 A", "   each, own 24 V supply per group)", "RC snubber at AC coils; diode at every DC coil"])
     d.l((cx + cw, 330), (1110, 330), (1110, 195), (1180, 195))
     dev(1180, 310, 440, 110, "RS-485: Modbus RTU", ["VFD pump 1-4 (speed set-point, status)", "120 R termination at both ends (switch S2)"])
     d.l((cx + cw, 365), (1180, 365))

@@ -2,12 +2,13 @@
 
 Usage: python build_pdf_compact.py
 Run first: compact_schematics.py, compact_layout.py, compact_bom.py, compact_drawings.py (output dirs below)
-and blender_compact.py (renders 11-16).  Everything in the package is PROPOSED (rev P1).
+and blender_compact.py (renders 11-16).  Everything in the package is PROPOSED (rev P2).
 """
 import os
 import subprocess
 
 import build_pdf as BP
+import release_data as RD
 import compact as C
 import compact_bom as CB
 import compact_schematics as CS
@@ -43,9 +44,9 @@ SECTIONS = ["1  Document control", "2  What we ask from the manufacturer", "3  T
 
 
 def control():
-    rev = table(["Rev", "Date", "Change", "By"], [[C.REV, C.DATE, "First issue. Benchmark from RE-07; component checks from RE-08 applied before issue "
+    rev = table(["Rev", "Date", "Change", "By"], [["P2", C.DATE, RD.CHANGES["LC-C24"], "Hardware release engineer (AI-assisted, not yet reviewed)"], ["P1", "2026-12-16", "First issue. Benchmark from RE-07; component checks from RE-08 applied before issue "
                                                   "(14 x ISO1211, KSZ8863RLLI, IRM-30 size and 60 degC derating, FRAM FM25V02A, RTC backup target, RS-485 500 kbit/s)",
-                                                  "Architect (AI-assisted draft, not yet reviewed)"]])
+                                                  "Architect (AI-assisted draft, not yet reviewed)"]], "small")
     labels = table(["Label", "Meaning"], [["READ", "Read in the maker's data sheet or product page"], ["EXTRACT", "From a distributor page or search extract; confirm before relying on it"],
                                           ["CALC", "Calculated by us from stated inputs"], ["PROPOSED", "Our design intent; needs engineering review"],
                                           ["ASSUMPTION", "Not checked; must be confirmed"], ["TBD", "Decision needed"], ["TESTED", "Shown on real hardware. Nothing in this package is TESTED yet"]])
@@ -66,7 +67,7 @@ def manufacturer():
          "Native CAD files (owned by LuxuryCon), PDF schematics, Gerber / ODB++, drill, pick-and-place, assembly drawings, BOM with approved vendor list, housing CAD (STEP)"],
         ["C. Prototypes", "Build EVT prototypes: 5 x LC-C24R and 5 x LC-C24T (quantity confirmed in the request letter). Housing: 3D printed (MJF / SLS PA12) or machined.",
          "Assembled boards with bootloader and production-test firmware; first-article inspection report"],
-        ["D. Tests", "Tests of section 14: hipot per barrier, thermal at 60 degC, relay and output load tests, short circuit, EMC pre-scan to IEC 61131-2 / IEC 61000-6-2 levels.",
+        ["D. Tests", "Tests of section 14: hipot per barrier, thermal (first), relay and output load tests, short circuit, EMC pre-scan to IEC 61131-2 / IEC 61000-6-2 levels.",
          "Test reports with raw data, photos and equipment list"],
         ["E. Series (later)", "Injection mould, light pipes, test fixture, production test software, labels. Only after a written release by LuxuryCon.",
          "Quotation per 100 / 500 / 1,000 units of each variant"]])
@@ -91,21 +92,21 @@ fountains need: DMX lighting, Art-Net / sACN, stored shows, and programming from
 def product():
     v = table(["Variant", "Description", "Supply", "Outputs", "Sensor supply", "Compares with"],
               [[x["code"], x["name"], x["supply"], x["dq"], x["sensor"], x["benchmark"]] for x in C.VARIANTS], "small")
-    s = table(["Item", "LC-C24 specification (PROPOSED unless labelled)"], [list(r) for r in C.SPEC], "small spec")
+    s = table(["Item", "LC-C24 specification (PROPOSED unless labelled)"], [list(r) for r in C.SPEC], "small spec tight")
     return page("LC-C24 product definition and specification", v + s, "4")
 
 
 def architecture():
     iso = table(["Barrier", "Between", "Type (PROPOSED)", "Made by"], [
-        ["Mains / SELV (C24R)", "X10 L1 N PE and 24 V side", "Reinforced", "PS1 (certified module) + 6 mm PCB distance + slot"],
+        ["Mains / SELV (C24R)", "X10 L1 N PE and 24 V side", "Reinforced", "PS1 (certified module) + 6.3 mm PCB distance + slot"],
         ["Relay coil / contact (C24R)", "Relay contacts 1L-3L and logic", "Reinforced, 8 mm", "Finder 34.51 (6 kV / 8 mm, READ RE-08) + slot"],
-        ["DI groups", "1M group, 2M group, logic M", "Basic, 2500 Vrms component rating", "ISO1211 x 14 (READ RE-08)"],
-        ["DQ field side (C24T)", "1L+ / 2L+ / M of X13 and logic", "Functional / basic, 4 mm target", "ISO7741 x2, ISO7710F"],
+        ["DI groups", "1M group, 2M group, logic M", "Basic, 2500 Vrms component rating", "7 x ISO1212, one group per IC (READ SLLSEY7G, RE-10)"],
+        ["DQ field side (C24T)", "1L+ / 2L+ / M of X13 and logic", "Functional / basic, 4 mm target", "U50 ISO7740F, U51 ISO7741, U52 ISO7710F, U58 ISO7741F"],
         ["RS-485, DMX", "Port and logic", "Basic, 5000 Vrms component rating", "ISOW1412 class (READ RE-08)"],
         ["Ethernet", "RJ45 and logic", "1.5 kV functional", "Magnetics in the RJ45"],
-        ["Analog inputs", "AI0 / AI1", "Not isolated (AIM = M)", "-"]], "small")
+        ["Analog inputs", "AI0 / AI1", "Not isolated (AIM = M); withstands +/-30 V (CALC)", "-"]], "small")
     safety = '''<ul class="note">
-<li><b>OUT_EN</b> = window watchdog output AND processor RUN_OK (74LVC1G08, 10 k pull-down). OUT_EN low switches all outputs off in hardware: the relay coil supply
+<li><b>OUT_EN</b> = window watchdog output AND processor RUN_OK AND supply good PFAIL_N (74LVC1G11, 10 k pull-down). OUT_EN low switches all outputs off in hardware: the relay coil supply
 24V_RLY (C24R) or EN_F of the field drivers (C24T, ISO7710F default low). A hung program, a power fail or a stopped watchdog therefore opens all outputs.</li>
 <li>Outputs are also off in STOP, during program download and before the program is armed. Default state after power-on: all off.</li>
 <li>The LC-C24 is <b>not</b> a safety PLC. Emergency stop, guard and pump dry-run safety go through a certified safety relay that cuts the load supply outside the controller (DWG-C24-02).</li>
@@ -145,25 +146,7 @@ def terminals():
 
 
 def power():
-    P = C.POWER
-    rows = [["Board B (CPU, switch, LEDs)", f"{P['cpu_board']:.1f}"], ["I/O logic (isolators, drivers, analog)", f"{P['io_logic']:.1f}"],
-            ["Ports (2 isolated transceivers)", f"{P['ports']:.1f}"], ["Relay coils 10 x 0.17 W (C24R)", f"{P['relay_coils']:.1f}"],
-            ["Sensor supply 24 V x 0.4 A", f"{P['sensor_out']:.1f}"], ["24V_SYS to expansion modules (C24R, 0.25 A)", f"{P['bus_budget_R']:.1f}"],
-            ["<b>Total on PS1 (C24R)</b>", f"<b>{C.psu_load_R():.1f}</b>"]]
-    t1 = table(["Load on the 24 V rail (CALC)", "W"], rows, "small")
-    t2 = table(["Heat inside the housing (CALC)", "C24R", "C24T"], [["Total loss at full load", f"{C.loss_R():.1f} W", f"{C.loss_T():.1f} W"],
-                                                                    ["Plastic limit used (3 x 4.3 W, RE-04)", "12.9 W", "12.9 W"]], "small")
-    txt = f'''<ul class="note">
-<li>PS1 IRM-30-24: 30 W, about 75 % = {P['psu_60C']:g} W at 60 degC ambient, 80 % efficiency at 85 V AC; 69.5 x 39 x 24 mm (READ, RE-08). The C24R load of
-{C.psu_load_R():.1f} W stays below {P['psu_60C']:g} W, so the 24V_SYS feed to expansion modules is limited to 0.25 A by eFuse U2 (ILIM 0.3 A).
-More modules on a C24R: add an LC-PS supply module (LCP-DP-001).</li>
-<li>C24T: supplied from the customer's 24 V DC supply; U2 feeds up to 2.2 A to the expansion modules. Sensor supply 0.4 A on both variants (eFuse U1).</li>
-<li>PS1 approvals are IEC 62368-1 / IEC 61558 (READ, RE-08), not IEC 61010: the certifier must confirm this inside a 61010-2-201 product (open item).</li>
-<li>PS1 efficiency {P['psu_eff']:.0%} is the worst case at 85 V AC (READ, RE-08); the electronics loads are ASSUMPTION until measured on EVT boards (test T-08).</li>
-<li>The C24R loss of {C.loss_R():.1f} W is close to the 12.9 W limit: thermal test T-08 comes first in EVT. Fallbacks: ventilation slots at top and bottom, or 0.25 A less sensor supply.</li>
-<li>Hold-up: 220 uF bulk plus the power-fail comparator U7: the processor saves state when 24 V drops (retentive data are in FRAM every scan).</li></ul>'''
-    return page("Power and thermal budget", f'<div class="cols"><div>{t1}{t2}</div><div>{txt}</div></div>' +
-                img("03_PCB_Design/Schematics_LC-C24/CSC-02_LC-C24R.svg", "CSC-02 AC supply (C24R)", "wide"), "8")
+    return RD.power_pages(("LC-C24R", "LC-C24T"), page, table)
 
 
 def schematics():
@@ -210,6 +193,7 @@ def programming():
     txt = '''<ul class="note">
 <li><b>Day one, no new AquaFlow code:</b> AquaFlow's existing Modbus TCP driver reads and writes holding registers (FC03 / FC06, READ in the AquaFlow source).
 The LC-C24 therefore mirrors all values into holding registers 40001-40099 as listed. The standard coil / discrete-input map is there for other masters (SCADA, HMI).</li>
+<li><b>Modbus TCP writing is off in a new unit.</b> Only LC-Link (paired, TLS) can switch it on, with a list of allowed IP addresses. Reading is always possible (LCP-FW-REQ-01, decision DP-10).</li>
 <li><b>LC-Link (target):</b> AquaFlow's own protocol over TLS: program download, show transfer, online view, firmware update, all signed.</li>
 <li><b>Runtime:</b> cyclic main task 10 ms, fast task 1 ms, event tasks; bytecode interpreter in the processor's flash, scan watchdog (decision D-005).</li>
 <li><b>Show player:</b> AquaFlow shows play in the controller from flash; Art-Net / sACN in for live lighting control; DMX out on X21.</li>
@@ -223,32 +207,32 @@ The LC-C24 therefore mirrors all values into holding registers 40001-40099 as li
 def firmware():
     split = table(["Part", "Made by", "Content"], [
         ["Bootloader", "Manufacturer (to our specification)", "Secure boot: checks the signature of the firmware; A/B images; recovery from microSD or USB-C"],
-        ["Board support package", "Manufacturer", "Drivers: Ethernet switch, QSPI, FRAM, inputs (ISO1211), relay / output drivers, AI, RS-485, DMX, CAN FD, LEDs, RTC, watchdog, power fail"],
+        ["Board support package", "Manufacturer", "Drivers: Ethernet switch, QSPI, FRAM, inputs (ISO1212), relay / output drivers, AI, RS-485, DMX, CAN FD, LEDs, RTC, watchdog, power fail"],
         ["Production-test firmware", "Manufacturer", "Runs the end-of-line board test with the fixture; writes the MAC address and variant. No LuxuryCon firmware, keys or serial numbers: those are loaded in Ethiopia (LCP-MFG-001)"],
         ["Runtime, LC-Link, show player, web page", "LuxuryCon", "Uses the BSP. Source stays with LuxuryCon"],
         ["AquaFlow / LC Studio", "LuxuryCon", "Programming and show software on the PC"]], "small")
     eol = table(["End-of-line test (every unit)", "Pass criterion (PROPOSED)"], [
         ["Hipot per barrier (section 5)", "No breakdown at the test voltage set in phase B"], ["Supply range", "Starts and runs at min / max input voltage"],
         ["Every DI, both groups", "ON at 15 V, OFF at 5 V"], ["Every DQ / relay", "Switches its load; OUT_EN off opens all outputs"],
-        ["AI0 / AI1", "0 / 5 / 10 V and 4 / 12 / 20 mA within 0.5 %"], ["Ethernet P1 / P2, RS-485, DMX, CAN FD, USB-C, microSD", "Loop-back passes"],
+        ["AI0 / AI1", "0 / 5 / 10 V and 4 / 12 / 20 mA within 0.5 %; calibration values stored"], ["Ethernet P1 / P2, RS-485, DMX, CAN FD, USB-C, microSD", "Loop-back passes"],
         ["Watchdog", "Stopped scan opens all outputs in < 100 ms"], ["Labels", "Board ID and MAC label match the test record (serial number and keys added in Ethiopia)"]], "small")
     return page("Firmware split and production test", split + eol, "13")
 
 
 def tests():
     rows = [["T-01", "Insulation", "Hipot and creepage check for every barrier in section 5", "Values from the insulation review (phase B)"],
-            ["T-02", "Digital inputs", "Thresholds type 1/3, sink and source, filter, counter 200 kHz single phase / 100 kHz A/B", "Count error 0 over 10^6 pulses"],
-            ["T-03", "Relay outputs (C24R)", "2 A resistive and inductive loads, 8 A per common, 1 Hz; temperature rise", "Contact and terminal temperature within ratings"],
-            ["T-04", "Transistor outputs (C24T)", "1 A / 2 A all-on at 60 degC, short circuit, inductive turn-off, 100 kHz pulse train", "No damage; diagnostics report the fault"],
-            ["T-05", "Analog inputs", "Accuracy, noise, wire break (4-20 mA), overvoltage 30 V", "Within 0.5 % of full scale at 25 degC"],
+            ["T-02", "Digital inputs", "Thresholds type 1/3 with PNP sensors, filter, 6 counters 200 kHz single phase / 3 x 100 kHz A/B", "Count error 0 over 10^6 pulses"],
+            ["T-03", "Relay outputs (C24R)", "2 A resistive, AC-15 1.3 A at 230 V AC, 24 V DC valve 2 A with diode, 8 A per common, 1 Hz; temperature rise at 1.6 mm relay spacing", "Contact and terminal temperature within ratings"],
+            ["T-04", "Transistor outputs (C24T)", "1 A / 2 A all-on up to the 6 A group limit at the rated ambient, short circuit, inductive turn-off, 100 kHz pulse train", "No damage; diagnostics report the fault"],
+            ["T-05", "Analog inputs", "Accuracy, noise, wire break (4-20 mA), +30 V and -30 V for 1 hour in both modes", "+/-0.5 % at 25 degC, +/-1.0 % over temperature; no damage"],
             ["T-06", "Ports", "RS-485 500 kbit/s, DMX512 + RDM, Ethernet line wiring, CAN FD with 8 modules", "No frame loss in 24 h"],
-            ["T-07", "OUT_EN / watchdog", "Stop the scan, cut power, pull the bus cable", "All outputs off within the set time"],
-            ["T-08", "Thermal", "Full load at 60 degC horizontal and 50 degC vertical, measure parts and housing", "All parts within derated limits; loss vs CALC in section 8"],
-            ["T-09", "Supply", "C24R: 85-264 V AC, dips and interruptions; C24T: 19.2-28.8 V, reverse polarity", "No reset in permitted dips; clean power-fail save"],
+            ["T-07", "OUT_EN / watchdog", "Stop the scan, cut power, pull the bus cable, hold the processor in reset, remove 3.3 V", "All outputs off within the set time; no pulse on any output"],
+            ["T-08", "Thermal", "First test. Full load in steps from 25 to 60 degC, with and without vent slots; air at PS1, processor, switch, relays", "All parts within derated limits; loss vs CALC in section 8"],
+            ["T-09", "Supply", "C24R: 85-264 V AC, dips and interruptions; C24T: 19.2-28.8 V, reverse polarity", "No reset in permitted dips; measured close-out time shorter than the measured hold-up time"],
             ["T-10", "EMC pre-scan", "ESD, burst, surge, conducted / radiated RF to IEC 61131-2 / IEC 61000-6-2 levels; emissions IEC 61000-6-4", "Pass with margin before the lab test"],
             ["T-11", "RTC backup", "Measure VBAT current and backup time with the chosen part", ">= 7 days (target)"],
             ["T-12", "AquaFlow", "Connect from AquaFlow by Modbus TCP and LC-Link; run a show with DMX; scan time", "10 ms scan with 50 % reserve"]]
-    return page("Prototype verification plan", table(["ID", "Area", "Test", "Pass criterion (PROPOSED)"], rows, "small") +
+    return page("Prototype verification plan", table(["ID", "Area", "Test", "Pass criterion (PROPOSED)"], rows, "small ids") +
                 '<p class="note">Nothing in this package is TESTED. Results go into test reports with raw data (phase D).</p>', "14")
 
 
@@ -260,18 +244,21 @@ def compliance():
 <li>PS1: confirm IEC 62368-1 / 61558 approvals are accepted in a 61010-2-201 product, and the external fuse the maker requires (RE-08 R2, R3).</li>
 <li>RTC backup part: 85 degC low-leakage supercap or ML-type coin cell, >= 7 days (RE-08 R7).</li>
 <li>Ethernet switch KSZ8863RLLI: 33-week lead time and single source; evaluate LAN9303I as a second footprint (NOT VERIFIED).</li>
-<li>TPS272C45 control interface; fast-output MOSFET parts; push-pull stage values.</li>
-<li>Counter pin plan: TIM2/3/4/5 encoder modes READ; other timers for 200 kHz single-phase inputs to confirm in CubeMX.</li>
+<li>Fast-output MOSFET parts (pin assignment of every signal is planned, calc/pinplan.py; open it once in CubeMX).</li>
+<li>Relay spacing 1.6 mm against at least 5 mm asked by the maker (READ): DP-08.</li>
+<li>Housing: insulating rib between X10 and X11 and between X13 and X20. On the board the gaps are large enough; between the plug bodies they are not (calc/insulation.py).</li>
+<li>Field wiring: a TVS at 1L+ / 2L+ must clamp below the 40 V limit of the field MOSFETs in a surge (Stage 1).</li>
+<li>All IEC distance values are from memory (ASSUMPTION); the certifier confirms them.</li>
 <li>Larger FRAM (64 KB retentive) as an option: part not yet found (RE-08).</li>
 <li>Housing: injection-mould quote; light-pipe design; terminal flap hinge.</li>
 <li>Prices marked "Quote"; plug parts (Phoenix Contact class are ASSUMPTION) and their availability in China.</li>
 <li>S7-compatible profile: legal review before release.</li></ol>'''
     risks = table(["Risk (RE-08)", "Mitigation"], [
-        ["PS1 output only about 75 % at 60 degC", "24V_SYS on the C24R limited to 0.25 A; LC-PS for more modules"],
+        ["PS1 gives less power in hot air and is stated for 2,000 m only", "DP-01 and DP-02; T variants for hot or high sites"],
         ["Long lead time / single source (KSZ8863RLLI, STM32H563)", "Order early; second footprint; portable firmware HAL"],
         ["TPS274C65: no PWM above 1 kHz", "Fast outputs Q0.0-Q0.3 use their own push-pull stage"],
-        ["ISO1228 stock (used in LCP-DP-001 modules)", "LC-C24 uses ISO1211 only"],
-        [f"C24R heat {C.loss_R():.1f} W vs 12.9 W plastic limit (CALC)", "Thermal test first in EVT; vent slots or lower sensor-supply rating as fallback"],
+        ["ISO1212 stock (0 on 2026-12-16)", "Order early; ISO1211 is the fallback with a new placement (DP-04)"],
+        [f"C24R heat {C.loss('LC-C24R'):.1f} W: full load only up to about {RD.amb('LC-C24R')} cabinet air (CALC)", "Vent slots, honest rating per variant, thermal test first (DP-01)"],
         ["Relay life", "Finder 34.51 about 4-5 x 10^5 operations at 2 A; use C24T or contactors for fast cycling"],
         ["AI-drafted design", "Phase A review by the manufacturer and an independent engineer before layout"]], "small")
     return page("Compliance, open items and risks", f'<div class="cols"><div>{table(["Area", "Basis", "Status"], rows, "small")}<h2>Risks</h2>{risks}</div>'
@@ -286,17 +273,18 @@ def files():
             ["Renders 11-16", "04_Mechanical_Engineering/CAD/renders/"], ["Benchmark study", "99_Research_Evidence/RE-07_siemens_s7-200_smart_sr20.md"],
             ["Component evidence and prices", "99_Research_Evidence/RE-08_compact_controller_components.md"],
             ["Module family (expansion)", "12_Documentation/LC-PLC_Design_Package_P1.pdf (LCP-DP-001)"],
-            ["Generators (rebuild everything)", "tools/lcplc/: compact.py, compact_schematics.py, compact_layout.py, compact_bom.py, compact_drawings.py, blender_compact.py, build_pdf_compact.py"]]
+            ["Generators (rebuild everything)", "tools/lcplc/: compact.py, compact_schematics.py, compact_layout.py, compact_bom.py, compact_drawings.py, blender_compact.py, build_pdf_compact.py, release_data.py, calc/*.py"],
+            ["Calculations and change log", "05_Engineering_Calcs/, 12_Documentation/P2_change_log.md, DECISIONS_PENDING.md"]]
     return page("File index", table(["Content", "Location in the LuxuryCon-PLC folder"], rows), "16")
 
 
-CSS = BP.CSS.replace("LCP-DP-001 rev P1", f"{C.DOC_ID} rev {C.REV}") + "\nfigure.sch img { max-height: 152mm; }\nh1 { font-size: 14.5pt; }\n"
+CSS = BP.CSS.replace("LCP-DP-001 rev P1", f"{C.DOC_ID} rev {C.REV}") + "\nfigure.sch img { max-height: 152mm; }\nh1 { font-size: 14.5pt; }\ntable.ids td:first-child { white-space: nowrap; }\ntable.tight td { padding: 1px 5px; line-height: 1.22; font-size: 6.9pt; }\n"
 
 
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
-    body = (cover() + control() + manufacturer() + benchmark() + product() + architecture() + mechanical() + terminals() + power()
-            + schematics() + placement() + boms() + programming() + firmware() + tests() + compliance() + files())
+    body = (cover() + control() + manufacturer() + benchmark() + product() + architecture() + RD.isolator_page(page, table, "5") + mechanical() + terminals() + power()
+            + schematics() + placement() + boms() + programming() + firmware() + tests() + compliance() + RD.decision_pages(page, table, "15") + files())
     doc = f'<!doctype html><html lang="en"><head><meta charset="utf-8"/><title>LC-C24 design package {C.REV}</title><style>{CSS}</style></head><body>{body}</body></html>'
     hp = os.path.join(OUT_DIR, NAME + ".html")
     with open(hp, "w", encoding="utf-8") as f:

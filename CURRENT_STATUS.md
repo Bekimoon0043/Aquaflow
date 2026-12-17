@@ -1,5 +1,13 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-17 (PLC project): LC-C24 / LC-C60 revision P2, release Stage 0 done, waiting for the owner's approval**
+
+- **Asked:** take both compact controllers from the design package to a PCBA-ready release, in stages, with an approval after each stage. Stage 0 corrects the P1 errors.
+- **Made:** P2 of both design packages and RFQ packs; `LuxuryCon-PLC/release/STAGE_0_REPORT.md`, `DECISIONS_PENDING.md` (13 decisions), `12_Documentation/P2_change_log.md`, RE-10, LCP-FW-REQ-01, `05_Engineering_Calcs/` from 7 scripts in `tools/lcplc/calc/`. Rebuild and check: `python tools/lcplc/stage0_check.py`.
+- **Main finding (CALC):** full load only up to about 25 degC cabinet air (C24R), 56 (C24T), 37 (C60R), 62 (C60T), with vent slots. The AC/DC modules are stated for 2,000 m only.
+- **Not done:** Stages 1-6 wait for approval. No pin-level schematic, layout or Gerber files; nothing tested. Do not send the P2 RFQ packs before DP-01 to DP-03 are decided.
+- `session-report.json` not written: the session was not a LUXHUB-AUTO task (rule 3).
+
 **2026-12-17: Jumping jets can be turned, Edit in the 3D preview works, and patterns can jump (1.2.114)**
 
 - **Asked:** in the user's project (obn.aqua) the jumping jets throw out of the pool and cannot be turned, Edit in the 3D preview does nothing, and a pattern makes the water slide over the land instead of jumping.

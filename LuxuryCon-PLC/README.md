@@ -36,6 +36,21 @@ LuxuryCon's own industrial controller and its programming software, AquaFlow Eng
 
 Also: [decision log](00_Project_Management/Decision_Log.md), [site survey form](00_Project_Management/Site_Survey_Form.xlsx), [research evidence](99_Research_Evidence/).
 
+## Release work for LC-C24 and LC-C60: revision P2 (2026-12-17)
+
+Stage 0 of the release plan corrects the P1 design. **It is still a functional design: no pin-level schematic, no layout, no Gerber files, nothing tested.**
+
+| Document | Content |
+|---|---|
+| [release/STAGE_0_REPORT.md](release/STAGE_0_REPORT.md) | What changed, check results, open items. Waits for the owner's approval |
+| [DECISIONS_PENDING.md](DECISIONS_PENDING.md) | 13 decisions for the owner, with options and cost |
+| [P2_change_log.md](12_Documentation/P2_change_log.md) | Every finding, the change, the file and line, the evidence |
+| [05_Engineering_Calcs](05_Engineering_Calcs/) | Calculations, made by the scripts in [tools/lcplc/calc](tools/lcplc/calc/) |
+| [RE-10](99_Research_Evidence/RE-10_release_parts.md) | Data-sheet check of every part, and what is NOT VERIFIED |
+| [LCP-FW-REQ-01](05_Firmware/LCP-FW-REQ-01_Firmware_Requirements.md) | Firmware requirements that the hardware depends on |
+
+To rebuild: run the scripts in `tools/lcplc/calc/` (each writes its own Markdown file), then the generators listed below, then `python build_docs.py`, then the PDF builders and `python rfq_package.py`.
+
 ## Design package LCP-DP-001 (2026-12-16)
 
 **[LC-PLC_Design_Package_P1.pdf](12_Documentation/LC-PLC_Design_Package_P1.pdf)**, 70 pages, for manufacturers and design partners. It covers:
@@ -65,9 +80,9 @@ Revision P1a (2026-12-16) corrects LC-DI32 / DI16: the ISO1228 needs a field sup
 2. `blender -b --factory-startup --python blender_model.py -- <CAD dir> renders` (Cycles on the CPU, about 3 min).
 3. `python build_pdf.py` (needs Microsoft Edge).
 
-## Design package LCP-DP-002: LC-C24 compact controller (2026-12-16)
+## Design package LCP-DP-002: LC-C24 compact controller (P2, 2026-12-17)
 
-**[LC-C24_Compact_Controller_Design_Package_P1.pdf](12_Documentation/LC-C24_Compact_Controller_Design_Package_P1.pdf)**, 37 pages, for manufacturers.
+**[LC-C24_Compact_Controller_Design_Package_P2.pdf](12_Documentation/LC-C24_Compact_Controller_Design_Package_P2.pdf)**, 43 pages, for manufacturers.
 
 The LC-C24 is an all-in-one CPU in the class of a 12-input / 8-output compact PLC. The benchmark is the S7-200 SMART CPU SR20 / ST20, studied in RE-07. It comes in two variants:
 
@@ -76,7 +91,7 @@ The LC-C24 is an all-in-one CPU in the class of a 12-input / 8-output compact PL
 
 Both variants have 14 DI, 2 AI, 2 x Ethernet, RS-485 and DMX. Both are programmed from AquaFlow and take up to 8 LC-PLC modules on LC-BUS. On day one, AquaFlow reaches the controller through its existing Modbus TCP driver, using a holding-register mirror.
 
-The parts are checked in RE-08.
+The parts are checked in RE-08 and RE-10.
 
 | Content | Location |
 |---|---|
@@ -98,9 +113,9 @@ The parts are checked in RE-08.
 
 **Status: PROPOSED.** The package has no Gerber files and no tested hardware.
 
-## Design package LCP-DP-003: LC-C60 compact controller (2026-12-16)
+## Design package LCP-DP-003: LC-C60 compact controller (P2, 2026-12-17)
 
-**[LC-C60_Compact_Controller_Design_Package_P1.pdf](12_Documentation/LC-C60_Compact_Controller_Design_Package_P1.pdf)**, 38 pages, for manufacturers.
+**[LC-C60_Compact_Controller_Design_Package_P2.pdf](12_Documentation/LC-C60_Compact_Controller_Design_Package_P2.pdf)**, 45 pages, for manufacturers.
 
 The LC-C60 is the 60-I/O sister of the LC-C24, in the class of a 36-input / 24-output compact PLC. The benchmark is the S7-200 SMART CPU SR60 / ST60, read from the owner's photos and the maker's manual (RE-07, RE-09). It comes in two variants:
 
@@ -119,7 +134,7 @@ Both variants have 36 DI in five isolated groups (18 x ISO1212), 2 AI, 2 x Ether
 
 **Rebuild from `tools/lcplc/`:** `python c60_schematics.py`, `python c60_layout.py`, `python c60_bom.py`, `python c60_drawings.py` (they write to the folders above by default), then `blender -b --factory-startup --python blender_c60.py -- ../../04_Mechanical_Engineering/CAD renders`, then `python build_pdf_c60.py`.
 
-**Open before layout:** relay spacing (Finder asks for 5 mm, the row has 1.6 mm), C60R heat 21.2 W against 21.5 W, ISO1212 stock, IRM-60 fuse and 115 V AC efficiency.
+**Open before layout:** relay spacing (Finder asks for 5 mm, the row has 1.6 mm), temperature rating and altitude of the AC variants (DP-01, DP-02), ISO1212 stock, IRM-60 fuse and 115 V AC efficiency.
 
 ## Manufacturing request packages (RFQ) for both controllers
 

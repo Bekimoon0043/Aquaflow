@@ -1,13 +1,13 @@
 ﻿Ref,Qty,Part,Manufacturer,Function,Price / evidence
-U10,1,STM32H563VIT6,ST,"Processor: runtime, show player, Ethernet MAC, CAN FD, timers","10.49 USD (qty not stated), EXTRACT (Digi-Key, read 2026-12-16, RE-08)"
+U10,1,STM32H563ZIT6,ST,"Processor, LQFP144. 85 degC version; suffix 7 (105 degC) preferred, availability not verified (DP-11)","11.96 USD (qty not stated), EXTRACT (Digi-Key, read 2026-12-16, RE-10)"
 U20,1,KSZ8863RLLI,Microchip,"3-port 10/100 Ethernet switch, 2 PHY, RMII, -40-85 C","6.57 (1) / 5.29 (100) USD, 33 wk lead time, EXTRACT (Digi-Key, read 2026-12-16, RE-08)"
-X1,2,Vertical RJ45 with magnetics + LEDs,TBD (HanRun / Würth / Pulse class),Ethernet P1 / P2,Quote
+X1,2,TMJD4012BENL,Taoglas,"Ethernet P1 / P2: vertical RJ45, 10/100 magnetics, LEDs, -40-85 C, 17 mm high",Quote
 U11,1,W25Q128JV,Winbond,"16 MB QSPI flash: program slots, shows",Quote
-U12,1,FM25V02A,Infineon,"256 Kbit FRAM: retentive data, settings","9.80 (1) / 8.41 (100) USD, EXTRACT (Digi-Key, read 2026-12-16, RE-08)"
+U12,1,FM25V02A,Infineon,"256 Kbit FRAM: retentive data, settings; 125 degC alternative CY15B256Q-SXE (EXTRACT)","9.80 (1) / 8.41 (100) USD, EXTRACT (Digi-Key, read 2026-12-16, RE-08)"
 U13,1,ATECC608C,Microchip,"Secure element: device identity, signed packages","0.75-1.04 USD (EXTRACT, RE-02)"
 U14,1,TPS3430,TI,Window watchdog -> OUT_EN,"0.75 USD @1k LCSC (EXTRACT, RE-02)"
-U15,1,74LVC1G08,Nexperia / TI,OUT_EN = WDO AND RUN_OK,Quote
-U16/U17,2,TLC5925,TI,"LED drivers, 32 status LEDs",Quote
+U15,1,74LVC1G11,TI / Nexperia,OUT_EN = WDO AND RUN_OK AND PFAIL_N (3-input AND),Quote
+U16/U17,2,TLC5925,TI,"LED drivers, 32 channels, R-EXT 7.15 k 1 %",Quote
 Y1/Y20/Y2,3,"Crystals 25 MHz x2, 32.768 kHz",TBD (Abracon / Epson class),Clocks,Quote
 C10,1,RTC backup: 85 C low-leakage supercap or ML-type coin cell,"TBD (Eaton TVH 1 F: 0.82 USD but 65 C only, about 2.8 days, RE-08)",RTC >= 7 days,Quote
 X50,1,"USB-C receptacle, vertical mount",TBD (GCT / Amphenol class),Service port,Quote
@@ -16,21 +16,27 @@ X51,1,"microSD socket, push-push",TBD (Molex / Hirose class),"Program transfer, 
 S1,1,"Slide switch, 2 position",TBD (C&K class),RUN / STOP,Quote
 X30,1,"2 x 10 header 1.27 mm, keyed",TBD (Samtec class),Option slot,Quote
 J60/J61,2,"Board-to-board 2 x 20 1.27 mm, 12 mm stack (pair)",TBD (Samtec FTSH/CLP class),Board B <-> board A,Quote
-LED,32,LED 0603 (green / yellow / red / blue),various,Status and I/O LEDs,Quote
+LED,31,LED 0603 (green / yellow / red / blue; BUS two-colour),various,Status and I/O LEDs,Quote
 C/R,1,Passives board B,various,"Decoupling, pull-ups, Bob Smith, strap resistors",Quote
 U70,1,TCAN1462VDRQ1,TI,"CAN FD transceiver, LC-BUS","0.63 USD LCSC (EXTRACT, RE-02)"
 J40,1,"2 x 6 pin header 2.54 mm, right angle",TBD (as LC-PLC modules),LC-BUS to the U-connector,Quote
-J62,2,10-way 1.27 mm IDC header + cable,TBD,Board A <-> board C,Quote
-U30-U43,14,ISO1211,TI,Isolated inputs I0.0-I1.5 (I0.0-I0.5 to timers),"1.27 (1) / 0.737 (100) USD, EXTRACT (Digi-Key, read 2026-12-16, RE-08)"
-R300+,1,MELF resistors + SMBJ33CA x2,various,"Input threshold, current set, group TVS",Quote
-U80,1,TLV9062,TI,AI buffers,Quote
-Q80/Q81,2,2N7002K class N-MOSFET,various,AI current mode switch,Quote
-R801/R805,2,250 R 0.1 % 0.25 W,various,AI burden resistors,Quote
+J62,2,10-way 1.27 mm IDC header + cable,TBD,"Board A <-> board C, signals only",Quote
+J63,2,4-way 3.0 mm power connector + cable AWG 20,Molex Micro-Fit 3.0 class,"Board A <-> board C: 2 x 24V_SYS, 2 x M",Quote
+U30-U36,7,ISO1212DBQR,TI,2-ch isolated inputs I0.0-I1.5 (I0.0-I0.5 to timers); ISO1211 x14 fallback,"about 0.77 (100) USD, EXTRACT (Digi-Key, RE-09); 0 in stock on 2026-12-16"
+R300+,1,"RTHR 1 k MiniMELF 0.25 W x14, RSENSE 562 R 1 % x14, CIN 10 nF x8",various,"Input threshold, current set, surge filter",Quote
+D300-D305,6,"TVS 33 V bidirectional, SOD-123FL",TBD,Surge protection of the fast inputs I0.0-I0.5 (no CIN there),Quote
+R_ID,1,Resistor 1 % (variant ID on J60),various,Board A identifies C24R / C24T,Quote
+U80/U81,2,TLV9062,TI,AI buffers: voltage and burden path of AI0 / AI1,Quote
+Q80/Q81,2,"N-MOSFET 60 V logic level, SOT-223",TBD,AI current path: switch and current limiter,Quote
+D80-D87,1,"SMAJ33CA x2, Schottky 60 V x2, zener 9.1 V x2, BAV199 x2",various,"AI surge, reverse blocking, gate clamp, ADC clamp",Quote
+R801/R805,2,250 R 0.1 % 1 W,various,AI burden resistors,Quote
 U1/U2,2,TPS2660,TI,"eFuses: sensor supply, 24V_SYS",Quote
-U5,1,LMR36015,TI,Buck 24 V -> 3.3 V,Quote
+U5,1,LMR36015,TI,"Buck 24 V -> 3.3 V, fed from VHOLD",Quote
 U6,1,LMR36006,TI,Buck 24 V -> 5 V,Quote
-U7,1,TLV3011,TI,Power-fail comparator,Quote
-U60/U61,2,ISOW1412,TI,"Isolated RS-485 and DMX512 ports, built-in DC-DC (ADM2587E 17.36 USD alternative)","10.61 (1) / 7.07 (100) USD, 26 wk, EXTRACT (Digi-Key, read 2026-12-16, RE-08)"
+U7,1,TLV3011,TI,"Power-fail comparator, 18 V (divider 130 k / 9.65 k)",Quote
+D3/D4,2,Schottky 60 V 2 A,TBD,Isolate the CPU hold-up capacitor,Quote
+C11,1,820 uF 35 V 105 C electrolytic,various,CPU hold-up (calc/holdup.py),Quote
+U60/U61,2,ISOW1412,TI,"Isolated RS-485 and DMX512 ports, built-in DC-DC","10.61 (1) / 7.07 (100) USD, 26 wk, EXTRACT (Digi-Key, read 2026-12-16, RE-08)"
 TVS6/7,2,SM712,Semtech / various,Port surge protection,Quote
 S2/S3,2,DIP switch 1 position,TBD,Port termination,Quote
 X11,1,"2-level push-in header + plug, 2 x 8, 3.5 mm",Phoenix Contact DFMC class (ASSUMPTION),Digital inputs,Quote
@@ -43,12 +49,12 @@ PS1,1,IRM-30-24,MEAN WELL,"AC/DC module 100-240 V AC -> 24 V, certified","12.90 
 F1,1,Fuse T 2 A 250 V (TR5 or 5 x 20 holder),Littelfuse / Schurter class,Mains input fuse,Quote
 RV1,1,S14K275,TDK,Mains surge varistor,Quote
 C1,1,100 nF X2 275 V AC,various,EMC (optional),Quote
-C2,1,220 uF 35 V 105 C electrolytic,various,"24 V bulk, hold-up",Quote
+C2,1,220 uF 35 V 105 C electrolytic,various,24 V bulk,Quote
 K1-K10,10,34.51.7.024.0010,Finder,Relay outputs 2 A (relay rated 6 A),"8.30 (1) / 6.58 (100) USD, EXTRACT (Digi-Key, read 2026-12-16, RE-08)"
 U46/U47,2,TPL7407L,TI,Relay coil drivers,"0.34 USD (READ, RE-06)"
 Q1/Q2,2,P-MOSFET 40 V 3 A (DMP4047 class) + NPN,Diodes Inc. class,24V_RLY switched by OUT_EN,Quote
 HSG,1,"Housing PC/ABS V-0, 105 x 125 x 95 mm: base, front cover, 2 terminal flaps, slot cover",Prototype: SLS/MJF PA12 or machined; series: injection mould (Quote),Enclosure,Quote
-LP,1,"Light-pipe array, 38 pipes","TBD (moulded, PC clear)",LED window,Quote
+LP,1,"Light-pipe array, 31 pipes","TBD (moulded, PC clear)",LED window,Quote
 CLIP,1,DIN rail clip with spring + FE contact,TBD,"Mounting, FE",Quote
 LBL,1,Laser label / pad print,TBD,"Terminal names, MAC, serial, QR",Quote
 SCR,6,"Self-tapping screws for plastic, 2.5 mm",various,Board fixing,Quote

@@ -3,12 +3,13 @@
 Usage: python build_pdf_c60.py
 Run first: c60_schematics.py, c60_layout.py, c60_bom.py, c60_drawings.py (output dirs in the README), compact_schematics.py
 (shared sheets CSC-03/04/05/09/10 and board C placement come from the LC-C24 package) and blender_c60.py (renders 21-25).
-Everything in the package is PROPOSED (rev P1).
+Everything in the package is PROPOSED (rev P2).
 """
 import os
 import subprocess
 
 import build_pdf as BP
+import release_data as RD
 import c60 as C
 import c60_bom as CB
 import c60_schematics as C6S
@@ -47,9 +48,9 @@ SECTIONS = ["1  Document control", "2  What we ask from the manufacturer", "3  T
 
 
 def control():
-    rev = table(["Rev", "Date", "Change", "By"], [[C.REV, C.DATE, "First issue. Benchmark from RE-07 and the owner's photos of an SR60; component checks from RE-09 applied "
+    rev = table(["Rev", "Date", "Change", "By"], [["P2", C.DATE, RD.CHANGES["LC-C60"], "Hardware release engineer (AI-assisted, not yet reviewed)"], ["P1", "2026-12-16", "First issue. Benchmark from RE-07 and the owner's photos of an SR60; component checks from RE-09 applied "
                                                   "before issue (18 x ISO1212, IRM-60-24 size and derating, Finder 34.51 heat and spacing, transistor driver choice)",
-                                                  "Architect (AI-assisted draft, not yet reviewed)"]])
+                                                  "Architect (AI-assisted draft, not yet reviewed)"]], "small")
     labels = table(["Label", "Meaning"], [["READ", "Read in the maker's data sheet, manual or product page"], ["PHOTO", "Read from the owner's photos of the reference unit"],
                                           ["EXTRACT", "From a distributor page or search extract; confirm before relying on it"],
                                           ["CALC", "Calculated by us from stated inputs"], ["PROPOSED", "Our design intent; needs engineering review"],
@@ -71,7 +72,7 @@ def manufacturer():
          "Native CAD files (owned by LuxuryCon), PDF schematics, Gerber / ODB++, drill, IPC-356 netlist, pick-and-place, assembly drawings, BOM with approved vendor list, housing STEP"],
         ["C. Prototypes", "After LuxuryCon approves the Gerbers in writing: build EVT prototypes, 5 x LC-C60R and 5 x LC-C60T. Housing 3D printed (MJF / SLS PA12) or machined.",
          "Assembled boards with bootloader and production-test firmware; first-article inspection report"],
-        ["D. Tests", "Tests of section 14: hipot per barrier, thermal at 60 degC (first), relay and output load tests, short circuit, EMC pre-scan.",
+        ["D. Tests", "Tests of section 14: hipot per barrier, thermal (first), relay and output load tests, short circuit, EMC pre-scan.",
          "Test reports with raw data, photos and equipment list"],
         ["E. Series (later)", "Injection mould, light pipes, test fixture, production test software, labels. Only after a written release by LuxuryCon.",
          "Quotation per 100 / 500 / 1,000 units of each variant"]])
@@ -96,22 +97,22 @@ valves, plus what fountains need: DMX lighting, Art-Net / sACN, stored shows and
 def product():
     v = table(["Variant", "Description", "Supply", "Outputs", "Sensor supply", "Compares with"],
               [[x["code"], x["name"], x["supply"], x["dq"], x["sensor"], x["benchmark"]] for x in C.VARIANTS], "small")
-    s = table(["Item", "LC-C60 specification (PROPOSED unless labelled)"], [list(r) for r in C.SPEC], "small spec")
+    s = table(["Item", "LC-C60 specification (PROPOSED unless labelled)"], [list(r) for r in C.SPEC], "small spec tight")
     return page("LC-C60 product definition and specification", v + s, "4")
 
 
 def architecture():
     iso = table(["Barrier", "Between", "Type (PROPOSED)", "Made by"], [
-        ["Mains / SELV (C60R)", "X10 L1 N PE and 24 V side", "Reinforced", f"PS1 {P['psu']} (certified module) + 6 mm PCB distance + slot"],
+        ["Mains / SELV (C60R)", "X10 L1 N PE and 24 V side", "Reinforced", f"PS1 {P['psu']} (certified module) + 6.3 mm PCB distance + slot"],
         ["Relay coil / contact (C60R)", "Relay contacts 1L-6L and logic", "Reinforced, 8 mm", "Finder 34.51 (6 kV / 8 mm, READ RE-08) + slot under the relay row"],
         ["Between relay commons", "1L-6L", "Basic, 3 mm + slot", "PCB layout"],
         ["DI groups", "1M, 2M, 3M, 4M, 5M and logic M", "Basic, 2500 Vrms component rating", "ISO1212 x 18 (READ RE-09)"],
-        ["DQ field side (C60T)", "1L+ / 2L+ / 3L+ / M and logic", "Functional / basic, 4 mm target", "ISO7741 x2, ISO7710F"],
+        ["DQ field side (C60T)", "1L+ / 2L+ / 3L+ / M and logic", "Functional / basic, 4 mm target", "U50 ISO7740F, U51 ISO7741, U52 ISO7710F"],
         ["RS-485, DMX", "Port and logic", "Basic, 5000 Vrms component rating", "ISOW1412 class (READ RE-08)"],
         ["Ethernet", "RJ45 and logic", "1.5 kV functional", "Magnetics in the RJ45"],
-        ["Analog inputs", "AI0 / AI1", "Not isolated (AIM = M)", "-"]], "small")
+        ["Analog inputs", "AI0 / AI1", "Not isolated (AIM = M); withstands +/-30 V (CALC)", "-"]], "small")
     safety = '''<ul class="note">
-<li><b>OUT_EN</b> = window watchdog output AND processor RUN_OK (as LC-C24, CSC-04). OUT_EN low switches all outputs off in hardware: the relay coil supply
+<li><b>OUT_EN</b> = window watchdog output AND processor RUN_OK AND supply good PFAIL_N (74LVC1G11, as LC-C24, CSC-04). OUT_EN low switches all outputs off in hardware: the relay coil supply
 24V_RLY (C60R, Q1/Q2) and the shift-register OE, or EN_F of the field drivers (C60T, ISO7710F default low).</li>
 <li>Outputs are off in STOP, during program download and before the program is armed. Default state after power-on: all off.</li>
 <li>The LC-C60 is <b>not</b> a safety PLC. Emergency stop, guard and pump dry-run safety go through a certified safety relay that cuts the load supply outside the controller (DWG-C60-02).</li>
@@ -152,25 +153,7 @@ def terminals():
 
 
 def power():
-    rows = [["Board B60 (CPU, switch, 66 LEDs)", f"{P['cpu_board']:.1f}"], ["I/O logic (18 isolators, drivers, analog)", f"{P['io_logic']:.1f}"],
-            ["Ports (2 isolated transceivers)", f"{P['ports']:.1f}"], ["Relay coils 24 x 0.17 W (C60R)", f"{P['relay_coils']:.1f}"],
-            ["Sensor supply 24 V x 0.4 A", f"{P['sensor_out']:.1f}"], ["24V_SYS to expansion modules (C60R, 0.5 A)", f"{P['bus_budget_R']:.1f}"],
-            ["<b>Total on PS1 (C60R)</b>", f"<b>{C.psu_load_R():.1f}</b>"]]
-    t1 = table(["Load on the 24 V rail (CALC)", "W"], rows, "small")
-    t2 = table(["Heat inside the housing (CALC)", "C60R", "C60T"], [["Input circuits 36 x 24 V x 2.3 mA", f"{P['di_field']:.1f} W", f"{P['di_field']:.1f} W"],
-                                                                    ["Total loss at full load", f"{C.loss_R():.1f} W", f"{C.loss_T():.1f} W"],
-                                                                    ["Plastic limit used (5 x 4.3 W, RE-04)", f"{C.LIMIT:.1f} W", f"{C.LIMIT:.1f} W"]], "small")
-    txt = f'''<ul class="note">
-<li>PS1 {P['psu']}: {P['psu_rating']:g} W, {P['psu_60C']:g} W at 60 degC (75 %), 50 % at 70 degC; {P['psu_size'][0]:g} x {P['psu_size'][1]:g} x {P['psu_size'][2]:g} mm (READ, RE-09).
-The IRM-45-24 has the same case but only about 34 W at 60 degC, so the IRM-60-24 is chosen for 1 USD more (EXTRACT, RE-09).</li>
-<li>C60R load {C.psu_load_R():.1f} W is below {P['psu_60C']:g} W, so the C60R can feed 0.5 A on 24V_SYS to expansion modules (eFuse U2, ILIM 0.6 A). More: add an LC-PS module.</li>
-<li>Efficiency: 90 % is READ at 230 V AC only; no figure at 115 V AC (RE-09). The budget keeps {P['psu_eff']:.0%} as worst case (ASSUMPTION).</li>
-<li>Relay contacts: 24 x 2 A with 20 mOhm (ASSUMPTION) = 1.9 W. Finder gives 0.5 W per relay at 6 A including the coil (READ, RE-09); scaled to 2 A this is less, so 1.9 W is on the safe side.</li>
-<li><b>The C60R loss of {C.loss_R():.1f} W is just below the {C.LIMIT:.1f} W limit.</b> The C60 housing therefore gets ventilation slots top and bottom (as the SR60 class,
-which dissipates 25 W, RE-07), and thermal test T-08 runs first in EVT.</li>
-<li>No fuse status for the IRM-60 could be confirmed (RE-09): F1 T 3.15 A + RV1 are always fitted. PS1 approvals are IEC 62368-1 class, not IEC 61010: the certifier must accept them (open item).</li>
-<li>The SR60 also accepts 110 V DC. The IRM-60 data give no DC input range, so the C60R is specified for AC only (RE-09).</li></ul>'''
-    return page("Power and thermal budget", f'<div class="cols"><div>{t1}{t2}<p class="note">Circuit: CSC60-02 (C60R) and CSC-03 (C60T) in section 9.</p></div><div>{txt}</div></div>', "8")
+    return RD.power_pages(("LC-C60R", "LC-C60T"), page, table)
 
 
 def schematics():
@@ -226,6 +209,7 @@ def programming():
     txt = '''<ul class="note">
 <li><b>Day one, no new AquaFlow code:</b> AquaFlow's Modbus TCP driver reads and writes holding registers (FC03 / FC06, READ in the AquaFlow source).
 The LC-C60 mirrors all values into holding registers as listed (bit images for 36 inputs and 24 outputs).</li>
+<li><b>Modbus TCP writing is off in a new unit.</b> Only LC-Link (paired, TLS) can switch it on, with a list of allowed IP addresses. Reading is always possible (LCP-FW-REQ-01, decision DP-10).</li>
 <li><b>LC-Link (target):</b> AquaFlow's own protocol over TLS: program download, show transfer, online view, firmware update, all signed.</li>
 <li><b>Same runtime as the LC-C24:</b> cyclic task 10 ms, fast task 1 ms, event tasks; one firmware image for both products.</li>
 <li><b>Show player:</b> AquaFlow shows play in the controller; Art-Net / sACN in; DMX out on X21.</li></ul>'''
@@ -245,25 +229,25 @@ def firmware():
     eol = table(["End-of-line test (every unit)", "Pass criterion (PROPOSED)"], [
         ["Hipot per barrier (section 5)", "No breakdown at the test voltage set in phase B"], ["Supply range", "Starts and runs at min / max input voltage"],
         ["Every DI, all 5 groups", "ON at 15 V, OFF at 5 V"], ["Every relay / DQ (24)", "Switches its load; OUT_EN off opens all outputs"],
-        ["AI0 / AI1", "0 / 5 / 10 V and 4 / 12 / 20 mA within 0.5 %"], ["Ethernet P1 / P2, RS-485, DMX, CAN FD, USB-C, microSD", "Loop-back passes"],
-        ["Watchdog", "Stopped scan opens all outputs in < 100 ms"], ["66 LEDs", "Camera check of the LED pattern"], ["Labels", "Board ID and MAC label match the test record (serial number and keys added in Ethiopia)"]], "small")
+        ["AI0 / AI1", "0 / 5 / 10 V and 4 / 12 / 20 mA within 0.5 %; calibration values stored"], ["Ethernet P1 / P2, RS-485, DMX, CAN FD, USB-C, microSD", "Loop-back passes"],
+        ["Watchdog", "Stopped scan opens all outputs in < 100 ms"], ["67 LEDs", "Camera check of the LED pattern"], ["Labels", "Board ID and MAC label match the test record (serial number and keys added in Ethiopia)"]], "small")
     return page("Firmware split and production test", split + eol, "13")
 
 
 def tests():
     rows = [["T-01", "Insulation", "Hipot and creepage check for every barrier in section 5", "Values from the insulation review (phase B)"],
-            ["T-02", "Digital inputs", "Thresholds type 1/3, all 5 groups sink and source, filter, counters 200 kHz single phase / 100 kHz A/B", "Count error 0 over 10^6 pulses"],
-            ["T-03", "Relay outputs (C60R)", "2 A resistive and inductive loads on all 24 at once, 8 A per common, 1 Hz; relay temperature at 1.6 mm spacing", "Contact, coil and terminal temperature within ratings"],
-            ["T-04", "Transistor outputs (C60T)", "0.5 A all-on at 60 degC, short circuit, inductive turn-off, 100 kHz pulse train on Q0.0-Q0.3", "No damage; diagnostics report the fault"],
-            ["T-05", "Analog inputs", "Accuracy, noise, wire break (4-20 mA), overvoltage 30 V", "Within 0.5 % of full scale at 25 degC"],
+            ["T-02", "Digital inputs", "Thresholds type 1/3 with PNP sensors, all 5 groups, filter, 6 counters 200 kHz single phase / 3 x 100 kHz A/B", "Count error 0 over 10^6 pulses"],
+            ["T-03", "Relay outputs (C60R)", "2 A resistive on all 24 at once, AC-15 1.3 A at 230 V AC, 24 V DC valve 2 A with diode, 8 A per common, 1 Hz; relay temperature at 1.6 mm spacing", "Contact, coil and terminal temperature within ratings"],
+            ["T-04", "Transistor outputs (C60T)", "0.5 A all-on at the rated ambient, short circuit, inductive turn-off, 100 kHz pulse train on Q0.0-Q0.3", "No damage; diagnostics report the fault"],
+            ["T-05", "Analog inputs", "Accuracy, noise, wire break (4-20 mA), +30 V and -30 V for 1 hour in both modes", "+/-0.5 % at 25 degC, +/-1.0 % over temperature; no damage"],
             ["T-06", "Ports", "RS-485 500 kbit/s, DMX512 + RDM, Ethernet line wiring, CAN FD with 8 modules", "No frame loss in 24 h"],
-            ["T-07", "OUT_EN / watchdog", "Stop the scan, cut power, pull the bus cable", "All outputs off within the set time"],
-            ["T-08", "Thermal (first test)", "Full load at 60 degC horizontal and 50 degC vertical, with and without vent slots; PS1 case temperature", "All parts within derated limits; loss vs CALC in section 8"],
-            ["T-09", "Supply", "C60R: 85-264 V AC, dips and interruptions, inrush; C60T: 19.2-28.8 V, reverse polarity", "No reset in permitted dips; clean power-fail save"],
+            ["T-07", "OUT_EN / watchdog", "Stop the scan, cut power, pull the bus cable, hold the processor in reset, remove 3.3 V", "All outputs off within the set time; no pulse on any output"],
+            ["T-08", "Thermal (first test)", "Full load in steps from 25 to 60 degC, with and without vent slots; air at PS1, processor, switch, relays", "All parts within derated limits; loss vs CALC in section 8"],
+            ["T-09", "Supply", "C60R: 85-264 V AC, dips and interruptions, inrush; C60T: 19.2-28.8 V, reverse polarity", "No reset in permitted dips; measured close-out time shorter than the measured hold-up time"],
             ["T-10", "EMC pre-scan", "ESD, burst, surge, conducted / radiated RF to IEC 61131-2 / IEC 61000-6-2 levels; emissions IEC 61000-6-4", "Pass with margin before the lab test"],
             ["T-11", "RTC backup", "Measure VBAT current and backup time with the chosen part", ">= 7 days (target)"],
             ["T-12", "AquaFlow", "Connect from AquaFlow by Modbus TCP and LC-Link; run a show with 24 valves and DMX; scan time", "10 ms scan with 50 % reserve"]]
-    return page("Prototype verification plan", table(["ID", "Area", "Test", "Pass criterion (PROPOSED)"], rows, "small") +
+    return page("Prototype verification plan", table(["ID", "Area", "Test", "Pass criterion (PROPOSED)"], rows, "small ids") +
                 '<p class="note">Nothing in this package is TESTED. Results go into test reports with raw data (phase D).</p>', "14")
 
 
@@ -276,13 +260,17 @@ def compliance():
 <li>PS1 IRM-60-24: efficiency at 115 V AC, fuse requirement (installation manual not found) and acceptance of its approvals in a 61010-2-201 product (RE-09).</li>
 <li>ISO1212DBQR stock: 0 at Digi-Key on 2026-12-16; ISO1211 x 36 is the fallback with a different footprint.</li>
 <li>C60T drivers: TPS274C65 x 5 kept (stock); VNI8200XP x 3 matches 3 groups of 8 but was not orderable on 2026-12-16 (RE-09).</li>
-<li>Thermal margin C60R: vent slot pattern and housing airflow to be designed with the mould maker.</li>
-<li>Counter pin plan for 6 fast inputs: confirm timers in CubeMX (as LC-C24).</li>
+<li>Vent slot pattern (2,500 mm2 at the top and at the bottom in the calculation) and airflow: with the mould maker.</li>
+<li>C60R board A: distance from the AC pin of PS1 to the coil pin of K1 is about 6.8 mm against 6.3 mm needed; the -V pin of PS1 is about 1 mm from J61. Layout must keep both (Stage 3).</li>
+<li>Housing: insulating rib between X10 and X11 (4.2 mm between the plug bodies, calc/insulation.py).</li>
+<li>Field wiring: a TVS at 1L+ to 3L+ must clamp below the 40 V limit of the field MOSFETs in a surge (Stage 1).</li>
+<li>All IEC distance values are from memory (ASSUMPTION); the certifier confirms them.</li>
 <li>RTC backup part, Ethernet switch second source, plug brand: as LCP-DP-002 open items.</li>
 <li>Prices marked "Quote"; plug parts (Phoenix Contact class are ASSUMPTION).</li>
 <li>110 V DC supply option (SR60 has it): not offered until a DC-rated module is chosen.</li></ol>'''
     risks = table(["Risk", "Mitigation"], [
-        [f"C60R heat {C.loss_R():.1f} W vs {C.LIMIT:.1f} W plastic limit (CALC)", "Vent slots; thermal test first in EVT; lower 24V_SYS budget as fallback"],
+        [f"C60R heat {C.loss('LC-C60R'):.1f} W: full load only up to about {RD.amb('LC-C60R')} cabinet air (CALC)", "Vent slots, honest rating per variant, lower 24V_SYS budget, thermal test first (DP-01)"],
+        ["PS1 is stated for 2,000 m only", "DP-02; C60T for higher sites"],
         ["Relays packed closer than the maker's recommendation", "Ask Finder; measure; fallback two rows on a taller board A (housing change)"],
         ["ISO1212 / KSZ8863RLLI stock", "Order early; ISO1211 fallback footprint; LAN9303I second footprint"],
         ["TPS274C65: no PWM above 1 kHz", "Fast outputs Q0.0-Q0.3 use their own push-pull stage"],
@@ -302,18 +290,19 @@ def files():
             ["3D model (Blender) and family (glTF)", "04_Mechanical_Engineering/CAD/LC-C60_concept.blend, LC-C24_C60_family.glb"],
             ["Renders 21-25", "04_Mechanical_Engineering/CAD/renders/"],
             ["Benchmark and component evidence", "99_Research_Evidence/RE-07, RE-08, RE-09"],
-            ["Manufacturing request (RFQ) package", "13_Manufacturing_RFQ/RFQ_LC-C60/ (and .zip)"],
-            ["Generators (rebuild everything)", "tools/lcplc/: c60.py, c60_schematics.py, c60_layout.py, c60_bom.py, c60_drawings.py, blender_c60.py, build_pdf_c60.py"]]
+            ["Manufacturing request (RFQ) package", "07_Manufacturing_China/RFQ_LC-C60/ (and .zip)"],
+            ["Generators (rebuild everything)", "tools/lcplc/: c60.py, c60_schematics.py, c60_layout.py, c60_bom.py, c60_drawings.py, blender_c60.py, build_pdf_c60.py, release_data.py, calc/*.py"],
+            ["Calculations and change log", "05_Engineering_Calcs/, 12_Documentation/P2_change_log.md, DECISIONS_PENDING.md"]]
     return page("File index", table(["Content", "Location in the LuxuryCon-PLC folder"], rows), "16")
 
 
-CSS = BP.CSS.replace("LCP-DP-001 rev P1", f"{C.DOC_ID} rev {C.REV}") + "\nfigure.sch img { max-height: 152mm; }\nh1 { font-size: 14.5pt; }\n"
+CSS = BP.CSS.replace("LCP-DP-001 rev P1", f"{C.DOC_ID} rev {C.REV}") + "\nfigure.sch img { max-height: 152mm; }\nh1 { font-size: 14.5pt; }\ntable.ids td:first-child { white-space: nowrap; }\ntable.tight td { padding: 1px 5px; line-height: 1.22; font-size: 6.9pt; }\n"
 
 
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
-    body = (cover() + control() + manufacturer() + benchmark() + product() + architecture() + mechanical() + terminals() + power()
-            + schematics() + placement() + boms() + programming() + firmware() + tests() + compliance() + files())
+    body = (cover() + control() + manufacturer() + benchmark() + product() + architecture() + RD.isolator_page(page, table, "5") + mechanical() + terminals() + power()
+            + schematics() + placement() + boms() + programming() + firmware() + tests() + compliance() + RD.decision_pages(page, table, "15") + files())
     doc = f'<!doctype html><html lang="en"><head><meta charset="utf-8"/><title>LC-C60 design package {C.REV}</title><style>{CSS}</style></head><body>{body}</body></html>'
     hp = os.path.join(OUT_DIR, NAME + ".html")
     with open(hp, "w", encoding="utf-8") as f:

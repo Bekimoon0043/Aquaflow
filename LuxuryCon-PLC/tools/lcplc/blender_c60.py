@@ -111,67 +111,24 @@ def housing(x0, c, variant="R", explode=0.0, flaps=True, label=True):
             cyl(f"C60 lug {xx} {zz}", x0 + xx, -1.5, zz + (4 if zz > 0 else -4), 3.0, 3, "y", M["body"], c)
 
 
-def board_a(x0, y, c, variant="R"):
-    W, H = C.BOARDS["A"]["size"]
-    xb, zt = x0 + BX, Z1 - 2
-    box("A PCB", xb, xb + W, y, y + 1.6, zt - H, zt, M["pcb"], c)
+def BC_board(prefix, plan, x0, z_top, y, c):
+    old, BC.C = BC.C, C      # heights of the C60 parts
+    try:
+        BC.board_from_plan(prefix, plan, x0, z_top, y, c)
+    finally:
+        BC.C = old
 
-    def P(name, x, yy, w, h, d, m, front=True):
-        if front:
-            box(f"A {name}", xb + x, xb + x + w, y - d, y, zt - yy - h, zt - yy, m, c)
-        else:
-            box(f"A {name}", xb + x, xb + x + w, y + 1.6, y + 1.6 + d, zt - yy - h, zt - yy, m, c)
-    for key, x in L6.TOP:
-        P(f"header {key}", x, 1, L6.plug_w(key), 11, 6, M["bus"])
-    for key, x in L6.BOT:
-        P(f"header {key}", x, 109, L6.plug_w(key), 11, 6, M["bus"])
-    P("J60", 24, 40, 36, 5, 5, M["bus"]); P("J61", 62, 40, 36, 5, 5, M["bus"])
-    for row in range(2):
-        for i in range(9):
-            P(f"ISO1212 {row}-{i}", 25 + i * 9.3, 15 + row * 6, 6.0, 4.0, 1.6, M["ic"])
-    P("AI", 111, 15, 14, 9, 1.4, M["ic"]); P("expanders", 111, 26, 14, 5, 1.2, M["ic"])
-    P("iso RS-485", 140, 14, 22, 8, 2.5, M["ic"])
-    P("bucks", 140, 36, 20, 9, 4, M["xfmr"], False)
-    if variant == "R":
-        pl, pw, ph = C.POWER["psu_size"]
-        P("PS1 AC/DC module", 2, 27, pl, pw, ph, M["xfmr"], False)
-        P("fuse + varistor", 2, 13, 14, 13, 9, M["elcap"], False)
-        P("eFuses", 100, 47, 14, 7, 1.4, M["ic"], False)
-        P("bulk cap", 118, 46, 12, 12, 16, M["elcap"], False)
-        for k in range(24):
-            P(f"relay K{k + 1}", 9 + k * 6.6, 80, 5, 28, 15.7, M["relay"], False)
-        P("relay drivers", 24, 64, 60, 6, 1.4, M["ic"]); P("shift registers", 88, 64, 30, 6, 1.2, M["ic"])
-    else:
-        P("ideal diode", 12, 14, 9, 8, 1.4, M["ic"])
-        P("isolators", 6, 80, 30, 9, 1.6, M["ic"])
-        P("MOSFETs", 18, 92, 24, 10, 1.6, M["ic"], False)
-        for i in range(5):
-            P(f"TPS274C65 {i}", 48 + i * 14, 92, 9, 7, 1.2, M["ic"])
-        P("gate drivers", 4, 92, 12, 6, 1.4, M["ic"])
+
+def board_a(x0, y, c, variant="R"):
+    BC_board("A", L6.board_a("C60" + variant), x0, Z1 - 2, y, c)
 
 
 def board_b60(x0, y, c):
-    W, H = C.BOARDS["B"]["size"]
-    xb, zt = x0 + BX, ZT - 1
-    box("B PCB", xb, xb + W, y, y + 1.6, zt - H, zt, M["pcb"], c)
-
-    def P(name, x, yy, w, h, d, m, front=True):
-        if front:
-            box(f"B {name}", xb + x, xb + x + w, y - d, y, zt - yy - h, zt - yy, m, c)
-        else:
-            box(f"B {name}", xb + x, xb + x + w, y + 1.6, y + 1.6 + d, zt - yy - h, zt - yy, m, c)
-    P("RJ45 P1", 2, 42, 16, 22, 13.5, M["rj45"]); P("RJ45 P2", 20, 42, 16, 22, 13.5, M["rj45"])
-    P("USB-C", 40, 52, 10, 5, 7, M["rj45"]); P("RUN/STOP", 40, 44, 10, 5, 4, M["lever"])
-    P("option slot", 62, 42, 18, 4, 6, M["bus"]); P("microSD", 3, 0.5, 15, 1.8, 2, M["rj45"])
-    for i in range(36):
-        P(f"LED DI {i}", 40 + i * 3.5, 4, 1.6, 0.8, 0.6, M["led_g"])
-    for i in range(24):
-        P(f"LED DQ {i}", 40 + i * 3.5, 11, 1.6, 0.8, 0.6, M["led_y"])
-    P("STM32H563", 42, 20, 16, 16, 1.6, M["ic"], False)
-    P("Ethernet switch", 20, 24, 10, 10, 1.6, M["ic"], False)
-    P("memories", 62, 20, 20, 5, 1.2, M["ic"], False)
-    P("LED drivers", 104, 20, 58, 5, 1.2, M["ic"], False)
-    P("J60", 24, 13, 36, 5, 6, M["bus"], False); P("J61", 62, 13, 36, 5, 6, M["bus"], False)
+    """Board B60: its own parts plus the CPU core copied from board B."""
+    p = L6.board_b60()
+    core = ("U10", "U11", "U12", "U13", "U14/15", "U20", "Y1/Y20", "Y2/C10")
+    p.geo += [g for g in L6.CL.board_b().geo if g[0] in core]
+    BC_board("B", p, x0, ZT - 1, y, c)
 
 
 def shift(col, dx=2.0):
@@ -181,7 +138,7 @@ def shift(col, dx=2.0):
 
 hero = coll("C60R hero")
 housing(0, hero, "R")
-board_a(0, -HD + 25, hero, "R")
+board_a(0, -HD + 31, hero, "R")
 shift(hero)
 
 pair = coll("C60R and C60T")
@@ -191,8 +148,8 @@ shift(pair)
 
 expl = coll("C60 exploded")
 housing(0, expl, "R", explode=12.0, flaps=False)
-board_a(0, -HD + 25, expl, "R")
-board_b60(0, -HD + 25 - 14 - 12, expl)
+board_a(0, -HD + 31, expl, "R")
+board_b60(0, -HD + 31 - 14 - 12, expl)
 FRONT_PARTS = ("C60 front", "C60 status", "C60 DI LED", "C60 DQ LED", "C60 RJ45", "C60 USB", "C60 switch", "C60 option", "C60 LED", "C60 stripe",
                "C60 brand", "C60 model", "C60 sub", "C60 port", "C60 led", "C60 usb", "C60 runstop")
 for o in expl.objects:
