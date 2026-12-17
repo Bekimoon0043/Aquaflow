@@ -65,7 +65,7 @@ A = [  # review findings: (no, finding, checked result and change, places, evide
     (7, "4 A/B pairs from 6 inputs; pulse outputs share timers", "Confirmed. Now 6 single counters or 3 A/B pairs. Four independent pulse outputs kept: TIM1, TIM15, TIM16, TIM17. 8 fast inputs: DP-05", at("calc/pinplan.py: def check_timers", "compact.py: (\"Counters\""), "05_Engineering_Calcs/pinplan.md, ST pin data READ"),
     (8, "Pin budget of the LQFP100 not shown", "Confirmed: it does not fit. C24 needs 106 pins and C60 needs 91; LQFP100 has 80. LQFP144 is used (DP-03). Pin tables and `.ioc` files written by script, not yet opened in CubeMX", at("calc/pinplan.py: def solve", "calc/pinplan.py: def ioc"), "pinplan.md, pinplan_LC-C24.csv, pinplan_LC-C60.csv, LC-C24.ioc, LC-C60.ioc"),
     (9, "Digital-input parts in the wrong zone", "Confirmed on both boards. Every input IC now sits across its isolation gap. The C24 uses 7 x ISO1212, because 14 x ISO1211 do not fit (DP-04). The script checks overlap and group distance", at("compact_layout.py: def di_block", "compact_layout.py: DI_X24 =", "c60_layout.py: CL.di_block"), "Placement plans; check output in STAGE_0_REPORT.md"),
-    (10, "Relay spacing open item missing on the C24R", "Solved in Stage 1: 5 mm between relays, two rows", at("compact_layout.py: RELAYS24 =", "c60_layout.py: RELAYS60 =", "calc/relay_fit.py: def "), "Finder S34EN READ; DP-08"),
+    (10, "Relay spacing open item missing on the C24R", "Solved in Stage 1: 5 mm between relays, housing 33 mm taller (DP-14)", at("compact_layout.py: RELAYS24 =", "c60_layout.py: RELAYS60 =", "calc/relay_fit.py: def "), "Finder S34EN READ; DP-08"),
     (11, "'No copper under PS1' conflicts with J60 / J61", "Rule replaced by three zones: primary, isolation band, secondary. J60 and J61 are SMD on the other side", at("compact_layout.py: PS1_X, PS1_PRIMARY", "calc/insulation.py: PS1 zone rule"), "05_Engineering_Calcs/insulation.md. The rule is our proposal; the maker states none (READ)"),
     (12, "Board C cable overloaded", "Ribbon carries signals only. New 4-way 3.0 mm power cable J63, 0.9 A per contact", at("compact_bom.py: J63", "calc/outputs.py: Board C cable"), "05_Engineering_Calcs/outputs.md"),
     (13, "Relay ratings only resistive", "AC-15 1.3 A (300 VA) at 230 V AC; DC valves 2 A at 24 V only with a diode; no DC-13 value without one", at("compact.py: (\"Outputs C24R\"", "c60.py: Outputs C60R"), "Finder S34EN p.3 and p.7 READ; DP-07"),
@@ -98,7 +98,9 @@ X = [
 D = [  # Stage 1: (what, change, place, evidence)
     ("Loads and altitude (DP-01, DP-02)", "C24R: sensor supply 0.3 A, no module supply (U2, J63 not fitted). C60R: 0.3 A and 0.25 A. Mains variants up to 2,000 m, 24 V DC variants up to 3,000 m",
      at("calc/power_thermal.py: VAR = {", "compact_bom.py: U2 is not fitted", "compact.py: \"altitude\""), "power_thermal.md"),
-    ("Relay spacing (DP-08)", "5 mm between relays, 10 mm pitch, two rows: C24R 7 + 3, C60R 16 + 8. Housing unchanged. New question DP-14", at("compact_layout.py: RELAYS24 =", "c60_layout.py: RELAYS60 ="), "relay_fit.md"),
+    ("Relay spacing (DP-08)", "5 mm between relays, 10 mm pitch: C24R one row of 10, C60R 16 + 8", at("compact_layout.py: RELAYS24 =", "c60_layout.py: RELAYS60 ="), "relay_fit.md"),
+    ("Taller housing (DP-14)", "Housing 125 -> 158 mm, board A 121 -> 154 mm, both products. All 250 V contact tracks on the two outer layers, proved by a track search. C60R: X13 20 poles (1L-4L), X15 10 poles (5L, 6L) on the top edge, X12 and X20/X21 at the bottom. C60T: terminals unchanged. J60 / J61 3.5 mm lower on every board A",
+     at("compact.py: \"height\": 158", "c60_layout.py: ROWS =", "calc/relay_route.py: class Router"), "relay_fit.md"),
     ("**Error of Stage 0: fast outputs could not switch off**", "A 12 V gate driver cannot turn off a P-MOSFET at 24 V. One DRV8844 replaces two UCC27524 and eight MOSFETs. U52 is now an ISO7721F and brings the fault signal back; one more processor pin",
      at("compact_schematics.py: def fast_stage", "calc/pinplan.py: DRV_FLT_N"), "SLVSBA2E, SLLSEP3G READ; outputs.md"),
     ("Surge on 1L+ to 3L+", "SMBJ33A at each field supply (it was missing in the BOM). All drivers stand the clamp voltage; output diodes are 60 V types", at("compact_bom.py: D90/D91", "c60_bom.py: D90-D92"), "outputs.md"),
@@ -122,7 +124,7 @@ def change_log():
 
 def decisions():
     t = head("LCP-DEC-P2", "Decisions of the project owner", "12_Documentation/P2_change_log.md, Decision_Log.md")
-    t += f"**Open: {', '.join(d['id'] for d in RD.OPEN) or 'none'}.** The project owner decided DP-01 to DP-13 on {RD.DAY}. The design follows these decisions.\n\n## Open\n\n"
+    t += f"**Open: {', '.join(d['id'] for d in RD.OPEN) or 'none'}.** The project owner decided DP-01 to DP-14 on {RD.DAY}. The design follows these decisions.\n\n## Open\n\n"
     t += md(["ID", "Decision", "Recommendation", "Your decision (name, date)"], [[d["id"], d["title"], d["rec"], ""] for d in RD.OPEN]) + "\n## Decided\n\n"
     t += md(["ID", "Decision", f"Decided by the project owner, {RD.DAY}", "Recommendation was"], [[d["id"], d["title"], d["done"], d["rec"]] for d in RD.DECISIONS if "done" in d]) + "\nThe texts below show the state on which each decision was made.\n\n"
     for d in RD.DECISIONS:

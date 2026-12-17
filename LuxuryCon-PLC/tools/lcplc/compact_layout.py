@@ -8,6 +8,7 @@ Coordinates in mm, seen from the FRONT of the controller: x from the left edge, 
 Usage: python compact_layout.py <out_dir>
 """
 import html
+import json
 import os
 import sys
 
@@ -25,7 +26,7 @@ class Plan:
     def __init__(self, code, title, w, h, k):
         self.code, self.title, self.W, self.H, self.K = code, title, w, h, k
         self.OX, self.OY = 70, 110
-        self.o, self.parts, self.notes, self.geo = [], [], [], []
+        self.o, self.parts, self.notes, self.geo, self.holes = [], [], [], [], []
 
     def mm(self, x, y):
         return self.OX + x * self.K, self.OY + y * self.K
@@ -89,14 +90,25 @@ class Plan:
         print(f"{self.code}: {len(self.geo)} parts, {len(bad)} conflicts", *bad, sep="\n   ")
         return bad
 
+    def tracks(self, name):
+        """Contact tracks found by calc/relay_fit.py (file in 05_Engineering_Calcs)."""
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "05_Engineering_Calcs", f"relay_tracks_{name}.json")
+        if not os.path.exists(path):
+            return
+        with open(path, encoding="utf-8") as f:
+            for n, layer, w, pts in json.load(f)["tracks"]:
+                d = " ".join(f"{a:.1f},{b:.1f}" for a, b in (self.mm(*q) for q in pts))
+                self.o.append(f'<polyline points="{d}" fill="none" stroke="{"#c0392b" if layer == 0 else "#1f5fa8"}" stroke-width="{w * self.K * 0.45:.1f}" stroke-opacity="0.75"/>')
+
     def hole(self, x, y):
+        self.holes.append((x, y))
         X, Y = self.mm(x, y)
         self.o.append(f'<circle cx="{X:.1f}" cy="{Y:.1f}" r="{1.6 * self.K:.1f}" fill="#fff" stroke="{INK}" stroke-width="1"/>'
                       f'<circle cx="{X:.1f}" cy="{Y:.1f}" r="{3.0 * self.K:.1f}" fill="none" stroke="#999" stroke-dasharray="2 2"/>')
 
     def svg(self):
         Wp = 1240
-        Hp = max(900, 100 + 30 + len(self.parts) * 14 + 16 + len(self.notes) * 13 + 70)
+        Hp = max(900, self.OY + int(self.H * self.K) + 100, 100 + 30 + len(self.parts) * 14 + 16 + len(self.notes) * 13 + 70)
         X0, Y0 = self.mm(0, 0)
         X1, Y1 = self.mm(self.W, self.H)
         head = [f'<rect x="0" y="0" width="{Wp}" height="{Hp}" fill="#fff"/>',
@@ -127,9 +139,9 @@ class Plan:
                 + "".join(head + body + tab + leg) + "</svg>")
 
 
-def plug_w(key):
+def plug_w(key, variant="R"):
     t = C.TERMINALS[key]
-    n = len(t["R"]) // t.get("levels", 1)
+    n = len(t.get(variant, t["R"])) // t.get("levels", 1)
     return round(n * t["pitch"] + 3.6, 1)
 
 
@@ -137,7 +149,10 @@ def plug_w(key):
 PS1_X, PS1_PRIMARY, PS1_BAND = 2, 12, 8
 PS1_PINS24 = [("AC/N", 6, 59), ("AC/L", 6, 64.5), ("+V", 67.5, 55.5), ("-V", 67.5, 64.5)]
 # digital inputs: one ISO1212 (SSOP-16, body 4.9 mm wide, 6.0 mm over the leads) serves two channels, 2.45 mm each
-RELAYS24 = [(3 + 10 * k, 76) for k in range(7)] + [(75 + 10 * k, 45.8) for k in range(3)]   # DP-08: 10 mm pitch
+RELAYS24 = [(3 + 10 * k, 80) for k in range(10)]   # DP-08: 10 mm pitch; DP-14 B: one row on the taller board
+DY = 33          # mm, extra board height of DP-14 B: everything at the bottom edge moves down by this
+J_Y = 44         # mm, position of J60 / J61 on every board A (and so of the CPU board in the housing)
+CONTACT24 = [(0.5, 94, 69.7, 153.5), (0.5, 94, 100.5, 121.3)]      # contact copper only here (calc/relay_fit.py)
 DI_X24 = [(f"U{30 + i}", 27 + i * 5.4) for i in range(3)] + [(f"U{33 + i}", 47.5 + i * 5.4) for i in range(4)]
 DI_Y = {"ic": 22.6}
 
@@ -167,19 +182,26 @@ def board_a(variant):
         p.zone(0, 0, 24, 20, "field", "24 V IN")
     p.zone(26.5, 0, 43.5, DI_Y["ic"] + 1.2, "field")
     p.gap(26.5, DI_Y["ic"] + 1.2, 43.5, 3.7, "isolation inside U30-U36")
-    p.zone(0, 90 if variant == "C24R" else 88, 72, 31 if variant == "C24R" else 33, "contact" if variant == "C24R" else "field")
-    p.text(1, 107.6, "RELAY CONTACTS 250 V" if variant == "C24R" else "DQ FIELD SIDE (1L+ / 2L+ / M)", 9, weight="700", color="#7a3b12")
-    p.gap(0, 82, 72, 8 if variant == "C24R" else 6, "REINFORCED: 8 mm + slot (relay coil / contact)" if variant == "C24R" else "ISOLATION GAP 4 mm (U50-U52, U58 straddle)")
-    p.zone(74, 88, 27, 33, "port", "PORTS")
-    p.gap(74, 84, 27, 4, "port isolation")
     if variant == "C24R":
-        p.zone(74, 60, 27, 14.5, "contact")
+        for a in CONTACT24:
+            p.zone(a[0], a[1], a[2] - a[0], a[3] - a[1], "contact")
+    else:
+        p.zone(0, 88 + DY, 72, 33, "field")
+    p.text(1, 139, "RELAY CONTACTS 250 V" if variant == "C24R" else "DQ FIELD SIDE (1L+ / 2L+ / M)", 9, weight="700", color="#7a3b12")
+    if variant == "C24R":
+        p.gap(0, 86, W, 8, "REINFORCED: 8 mm + slot (relay coil / contact)")
+        p.zone(76, 127.6, 25, 26.4, "port", "PORTS")
+        p.gap(70, 121.4, 31, 6.2, "REINFORCED 6.3 mm")
+    else:
+        p.gap(0, 82 + DY, 72, 6, "ISOLATION GAP 4 mm (U50-U52, U58 straddle)")
+        p.zone(74, 88 + DY, 27, 33, "port", "PORTS")
+        p.gap(74, 84 + DY, 27, 4, "port isolation")
     # connectors (front side)
     p.part("X10", 1, 1, wx10, 11, f"{'L1 N PE' if variant == 'C24R' else 'L+ M FE'}: 5.08 mm 3 pole header, 300 V", "conn")
     p.part("X11", 30, 1, wx11, 11, "DI 2-level header 2 x 8, 3.5 mm (16 poles)", "conn")
     p.part("X12", 66, 1, wx12, 11, "L+ M AI0 AI1 AIM FE: 3.5 mm 6 pole header", "conn")
-    p.part("X13", 1, 109, wx13, 11, "Outputs: 5.08 mm 13 pole header, 300 V", "conn")
-    p.part("X20/21", 76, 109, wx20, 11, "RS-485 + DMX: 2-level header 2 x 4, 3.5 mm", "conn")
+    p.part("X13", 1, 109 + DY, wx13, 11, "Outputs: 5.08 mm 13 pole header, 300 V", "conn")
+    p.part("X20/21", 76, 109 + DY, wx20, 11, "RS-485 + DMX: 2-level header 2 x 4, 3.5 mm", "conn")
     # DI and AI (front, under board B clearance 8 mm)
     for k, (ref, x) in enumerate(DI_X24):
         di_block(p, ref, x, 12.7, "F", fast=k < 3, label="ISO1212 DBQ, pitch 5.4 mm; group 1M (I0.0-I0.5)" if k == 0 else "group 2M (I0.6-I1.5)" if k == 3 else "ISO1212")
@@ -187,8 +209,8 @@ def board_a(variant):
     p.part("Q80/81", 80, 15, 15, 7.3, "N-MOSFET SOT-223 x2 (AI current path)", "ic")
     p.part("D80-87", 80, 23, 15, 4, "AI surge, Schottky, zener, clamp; R801 / R805 1 W", "passive")
     # board-to-board
-    p.part("J60", 24, 40.5, 36, 5, "Board-to-board to board B, 2 x 20, 1.27 mm, SMD (stack 12 mm)", "conn")
-    p.part("J61", 62, 40.5, 36, 5, "Board-to-board to board B, 2 x 20, 1.27 mm, SMD", "conn")
+    p.part("J60", 24, J_Y, 36, 5, "Board-to-board to board B, 2 x 20, 1.27 mm, SMD (stack 12 mm)", "conn")
+    p.part("J61", 62, J_Y, 36, 5, "Board-to-board to board B, 2 x 20, 1.27 mm, SMD", "conn")
     p.part("C11", 86.5, 29 if variant == "C24R" else 33.5, 13, 13, "820 uF 35 V CPU hold-up, D3 / D4 / R11 (size ASSUMPTION)", "pwr", "R")
     if variant == "C24R":
         p.part("RV1", 2.5, 13, 5, 15.5, "B72214S0271K101 varistor 15.5 x 5 mm, 18.5 mm high (READ)", "pwr", "R")
@@ -199,7 +221,7 @@ def board_a(variant):
         p.part("U1/U2", 26, 49, 14, 7, "TPS2660: U1 sensor 0.35 A; U2 not fitted on the C24R", "ic")
         p.part("C2", 76, 27, 10, 10, "220 uF 35 V electrolytic, 105 C", "pwr", "R")
         for k, (x, y) in enumerate(RELAYS24):
-            p.part(f"K{k + 1}", x, y, 5, 28, "K1-K10: Finder 34.51, rows of 7 + 3, 10 mm pitch, contacts down" if k == 0 else "relay", "relay", "R")
+            p.part(f"K{k + 1}", x, y, 5, 28, "K1-K10: Finder 34.51, one row, 10 mm pitch, contacts down" if k == 0 else "relay", "relay", "R")
         p.part("U5/U6", 44, 59.5, 20, 9, "LMR36015 3.3 V + LMR36006 5 V bucks, L1/L2", "pwr")
         p.part("U7", 44, 50, 8, 5, "TLV3011 power-fail comparator", "ic")
         p.part("J62", 90, 14, 9, 7, "10-way 1.27 mm IDC to board C (signals)", "conn", "R")
@@ -211,29 +233,32 @@ def board_a(variant):
         p.part("U4/Q3", 13, 15, 10, 8, "LM74700 ideal diode + 100 V MOSFET", "ic")
         p.part("U1/U2", 60, 30, 14, 7, "TPS2660 eFuses: sensor 0.45 A, 24V_SYS 2.0 A", "ic", "R")
         p.part("C3", 76, 27, 10, 10, "220 uF 35 V electrolytic", "pwr", "R")
-        p.part("U50-52/58", 6, 80, 40, 9, "ISO7740F, ISO7741, ISO7721F, ISO7741F: straddle the gap", "iso")
-        p.part("U53", 4, 92, 11, 7, "DRV8844 HTSSOP-28, 4 half-bridges, thermal pad", "ic")
-        p.part("C50+", 18, 92, 20, 9, "C50 100 uF, 4 x 100 nF, charge-pump parts of U53", "pwr")
-        p.part("U55", 44, 92, 8, 7, "TPS274C65 (Q0.4-Q0.7)", "ic")
-        p.part("U56", 54, 92, 7, 7, "TPS272C45 (Q1.0-Q1.1)", "ic")
-        p.part("D50+", 44, 101, 26, 5, "freewheel diodes 60 V; D90 / D91 SMBJ33A at 1L+, 2L+", "passive")
-        p.part("U57", 62, 92, 9, 7, "LMR36006 field 5 V", "pwr", "R")
+        p.part("U50-52/58", 6, 80 + DY, 40, 9, "ISO7740F, ISO7741, ISO7721F, ISO7741F: straddle the gap", "iso")
+        p.part("U53", 4, 92 + DY, 11, 7, "DRV8844 HTSSOP-28, 4 half-bridges, thermal pad", "ic")
+        p.part("C50+", 18, 92 + DY, 20, 9, "C50 100 uF, 4 x 100 nF, charge-pump parts of U53", "pwr")
+        p.part("U55", 44, 92 + DY, 8, 7, "TPS274C65 (Q0.4-Q0.7)", "ic")
+        p.part("U56", 54, 92 + DY, 7, 7, "TPS272C45 (Q1.0-Q1.1)", "ic")
+        p.part("D50+", 44, 101 + DY, 26, 5, "freewheel diodes 60 V; D90 / D91 SMBJ33A at 1L+, 2L+", "passive")
+        p.part("U57", 62, 92 + DY, 9, 7, "LMR36006 field 5 V", "pwr", "R")
         p.part("U5/U6", 78, 14, 20, 9, "LMR36015 3.3 V + LMR36006 5 V bucks, L1/L2", "pwr", "R")
         p.part("U7", 89, 27, 8, 5, "TLV3011 power-fail comparator", "ic", "R")
         p.part("J62", 90, 64, 9, 7, "10-way 1.27 mm IDC to board C (signals)", "conn", "R")
         p.part("J63", 78, 60, 10, 9, "4-way 3.0 mm power connector to board C (24V_SYS, M)", "conn", "R")
-    p.part("U60/61", 76, 92, 22, 8, "Isolated RS-485 transceivers (RS-485, DMX)", "iso")
-    p.part("TVS6/7", 76, 102, 22, 4, "SM712 + termination switches S2/S3", "passive")
-    for x, y in (((3, 73), (98, 25), (98, 77.2), (72, 74)) if variant == "C24R" else ((3, 73), (98, 50), (98, 74), (75, 72))):
+    p.part("U60/61", 76, 128.6, 22, 8, "Isolated RS-485 transceivers (RS-485, DMX)", "iso")
+    p.part("TVS6/7", 76, 137, 22, 4, "SM712 + termination switches S2/S3", "passive")
+    if variant == "C24R":
+        p.tracks("C24R")
+    for x, y in (((3, 75), (98, 25), (98, 75), (72.8, 133), (3, 133)) if variant == "C24R" else ((3, 73), (98, 50), (98, 74), (73, 112), (3, 110))):
         p.hole(x, y)
     p.notes = ([
         "4 layers, 1.6 mm FR-4 Tg 170; 70 um outer copper (relay commons and 24 V).",
         "PS1 (rear) bridges the mains / SELV boundary with its own reinforced isolation. Zones under PS1:",
         f"  x {PS1_X}-{PS1_X + PS1_PRIMARY}: mains nets only, all layers. x {PS1_X + PS1_PRIMARY}-{PS1_X + PS1_PRIMARY + PS1_BAND}: no copper, no parts, no vias, all layers.",
         f"  x {PS1_X + PS1_PRIMARY + PS1_BAND}-{PS1_X + 69.5}: copper on inner layers and front, SMD parts on the front only; rear: no exposed copper.",
-        "DP-08: 5 mm between relays (Finder, READ). K8-K10 sit in a second row beside PS1 (calc/relay_fit.py).",
-        "  Contact tracks of K8-K10 cross the coil line of K5-K7 on INNER layers only:",
-        "  the certifier must accept this before layout (DP-14). Screw at (3, 73): plastic boss, insulated.",
+        "DP-08: 5 mm between relays (Finder, READ). DP-14 B: board 33 mm taller, all relays in one row.",
+        "  Contact copper only in the contact area, on the two OUTER layers; no track passes a coil pin.",
+        "  Thin lines: tracks found by calc/relay_fit.py (proof of space, not a layout).",
+        "Screws at (3, 133) and (72.8, 133): plastic bosses, insulated; no track within 3 mm of a screw centre.",
         "Mains zone: no copper of other nets within 6.3 mm (reinforced) - final value from the",
         "  insulation review; 3 mm L-N; slot between X10 pins if the review asks for it.",
         "Relay contact nets: 8 mm to coil / logic copper, milled slot under each relay;",
@@ -247,7 +272,7 @@ def board_a(variant):
         "Front-side parts under board B: max. height 8 mm (stack height 12 mm).",
         "Terminal headers on the front side; plugs reach the front through the cover.",
         "FE: X10 PE / FE star point near the DIN clip screw; Bob Smith and shields join there.",
-        "Holes: 4 x M3 to the housing bosses; 6 mm keep-out ring.",
+        "Holes: 5 x M3 to the housing bosses; 6 mm keep-out ring.",
     ]
     return p
 

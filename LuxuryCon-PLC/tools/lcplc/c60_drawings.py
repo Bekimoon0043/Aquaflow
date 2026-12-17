@@ -21,20 +21,21 @@ def outline():
     k = 3.3
     HW, HH, HD = C.HOUSING["width"], C.HOUSING["height"], C.HOUSING["depth"]
     fx, fy = 90, 150
-    d.t(fx, fy - 40, "FRONT VIEW", 14, weight="700")
+    d.t(fx, fy - 40, "FRONT VIEW (C60R; C60T has X12 and X20/21 on top and X15 at the bottom)", 14, weight="700")
     d.r(fx, fy, HW * k, HH * k, fill="#eef1f3")
-    zt, zb = (HH / 2 - 37) * k, (HH / 2 + 35) * k
+    zt, zb = 25.5 * k, (HH - 27.5) * k      # centre panel between the terminal recesses
+    zr = HH - C.C24.RAIL_UP                # rail centre from the top
     d.r(fx + 2, fy + zt, HW * k - 4, zb - zt, fill="#d9dee2")
-    for key, x in L6.TOP:
+    for key, x in L6.ROWS["R"][0]:
         w = L6.plug_w(key)
         d.r(fx + (x + 2) * k, fy + 4 * k, w * k, 11 * k, fill="#c4c9cd"); d.t(fx + (x + 2 + w / 2) * k, fy + 11 * k, "X20/21" if key == "X20" else key, 10, "middle", "700")
-    for key, x in L6.BOT:
+    for key, x in L6.ROWS["R"][1]:
         w = L6.plug_w(key)
-        d.r(fx + (x + 2) * k, fy + (HH - 15) * k, w * k, 11 * k, fill="#c4c9cd"); d.t(fx + (x + 2 + w / 2) * k, fy + (HH - 8) * k, key, 10, "middle", "700")
+        d.r(fx + (x + 2) * k, fy + (HH - 15) * k, w * k, 11 * k, fill="#c4c9cd"); d.t(fx + (x + 2 + w / 2) * k, fy + (HH - 8) * k, "X20/21" if key == "X20" else key, 10, "middle", "700")
     for i, lab in enumerate(("P1", "P2")):
-        d.r(fx + (4 + 18 * i) * k, fy + (HH / 2 + 35 - 17) * k, 16 * k, 14 * k, fill="#aab"); d.t(fx + (12 + 18 * i) * k, fy + (HH / 2 + 35 - 9) * k, lab, 10, "middle")
-    d.r(fx + 5 * k, fy + (HH / 2 - 37 + 19) * k, (HW - 10) * k, 14 * k, fill="#333"); d.t(fx + HW / 2 * k, fy + (HH / 2 - 37 + 27) * k, "LED window (67 light pipes)", 11, "middle", color="#fff")
-    d.r(fx + 58 * k, fy + (HH / 2 + 35 - 21) * k, 42 * k, 18 * k, fill="#c9ced3"); d.t(fx + 79 * k, fy + (HH / 2 + 35 - 11) * k, "Option X30", 10, "middle")
+        d.r(fx + (4 + 18 * i) * k, fy + (97.5 - 17) * k, 16 * k, 14 * k, fill="#aab"); d.t(fx + (12 + 18 * i) * k, fy + (97.5 - 9) * k, lab, 10, "middle")
+    d.r(fx + 5 * k, fy + (25.5 + 19) * k, (HW - 10) * k, 14 * k, fill="#333"); d.t(fx + HW / 2 * k, fy + (25.5 + 27) * k, "LED window (67 light pipes)", 11, "middle", color="#fff")
+    d.r(fx + 58 * k, fy + (97.5 - 21) * k, 42 * k, 18 * k, fill="#c9ced3"); d.t(fx + 79 * k, fy + (97.5 - 11) * k, "Option X30", 10, "middle")
     d.dim(fx, fy + HH * k, fx + HW * k, 0, f"{HW:g}", off=40)
     d.dim(fx, fy, 0, fy + HH * k, f"{HH:g}", off=-40, vertical=True)
     sx, sy = 820, 150
@@ -42,13 +43,13 @@ def outline():
     d.r(sx, sy, (HD - 16) * k, HH * k, fill="#eef1f3")
     d.r(sx + (HD - 16) * k, sy + zt, 16 * k, zb - zt, fill="#d9dee2")
     d.r(sx + 3 * k, sy + (HH - 26) * k, 10 * k, 16 * k, fill="#555"); d.t(sx + 16 * k, sy + (HH - 16) * k, "J40 LC-BUS", 11)
-    d.r(sx - 7.5 * k, sy + (HH / 2 - 17.5) * k, 7.5 * k, 35 * k, fill="#bbb", dash="4 3"); d.t(sx - 10 * k, sy + (HH / 2 + 22) * k, "TS35 rail", 11, "end")
+    d.r(sx - 7.5 * k, sy + (zr - 17.5) * k, 7.5 * k, 35 * k, fill="#bbb", dash="4 3"); d.t(sx - 10 * k, sy + (zr + 22) * k, "TS35 rail", 11, "end")
     d.dim(sx, sy + HH * k, sx + HD * k, 0, f"{HD:g} (rail face to front)", off=40)
-    d.l((sx, sy + HH / 2 * k), (sx + HD * k + 20, sy + HH / 2 * k), dash="10 4 2 4", sw=1)
+    d.l((sx, sy + zr * k), (sx + HD * k + 20, sy + zr * k), dash="10 4 2 4", sw=1)
     mx, my = 90, 790
     d.t(mx, my, "MOUNTING AND CLEARANCES (PROPOSED)", 14, weight="700")
     for i, s in enumerate([
-        f"DIN rail {C.HOUSING['rail']}; or panel: 4 x M4 screw lugs (2 top, 2 bottom), 135 mm apart vertically, 140 mm horizontally.",
+        f"DIN rail {C.HOUSING['rail']}; or panel: 4 x M4 screw lugs (2 top, 2 bottom), 168 mm apart vertically, 140 mm horizontally.",
         f"Ventilation slots in the top and bottom walls (C60R heat about {C.loss('LC-C60R'):.0f} W, CALC); keep 25 mm free above and below; LC-BUS modules attach on the right.",
         "Front: 35 mm free in front of the terminal covers; 70 mm with Ethernet plugs fitted.",
         f"Ambient: {C.HOUSING['ambient']}.",
@@ -66,7 +67,7 @@ def wiring():
     d.t(cx + cw / 2, cy + 30, "LC-C60R", 20, "middle", "700")
     d.t(cx + cw / 2, cy + 52, "compact controller (example: mid-size fountain)", 12, "middle")
     lines = [("X10", "L1 N PE"), ("X11", "1M I0.0-I0.7  2M I1.0-I1.7"), ("X14", "3M I2.x  4M I3.x  5M I4.0-I4.3  FE"),
-             ("X12", "L+ M AI0 AI1 AIM FE"), ("X20/21", "RS-485 / DMX"), ("X13", "1L-3L  Q0.0-Q1.3"), ("X15", "4L-6L  Q1.4-Q2.7")]
+             ("X12", "L+ M AI0 AI1 AIM FE"), ("X20/21", "RS-485 / DMX"), ("X13", "1L-4L  Q0.0-Q1.7 (bottom)"), ("X15", "5L-6L  Q2.0-Q2.7 (top)")]
     for i, (k, s) in enumerate(lines):
         d.t(cx + 15, cy + 90 + i * 22, f"{k}: {s}", 12)
     d.t(cx + 15, cy + 270, "X1 P1 / P2: Ethernet;  J40: LC-BUS (right)", 12)

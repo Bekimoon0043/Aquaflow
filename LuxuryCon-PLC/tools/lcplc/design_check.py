@@ -62,7 +62,7 @@ print("\n== old P1 text in generated P2 files")
 OLD = {"LQFP100 part number": r"STM32H563VIT6", "SPI3": r"SPI3", "2.2 A module supply": r"up to 2\.2 A", "plastic limit": r"12\.9 W|21\.5 W", "66 LEDs": r"66 LED",
        "revision": r"[Rr]ev P1\b", "sink and source": r"sink and source", "74LVC1G08 gate": r"U15[^.]{0,20}1G08",
        # Stage 0 text that Stage 1 replaced
-       "old fast outputs": r"ISO7710F(?!,)|Q50-Q57|12V_F", "old relay spacing": r"(?<!Back to )1\.6 mm (relay )?spacing|this plan has", "40 V MOSFET": r"MOSFET 40 V", "open DP-01": r"OPEN \(DP-0"}
+       "old fast outputs": r"ISO7710F(?!,)|Q50-Q57|12V_F", "old relay spacing": r"(?<!Back to )1\.6 mm (relay )?spacing|this plan has", "40 V MOSFET": r"MOSFET 40 V", "old housing": r"175 x 125|105 x 125|171 x 121|101 x 121|INNER layers|inner layers: certifier", "open DP-01": r"OPEN \(DP-0"}
 files = [P(a, d, n) for a, ds in (("03_PCB_Design", ("Schematics_LC-C24", "Schematics_LC-C60", "Placement_LC-C24", "Placement_LC-C60")),
                                   ("04_Mechanical_Engineering", ("Drawings_LC-C24", "Drawings_LC-C60")), ("07_Manufacturing_China", ("RFQ_LC-C24", "RFQ_LC-C60")))
          for d in ds for n in os.listdir(P(a, d)) if n.endswith((".svg", ".csv", ".html", ".md"))]

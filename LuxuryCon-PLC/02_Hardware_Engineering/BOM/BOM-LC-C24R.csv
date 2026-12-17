@@ -54,7 +54,7 @@ K1-K10,10,34.51.7.024.0010,Finder,Relay outputs 2 A (relay rated 6 A),"8.30 (1) 
 U46/U47,2,TPL7407L,TI,Relay coil drivers,"0.34 USD (READ, RE-06)"
 Q1,1,DMP6110SSS-13,Diodes Inc.,"24V_RLY switch, P-MOSFET 60 V, SO-8","0.84 (1) / 0.199 (2500) USD, EXTRACT (Digi-Key, read 2026-12-17)"
 Q2,1,NPN 60 V SOT-23 (MMBT class),various,Level shifter from OUT_EN,Quote
-HSG,1,"Housing PC/ABS V-0, 105 x 125 x 95 mm: base, front cover, 2 terminal flaps, slot cover",Prototype: SLS/MJF PA12 or machined; series: injection mould (Quote),Enclosure,Quote
+HSG,1,"Housing PC/ABS V-0, 105 x 158 x 95 mm: base, front cover, 2 terminal flaps, slot cover",Prototype: SLS/MJF PA12 or machined; series: injection mould (Quote),Enclosure,Quote
 LP,1,"Light-pipe array, 31 pipes","TBD (moulded, PC clear)",LED window,Quote
 CLIP,1,DIN rail clip with spring + FE contact,TBD,"Mounting, FE",Quote
 LBL,1,Laser label / pad print,TBD,"Terminal names, MAC, serial, QR",Quote

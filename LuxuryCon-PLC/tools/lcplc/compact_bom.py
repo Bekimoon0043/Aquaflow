@@ -135,7 +135,7 @@ def io_common(u2=True):
 
 def mech():
     return [
-        L("HSG", 1, "Housing PC/ABS V-0, 105 x 125 x 95 mm: base, front cover, 2 terminal flaps, slot cover", "Enclosure",
+        L("HSG", 1, "Housing PC/ABS V-0, 105 x 158 x 95 mm: base, front cover, 2 terminal flaps, slot cover", "Enclosure",
           "Prototype: SLS/MJF PA12 or machined; series: injection mould (Quote)"),
         L("LP", 1, "Light-pipe array, 31 pipes", "LED window", "TBD (moulded, PC clear)"),
         L("CLIP", 1, "DIN rail clip with spring + FE contact", "Mounting, FE", "TBD"),

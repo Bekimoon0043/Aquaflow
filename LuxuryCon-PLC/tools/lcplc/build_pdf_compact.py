@@ -245,7 +245,7 @@ def compliance():
 <li>RTC backup part: 85 degC low-leakage supercap or ML-type coin cell, >= 7 days (RE-08 R7).</li>
 <li>Ethernet switch KSZ8863RLLI: 33-week lead time and single source; evaluate LAN9303I as a second footprint (NOT VERIFIED).</li>
 <li>Pin assignment of every signal is planned (calc/pinplan.py, calc/timers.py); open it once in CubeMX (Stage 2).</li>
-<li>Relay tracks of K8-K10 on inner layers: the certifier must accept this before layout (DP-14).</li>
+<li>Housing 158 mm high (DP-14 B): new mould and front cover for the family; quote.</li>
 <li>F1 breaks 200 A at 250 V AC (READ): the manual must ask for a breaker of 10 A or less upstream.</li>
 <li>Housing: insulating rib between X10 and X11 and between X13 and X20. On the board the gaps are large enough; between the plug bodies they are not (calc/insulation.py).</li>
 <li>Surge on a digital input: 500 V from a line to its common (calc/inputs.py). More needs slower inputs.</li>

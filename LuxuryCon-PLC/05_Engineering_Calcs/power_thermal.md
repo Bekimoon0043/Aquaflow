@@ -14,7 +14,7 @@
 
 ## Result in plain words
 
-Rated cabinet air at full load with vent slots: **LC-C24R 45 C** (to 2,000 m), **LC-C24T 56 C** (to 3,000 m), **LC-C60R 50 C** (to 2,000 m), **LC-C60T 62 C** (to 3,000 m).
+Rated cabinet air at full load with vent slots: **LC-C24R 46 C** (to 2,000 m), **LC-C24T 57 C** (to 3,000 m), **LC-C60R 52 C** (to 2,000 m), **LC-C60T 63 C** (to 3,000 m).
 The owner's decisions are included: lower loads on the mains variants (DP-01) and use of the mains variants up to 2,000 m only (DP-02). **The mains variants and the C24T do not reach +60 C.** The C60T reaches it by less than the uncertainty of the model. The P1 check passed only because its limit (4.3 W per 35 mm of width) was the wrong test:
 Phoenix's 0.57 factor at 60 C implies about 113 C inside the reference housing (CALC, linear model). That is the plastic's limit. Our electronics are 85 C parts and PS1 gives nothing above 85 C.
 
@@ -71,19 +71,19 @@ P1 used 4.2 W and 5.4 W in total.
 
 ## Temperature
 
-Model: wall conductance 0.0828 W/K per 35 mm from RE-04, scaled by surface to 125 x 95 mm, modules on both sides. Air density ratio 0.79 at 2,000 m and 0.70 at 3,000 m, convection share 50% (ASSUMPTION).
+Model: wall conductance 0.0828 W/K per 35 mm from RE-04, scaled by surface to 158 x 95 mm (front, top and bottom), modules on both sides. Air density ratio 0.79 at 2,000 m and 0.70 at 3,000 m, convection share 50% (ASSUMPTION).
 Vented = chimney flow through 1500 mm2 (C24) or 2500 mm2 (C60) open area at the bottom and the same at the top.
 
 | Variant | Altitude (m) | Housing | Internal rise (K) | Internal air at 60 C (C) | Margin to 80 C (K) | Max cabinet air: parts (C) | Max cabinet air: PS1 (C) | **Max cabinet air (C)** |
 |---|---|---|---|---|---|---|---|---|
-| LC-C24R | 2,000 | closed | 48.8 | 108.8 | -29 | 31 | 22 | **22** |
-| LC-C24R | 2,000 | vented | 26.5 | 86.5 | -7 | 53 | 45 | **45** |
-| LC-C24T | 3,000 | closed | 42.3 | 102.3 | -22 | 38 | - | **38** |
-| LC-C24T | 3,000 | vented | 24.3 | 84.3 | -4 | 56 | - | **56** |
-| LC-C60R | 2,000 | closed | 46.1 | 106.1 | -26 | 34 | 30 | **30** |
-| LC-C60R | 2,000 | vented | 25.3 | 85.3 | -5 | 55 | 50 | **50** |
-| LC-C60T | 3,000 | closed | 30.2 | 90.2 | -10 | 50 | - | **50** |
-| LC-C60T | 3,000 | vented | 18.2 | 78.2 | +2 | 62 | - | **62** |
+| LC-C24R | 2,000 | closed | 44.2 | 104.2 | -24 | 36 | 27 | **27** |
+| LC-C24R | 2,000 | vented | 25.3 | 85.3 | -5 | 55 | 46 | **46** |
+| LC-C24T | 3,000 | closed | 38.3 | 98.3 | -18 | 42 | - | **42** |
+| LC-C24T | 3,000 | vented | 23.1 | 83.1 | -3 | 57 | - | **57** |
+| LC-C60R | 2,000 | closed | 41.7 | 101.7 | -22 | 38 | 34 | **34** |
+| LC-C60R | 2,000 | vented | 24.1 | 84.1 | -4 | 56 | 52 | **52** |
+| LC-C60T | 3,000 | closed | 27.3 | 87.3 | -7 | 53 | - | **53** |
+| LC-C60T | 3,000 | vented | 17.3 | 77.3 | +3 | 63 | - | **63** |
 
 ## PS1
 
@@ -91,8 +91,8 @@ Curve READ: 100 % to 50 C, 75 % at 60 C, 50 % at 70 C, 20 % at 85 C, then off. A
 
 | Variant | PS1 | Load, rated (W) | Load at the eFuse limits (W) | Internal air at 40 C cabinet air, vented (C) | PS1 available there (W) | Margin, rated | Margin, eFuse limits | PS1 at 85 V AC, cool (W) |
 |---|---|---|---|---|---|---|---|---|
-| LC-C24R | IRM-30-24 | 14.2 | 15.9 | 66.5 | 17.6 | **+3.4** | +1.7 | 24.0 |
-| LC-C60R | IRM-60-24 | 23.2 | 26.4 | 65.3 | 37.1 | **+13.9** | +10.7 | 48.0 |
+| LC-C24R | IRM-30-24 | 14.2 | 15.9 | 65.3 | 18.5 | **+4.3** | +2.7 | 24.0 |
+| LC-C60R | IRM-60-24 | 23.2 | 26.4 | 64.1 | 38.8 | **+15.7** | +12.5 | 48.0 |
 
 Correction to P1: "80 % efficiency at 85 V AC" was a misreading. The graph shows the permitted **output** at 85 V AC (80 %). Efficiency is 88.5 % (IRM-30) and 90 % (IRM-60) at 230 V AC (READ).
 
@@ -102,18 +102,18 @@ MEAN WELL also states an operating altitude of 2,000 m and OVC III up to 2,000 m
 
 | Option | PS1 load (W) | Heat (W) | Max cabinet air (C) |
 |---|---|---|---|
-| **LC-C24R as decided: sensor 0.3 A, no 24V_SYS, 2,000 m** | 14.2 | 11.0 | **45** |
-| LC-C24R as Stage 0: 0.4 A + 0.25 A, 3,000 m | 22.6 | 12.4 | **25** |
-| LC-C24R as decided, if it were used at 3,000 m (not permitted, DP-02) | 14.2 | 11.0 | **40** |
-| LC-C24R as decided, sensor supply not used | 7.0 | 9.8 | **56** |
-| LC-C24R as decided, half of the relays on | 13.4 | 9.6 | **49** |
-| **LC-C60R as decided: sensor 0.3 A, 24V_SYS 0.25 A, 2,000 m** | 23.2 | 17.3 | **50** |
-| LC-C60R as Stage 0: 0.4 A + 0.5 A, 3,000 m | 31.6 | 18.6 | **37** |
-| LC-C60R as decided, if it were used at 3,000 m (not permitted, DP-02) | 23.2 | 17.3 | **45** |
-| LC-C60R as decided, no modules | 17.2 | 16.4 | **56** |
-| LC-C60R as decided, half of the relays on | 21.1 | 14.0 | **56** |
-| **LC-C24T, 3,000 m** | 58.1 | 9.3 | **56** |
-| LC-C24T, module supply 0.9 A | 36.5 | 8.8 | **57** |
-| **LC-C60T, 3,000 m** | 58.7 | 11.0 | **62** |
+| **LC-C24R as decided: sensor 0.3 A, no 24V_SYS, 2,000 m** | 14.2 | 11.0 | **46** |
+| LC-C24R as Stage 0: 0.4 A + 0.25 A, 3,000 m | 22.6 | 12.4 | **27** |
+| LC-C24R as decided, if it were used at 3,000 m (not permitted, DP-02) | 14.2 | 11.0 | **41** |
+| LC-C24R as decided, sensor supply not used | 7.0 | 9.8 | **57** |
+| LC-C24R as decided, half of the relays on | 13.4 | 9.6 | **50** |
+| **LC-C60R as decided: sensor 0.3 A, 24V_SYS 0.25 A, 2,000 m** | 23.2 | 17.3 | **52** |
+| LC-C60R as Stage 0: 0.4 A + 0.5 A, 3,000 m | 31.6 | 18.6 | **38** |
+| LC-C60R as decided, if it were used at 3,000 m (not permitted, DP-02) | 23.2 | 17.3 | **47** |
+| LC-C60R as decided, no modules | 17.2 | 16.4 | **57** |
+| LC-C60R as decided, half of the relays on | 21.1 | 14.0 | **57** |
+| **LC-C24T, 3,000 m** | 58.1 | 9.3 | **57** |
+| LC-C24T, module supply 0.9 A | 36.5 | 8.8 | **58** |
+| **LC-C60T, 3,000 m** | 58.7 | 11.0 | **63** |
 | LC-C60T, module supply 0.9 A | 37.1 | 10.5 | **63** |
 

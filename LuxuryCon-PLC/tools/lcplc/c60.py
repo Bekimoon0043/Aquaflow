@@ -26,7 +26,7 @@ VARIANTS = [
 
 HOUSING = {
     "width": 175.0,   # = 5 x 35 mm module pitch; same width as the SR60 (RE-07)
-    "height": 125.0,  # same as LC-C24 and the LC-PLC modules
+    "height": C24.HOUSING["height"],  # same as LC-C24 (DP-14 B)
     "depth": 95.0,
     "material": C24.HOUSING["material"],
     "why_plastic": "Mains parts need an insulating housing. It limits cooling: ventilation slots top and bottom (DP-01).",
@@ -38,7 +38,7 @@ HOUSING = {
 }
 
 BOARDS = {
-    "A": {"name": "IO / power board", "size": (171.0, 121.0), "layers": 4,
+    "A": {"name": "IO / power board", "size": (171.0, 154.0), "layers": 4,
           "content": "Supply, 36 inputs, 24 outputs, analog inputs, RS-485 / DMX ports, I/O LED drivers, terminal headers on the top and bottom edges"},
     "B": {"name": "CPU board B60", "size": (171.0, 66.0), "layers": 6,
           "content": "Same CPU circuit as LC-C24 board B (CSC-04, CSC-05); wider outline with 67 LED positions, 5 x TLC5925, light-pipe positions"},
@@ -55,14 +55,15 @@ TERMINALS = {   # widths checked in c60_layout.py: board A 171 mm
             "R": ["1M"] + DI[0:8] + ["2M"] + DI[8:16]},
     "X14": {"pitch": 3.5, "levels": 2, "row": "top", "use": "Digital inputs groups 3-5 (2 levels x 12; last pole FE)",
             "R": ["3M"] + DI[16:24] + ["4M"] + DI[24:32] + ["5M"] + DI[32:36] + ["FE"]},
-    "X12": {"pitch": 3.5, "levels": 1, "row": "top", "use": "24 V sensor supply out + analog inputs", "R": ["L+", "M", "AI0", "AI1", "AIM", "FE"]},
-    "X20": {"pitch": 3.5, "levels": 1, "row": "top", "use": "RS-485, isolated (upper level of a 2-level plug with X21)", "R": ["D+", "D-", "ISO GND", "SH"]},
-    "X21": {"pitch": 3.5, "levels": 1, "row": "top", "use": "DMX512 / RDM, isolated (lower level, same plug body as X20)", "R": ["DMX+", "DMX-", "ISO GND", "SH"]},
-    "X13": {"pitch": 5.08, "levels": 1, "row": "bottom", "use": "Outputs Q0.0-Q1.3",
-            "R": ["1L"] + DQ[0:4] + ["2L"] + DQ[4:8] + ["3L"] + DQ[8:12],
+    "X12": {"pitch": 3.5, "levels": 1, "row": "R bottom, T top", "use": "24 V sensor supply out + analog inputs", "R": ["L+", "M", "AI0", "AI1", "AIM", "FE"]},
+    "X20": {"pitch": 3.5, "levels": 1, "row": "R bottom, T top", "use": "RS-485, isolated (upper level of a 2-level plug with X21)", "R": ["D+", "D-", "ISO GND", "SH"]},
+    "X21": {"pitch": 3.5, "levels": 1, "row": "R bottom, T top", "use": "DMX512 / RDM, isolated (lower level, same plug body as X20)", "R": ["DMX+", "DMX-", "ISO GND", "SH"]},
+    # DP-14 B: on the C60R the relay groups 5L and 6L come out on the top edge, so no 250 V track passes a relay coil
+    "X13": {"pitch": 5.08, "levels": 1, "row": "bottom", "use": "Outputs C60R Q0.0-Q1.7; C60T Q0.0-Q1.3",
+            "R": ["1L"] + DQ[0:4] + ["2L"] + DQ[4:8] + ["3L"] + DQ[8:12] + ["4L"] + DQ[12:16],
             "T": ["1L+"] + DQ[0:8] + ["2L+"] + DQ[8:12] + ["M"]},
-    "X15": {"pitch": 5.08, "levels": 1, "row": "bottom", "use": "Outputs Q1.4-Q2.7",
-            "R": ["4L"] + DQ[12:16] + ["5L"] + DQ[16:20] + ["6L"] + DQ[20:24],
+    "X15": {"pitch": 5.08, "levels": 1, "row": "R top, T bottom", "use": "Outputs C60R Q2.0-Q2.7 (top edge); C60T Q1.4-Q2.7",
+            "R": ["5L"] + DQ[16:20] + ["6L"] + DQ[20:24],
             "T": DQ[12:16] + ["3L+"] + DQ[16:24] + ["M", "M"]},
 }
 
@@ -123,7 +124,7 @@ BENCH = [  # Siemens values READ in RE-07 (system manual) or PHOTO (owner's phot
     ("Clock backup", "7 days supercap; 1 year with SB BA01 (RE-07)", "Target >= 7 days (part TBD, RE-08); years with OB-BAT"),
     ("Card slot", "microSD X50 (PHOTO)", "microSD behind the top flap"),
     ("Expansion", "6 modules + 1 signal board (RE-07)", "8 LC-PLC modules + 1 option board; more with LC-PS"),
-    ("Size", "175 x 100 x 81 mm, 611.5 g (SR60, RE-07)", "175 x 125 x 95 mm (taller: terminal covers, 2 RJ45, mains module)"),
+    ("Size", "175 x 100 x 81 mm, 611.5 g (SR60, RE-07)", "175 x 158 x 95 mm (taller: 5 mm between relays, terminal covers, 2 RJ45, mains module)"),
     ("Ambient", "-20 to +60 degC horizontal (label, PHOTO)", f"Full load, CALC: C60R {PT.limits('LC-C60R')['amb']:.0f} degC, C60T {PT.limits('LC-C60T')['amb']:.0f} degC (section 8, DP-01). Siemens is ahead of the C60R here"),
     ("Programming", "STEP 7-Micro/WIN SMART", "AquaFlow / LC Studio: fountain editor + Structured Text, later Ladder"),
     ("Lighting", "No DMX, Art-Net or sACN", "DMX out, Art-Net / sACN in, AquaFlow shows stored and played in the controller"),

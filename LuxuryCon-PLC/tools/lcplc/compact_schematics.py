@@ -76,7 +76,7 @@ BLU = "#1f4e79"
 # =====================================================================================
 # CSC-01  Block diagram
 s = sheet(1, "Block diagram: boards A / B / C, isolation barriers, power and signal paths", "LC-C24R / LC-C24T", "Boards A, B, C (block level)")
-s.rect(40, 70, 1600, 960, dash=True); s.t(50, 90, "Housing 105 x 125 x 95 mm, PC/ABS V-0. Board A (IO / power) behind board B (CPU); board C at the right wall carries LC-BUS.", 12, weight="700")
+s.rect(40, 70, 1600, 960, dash=True); s.t(50, 90, "Housing 105 x 158 x 95 mm, PC/ABS V-0. Board A (IO / power) behind board B (CPU); board C at the right wall carries LC-BUS.", 12, weight="700")
 s.block(70, 120, 300, 150, "Supply X10", ["C24R: 100-240 V AC -> PS1 IRM-30-24 class", "   (certified module, reinforced isolation)", "C24T: 24 V DC -> reverse + surge + eFuse", "-> +24V_INT, M (internal ground)", "-> 3V3 and 5V bucks (CSC-03)"], "#fde3e0", RED)
 s.block(70, 300, 300, 120, "Sensor supply X12 L+ / M", ["24 V through eFuse U1: 0.3 A (C24R), 0.4 A (C24T)", "short-circuit proof, fault to CPU"])
 s.block(70, 450, 300, 150, "Digital inputs X11 (CSC-06)", ["I0.0-I0.5: 3 x ISO1212, fast, to timers", "I0.6-I1.5: 4 x ISO1212, to GPIO", "groups 1M / 2M isolated from M", "and from each other"], "#fdeee6")
@@ -361,7 +361,7 @@ s.note(160, 640, [
     f"Heat: coils {10 * C.PT.COIL:.1f} W, contacts {10 * C.PT.CONTACT:.1f} W (CALC). 5 mm between relays as Finder asks (DP-08).",
     "Coil supply 24V_RLY is switched off by OUT_EN (CSC-02): watchdog or STOP drops every relay in hardware.",
     "Creepage: >= 8 mm contact nets to logic (relay pin pitch), slot under each relay; 3 mm + slot between groups.",
-    "Relays in two rows of 7 and 3, contacts towards X13 (PCB-C24R-A). Tracks of K8-K10 on inner layers: certifier question (DP-14).",
+    "All 10 relays in one row, contacts towards X13 (PCB-C24R-A). Contact tracks on the two outer layers only (DP-14, calc/relay_fit.py).",
     "Pumps and large valves: relay drives a contactor coil or a pump starter, never the pump directly.",
     "Contact wear and load data in the manual: life at 2 A resistive from the relay data sheet (RE-08).",
 ], 1000)

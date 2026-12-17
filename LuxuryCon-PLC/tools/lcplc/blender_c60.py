@@ -33,7 +33,8 @@ for c in list(bpy.data.collections):
 BM = BC.BM
 box, cyl, text, coll, M = BM.box, BM.cyl, BM.text, BM.coll, BM.M
 HW, HH, HD = C.HOUSING["width"], C.HOUSING["height"], C.HOUSING["depth"]
-Z0, Z1, ZT, ZB, YR, YF, BX = -HH / 2, HH / 2, BC.ZT, BC.ZB, BC.YR, BC.YF, BC.BX
+Z0, Z1, ZT, ZB, YR, YF, BX = BC.Z0, BC.Z1, BC.ZT, BC.ZB, BC.YR, BC.YF, BC.BX
+ZP = BC.ZP
 
 
 def plug(name, x0, z_top, key, c, explode=0.0, variant="R"):
@@ -76,29 +77,31 @@ def housing(x0, c, variant="R", explode=0.0, flaps=True, label=True):
     text("C60 led DQ", "DQ", x0 + 38, yc - 0.4, ZT - 31.2, 1.8, M["label"], c)
     for k in range(2):
         xr = x0 + 4 + k * 18
-        box(f"C60 RJ45 frame {k}", xr, xr + 16, yc - 0.8, yc + 2, ZB + 3, ZB + 17, M["rj45"], c)
-        box(f"C60 RJ45 mouth {k}", xr + 2, xr + 14, yc - 0.9, yc + 1, ZB + 5, ZB + 14, M["hole"], c)
-        box(f"C60 RJ45 led {k}", xr + 2, xr + 4, yc - 1.0, yc - 0.6, ZB + 15, ZB + 16.3, M["led_g"], c)
-        text(f"C60 port {k}", f"X1 P{k + 1}", xr + 8, yc - 0.4, ZB + 18.5, 2.0, M["label"], c)
-    box("C60 USB-C", x0 + 42, x0 + 51, yc - 0.6, yc + 1, ZB + 6, ZB + 9.2, M["rj45"], c)
-    box("C60 USB-C mouth", x0 + 43, x0 + 50, yc - 0.7, yc, ZB + 6.6, ZB + 8.6, M["hole"], c)
-    text("C60 usb", "USB-C", x0 + 46.5, yc - 0.4, ZB + 10.5, 1.8, M["label"], c)
-    box("C60 switch slot", x0 + 42, x0 + 51, yc - 0.5, yc, ZB + 14, ZB + 18, M["hole"], c)
-    box("C60 switch knob", x0 + 42.5, x0 + 46, yc - 1.6, yc, ZB + 14.5, ZB + 17.5, M["lever"], c)
-    text("C60 runstop", "RUN  STOP", x0 + 46.5, yc - 0.4, ZB + 19.5, 1.8, M["label"], c)
-    box("C60 option cover", x0 + 58, x0 + 100, yc - 0.5, yc, ZB + 3, ZB + 21, M["body"], c, bevel=0.4)
-    text("C60 option", "OPTION X30", x0 + 79, yc - 0.7, ZB + 11, 2.2, M["label"], c)
+        box(f"C60 RJ45 frame {k}", xr, xr + 16, yc - 0.8, yc + 2, ZP + 3, ZP + 17, M["rj45"], c)
+        box(f"C60 RJ45 mouth {k}", xr + 2, xr + 14, yc - 0.9, yc + 1, ZP + 5, ZP + 14, M["hole"], c)
+        box(f"C60 RJ45 led {k}", xr + 2, xr + 4, yc - 1.0, yc - 0.6, ZP + 15, ZP + 16.3, M["led_g"], c)
+        text(f"C60 port {k}", f"X1 P{k + 1}", xr + 8, yc - 0.4, ZP + 18.5, 2.0, M["label"], c)
+    box("C60 USB-C", x0 + 42, x0 + 51, yc - 0.6, yc + 1, ZP + 6, ZP + 9.2, M["rj45"], c)
+    box("C60 USB-C mouth", x0 + 43, x0 + 50, yc - 0.7, yc, ZP + 6.6, ZP + 8.6, M["hole"], c)
+    text("C60 usb", "USB-C", x0 + 46.5, yc - 0.4, ZP + 10.5, 1.8, M["label"], c)
+    box("C60 switch slot", x0 + 42, x0 + 51, yc - 0.5, yc, ZP + 14, ZP + 18, M["hole"], c)
+    box("C60 switch knob", x0 + 42.5, x0 + 46, yc - 1.6, yc, ZP + 14.5, ZP + 17.5, M["lever"], c)
+    text("C60 runstop", "RUN  STOP", x0 + 46.5, yc - 0.4, ZP + 19.5, 1.8, M["label"], c)
+    box("C60 option cover", x0 + 58, x0 + 100, yc - 0.5, yc, ZP + 3, ZP + 21, M["body"], c, bevel=0.4)
+    text("C60 option", "OPTION X30", x0 + 79, yc - 0.7, ZP + 11, 2.2, M["label"], c)
     box("C60 microSD slot", x0 + 6, x0 + 18, yc + 2, yc + 6, ZT - 0.2, ZT + 0.3, M["hole"], c)
     pv = "R" if variant == "R" else "T"
-    for key, x in L6.TOP:
+    top, bot = L6.ROWS[pv]
+    for key, x in top:
         plug(key, x0 + BX + x, Z1 - 4, key, c, e * 3, pv)
-    box("X21 lower level", x0 + BX + 139, x0 + BX + 139 + L6.plug_w("X21"), YR - 14 - e * 3, YR - 11 - e * 3, Z1 - 20, Z1 - 13, M["plug"], c)
-    for key, x in L6.BOT:
+    xp, zp = (142, ZB - 6) if pv == "R" else (139, Z1 - 4)
+    box("X21 lower level", x0 + BX + xp, x0 + BX + xp + L6.plug_w("X21"), YR - 14 - e * 3, YR - 11 - e * 3, zp - 16, zp - 9, M["plug"], c)
+    for key, x in bot:
         plug(key, x0 + BX + x, ZB - 6, key, c, e * 3, pv)
     if label:
         for nm, xx, zz in (("L1 N PE" if variant == "R" else "L+ M FE", 11, Z1 - 1.8), ("1M I0.x  2M I1.x", 42, Z1 - 1.8), ("3M I2.x  4M I3.x  5M I4.0-I4.3", 86, Z1 - 1.8),
-                           ("L+ M AI0 AI1", 124, Z1 - 1.8), ("RS-485 / DMX", 149, Z1 - 1.8),
-                           ("1L  2L  3L   Q0.0-Q1.3" if variant == "R" else "1L+  2L+  Q0.0-Q1.3", 42, Z0 + 2.2), ("4L  5L  6L   Q1.4-Q2.7" if variant == "R" else "3L+  Q1.4-Q2.7", 125, Z0 + 2.2)):
+                           *((("5L  6L   Q2.0-Q2.7", 145, Z1 - 1.8), ("1L  2L  3L  4L   Q0.0-Q1.7", 55, Z0 + 2.2), ("L+ M AI0 AI1", 127, Z0 + 2.2), ("RS-485 / DMX", 153, Z0 + 2.2)) if variant == "R" else
+                             (("L+ M AI0 AI1", 124, Z1 - 1.8), ("RS-485 / DMX", 149, Z1 - 1.8), ("1L+  2L+  Q0.0-Q1.3", 42, Z0 + 2.2), ("3L+  Q1.4-Q2.7", 125, Z0 + 2.2)))):
             text(f"C60 term {nm}", nm, x0 + xx, YR - 0.2 - e * 3, zz, 1.7, M["label"], c)
     if flaps:
         box("C60 top flap", x0 + 1, x0 + HW - 1, YF - 26 - e * 3, YF - e * 3, Z1 - 0.5, Z1 + 0.7, M["smoke"], c)
@@ -128,7 +131,7 @@ def board_b60(x0, y, c):
     p = L6.board_b60()
     core = ("U10", "U11", "U12", "U13", "U14/15", "U20", "Y1/Y20", "Y2/C10")
     p.geo += [g for g in L6.CL.board_b().geo if g[0] in core]
-    BC_board("B", p, x0, ZT - 1, y, c)
+    BC_board("B", p, x0, Z1 - 2 - (L6.J_Y - 13), y, c)
 
 
 def shift(col, dx=2.0):
@@ -158,7 +161,9 @@ for o in expl.objects:
 shift(expl)
 
 family = coll("C24 and C60 family")
+old_c, BC.CL.C = BC.CL.C, BC.C      # c60_layout switched the plug table to the C60; this one is a C24
 BC.housing(0, family, "R", flaps=False)
+BC.CL.C = old_c
 housing(BC.HW + 25, family, "R", flaps=False)
 x = BC.HW + 25 + HW + 0.4
 for code in ("LC-DI32", "LC-DQ32", "LC-DMX4"):
@@ -177,11 +182,11 @@ for o in boards.objects:
 shift(boards)
 
 VIEWS = [
-    ("21_c60_hero", hero, (2000 + HW / 2, -HD / 2, -5), (0.26, -0.50, 0.20), 50, None),
-    ("22_c60_front_R_T", pair, (2000 + HW + 15, -HD, 0), (0.0, -1.6, 0.0), 50, (2 * HW + 30) * BM.S * 1.15),
-    ("23_c60_exploded", expl, (2000 + HW / 2, -HD - 10, 0), (0.40, -0.48, 0.22), 50, None),
-    ("24_c24_c60_family", family, (2000 + FAM_W / 2, -HD / 2, 0), (0.20, -0.70, 0.28), 45, None),
-    ("25_c60_boards_rear", boards, (2000 + 180, 8, 0), (0.22, 0.55, 0.20), 50, None),
+    ("21_c60_hero", hero, (2000 + HW / 2, -HD / 2, 12), (0.26, -0.50, 0.20), 50, None),
+    ("22_c60_front_R_T", pair, (2000 + HW + 15, -HD, 16), (0.0, -1.6, 0.0), 50, (2 * HW + 30) * BM.S * 1.15),
+    ("23_c60_exploded", expl, (2000 + HW / 2, -HD - 10, 16), (0.40, -0.48, 0.22), 50, None),
+    ("24_c24_c60_family", family, (2000 + FAM_W / 2, -HD / 2, 14), (0.20, -0.70, 0.28), 45, None),
+    ("25_c60_boards_rear", boards, (2000 + 180, 8, 16), (0.22, 0.55, 0.20), 50, None),
 ]
 
 if __name__ == "__main__":

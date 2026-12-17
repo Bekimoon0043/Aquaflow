@@ -122,7 +122,7 @@ The LC-C60 is the 60-I/O sister of the LC-C24, in the class of a 36-input / 24-o
 - **LC-C60R:** 100-240 V AC supply (IRM-60-24), 24 relay outputs in 6 commons of 4.
 - **LC-C60T:** 24 V DC supply, 4 fast push-pull + 20 high-side transistor outputs.
 
-Both variants have 36 DI in five isolated groups (18 x ISO1212), 2 AI, 2 x Ethernet, RS-485 and DMX, in a 175 x 125 x 95 mm housing with vent slots. Board B60 reuses the LC-C24 CPU circuit and board C is the same part, so one firmware image runs both products. Decisions: D-022. Requirements: HW-131 to HW-140. Risk: R-26.
+Both variants have 36 DI in five isolated groups (18 x ISO1212), 2 AI, 2 x Ethernet, RS-485 and DMX, in a 175 x 158 x 95 mm housing with vent slots. Board B60 reuses the LC-C24 CPU circuit and board C is the same part, so one firmware image runs both products. Decisions: D-022. Requirements: HW-131 to HW-140. Risk: R-26.
 
 | Content | Location |
 |---|---|
@@ -134,9 +134,9 @@ Both variants have 36 DI in five isolated groups (18 x ISO1212), 2 AI, 2 x Ether
 
 **Rebuild from `tools/lcplc/`:** `python c60_schematics.py`, `python c60_layout.py`, `python c60_bom.py`, `python c60_drawings.py` (they write to the folders above by default), then `blender -b --factory-startup --python blender_c60.py -- ../../04_Mechanical_Engineering/CAD renders`, then `python build_pdf_c60.py`.
 
-**Rating at full load with vent slots (CALC, +/-30 % on the internal rise):** C24R 45 degC and C60R 50 degC, up to 2,000 m. C24T 56 degC and C60T 62 degC, up to 3,000 m. Above 2,000 m use the 24 V DC variants (DP-02).
+**Rating at full load with vent slots (CALC, +/-30 % on the internal rise):** C24R 46 degC and C60R 52 degC, up to 2,000 m. C24T 57 degC and C60T 63 degC, up to 3,000 m. Above 2,000 m use the 24 V DC variants (DP-02).
 
-**Open before layout:** 250 V relay tracks on inner layers, to be accepted by the certifier (DP-14), ISO1212 stock, and the parts listed as NOT VERIFIED in RE-10.
+**Open before layout:** ISO1212 stock, and the parts listed as NOT VERIFIED in RE-10.
 
 **Check everything:** `python design_check.py` in `tools/lcplc/` runs all calculations, generators and checks (about 15 s). Results: [05_Engineering_Calcs](05_Engineering_Calcs/), [DECISIONS_PENDING.md](DECISIONS_PENDING.md), stage reports in [release](release/).
 

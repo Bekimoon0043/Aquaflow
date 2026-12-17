@@ -97,7 +97,7 @@ DECISIONS = [
     dict(id="DP-08", title="Relay spacing (C24R and C60R)", why="Finder asks for at least 5 mm between relays (READ). Both boards had 1.6 mm.",
         options=[("A. Keep the spacing, ask Finder about 2 A use, test it", "No cost now; the rating may drop after the test"), ("B. Wider housing or fewer relays per row", "Pitch 10 mm: 24 relays need 240 mm, so C60R grows or needs two rows")],
         rec="A, with the thermal test as the gate.",
-         done="B: 5 mm spacing. C60R: two rows in the same housing width. The C24R also needs two rows (7 + 3). Both fit without a larger housing (calc/relay_fit.py). One new question follows: DP-14."),
+         done="B: 5 mm spacing. C60R: two rows in the same housing width. The C24R also needs two rows (7 + 3). Both fit without a larger housing, but with tracks on inner layers: DP-14 replaced this arrangement."),
     dict(id="DP-09", title="Ethernet jack and board position", why="P1 had no real part. The vertical jack found (Taoglas TMJD4012BENL, -40 to 85 degC) is 17 mm high.",
         options=[("A. Use it; both boards sit 6 mm further back", "No housing size change; taller terminal headers. Price, stock and lifecycle NOT VERIFIED"), ("B. Right-angle jack at the bottom edge", "Takes space from the output terminals")], rec="A.", done="A."),
     dict(id="DP-10", title="Modbus TCP writing is off by default", why="Anyone on the network could switch pumps. Writing must be enabled over LC-Link and only for listed IP addresses.",
@@ -115,7 +115,8 @@ DECISIONS = [
         options=[("A. Keep the two rows and ask the certifier first", "Fee for the question: quote. No layout of board A (R variants) before the answer"),
                  ("B. Taller housing, so that the tracks stay on the outer layers", "About 33 mm more height (CALC); new housing and front cover for both products"),
                  ("C. Back to 1.6 mm spacing in one row", "Against the relay maker's advice and against decision DP-08")],
-        rec="A. Stage 2 (schematics) does not depend on it. Stage 3 (layout of the relay boards) waits for the answer."),
+        rec="A. Stage 2 (schematics) does not depend on it. Stage 3 (layout of the relay boards) waits for the answer.",
+         done="B: 33 mm taller housing (158 mm) for both products. C24R: all relays in one row. C60R: the outputs 5L and 6L move to the top edge, analog and port plugs to the bottom. Every contact track fits on the outer layers (calc/relay_fit.py)."),
 ]
 OPEN = [d for d in DECISIONS if "done" not in d]
 
@@ -137,9 +138,9 @@ def power_html(codes, e, table):
 
 CHANGES = {   # revision history text in the PDFs; details in P2_change_log.md
     "LC-C24": "Release review: correct thermal criterion and ratings, power-fail hold-up, output drivers safe by default, reverse polarity, analog protection, counters and pins (LQFP144), "
-              "ISO1212 inputs, PS1 zone rule, separate power cable for board C, inductive relay ratings, Modbus writing off by default, real RJ45. Stage 1: owner decisions DP-01 to DP-13 applied, relays 5 mm apart in two rows, one driver chip (DRV8844) for the fast outputs, fuses and surge parts chosen. Full list: P2_change_log.md",
+              "ISO1212 inputs, PS1 zone rule, separate power cable for board C, inductive relay ratings, Modbus writing off by default, real RJ45. Stage 1: owner decisions DP-01 to DP-14 applied, relays 5 mm apart, housing 33 mm taller, one driver chip (DRV8844) for the fast outputs, fuses and surge parts chosen. Full list: P2_change_log.md",
     "LC-C60": "Release review: correct thermal criterion and ratings, power-fail hold-up, output drivers safe by default, reverse polarity, analog protection, counters and pins (LQFP144), "
-              "input row re-placed, PS1 zone rule, separate power cable for board C, inductive relay ratings, Modbus writing off by default, real RJ45. Stage 1: owner decisions DP-01 to DP-13 applied, relays 5 mm apart in two rows, one driver chip (DRV8844) for the fast outputs, fuses and surge parts chosen. Full list: P2_change_log.md",
+              "input row re-placed, PS1 zone rule, power cable for board C, relay ratings, Modbus writing off, real RJ45. Stage 1: owner decisions DP-01 to DP-14, relays 5 mm apart, housing 33 mm taller, DRV8844 for the fast outputs, fuses and surge parts. Full list: P2_change_log.md",
 }
 
 

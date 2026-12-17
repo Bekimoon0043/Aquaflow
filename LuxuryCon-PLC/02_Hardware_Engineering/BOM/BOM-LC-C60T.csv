@@ -44,10 +44,10 @@ X11,1,"2-level push-in header + plug, 2 x 9, 3.5 mm",Phoenix Contact DFMC class 
 X14,1,"2-level push-in header + plug, 2 x 12, 3.5 mm",Phoenix Contact DFMC class (ASSUMPTION),Digital inputs 3M-5M,Quote
 X12,1,"Push-in header + plug, 6 pole, 3.5 mm","Phoenix Contact FMC 1,5 class (ASSUMPTION)",Sensor supply + analog inputs,Quote
 X20/X21,1,"2-level push-in header + plug, 2 x 4, 3.5 mm",Phoenix Contact DFMC class (ASSUMPTION),RS-485 + DMX,Quote
-X13/X15,2,"Push-in header + plug, 15 pole, 5.08 mm, 300 V","Phoenix Contact FKC 2,5 class (ASSUMPTION)",Outputs,Quote
 X10,1,"Push-in header + plug, 3 pole, 5.08 mm, 300 V","Phoenix Contact FKC 2,5 class (ASSUMPTION)",Supply,Quote
 R_ID,1,Resistor 1 % (variant ID on J60),various,Board A identifies C60R / C60T,Quote
 C/R,1,Passives board A,various,"Decoupling, filters, dividers",Quote
+X13/X15,2,"Push-in header + plug, 15 pole, 5.08 mm, 300 V","Phoenix Contact FKC 2,5 class (ASSUMPTION)",Outputs,Quote
 F2,1,3403.0173.xx,Schurter,"24 V input fuse UMT 250, 5 A time-lag, SMD 10.1 x 3 mm (calc/fuses.py)",Quote
 D2/D5,2,SMBJ33A + SMBJ26A back to back,Vishay / Littelfuse,"24 V input surge, both polarities",Quote
 U4/Q3,1,LM74700-Q1,TI,"Ideal diode (reverse polarity) + N-MOSFET CSD19533Q5A, 100 V",Quote
@@ -61,7 +61,7 @@ U55-U59,5,TPS274C65,TI,"High-side outputs Q0.4-Q2.7, 0.5 A; SPI chain, PWM <= 1 
 D50+,20,Schottky 60 V 2 A (SS26 class),various,"Freewheel diode, Q0.4-Q2.7",Quote
 D90-D92,3,SMBJ33A,Littelfuse / various,"Surge clamp at 1L+, 2L+ and 3L+",Quote
 U89,1,LMR36006,TI,Field-side 5 V,Quote
-HSG,1,"Housing PC/ABS V-0, 175 x 125 x 95 mm: base, front cover, 2 terminal flaps, slot cover",Prototype: SLS/MJF PA12 or machined; series: injection mould (Quote),Enclosure,Quote
+HSG,1,"Housing PC/ABS V-0, 175 x 158 x 95 mm: base, front cover, 2 terminal flaps, slot cover",Prototype: SLS/MJF PA12 or machined; series: injection mould (Quote),Enclosure,Quote
 LP,1,"Light-pipe array, 67 pipes","TBD (moulded, PC clear)",LED window,Quote
 CLIP,1,DIN rail clip with spring + FE contact,TBD,"Mounting, FE",Quote
 LBL,1,Laser label / pad print,TBD,"Terminal names, MAC, serial, QR",Quote

@@ -31,7 +31,7 @@ def sheet(no, title, module, refs):
 # =====================================================================================
 s = sheet(1, "Block diagram: boards A / B60 / C, isolation barriers, power and signal paths", "LC-C60R / LC-C60T", "Boards A, B60, C (block level)")
 s.rect(40, 70, 1600, 960, dash=True)
-s.t(50, 90, "Housing 175 x 125 x 95 mm, PC/ABS V-0. Board A (IO / power, 171 x 121) behind board B60 (CPU, 171 x 66); board C at the right wall carries LC-BUS.", 12, weight="700")
+s.t(50, 90, "Housing 175 x 158 x 95 mm, PC/ABS V-0. Board A (IO / power, 171 x 154) behind board B60 (CPU, 171 x 66); board C at the right wall carries LC-BUS.", 12, weight="700")
 s.block(70, 120, 300, 150, "Supply X10 (CSC60-02, CSC-03)", [f"C60R: 100-240 V AC -> PS1 {PSU} class", "   (certified module, reinforced isolation)", "C60T: 24 V DC -> reverse + surge + eFuse", "-> +24V_INT, M; 3V3 / 5V bucks (CSC-03)"], "#fde3e0", RED)
 s.block(70, 300, 300, 120, "Sensor supply X12 L+ / M", ["24 V through eFuse U1: 0.3 A (C60R), 0.4 A (C60T)", "short-circuit proof, fault to CPU"])
 s.block(70, 450, 300, 160, "Digital inputs X11 / X14 (CSC60-06)", ["36 inputs in 5 isolated groups 1M-5M", "I0.0-I0.5 fast, to timers", "I0.6-I4.3 to I/O expanders U98 / U99", "18 x ISO1212 (2 ch), no field supply", "sinking inputs (PNP sensors)"], "#fdeee6")
@@ -39,7 +39,7 @@ s.block(70, 640, 300, 100, "Analog inputs X12 (CSC-09)", ["2 x 0-10 V / 0-20 mA,
 s.block(70, 770, 300, 220, "Outputs X13 / X15", ["C60R (CSC60-07): 24 relays Finder 34.51,", "   6 groups of 4 (1L-6L), drivers TPL7407L,", "   coil supply 24V_RLY switched by OUT_EN", "C60T (CSC60-08): Q0.0-Q0.3 fast push-pull,", "   Q0.4-Q2.7 high-side (5 x TPS274C65)", "   isolated field side, EN default LOW", "Contacts / field side isolated from M"], "#fdeee6")
 s.barrier(400, 440, 1000, "FIELD | LOGIC")
 s.block(560, 160, 480, 400, "Board B60: CPU (CSC-04 / 05, shared)", ["Same circuit and parts as LC-C24 board B:", "U10 STM32H563, U11 16 MB QSPI, U12 FRAM, U13 ATECC608C,", "U14 / U15: watchdog, RUN_OK, PFAIL_N -> OUT_EN, U20 switch + 2 x RJ45,", "USB-C, microSD, RUN / STOP, option slot X30.", "", "Difference: 171 mm wide; 67 LED positions (6 status, 36 DI,", "24 DQ, AI fault) driven by 5 x TLC5925 (CSC60-11).", "", "Runs the same LC runtime and show player as the C24:", "one firmware image, variant read from board A ID resistor."], "#e7f0f8", BLU)
-s.block(560, 600, 480, 150, "Ports X20 / X21 (CSC-10, shared)", ["U60 isolated RS-485: Modbus RTU", "U61 isolated RS-485: DMX512-A / RDM", "Moved to the top terminal row on the C60"], "#fdeee6")
+s.block(560, 600, 480, 150, "Ports X20 / X21 (CSC-10, shared)", ["U60 isolated RS-485: Modbus RTU", "U61 isolated RS-485: DMX512-A / RDM", "C60R: bottom right; C60T: top terminal row"], "#fdeee6")
 s.block(1120, 160, 470, 200, "Board C: LC-BUS (CSC-10, shared)", ["J40 2 x 6 header, right wall", "U70 TCAN1462 CAN FD", "24V_SYS feed: eFuse U2 (C60R 0.25 A / C60T 1.8 A)", "-> up to 8 LC-PLC modules (LCP-DP-001)"], "#e7f0f8", BLU)
 s.block(1120, 400, 470, 150, "Ethernet (CSC-05, shared)", ["X1 P1 / P2: 10/100, internal switch", "LC-Link (AquaFlow, TLS), Modbus TCP,", "Art-Net / sACN in, NTP, HTTP diagnostics"], "#e7f0f8", BLU)
 s.arrow(370, 195, 560, 250, "+24V_INT, 3V3, 5V")
@@ -134,8 +134,8 @@ s.w((780, 260), (860, 260)); s.w((860, 260), (900, 230)); s.w((900, 260), (980, 
 s.t(880, 216, "K1 contact (NO)", 11, "middle", "700")
 s.w((780, 260), (780, 400)); s.w((980, 260), (1100, 260))
 s.net(1100, 260, "Q0.0 -> X13", "r"); s.net(780, 400, "1L (common, group 1)", "r")
-s.conn(1300, 120, "X13", "5.08 mm, 15 pole, 300 V", C.TERMINALS["X13"]["R"], "r")
-s.conn(1500, 120, "X15", "5.08 mm, 15 pole, 300 V", C.TERMINALS["X15"]["R"], "r")
+s.conn(1300, 120, "X13", "5.08 mm, 20 pole, 300 V", C.TERMINALS["X13"]["R"], "r")
+s.conn(1500, 120, "X15", "5.08 mm, 10 pole, 300 V", C.TERMINALS["X15"]["R"], "r")
 s.t(780, 470, "Groups: 1L Q0.0-Q0.3, 2L Q0.4-Q0.7, 3L Q1.0-Q1.3, 4L Q1.4-Q1.7, 5L Q2.0-Q2.3, 6L Q2.4-Q2.7.", 10)
 s.t(780, 486, "Group to group: basic, 250 V. RC snubber at AC coils, diode at every DC coil (required).", 10)
 s.note(160, 640, [
@@ -144,7 +144,7 @@ s.note(160, 640, [
     f"Heat: coils {24 * C.PT.COIL:.1f} W, contacts {24 * C.PT.CONTACT:.1f} W (CALC). 5 mm between relays as Finder asks (DP-08).",
     "Coil supply 24V_RLY switched off by OUT_EN (CSC60-02); OUT_EN low also disables the 74HC595 (OE high): two separate off paths.",
     "Creepage: >= 8 mm contact nets to logic, slot under each relay row; 3 mm + slot between groups.",
-    "Two rows of 16 and 8 relays, pitch 10 mm (PCB-C60R-A). Contact tracks of K17-K24 on inner layers: certifier question (DP-14).",
+    "K1-K16 (1L-4L) face X13 at the bottom, K17-K24 (5L, 6L) face X15 on the top edge (PCB-C60R-A). Contact tracks on the two outer layers only (DP-14).",
     "Pumps and large valves: relay drives a contactor coil or a pump starter, never the pump directly.",
 ], 1000)
 

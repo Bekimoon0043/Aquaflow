@@ -67,17 +67,18 @@ def outline():
     fx, fy = 120, 150
     d.t(fx, fy - 40, "FRONT VIEW", 14, weight="700")
     d.r(fx, fy, HW * k, HH * k, fill="#eef1f3")
-    zt, zb = (HH / 2 - 37) * k, (HH / 2 + 35) * k
+    zt, zb = 25.5 * k, (HH - 27.5) * k      # centre panel between the terminal recesses
+    zr = HH - C.RAIL_UP                  # rail centre from the top
     d.r(fx + 2, fy + zt, HW * k - 4, zb - zt, fill="#d9dee2")
     d.r(fx + 3 * k, fy + 4 * k, C.TERMINALS and 18.8 * k, 11 * k, fill="#c4c9cd"); d.t(fx + 12 * k, fy + 11 * k, "X10", 11, "middle", "700")
     d.r(fx + 32 * k, fy + 4 * k, 31.6 * k, 11 * k, fill="#c4c9cd"); d.t(fx + 48 * k, fy + 11 * k, "X11 (2 levels)", 11, "middle", "700")
     d.r(fx + 68 * k, fy + 4 * k, 24.6 * k, 11 * k, fill="#c4c9cd"); d.t(fx + 80 * k, fy + 11 * k, "X12", 11, "middle", "700")
     d.r(fx + 3 * k, fy + (HH - 15) * k, 69.6 * k, 11 * k, fill="#c4c9cd"); d.t(fx + 38 * k, fy + (HH - 8) * k, "X13", 11, "middle", "700")
     d.r(fx + 78 * k, fy + (HH - 15) * k, 17.6 * k, 11 * k, fill="#c4c9cd"); d.t(fx + 87 * k, fy + (HH - 8) * k, "X20/21", 10, "middle", "700")
-    d.r(fx + 4 * k, fy + (HH / 2 + 35 - 17) * k, 16 * k, 14 * k, fill="#aab"); d.t(fx + 12 * k, fy + (HH / 2 + 35 - 9) * k, "P1", 10, "middle")
-    d.r(fx + 22 * k, fy + (HH / 2 + 35 - 17) * k, 16 * k, 14 * k, fill="#aab"); d.t(fx + 30 * k, fy + (HH / 2 + 35 - 9) * k, "P2", 10, "middle")
-    d.r(fx + 5 * k, fy + (HH / 2 - 37 + 21) * k, (HW - 10) * k, 12 * k, fill="#333"); d.t(fx + HW / 2 * k, fy + (HH / 2 - 37 + 28) * k, "LED window", 11, "middle", color="#fff")
-    d.r(fx + 58 * k, fy + (HH / 2 + 35 - 21) * k, 42 * k, 18 * k, fill="#c9ced3"); d.t(fx + 79 * k, fy + (HH / 2 + 35 - 11) * k, "Option X30", 10, "middle")
+    d.r(fx + 4 * k, fy + (97.5 - 17) * k, 16 * k, 14 * k, fill="#aab"); d.t(fx + 12 * k, fy + (97.5 - 9) * k, "P1", 10, "middle")
+    d.r(fx + 22 * k, fy + (97.5 - 17) * k, 16 * k, 14 * k, fill="#aab"); d.t(fx + 30 * k, fy + (97.5 - 9) * k, "P2", 10, "middle")
+    d.r(fx + 5 * k, fy + (25.5 + 21) * k, (HW - 10) * k, 12 * k, fill="#333"); d.t(fx + HW / 2 * k, fy + (25.5 + 28) * k, "LED window", 11, "middle", color="#fff")
+    d.r(fx + 58 * k, fy + (97.5 - 21) * k, 42 * k, 18 * k, fill="#c9ced3"); d.t(fx + 79 * k, fy + (97.5 - 11) * k, "Option X30", 10, "middle")
     d.dim(fx, fy + HH * k, fx + HW * k, 0, f"{HW:g}", off=40)
     d.dim(fx, fy, 0, fy + HH * k, f"{HH:g}", off=-40, vertical=True)
     d.t(fx, fy + HH * k + 80, "Terminal covers (smoked, hinged) not shown. Wire entry from the front.", 11)
@@ -88,16 +89,16 @@ def outline():
     d.r(sx + (HD - 16) * k, sy + zt, 16 * k, zb - zt, fill="#d9dee2")
     d.r(sx + (HD - 16) * k, sy + 2 * k, 2 * k, 14 * k, fill="#c4c9cd")
     d.r(sx + 3 * k, sy + (HH - 26) * k, 10 * k, 16 * k, fill="#555"); d.t(sx + 16 * k, sy + (HH - 16) * k, "J40 LC-BUS (U-connector)", 11)
-    d.r(sx - 7.5 * k, sy + (HH / 2 - 17.5) * k, 7.5 * k, 35 * k, fill="#bbb", dash="4 3"); d.t(sx - 10 * k, sy + (HH / 2 + 22) * k, "TS35 rail", 11, "end")
+    d.r(sx - 7.5 * k, sy + (zr - 17.5) * k, 7.5 * k, 35 * k, fill="#bbb", dash="4 3"); d.t(sx - 10 * k, sy + (zr + 22) * k, "TS35 rail", 11, "end")
     d.dim(sx, sy + HH * k, sx + HD * k, 0, f"{HD:g} (rail face to front)", off=40)
     d.dim(sx + HD * k, sy, 0, sy + HH * k, "", off=30, vertical=True)
-    d.l((sx, sy + HH / 2 * k), (sx + HD * k + 20, sy + HH / 2 * k), dash="10 4 2 4", sw=1)
-    d.t(sx + HD * k + 24, sy + HH / 2 * k + 4, "rail centre", 11)
+    d.l((sx, sy + zr * k), (sx + HD * k + 20, sy + zr * k), dash="10 4 2 4", sw=1)
+    d.t(sx + HD * k + 24, sy + zr * k + 4, "rail centre", 11)
     # mounting / clearance
     mx, my = 120, 820
     d.t(mx, my, "MOUNTING AND CLEARANCES (PROPOSED)", 14, weight="700")
     lines = [
-        f"DIN rail {C.HOUSING['rail']}; or panel: 2 x M4 screw lugs on the rail axis, 135 mm apart (pull-out lugs, top and bottom).",
+        f"DIN rail {C.HOUSING['rail']}; or panel: 2 x M4 screw lugs on the rail axis, 168 mm apart (pull-out lugs, top and bottom).",
         "Ventilation slots in the top and bottom walls (DP-01). Keep 25 mm free above and below; 0 mm left and right (LC-BUS modules attach on the right).",
         "Front: 35 mm free in front of the terminal covers for wiring; 70 mm with Ethernet plugs fitted.",
         f"Ambient: {C.HOUSING['ambient']}.",

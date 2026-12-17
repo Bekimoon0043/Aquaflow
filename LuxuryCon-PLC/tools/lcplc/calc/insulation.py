@@ -30,6 +30,8 @@ GAPS = [  # product, pair, body gap, centre distance between the nearest live ma
     ("C60", "X10 (N) to X11 (first pole)", 24 - (1 + 18.84), pole(24, 3.5, 9, 0) - pole(1, 5.08, 3, 1)),
     ("C24", "X10 (N) to X11 (first pole)", 30 - (1 + 18.84), pole(30, 3.5, 8, 0) - pole(1, 5.08, 3, 1)),
     ("C24", "X13 (Q1.1) to X20/21 (D+)", 76 - (1 + 69.64), pole(76, 3.5, 4, 0) - pole(1, 5.08, 13, 12)),
+    ("C60R", "X13 (Q1.7) to X12 (L+)", 113 - (1 + 105.2), pole(113, 3.5, 6, 0) - pole(1, 5.08, 20, 19)),
+    ("C60R", "X14 (FE) to X15 (5L)", 115.6 - (60.5 + 45.6), pole(115.6, 5.08, 10, 0) - pole(60.5, 3.5, 12, 11)),
 ]
 PAD = 2.2      # pad allowance, both sides together, mm
 
@@ -46,17 +48,17 @@ def barrier(v, ovc, kind, alt):
 
 if __name__ == "__main__":
     import relay_fit as RF
-    r = {c: RF.study(a, b) for c, (a, b) in (("C24R", RF.P24), ("C60R", RF.P60))}
-    rc = min(x["d"] for x in r.values())
-    lv = min(x["dp"] for x in r.values())
+    r = RF.distances()
+    rc = min(x["coil"][0] for x in r.values())
+    lv = min(x["lv"][0] for x in r.values())
     # name, between, working voltage (V AC), OVC, insulation, altitude, design value (mm), source, test type, test routine
     B = [
         ("Mains to 24 V side, circuit board", "X10 L1, N and the PS1 band", 264, "III", "reinforced", 2000, 8.0, "PS1 zone rule, 8 mm band", "3,000 V AC, 60 s", "3,000 V AC, 2 s"),
         ("Mains to 24 V side, terminals", "X10 to X11", 264, "III", "reinforced", 2000, min(c - PAD for _, b, _, c in GAPS if b.startswith("X10")), "Copper to copper on the board", "with the first", "with the first"),
         ("L1 to N", "X10, F1, RV1", 264, "III", "basic", 2000, 3.0, "Layout rule", "with impulse test only", "-"),
         ("Mains to FE / PE", "X10 PE, clip", 264, "III", "basic", 2000, 3.0, "Layout rule", "1,500 V AC, 60 s", "1,500 V AC, 2 s"),
-        ("Relay contact to coil, pins", "K1-K24", 250, "III", "reinforced", 2000, rc, "relay_fit.md", "3,000 V AC, 60 s", "3,000 V AC, 2 s"),
-        ("Relay contact to other low-voltage parts", "Contact pins to the nearest part", 250, "III", "reinforced", 2000, lv, "relay_fit.md", "with the line above", "with the line above"),
+        ("Relay contact copper to coil pins", "K1-K24", 250, "III", "reinforced", 2000, rc, "relay_fit.md", "3,000 V AC, 60 s", "3,000 V AC, 2 s"),
+        ("Relay contact to other low-voltage parts", "Contact area to the nearest copper", 250, "III", "reinforced", 2000, lv, "relay_fit.md", "with the line above", "with the line above"),
         ("Relay group to group", "1L, 2L, ... 6L", 250, "III", "basic", 2000, 3.0, "Layout rule, plus slot", "1,500 V AC, 60 s", "1,500 V AC, 2 s"),
         ("Digital input group to logic and to other groups", "1M-5M, M", 30, "II", "functional", 3000, 3.7, "ISO1212 body, 3.7 mm (READ); groups 4 mm or more", "500 V AC, 60 s", "500 V AC, 2 s"),
         ("Transistor field side to logic", "X13 M, 1L+ ... 3L+ to M", 30, "II", "functional", 3000, 4.0, "Isolation gap", "500 V AC, 60 s", "500 V AC, 2 s"),
@@ -70,7 +72,7 @@ if __name__ == "__main__":
         bad += not ok
         tb.append([n, w, f"{v}", o, k, f"{alt:,}", f"{ALT_T[alt]:g}", f"{c:.1f}", f"{e:.1f}", f"{d:.1f}", src, "OK" if ok else "**TOO SMALL**", tt, tr])
     rows = [[a, b, f"{g:.1f}", f"{c:.1f}", f"{c - PAD:.1f}", f"{need():.1f}", "OK on the board" if c - PAD >= need() else "TOO SMALL"] for a, b, g, c in GAPS]
-    body = f"""**Result: {len(B) - bad} of {len(B)} barriers have enough distance, measured in the plans or set as a layout rule. One question stays open for the certifier: the relay tracks on inner layers (below).**
+    body = f"""**Result: {len(B) - bad} of {len(B)} barriers have enough distance, measured in the plans or set as a layout rule.**
 
 ## Basis
 
@@ -85,10 +87,10 @@ if __name__ == "__main__":
 
 """ + K.table(["Barrier", "Between", "Working voltage (V)", "OVC", "Insulation", "Altitude (m)", "Factor", "Clearance needed (mm)", "Creepage needed (mm)", "Design (mm)", "Where", "Result", "Type test", "Every unit"], tb) + f"""
 
-## Open: relay tracks on inner layers
+## Relay tracks: solved by the taller housing (DP-14 B)
 
-The contact tracks of the second relay row pass between coil pins of the first row on inner layers, {RF.INNER:g} mm from the pads. Inside the board there is no air and no surface, so the rule for solid insulation should apply. TI reports 0.4 mm for 300 V circuits in IEC 61010-1 (EXTRACT).
-But another TI example (SLUAAR5 p.10, READ) keeps the full 5.5 mm on inner layers as well. With that stricter reading this routing is **not possible**, because {RF.INNER:g} mm is less than 5.5 mm. **Ask the certifier before the layout starts.** The fallback is in relay_fit.md.
+All contact tracks run on the two outer layers, inside contact areas that keep {need():.1f} mm or more to every coil pin and to all low-voltage copper (relay_fit.md). Where a front and a rear track cross, the full board thickness is between them.
+No 250 V copper is on an inner layer, so the question about insulation inside the board does not come up.
 
 ## Terminal gaps
 
@@ -96,7 +98,7 @@ Requirement used: the larger of clearance {CLR_R['OVC III']} mm x {ALT_F} (3,000
 
 """ + K.table(["Product", "Pair", "Gap between bodies (mm)", "Pole centre to pole centre (mm)", "Copper to copper (mm)", "Needed (mm)", "Result"], rows) + """
 
-**Field wiring:** the gap between the plug bodies (4.2 to 5.4 mm) is smaller than the requirement. A loose strand or a bent wire can cross it. The housing therefore needs an insulating rib between the two plug recesses,
+**Field wiring:** the gap between some plug bodies (4.2 to 5.4 mm) is smaller than the requirement. A loose strand or a bent wire can cross it. The housing therefore needs an insulating rib between every mains or relay plug and its 3.5 mm neighbour,
 at least 3 mm above the plugs, and the same rib in the terminal cover. This goes to the housing drawing in Stage 3 and to the certifier.
 
 **PS1 zone rule (replaces "no copper under PS1"):**

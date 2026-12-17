@@ -22,6 +22,7 @@ import led as LD  # noqa: E402
 import power_thermal as PT  # noqa: E402
 
 REV = "P2"
+RAIL_UP = 62.5     # mm, rail centre above the lower housing edge: as the LC-PLC modules, so LC-BUS fits
 DATE = "2026-12-17"
 DOC_ID = "LCP-DP-002"
 
@@ -38,7 +39,7 @@ VARIANTS = [
 # ------------------------------------------------------------------ housing
 HOUSING = {
     "width": 105.0,   # = 3 x 35 mm module pitch
-    "height": 125.0,  # same as the LC-PLC modules (F.HOUSING)
+    "height": 158.0,  # DP-14 B: 33 mm taller than the LC-PLC modules (125 mm), all of it above the rail
     "depth": 95.0,    # rail face to front face; plugs sit in recesses, no projection
     "material": "PC/ABS UL 94 V-0, dark anthracite, two shells + hinged terminal covers + option-slot cover. "
                 "Prototypes: SLS/MJF PA12 or machined; series: injection mould (tool cost: Quote)",
@@ -51,7 +52,7 @@ HOUSING = {
 }
 
 BOARDS = {
-    "A": {"name": "IO / power board", "size": (101.0, 121.0), "layers": 4,
+    "A": {"name": "IO / power board", "size": (101.0, 154.0), "layers": 4,
           "content": "Supply, inputs, outputs, analog inputs, RS-485/DMX ports, terminal headers on the top and bottom edges"},
     "B": {"name": "CPU board", "size": (101.0, 66.0), "layers": 6,
           "content": "STM32H563, Ethernet switch and 2 x RJ45, memory, USB-C, microSD, LEDs, RUN/STOP switch, option slot"},
@@ -153,7 +154,7 @@ BENCH = [  # Siemens values READ in RE-07 (System Manual V2.7 and SR20/ST20 data
     ("Clock backup", "7 days (super capacitor); 1 year with SB BA01 (uses the slot)", "Target >= 7 days (part TBD; 1 F supercap only about 2.8 days, RE-08); years with OB-BAT (option slot)"),
     ("Speed", "0.15 us per bit instruction", "Bytecode: not comparable 1:1; target 10 ms scan with 50 % reserve (trial M1-09)"),
     ("Expansion", "6 modules + 1 signal board; 1400 mA at 5 V budget", "8 LC-PLC modules (32-channel DI/DQ, DMX4 ...) + 1 option board; more with LC-PS"),
-    ("Size", "90 x 100 x 81 mm, 367 g", "105 x 125 x 95 mm (larger: 25 % more I/O, 2 RJ45, mains module, terminal covers)"),
+    ("Size", "90 x 100 x 81 mm, 367 g", "105 x 158 x 95 mm (larger: 25 % more I/O, 2 RJ45, mains module, 5 mm between relays, terminal covers)"),
     ("Programming", "STEP 7-Micro/WIN SMART (LAD, FBD, STL)", "AquaFlow / LC Studio: fountain editor + Structured Text, later Ladder"),
     ("Lighting", "No DMX, Art-Net or sACN", "DMX out, Art-Net / sACN in, AquaFlow shows stored and played in the controller"),
     ("Certification", "CE, UKCA (manual); UL not verified", "None yet. CE planned, UL later. Siemens is clearly ahead here"),

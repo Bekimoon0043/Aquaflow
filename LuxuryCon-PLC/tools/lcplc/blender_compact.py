@@ -39,8 +39,9 @@ M["panel"] = mat("Front panel graphite", (0.07, 0.075, 0.085), 0.0, 0.65)
 M["blue"] = mat("LED blue", (0.1, 0.3, 0.9), 0.0, 0.3, emit=(0.1, 0.3, 1.0))
 
 HW, HH, HD = C.HOUSING["width"], C.HOUSING["height"], C.HOUSING["depth"]
-Z0, Z1 = -HH / 2, HH / 2
-ZT, ZB = 37.0, -35.0          # top / bottom of the centre panel
+Z0, Z1 = -C.RAIL_UP, HH - C.RAIL_UP      # rail centre at Z = 0, as the modules
+ZT, ZB = Z1 - 25.5, Z0 + 27.5  # top / bottom of the centre panel
+ZP = ZT - 72                  # lower edge of the CPU board area (ports)
 YR = -HD + 15                 # recessed terminal face
 YF = -HD                      # centre panel face
 BX = 2.0                      # board A x offset in the housing
@@ -52,7 +53,7 @@ def plug(name, x0, z_top, key, c, explode=0.0, variant="R"):
     lv = t.get("levels", 1)
     pins = t.get(variant, t["R"])
     per = len(pins) // lv
-    w = CL.plug_w(key)
+    w = CL.plug_w(key, variant)
     zh = 6.5 * lv + 3
     y1 = YR - explode
     y0 = y1 - 11 - 3 * (lv - 1)
@@ -103,18 +104,18 @@ def housing(x0, c, variant="R", explode=0.0, flaps=True, label=True):
     # Ethernet, USB-C, switch, option slot cover
     for k in range(2):
         xr = x0 + 4 + k * 18
-        box(f"C24 RJ45 frame {k}", xr, xr + 16, yc - 0.8, yc + 2, ZB + 3, ZB + 17, M["rj45"], c)
-        box(f"C24 RJ45 mouth {k}", xr + 2, xr + 14, yc - 0.9, yc + 1, ZB + 5, ZB + 14, M["hole"], c)
-        box(f"C24 RJ45 led {k}", xr + 2, xr + 4, yc - 1.0, yc - 0.6, ZB + 15, ZB + 16.3, M["led_g"], c)
-        text(f"C24 port {k}", f"X1 P{k + 1}", xr + 8, yc - 0.4, ZB + 18.5, 2.0, M["label"], c)
-    box("C24 USB-C", x0 + 42, x0 + 51, yc - 0.6, yc + 1, ZB + 6, ZB + 9.2, M["rj45"], c)
-    box("C24 USB-C mouth", x0 + 43, x0 + 50, yc - 0.7, yc, ZB + 6.6, ZB + 8.6, M["hole"], c)
-    text("C24 usb", "USB-C", x0 + 46.5, yc - 0.4, ZB + 10.5, 1.8, M["label"], c)
-    box("C24 switch slot", x0 + 42, x0 + 51, yc - 0.5, yc, ZB + 14, ZB + 18, M["hole"], c)
-    box("C24 switch knob", x0 + 42.5, x0 + 46, yc - 1.6, yc, ZB + 14.5, ZB + 17.5, M["lever"], c)
-    text("C24 runstop", "RUN  STOP", x0 + 46.5, yc - 0.4, ZB + 19.5, 1.8, M["label"], c)
-    box("C24 option cover", x0 + 58, x0 + HW - 5, yc - 0.5, yc, ZB + 3, ZB + 21, M["body"], c, bevel=0.4)
-    text("C24 option", "OPTION X30", x0 + (58 + HW - 5) / 2, yc - 0.7, ZB + 11, 2.2, M["label"], c)
+        box(f"C24 RJ45 frame {k}", xr, xr + 16, yc - 0.8, yc + 2, ZP + 3, ZP + 17, M["rj45"], c)
+        box(f"C24 RJ45 mouth {k}", xr + 2, xr + 14, yc - 0.9, yc + 1, ZP + 5, ZP + 14, M["hole"], c)
+        box(f"C24 RJ45 led {k}", xr + 2, xr + 4, yc - 1.0, yc - 0.6, ZP + 15, ZP + 16.3, M["led_g"], c)
+        text(f"C24 port {k}", f"X1 P{k + 1}", xr + 8, yc - 0.4, ZP + 18.5, 2.0, M["label"], c)
+    box("C24 USB-C", x0 + 42, x0 + 51, yc - 0.6, yc + 1, ZP + 6, ZP + 9.2, M["rj45"], c)
+    box("C24 USB-C mouth", x0 + 43, x0 + 50, yc - 0.7, yc, ZP + 6.6, ZP + 8.6, M["hole"], c)
+    text("C24 usb", "USB-C", x0 + 46.5, yc - 0.4, ZP + 10.5, 1.8, M["label"], c)
+    box("C24 switch slot", x0 + 42, x0 + 51, yc - 0.5, yc, ZP + 14, ZP + 18, M["hole"], c)
+    box("C24 switch knob", x0 + 42.5, x0 + 46, yc - 1.6, yc, ZP + 14.5, ZP + 17.5, M["lever"], c)
+    text("C24 runstop", "RUN  STOP", x0 + 46.5, yc - 0.4, ZP + 19.5, 1.8, M["label"], c)
+    box("C24 option cover", x0 + 58, x0 + HW - 5, yc - 0.5, yc, ZP + 3, ZP + 21, M["body"], c, bevel=0.4)
+    text("C24 option", "OPTION X30", x0 + (58 + HW - 5) / 2, yc - 0.7, ZP + 11, 2.2, M["label"], c)
     # microSD slot at the top edge of the centre panel (behind the top flap)
     box("C24 microSD slot", x0 + 6, x0 + 18, yc + 2, yc + 6, ZT - 0.2, ZT + 0.3, M["hole"], c)
     # terminal plugs: top row X10 X11 X12, bottom row X13 X20/21
@@ -176,7 +177,7 @@ def board_a(x0, y, c, variant="R"):
 
 
 def board_b(x0, y, c):
-    board_from_plan("B", CL.board_b(), x0, ZT - 1, y, c)
+    board_from_plan("B", CL.board_b(), x0, Z1 - 2 - (CL.J_Y - 13), y, c)
 
 
 # ------------------------------------------------------------------ scenes
@@ -228,12 +229,12 @@ for o in boards.objects:
     o.location.x += 2.0
 
 VIEWS = [
-    ("11_c24_hero", hero, (2000 + HW / 2, -HD / 2, -5), (0.22, -0.40, 0.17), 50, None),
-    ("12_c24_front_R_T", pair, (2000 + HW + 15, -HD, 0), (0.0, -1.2, 0.0), 50, (2 * HW + 30) * BM.S * 1.18),
-    ("13_c24_exploded", expl, (2000 + HW / 2, -HD - 10, 0), (0.32, -0.38, 0.18), 50, None),
-    ("14_c24_with_modules", system, (2000 + SYS_W / 2, -HD / 2, 0), (0.16, -0.52, 0.22), 45, None),
-    ("15_c24_boards_rear", boards, (2000 + 110, 8, 0), (0.16, 0.40, 0.16), 50, None),
-    ("16_c24_right_side", hero, (2000 + HW, -HD / 2, -10), (0.40, 0.12, 0.12), 50, None),
+    ("11_c24_hero", hero, (2000 + HW / 2, -HD / 2, 12), (0.25, -0.46, 0.20), 50, None),
+    ("12_c24_front_R_T", pair, (2000 + HW + 15, -HD, 16), (0.0, -1.2, 0.0), 50, (2 * HW + 30) * BM.S * 1.18),
+    ("13_c24_exploded", expl, (2000 + HW / 2, -HD - 10, 16), (0.36, -0.43, 0.20), 50, None),
+    ("14_c24_with_modules", system, (2000 + SYS_W / 2, -HD / 2, 14), (0.16, -0.52, 0.22), 45, None),
+    ("15_c24_boards_rear", boards, (2000 + 110, 8, 16), (0.18, 0.45, 0.18), 50, None),
+    ("16_c24_right_side", hero, (2000 + HW, -HD / 2, 10), (0.45, 0.14, 0.14), 50, None),
 ]
 
 if __name__ == "__main__":

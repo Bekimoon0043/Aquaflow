@@ -41,7 +41,6 @@ def io_common():
         L("X14", 1, "2-level push-in header + plug, 2 x 12, 3.5 mm", "Digital inputs 3M-5M", "Phoenix Contact DFMC class (ASSUMPTION)"),
         L("X12", 1, "Push-in header + plug, 6 pole, 3.5 mm", "Sensor supply + analog inputs", "Phoenix Contact FMC 1,5 class (ASSUMPTION)"),
         L("X20/X21", 1, "2-level push-in header + plug, 2 x 4, 3.5 mm", "RS-485 + DMX", "Phoenix Contact DFMC class (ASSUMPTION)"),
-        L("X13/X15", 2, "Push-in header + plug, 15 pole, 5.08 mm, 300 V", "Outputs", "Phoenix Contact FKC 2,5 class (ASSUMPTION)"),
         L("X10", 1, "Push-in header + plug, 3 pole, 5.08 mm, 300 V", "Supply", "Phoenix Contact FKC 2,5 class (ASSUMPTION)"),
         L("R_ID", 1, "Resistor 1 % (variant ID on J60)", "Board A identifies C60R / C60T", "various"),
         L("C/R", 1, "Passives board A", "Decoupling, filters, dividers", "various"),
@@ -50,7 +49,7 @@ def io_common():
 
 def mech():
     rows = CB.mech()
-    rows[0] = L("HSG", 1, "Housing PC/ABS V-0, 175 x 125 x 95 mm: base, front cover, 2 terminal flaps, slot cover", "Enclosure",
+    rows[0] = L("HSG", 1, "Housing PC/ABS V-0, 175 x 158 x 95 mm: base, front cover, 2 terminal flaps, slot cover", "Enclosure",
                 "Prototype: SLS/MJF PA12 or machined; series: injection mould (Quote)")
     rows[1] = L("LP", 1, "Light-pipe array, 67 pipes", "LED window", "TBD (moulded, PC clear)")
     rows[4] = L("SCR", 8, "Self-tapping screws for plastic, 2.5 mm", "Board fixing", "various")
@@ -61,6 +60,8 @@ def bom(code):
     rows = cpu_board() + CB.bus_board() + io_common()
     if code == "LC-C60R":
         rows += [
+            L("X13", 1, "Push-in header + plug, 20 pole, 5.08 mm, 300 V", "Outputs Q0.0-Q1.7 (bottom edge)", "Phoenix Contact FKC 2,5 class (ASSUMPTION)"),
+            L("X15", 1, "Push-in header + plug, 10 pole, 5.08 mm, 300 V", "Outputs Q2.0-Q2.7 (top edge)", "Phoenix Contact FKC 2,5 class (ASSUMPTION)"),
             L("PS1", 1, C.POWER["psu"], "AC/DC module 85-264 V AC -> 24 V 60 W, 45 W at 60 degC air at the module, 2,000 m (READ), 87 x 52 x 29.5 mm", "MEAN WELL", "15.40 (1) USD, Digi-Key 2026-12-16 (EXTRACT, RE-09)"),
             L("F1", 1, "3403.0171.xx", "Mains fuse UMT 250, 3.15 A time-lag, 200 A breaking capacity (calc/fuses.py)"),
             L("RV1", 1, "B72214S0271K101 (S14K275)", "Mains surge varistor, 15.5 x 5 mm, 18.5 mm high"),
@@ -75,6 +76,7 @@ def bom(code):
         ]
     else:
         rows += [
+            L("X13/X15", 2, "Push-in header + plug, 15 pole, 5.08 mm, 300 V", "Outputs", "Phoenix Contact FKC 2,5 class (ASSUMPTION)"),
             *CB.dc_input_and_isolators(),
             L("U55-U59", 5, "TPS274C65", "High-side outputs Q0.4-Q2.7, 0.5 A; SPI chain, PWM <= 1 kHz (RE-08)"),
             L("D50+", 20, "Schottky 60 V 2 A (SS26 class)", "Freewheel diode, Q0.4-Q2.7", "various"),

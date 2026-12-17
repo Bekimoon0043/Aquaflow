@@ -61,7 +61,7 @@ U58,1,ISO7741FDBQR,TI,"Isolator for U56: 2 inputs + DIA_EN, fault back; default 
 D50+,6,Schottky 60 V 2 A (SS26 class),various,"Freewheel diode, Q0.4-Q1.1",Quote
 D90/D91,2,SMBJ33A,Littelfuse / various,Surge clamp at 1L+ and 2L+,Quote
 U57,1,LMR36006,TI,Field-side 5 V,Quote
-HSG,1,"Housing PC/ABS V-0, 105 x 125 x 95 mm: base, front cover, 2 terminal flaps, slot cover",Prototype: SLS/MJF PA12 or machined; series: injection mould (Quote),Enclosure,Quote
+HSG,1,"Housing PC/ABS V-0, 105 x 158 x 95 mm: base, front cover, 2 terminal flaps, slot cover",Prototype: SLS/MJF PA12 or machined; series: injection mould (Quote),Enclosure,Quote
 LP,1,"Light-pipe array, 31 pipes","TBD (moulded, PC clear)",LED window,Quote
 CLIP,1,DIN rail clip with spring + FE contact,TBD,"Mounting, FE",Quote
 LBL,1,Laser label / pad print,TBD,"Terminal names, MAC, serial, QR",Quote

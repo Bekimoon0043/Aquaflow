@@ -256,14 +256,14 @@ def compliance():
             ["EMC", "IEC 61000-6-2 / 6-4 (industrial), IEC 61131-2 levels", "TBD"],
             ["Market", "CE first; UL / cULus later", "TBD"], ["Materials", "RoHS, REACH; UL 94 V-0 housing", "PROPOSED"]]
     open_items = '''<ol class="note">
-<li>Relay tracks of K17-K24 on inner layers: the certifier must accept this before layout (DP-14).</li>
+<li>Housing 158 mm high (DP-14 B): new mould and front cover for the family; quote. The C60R has its outputs 5L and 6L on the top edge.</li>
 <li>F1 breaks 200 A at 250 V AC (READ): the manual must ask for a breaker of 10 A or less upstream.</li>
 <li>PS1 IRM-60-24: efficiency at 115 V AC and acceptance of its approvals in a 61010-2-201 product (RE-09).</li>
 <li>ISO1212DBQR stock: 0 at Digi-Key on 2026-12-16; ISO1211 x 36 is the fallback with a different footprint.</li>
 <li>C60T drivers: TPS274C65 x 5 kept (stock); VNI8200XP x 3 matches 3 groups of 8 but was not orderable on 2026-12-16 (RE-09).</li>
 <li>Vent slot pattern (2,500 mm2 at the top and at the bottom in the calculation) and airflow: with the mould maker.</li>
-<li>C60R board A: distance from the AC pin of PS1 to the coil pin of K1 is about 6.8 mm against 6.3 mm needed; the -V pin of PS1 is about 1 mm from J61. Layout must keep both (Stage 3).</li>
-<li>Housing: insulating rib between X10 and X11 (4.2 mm between the plug bodies, calc/insulation.py).</li>
+<li>C60R board A: distance from the AC pin of PS1 to the coil pin of K1 is about 6.8 mm against 6.3 mm needed. Layout must keep it (Stage 3).</li>
+<li>Housing: insulating rib at every mains or relay plug next to a 3.5 mm plug (4.2 mm or more between the plug bodies, calc/insulation.py).</li>
 <li>Surge on a digital input: 500 V from a line to its common (calc/inputs.py). More needs slower inputs.</li>
 <li>IEC distance values are taken from TI application notes (READ), not from the standards; the certifier confirms them.</li>
 <li>RTC backup part, Ethernet switch second source, plug brand: as LCP-DP-002 open items.</li>
@@ -272,7 +272,7 @@ def compliance():
     risks = table(["Risk", "Mitigation"], [
         [f"C60R heat {C.loss('LC-C60R'):.1f} W: full load only up to about {RD.amb('LC-C60R')} cabinet air (CALC)", "Vent slots, honest rating per variant, lower 24V_SYS budget, thermal test first (DP-01)"],
         ["PS1 is stated for 2,000 m only", "C60R up to 2,000 m only; C60T for higher sites (DP-02)"],
-        ["250 V relay tracks on inner layers under the first relay row", "Certifier first (DP-14); fallback: about 33 mm taller housing"],
+        ["Little room at the right end of K1-K16: five contact tracks in 13.5 mm (C60R)", "A track search found a path for every output (calc/relay_fit.py); layout review in Stage 3"],
         ["ISO1212 / KSZ8863RLLI stock", "Order early; ISO1211 fallback footprint; LAN9303I second footprint"],
         ["TPS274C65: no PWM above 1 kHz", "Fast outputs Q0.0-Q0.3 use their own driver, DRV8844"],
         ["Relay life", "Finder 34.51 about 4-5 x 10^5 operations at 2 A; use C60T or contactors for fast cycling"],

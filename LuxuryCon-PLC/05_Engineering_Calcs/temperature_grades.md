@@ -18,28 +18,28 @@ Condition: 60 degC cabinet air, vent slots, full load as decided (DP-01), R vari
 
 | Ref | Part | Max ambient (degC) | Internal air, worst variant (degC, CALC) | Margin after 5 K hot spot | Evidence | Higher grade / action |
 |---|---|---|---|---|---|---|
-| U10 | STM32H563ZIT6 | 85 | 87 | -7 K | READ DS14258 p.272. P1 drawing said 105 C: wrong | Suffix 7: 105 degC exists (READ); not chosen (DP-11) |
-| U20 | KSZ8863RLLI | 85 | 87 | -7 K | EXTRACT (RE-08); maker's sheet could not be opened | No 105 degC version found: NOT VERIFIED. This part sets the limit |
-| U11 | W25Q128JV (industrial, suffix I) | 85 | 87 | -7 K | EXTRACT, distributor text; maker's sheet NOT VERIFIED | Suffix J: 105 degC exists (EXTRACT); not chosen (DP-11) |
-| U12 | FM25V02A | 85 | 87 | -7 K | RE-08 | CY15B256Q-SXE: 125 degC exists (EXTRACT); not chosen (DP-11) |
-| U13 | ATECC608C | ? | 87 | NOT VERIFIED | NOT VERIFIED | Read the maker's sheet |
-| U14 | TPS3430 | 125 | 87 | +33 K | READ | - |
-| U15, U90 | 74LVC1G11, 74LVC1G04 | 125 | 87 | +33 K | READ for 74LVC1G04 / 1G08; 1G11 sheet NOT VERIFIED | - |
-| U16, U17, U86-U88 | TLC5925 | 125 | 87 | +33 K | READ SLVS765B | - |
-| U5, U6, U57, U89 | LMR36015, LMR36006 | 125 | 87 | +33 K | Junction limit 150 degC abs. max (READ); self-heating to be added | - |
-| U1, U2 | TPS2660 | 125 | 87 | +33 K | Junction 125 degC recommended (READ SLVSDG2G p.6) | - |
-| U4 | LM74700-Q1 | 125 | 84 | +36 K | Data valid to 125 degC junction (READ) | - |
-| U7 | TLV3011 | 125 | 87 | +33 K | READ | - |
-| U80, U81 | TLV9062 | 125 | 87 | +33 K | READ | - |
-| U30-U36, U300-U317 | ISO1212 | 125 | 87 | +33 K | READ SLLSEY7G | - |
-| U50-U52, U58 | ISO774x, ISO7721F | 125 | 84 | +36 K | READ | - |
-| U53 | DRV8844 | 125 | 84 | +36 K | READ SLVSBA2E p.5; junction about 119 degC (calc/outputs.py) | - |
-| U55-U59 | TPS274C65, TPS272C45 | 125 | 84 | +36 K | READ | - |
-| U60, U61 | ISOW1412 | 125 | 87 | +33 K | READ SLLSF86D p.7, with a limit on extra load | - |
-| U70 | TCAN1462-Q1 | 125 | 87 | +33 K | Automotive grade 1 by name; junction limit 165 degC abs. max (READ) | - |
-| U46, U47, U91-U94 | TPL7407L | 125 | 87 | +33 K | READ | - |
-| U95-U97 | SN74HC595 | 85 | 85 | -5 K | READ | 85 degC part kept (DP-11) |
-| U98, U99 | TCA9555 | 85 | 85 | -5 K | READ | 85 degC part kept (DP-11) |
-| X1 | TMJD4012BENL (RJ45) | 85 | 87 | -7 K | READ SPE-22-8-042-A | - |
-| K1-K24 | Finder 34.51 | 85 | 87 | -7 K | READ | - |
-| PS1 | IRM-30-24, IRM-60-24 | 85 | 87 | -7 K | READ, but only 20 % output at 85 degC | See DP-01 |
+| U10 | STM32H563ZIT6 | 85 | 85 | -5 K | READ DS14258 p.272. P1 drawing said 105 C: wrong | Suffix 7: 105 degC exists (READ); not chosen (DP-11) |
+| U20 | KSZ8863RLLI | 85 | 85 | -5 K | EXTRACT (RE-08); maker's sheet could not be opened | No 105 degC version found: NOT VERIFIED. This part sets the limit |
+| U11 | W25Q128JV (industrial, suffix I) | 85 | 85 | -5 K | EXTRACT, distributor text; maker's sheet NOT VERIFIED | Suffix J: 105 degC exists (EXTRACT); not chosen (DP-11) |
+| U12 | FM25V02A | 85 | 85 | -5 K | RE-08 | CY15B256Q-SXE: 125 degC exists (EXTRACT); not chosen (DP-11) |
+| U13 | ATECC608C | ? | 85 | NOT VERIFIED | NOT VERIFIED | Read the maker's sheet |
+| U14 | TPS3430 | 125 | 85 | +35 K | READ | - |
+| U15, U90 | 74LVC1G11, 74LVC1G04 | 125 | 85 | +35 K | READ for 74LVC1G04 / 1G08; 1G11 sheet NOT VERIFIED | - |
+| U16, U17, U86-U88 | TLC5925 | 125 | 85 | +35 K | READ SLVS765B | - |
+| U5, U6, U57, U89 | LMR36015, LMR36006 | 125 | 85 | +35 K | Junction limit 150 degC abs. max (READ); self-heating to be added | - |
+| U1, U2 | TPS2660 | 125 | 85 | +35 K | Junction 125 degC recommended (READ SLVSDG2G p.6) | - |
+| U4 | LM74700-Q1 | 125 | 83 | +37 K | Data valid to 125 degC junction (READ) | - |
+| U7 | TLV3011 | 125 | 85 | +35 K | READ | - |
+| U80, U81 | TLV9062 | 125 | 85 | +35 K | READ | - |
+| U30-U36, U300-U317 | ISO1212 | 125 | 85 | +35 K | READ SLLSEY7G | - |
+| U50-U52, U58 | ISO774x, ISO7721F | 125 | 83 | +37 K | READ | - |
+| U53 | DRV8844 | 125 | 83 | +37 K | READ SLVSBA2E p.5; junction about 119 degC (calc/outputs.py) | - |
+| U55-U59 | TPS274C65, TPS272C45 | 125 | 83 | +37 K | READ | - |
+| U60, U61 | ISOW1412 | 125 | 85 | +35 K | READ SLLSF86D p.7, with a limit on extra load | - |
+| U70 | TCAN1462-Q1 | 125 | 85 | +35 K | Automotive grade 1 by name; junction limit 165 degC abs. max (READ) | - |
+| U46, U47, U91-U94 | TPL7407L | 125 | 85 | +35 K | READ | - |
+| U95-U97 | SN74HC595 | 85 | 84 | -4 K | READ | 85 degC part kept (DP-11) |
+| U98, U99 | TCA9555 | 85 | 84 | -4 K | READ | 85 degC part kept (DP-11) |
+| X1 | TMJD4012BENL (RJ45) | 85 | 85 | -5 K | READ SPE-22-8-042-A | - |
+| K1-K24 | Finder 34.51 | 85 | 85 | -5 K | READ | - |
+| PS1 | IRM-30-24, IRM-60-24 | 85 | 85 | -5 K | READ, but only 20 % output at 85 degC | See DP-01 |

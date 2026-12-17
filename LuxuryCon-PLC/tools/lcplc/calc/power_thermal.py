@@ -104,7 +104,8 @@ def budget(name, **over):
 TMAX_REF = (60 - 0.57 * 20) / (1 - 0.57)
 G_REF = 7.7 / (TMAX_REF - 20)
 A_REF = 99 * 35 + 2 * 114.5 * 35
-A_OURS = 125 * 35 + 2 * 95 * 35
+H_HOUSING = 158      # mm, decision DP-14 B
+A_OURS = H_HOUSING * 35 + 2 * 95 * 35
 CONV = 0.5                                              # share of convection in G, ASSUMPTION
 
 
@@ -210,7 +211,7 @@ P1 used 4.2 W and 5.4 W in total.
 
 ## Temperature
 
-Model: wall conductance {G_REF:.4f} W/K per 35 mm from RE-04, scaled by surface to 125 x 95 mm, modules on both sides. Air density ratio {rho_ratio(2000):.2f} at 2,000 m and {rho_ratio(3000):.2f} at 3,000 m, convection share {CONV:.0%} (ASSUMPTION).
+Model: wall conductance {G_REF:.4f} W/K per 35 mm from RE-04, scaled by surface to {H_HOUSING} x 95 mm (front, top and bottom), modules on both sides. Air density ratio {rho_ratio(2000):.2f} at 2,000 m and {rho_ratio(3000):.2f} at 3,000 m, convection share {CONV:.0%} (ASSUMPTION).
 Vented = chimney flow through {VAR['LC-C24R']['vent']:.0f} mm2 (C24) or {VAR['LC-C60R']['vent']:.0f} mm2 (C60) open area at the bottom and the same at the top.
 
 {th}
