@@ -1,0 +1,5 @@
+web/
+dist/
+desktop/web/
+desktop/icon.ico
+.vite/

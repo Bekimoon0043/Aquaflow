@@ -1,5 +1,16 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-17 (AquaFlow Render): separate render program with realistic water and light, plus the Lagoon film study**
+
+- **Asked:** plan and build a render-only .exe with the picture quality of two reference films (made in other software); the scenes may be designed in AquaFlow.
+- **Made:**
+  - `aquaflow/render/`: own WebGL2 render engine and Windows program "AquaFlow Render" 1.0.0 (installer and portable exe in `aquaflow/render/dist`, not in git). Opens AquaFlow projects, live preview, stills, MP4 with the song, batch mode `--job`. Plan and result: `docs/design/AQUAFLOW-RENDER-PLAN.md`; use and build: `aquaflow/render/README.md`.
+  - Film B as an AquaFlow project: `frontend/scripts/make-lagoon.sh` (187 jets, 259 lights, flames, water screen, 24 patterns on the film's own beat, camera track).
+- **Checked:** 13 tests pass. The packaged exe made a full-HD still and a video with sound without a window. Pictures compared with the film by eye. The Odaa project (706 jets) renders too. GT 730: 2.6 s per 720p frame and 3.9 s per full-HD frame at quality Good.
+- **Limits:** waves do not react to single jets; shadows only from what the camera sees; moving-head beams not checked in a picture.
+- **Not done:** film A (building facade, half-round lake) is not designed yet. The exe is not code-signed and not installed. The field patterns of the Show Programmer make no clips for flames; the Lagoon uses plain bursts.
+- `session-report.json` not written: the session was not a LUXHUB-AUTO task (rule 3).
+
 **2026-12-17 (PLC project): LC-C24 / LC-C60 release Stage 1 done, waiting for the owner's approval**
 
 - **Asked:** Stage 1 of the release plan: calculations as code, part choice, and the 14 owner decisions applied to the design.

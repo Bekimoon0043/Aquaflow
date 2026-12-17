@@ -1,0 +1,10 @@
+appId: com.luxurycon.aquaflow.render
+productName: AquaFlow Render
+copyright: Copyright © 2026 LuxuryCon
+electronVersion: 33.4.11
+directories: { output: ../dist }
+files: [main.cjs, preload.cjs, package.json, icon.ico, "web/**/*"]
+asar: true
+win: { target: [nsis, portable], icon: icon.ico }
+nsis: { oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true, createDesktopShortcut: true, createStartMenuShortcut: true, menuCategory: LuxuryCon, shortcutName: AquaFlow Render, artifactName: "AquaFlowRenderSetup-${version}.${ext}" }
+portable: { artifactName: "AquaFlowRender-${version}-portable.${ext}" }
