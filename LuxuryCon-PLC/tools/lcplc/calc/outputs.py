@@ -29,7 +29,7 @@ if __name__ == "__main__":
     drv = [[c, f"{ti[c]:.0f}", f"{P_DRV:.2f}", f"{ti[c] + P_DRV * R_JA:.0f}", f"{TJ_MAX:.0f}", "OK" if ti[c] + P_DRV * R_JA < 125 else "**CHECK**"] for c in ("LC-C24T", "LC-C60T")]
     rel = [[c, n, f"{n * PT.COIL:.1f}", f"{n * PT.CONTACT:.1f}", f"{ti[c]:.0f}", "85 (READ)", f"{85 - ti[c]:.0f} K"] for c, n in (("LC-C24R", 10), ("LC-C60R", 24))]
     hs = [["U55 (C24T), 1 A x 4", f"{4 * R65 * HOT:.2f}"], ["U56 (C24T), 1 A x 2 (6 A limit on 2L+)", f"{2 * R45 * HOT:.2f}"], ["U55-U59 (C60T), 0.5 A x 4, each", f"{4 * 0.25 * R65 * HOT:.2f}"]]
-    surge = [["DRV8844 (U53)", f"{VM_MAX:.0f} V absolute maximum (READ)", f"{VM_MAX - V_TVS:.1f} V"], ["TPS274C65", "60 V for less than 1 ms (READ)", f"{60 - V_TVS:.1f} V"], ["TPS272C45", "60 V (READ)", f"{60 - V_TVS:.1f} V"]]
+    surge = [["DRV8844 (U53)", f"{VM_MAX:.0f} V absolute maximum (READ)", f"{VM_MAX - V_TVS:.1f} V"], ["TPS274C65", "60 V for less than 1 ms (READ)", f"{60 - V_TVS:.1f} V"], ["TPS272C45C", "60 V (READ)", f"{60 - V_TVS:.1f} V"]]
     body = "## Relay outputs (LC-C24R, LC-C60R)\n\n" + K.table(["Load category", "Rating per output (PROPOSED)", "Basis"], [
         ["AC-1, resistive, 250 V AC", "2 A", "Relay 6 A (READ); 2 A chosen for heat and life"],
         ["**AC-15, contactor coils, 230 V AC**", f"**{I_AC15:.1f} A (300 VA)**", "READ: Finder 34 series p.3, 300 VA at 230 V AC"],
@@ -88,11 +88,13 @@ See fuses.md.
 
 ## eFuses U1 and U2
 
-| Variant | U1 sensor supply | R-ILIM | U2 24V_SYS | R-ILIM |
+| Variant | U1 sensor supply | R-ILIM (exact) | U2 24V_SYS | R-ILIM (exact) |
 |---|---|---|---|---|
 | LC-C24R | 0.3 A, limit 0.35 A | {rilim(0.35):.1f} k | not fitted | - |
 | LC-C60R | 0.3 A, limit 0.35 A | {rilim(0.35):.1f} k | 0.25 A, limit 0.30 A | {rilim(0.30):.1f} k |
 | LC-C24T, LC-C60T | 0.4 A, limit 0.45 A | {rilim(0.45):.1f} k | 1.8 A, limit 2.0 A | {rilim(2.0):.1f} k |
+
+The fitted 1 % values are in schematic_values.md.
 
 READ: 12 k gives 1 A; the current range ends at 2.23 A. Decisions DP-01 and DP-06.
 

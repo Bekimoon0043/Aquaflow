@@ -2,7 +2,7 @@
 
 LuxuryCon's own industrial controller and its programming software, AquaFlow Engineering Studio. Boards are made in China; the product is assembled, programmed and tested in Ethiopia.
 
-**State on 2026-12-16: milestone M0 plus a proposed design package (functional schematics, placement plans, BOMs, 3D model). There is no pin-level schematic, no PCB layout, no board, no firmware and no test result.** Every design statement is a proposal until a qualified engineer has signed it.
+**State on 2026-12-17: milestone M0 plus a proposed design package (functional schematics, placement plans, BOMs, 3D model). Pin-level schematics exist only for the LC-C24 and LC-C60. There is no PCB layout, no board, no firmware and no test result.** Every design statement is a proposal until a qualified engineer has signed it.
 
 ## Read in this order
 
@@ -38,12 +38,14 @@ Also: [decision log](00_Project_Management/Decision_Log.md), [site survey form](
 
 ## Release work for LC-C24 and LC-C60: revision P2 (2026-12-17)
 
-Stage 0 of the release plan corrects the P1 design. **It is still a functional design: no pin-level schematic, no layout, no Gerber files, nothing tested.**
+Stages 0 to 2 of the release plan are done: corrected design, calculations, pin-level schematics in KiCad. **There is no layout, no Gerber file and nothing is tested.**
 
 | Document | Content |
 |---|---|
-| [release/STAGE_0_REPORT.md](release/STAGE_0_REPORT.md) | What changed, check results, open items. Waits for the owner's approval |
-| [DECISIONS_PENDING.md](DECISIONS_PENDING.md) | 13 decisions for the owner, with options and cost |
+| [release/STAGE_0_REPORT.md](release/STAGE_0_REPORT.md) | Stage 0: what changed, check results, open items |
+| [release/STAGE_1_REPORT.md](release/STAGE_1_REPORT.md) | Stage 1: calculations, part choice, owner decisions |
+| [release/STAGE_2_REPORT.md](release/STAGE_2_REPORT.md) | Stage 2: schematics, ERC output. Waits for the owner's approval |
+| [DECISIONS_PENDING.md](DECISIONS_PENDING.md) | 15 decisions of the owner, with options and cost. DP-15 is open |
 | [P2_change_log.md](12_Documentation/P2_change_log.md) | Every finding, the change, the file and line, the evidence |
 | [05_Engineering_Calcs](05_Engineering_Calcs/) | Calculations, made by the scripts in [tools/lcplc/calc](tools/lcplc/calc/) |
 | [RE-10](99_Research_Evidence/RE-10_release_parts.md) | Data-sheet check of every part, and what is NOT VERIFIED |
@@ -96,6 +98,7 @@ The parts are checked in RE-08 and RE-10.
 | Content | Location |
 |---|---|
 | Functional schematics CSC-01 to CSC-10 | [03_PCB_Design/Schematics_LC-C24](03_PCB_Design/Schematics_LC-C24/) |
+| Pin-level schematics, 7 KiCad 9 projects (also LC-C60), with PDF, netlist, BOM and ERC report. Build: `python kicad/build.py` in `tools/lcplc/` | [03_PCB_Design/KiCad](03_PCB_Design/KiCad/) |
 | PCB placement plans (4) | [03_PCB_Design/Placement_LC-C24](03_PCB_Design/Placement_LC-C24/) |
 | BOMs | [BOM-LC-C24R.csv](02_Hardware_Engineering/BOM/BOM-LC-C24R.csv), [BOM-LC-C24T.csv](02_Hardware_Engineering/BOM/BOM-LC-C24T.csv) |
 | Outline and wiring drawings | [04_Mechanical_Engineering/Drawings_LC-C24](04_Mechanical_Engineering/Drawings_LC-C24/) |
@@ -134,7 +137,7 @@ Both variants have 36 DI in five isolated groups (18 x ISO1212), 2 AI, 2 x Ether
 
 **Rebuild from `tools/lcplc/`:** `python c60_schematics.py`, `python c60_layout.py`, `python c60_bom.py`, `python c60_drawings.py` (they write to the folders above by default), then `blender -b --factory-startup --python blender_c60.py -- ../../04_Mechanical_Engineering/CAD renders`, then `python build_pdf_c60.py`.
 
-**Rating at full load with vent slots (CALC, +/-30 % on the internal rise):** C24R 46 degC and C60R 52 degC, up to 2,000 m. C24T 57 degC and C60T 63 degC, up to 3,000 m. Above 2,000 m use the 24 V DC variants (DP-02).
+**Rating at full load with vent slots (CALC, +/-30 % on the internal rise):** C24R 45 degC and C60R 51 degC, up to 2,000 m. C24T 57 degC and C60T 63 degC, up to 3,000 m. Above 2,000 m use the 24 V DC variants (DP-02).
 
 **Open before layout:** ISO1212 stock, and the parts listed as NOT VERIFIED in RE-10.
 

@@ -15,7 +15,7 @@ DERATE = 0.8 * 0.8                       # -20 % tolerance, -20 % ageing
 C_FIT = 820e-6
 DIV = V_TRIP / 1.242
 V1, V2 = V_TRIP * (1 - TOL) - VD3 * 0 - VD4, V_STOP
-# C11 charges through 10 R from the node behind D3, so it sits one D3 drop below the 24 V rail; it feeds U5 through D4.
+# C11 charges through 47 R from the node behind D3, so it sits one D3 drop below the 24 V rail; it feeds U5 through D4.
 V1 = V_TRIP * (1 - TOL) - VD3 - VD4
 
 
@@ -32,12 +32,12 @@ if __name__ == "__main__":
     body = f"""## Why P1 was wrong
 
 P1 claimed 8 ms. The bucks stopped at 17 V, so 220 uF gives only **{T_OLD:.2f} ms** from 18 V to 17 V at 4 W (CALC), and relays, sensor supply and 24V_SYS drew on the same capacitor.
-A second P1 error: U7 compared 24 V / 10 with 1.242 V, which trips at 12.4 V, not 18 V. The divider must be **{DIV:.2f} : 1** (130 k 0.5 % over 9.65 k 0.5 %: 18.0 V, CALC {1.242 * (130 + 9.65) / 9.65:.2f} V).
+A second P1 error: U7 compared 24 V / 10 with 1.242 V, which trips at 12.4 V, not 18 V. The divider must be **{DIV:.2f} : 1** (Stage 2 values with hysteresis: 130 k over 9.53 k, see schematic_values.md).
 
 ## P2 circuit
 
-1. +24V_INT feeds U5 (3V3) through Schottky D3. C11 ({C_FIT * 1e6:.0f} uF, 35 V, 105 C) charges through 10 R and feeds U5 through D4. Nothing else uses C11.
-2. U5 starts at 17 V and, once running, stops only at {V_STOP:g} V (UVLO hysteresis network; values in capture). U6 (5 V) stays on +24V_INT with its 17 V UVLO and stops by itself.
+1. +24V_INT feeds U5 (3V3) through Schottky D3. C11 ({C_FIT * 1e6:.0f} uF, 35 V, 105 C) charges through 47 R and feeds U5 through D4. Nothing else uses C11.
+2. U5 starts at 17 V and, once running, stops only at {V_STOP:g} V (UVLO hysteresis network; values in schematic_values.md). U6 (5 V) stays on +24V_INT with its 17 V UVLO and stops by itself.
 3. PFAIL_N (U7, 18 V) acts in hardware: SHDN of eFuses U1 and U2, and a third input of the OUT_EN gate (U15 is now a 3-input AND). OUT_EN low switches off 24V_RLY, EN_F and the expansion modules.
 4. PFAIL_N also interrupts U10, which closes the FRAM image and the log.
 

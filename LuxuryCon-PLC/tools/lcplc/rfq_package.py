@@ -29,9 +29,6 @@ CONTACT = "[name, e-mail and phone of the LuxuryCon buyer - fill in before sendi
 DUE = "[date - fill in before sending]"
 
 # Package suffixes that the MPN itself fixes (READ from the part number); everything else is chosen in layout.
-PKG = {"ISO1212DBQR": "SSOP-16 (DBQ)", "STM32H563ZIT6": "LQFP-144", "FM25V02A": "SOIC-8 (confirm suffix)", "ISO7740FDBQR": "SSOP-16 (DBQ)", "ISO7721FDR": "SOIC-8 (D)", "DRV8844PWPR": "HTSSOP-28 (PWP), thermal pad",
-       "DMP6110SSS-13": "SO-8", "NTF3055L108T1G": "SOT-223", "VGSOT36C": "SOT-23", "MMA02040C1001FB300": "MiniMELF 0204", "3403.0171.xx": "SMD 10.1 x 3 mm (UMT 250)", "3403.0173.xx": "SMD 10.1 x 3 mm (UMT 250)"}
-
 PRODUCTS = {
     "LC-C24": {
         "C": C24, "CB": CB24, "doc": "LCP-DP-002", "pdf": "LC-C24_Compact_Controller_Design_Package_P2.pdf",
@@ -59,30 +56,20 @@ PRODUCTS = {
 }
 
 
-def board_rows(p, key, variant):
-    """PCBA BOM rows of one board, from the engineering BOM generators."""
-    CB = p["CB"]
-    cpu, bus, mech = CB.cpu_board(), CB24.bus_board(), CB.mech()
+def board_rows(key, variant):
+    """Complete PCBA BOM of one board from the schematic data, resistors and capacitors included."""
     if key.startswith("B"):
-        return cpu
-    if key == "C":
-        return bus
-    skip = {(r["Ref"], r["Part"]) for r in cpu + bus + mech}
-    return [r for r in CB.bom(variant) if (r["Ref"], r["Part"]) not in skip]
+        return CB24.cpu_board("C60" if key == "B60" else "C24", full=True)
+    return CB24.bus_board(full=True) if key == "C" else CB24.board_a(variant, full=True)
 
 
 def pcba_csv(rows, path, board):
     with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["Board", "Designator", "Qty", "Part / MPN", "Manufacturer", "Description", "Package", "DNP", "Alternatives allowed",
-                    "Price evidence (not an offer)", "Status"])
+        w.writerow(["Board", "Designator", "Qty", "MPN", "Manufacturer", "Description", "Package", "DNP", "Second source (written approval needed)",
+                    "Price evidence (not an offer)", "Evidence of the order code", "Status"])
         for r in rows:
-            part = r["Part"]
-            generic = any(k in part.lower() for k in ("class", "various", "passives", "header", "plug", "connector", "led 0603", "melf"))
-            pkg = PKG.get(part.split(" ")[0], "TBD in layout (vendor proposes; LuxuryCon approves)")
-            w.writerow([board, r["Ref"], r["Qty"], part, r["Manufacturer"], r["Function"], pkg, "No",
-                        "Yes, equivalent with written approval" if generic else "Only with written approval",
-                        r["Price / evidence"], "PROPOSED"])
+            w.writerow([board, r["Ref"], r["Qty"], r["Part"], r["Manufacturer"], r["Function"], r["Package"], "No", r["Second"], r["Price / evidence"], r["Evidence"], "PROPOSED"])
     return len(rows)
 
 
@@ -218,7 +205,7 @@ def build(name, p):
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     boms = []
     for key, label, variant in p["boards"]:
-        rows = board_rows(p, key, variant or p["variants"][0])
+        rows = board_rows(key, variant)
         fn = f"PCBA_BOM_{name}_board-{key}.csv"
         pcba_csv(rows, os.path.join(d, fn), label)
         boms.append((fn, label, len(rows)))

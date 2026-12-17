@@ -7,7 +7,7 @@ import led
 # ---- loads in mA (typ/max as stated) -----------------------------------------------------------------------------
 V33 = [  # (load, C24, C60, label)
     ("U10 STM32H563, 250 MHz", 90, 90, "65 mA max at TJ 85 C (READ DS14258 p.140) + about 25 mA peripherals and I/O (ASSUMPTION)"),
-    ("U20 KSZ8863RLLI incl. magnetics", 180, 180, "114 mA (EXTRACT, distributor) + transmit centre taps (ASSUMPTION)"),
+    ("U20 KSZ8863RLLI incl. magnetics", 225, 225, "worst case of 114 mA + 2 x 45 mA (100BASE-TX) and 85 mA + 2 x 70 mA (10BASE-T), READ Micrel rev 1.5 p.92"),
     ("Flash, FRAM, secure element", 50, 50, "ASSUMPTION"),
     ("microSD (writing)", 100, 100, "ASSUMPTION"),
     ("TLC5925 supply", led.DRV["C24"] * led.IDD_MAX, led.DRV["C60"] * led.IDD_MAX, "12 mA max each (READ)"),

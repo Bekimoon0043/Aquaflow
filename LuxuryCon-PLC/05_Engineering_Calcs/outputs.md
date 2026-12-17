@@ -76,7 +76,7 @@ One SMBJ33A per L+ terminal. It clamps at 53.3 V at 11.3 A (READ).
 |---|---|---|
 | DRV8844 (U53) | 65 V absolute maximum (READ) | 11.7 V |
 | TPS274C65 | 60 V for less than 1 ms (READ) | 6.7 V |
-| TPS272C45 | 60 V (READ) | 6.7 V |
+| TPS272C45C | 60 V (READ) | 6.7 V |
 
 The 40 V MOSFETs of Stage 0 would have failed here. They are gone. Output diodes are 60 V types, not the 40 V SS24.
 The TPS274C65 may see more than 40 V only for under 1 ms (READ), so a steady supply above 30 V is not allowed.
@@ -87,11 +87,13 @@ See fuses.md.
 
 ## eFuses U1 and U2
 
-| Variant | U1 sensor supply | R-ILIM | U2 24V_SYS | R-ILIM |
+| Variant | U1 sensor supply | R-ILIM (exact) | U2 24V_SYS | R-ILIM (exact) |
 |---|---|---|---|---|
 | LC-C24R | 0.3 A, limit 0.35 A | 34.3 k | not fitted | - |
 | LC-C60R | 0.3 A, limit 0.35 A | 34.3 k | 0.25 A, limit 0.30 A | 40.0 k |
 | LC-C24T, LC-C60T | 0.4 A, limit 0.45 A | 26.7 k | 1.8 A, limit 2.0 A | 6.0 k |
+
+The fitted 1 % values are in schematic_values.md.
 
 READ: 12 k gives 1 A; the current range ends at 2.23 A. Decisions DP-01 and DP-06.
 

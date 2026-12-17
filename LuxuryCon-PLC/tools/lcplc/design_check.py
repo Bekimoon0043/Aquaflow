@@ -13,7 +13,8 @@ H = os.path.dirname(os.path.abspath(__file__))
 R = os.path.abspath(os.path.join(H, "..", ".."))
 ENV = dict(os.environ, PYTHONIOENCODING="utf8")
 P = lambda *a: os.path.join(R, *a)
-STEPS = [(f"calc/{n}.py", []) for n in ("led", "power_thermal", "holdup", "analog", "pinplan", "timers", "inputs", "outputs", "fuses", "relay_fit", "insulation", "cost")] + [
+STEPS = [(f"calc/{n}.py", []) for n in ("led", "power_thermal", "holdup", "analog", "pinplan", "timers", "inputs", "outputs", "fuses", "relay_fit", "insulation", "schematic_values", "cost")] + [
+    ("kicad/build.py", []),
     ("compact_schematics.py", [P("03_PCB_Design", "Schematics_LC-C24")]), ("c60_schematics.py", []),
     ("compact_layout.py", [P("03_PCB_Design", "Placement_LC-C24")]), ("c60_layout.py", []),
     ("compact_bom.py", [P("02_Hardware_Engineering", "BOM")]), ("c60_bom.py", []),
@@ -43,7 +44,7 @@ for s, a in STEPS:
     bad += r.returncode != 0
     print(f"{'ok  ' if r.returncode == 0 else 'FAIL'} exit {r.returncode}  {s}")
     for l in (r.stdout + r.stderr).splitlines():
-        if re.search(r"conflict|distance|terminal row|lines$|not found|boms|Error|Traceback", l):
+        if re.search(r"conflict|distance|terminal row|lines$|not found|boms|Error|Traceback|^FAIL|ERC errors|ALL CHECKS|all boards", l):
             print("       " + l)
 
 print("\n== active parts and connectors of the BOM: named in a schematic sheet / in a placement plan")

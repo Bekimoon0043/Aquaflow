@@ -6,7 +6,7 @@ import holdup as H
 import power_thermal as P
 
 # Schurter UMT 250, SMD 10.1 x 3 mm, time-lag T, IEC 60127-4 (READ): rating -> (melting I2t at 10 x In, typ, A2s; breaking capacity; order number)
-UMT = {3.15: (14.0, "200 A at 250 V AC", "3403.0171.xx"), 5.0: (38.0, "100 A at 125 V DC, 200 A at 63 V DC (UL)", "3403.0173.xx")}
+UMT = {3.15: (14.0, "200 A at 250 V AC", "3403.0171.24"), 5.0: (38.0, "100 A at 125 V DC, 200 A at 63 V DC (UL)", "3403.0173.24")}
 F1, F2 = 3.15, 5.0
 K_CONT, K_T = 0.75, 0.80        # continuous use and hot air at 85 C, time-lag fuse (ASSUMPTION; the sheet has no curve)
 PF = 0.5                        # power factor of a small supply without PFC (ASSUMPTION)

@@ -35,10 +35,10 @@ LuxuryCon approves the vendor's Gerbers in writing (gate G2) before any board is
 
 PCBA BOMs (one per board):
 
-- PCBA_BOM_LC-C24_board-A-R.csv: Board A, C24R (AC supply, 10 relays), 33 lines
-- PCBA_BOM_LC-C24_board-A-T.csv: Board A, C24T (24 V DC, transistor outputs), 39 lines
-- PCBA_BOM_LC-C24_board-B.csv: Board B, CPU board, 19 lines
-- PCBA_BOM_LC-C24_board-C.csv: Board C, LC-BUS board, 4 lines
+- PCBA_BOM_LC-C24_board-A-R.csv: Board A, C24R (AC supply, 10 relays), 83 lines
+- PCBA_BOM_LC-C24_board-A-T.csv: Board A, C24T (24 V DC, transistor outputs), 94 lines
+- PCBA_BOM_LC-C24_board-B.csv: Board B, CPU board, 51 lines
+- PCBA_BOM_LC-C24_board-C.csv: Board C, LC-BUS board, 11 lines
 
 Before sending: set CONTACT and DUE at the top of tools/lcplc/rfq_package.py and run it again,
 and sign an NDA with the vendor.

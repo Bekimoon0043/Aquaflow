@@ -6,7 +6,7 @@ REXT = 7150.0      # 1 % E96
 DUTY = 0.5         # OE duty; two OE groups in antiphase
 I_PK = VREXT / REXT * GAIN * 1000
 I_AVG = I_PK * DUTY
-CH = {"C24": 32, "C60": 68}         # C24: 6 status LEDs = 7 channels (BUS is green/red) + 14 DI + 10 DQ + 1 AI fault
+CH = {"C24": 32, "C60": 68}         # C24: 6 status LEDs = 7 channels (BUS is green/orange) + 14 DI + 10 DQ + 1 AI fault
 POS = {"C24": 31, "C60": 67}        # light pipes (BUS uses one pipe)
 DRV = {"C24": 2, "C60": 5}
 

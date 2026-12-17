@@ -207,7 +207,7 @@ def board_a(variant):
         di_block(p, ref, x, 12.7, "F", fast=k < 3, label="ISO1212 DBQ, pitch 5.4 mm; group 1M (I0.0-I0.5)" if k == 0 else "group 2M (I0.6-I1.5)" if k == 3 else "ISO1212")
     p.part("U80/81", 72, 15, 6.5, 8, "TLV9062 x2 AI buffers, dividers 0.1 %", "ic")
     p.part("Q80/81", 80, 15, 15, 7.3, "N-MOSFET SOT-223 x2 (AI current path)", "ic")
-    p.part("D80-87", 80, 23, 15, 4, "AI surge, Schottky, zener, clamp; R801 / R805 1 W", "passive")
+    p.part("D80-89", 80, 23, 15, 4, "AI surge, Schottky, zener, clamp; Q82 / Q83; R801 / R805 1 W", "passive")
     # board-to-board
     p.part("J60", 24, J_Y, 36, 5, "Board-to-board to board B, 2 x 20, 1.27 mm, SMD (stack 12 mm)", "conn")
     p.part("J61", 62, J_Y, 36, 5, "Board-to-board to board B, 2 x 20, 1.27 mm, SMD", "conn")
@@ -237,9 +237,9 @@ def board_a(variant):
         p.part("U53", 4, 92 + DY, 11, 7, "DRV8844 HTSSOP-28, 4 half-bridges, thermal pad", "ic")
         p.part("C50+", 18, 92 + DY, 20, 9, "C50 100 uF, 4 x 100 nF, charge-pump parts of U53", "pwr")
         p.part("U55", 44, 92 + DY, 8, 7, "TPS274C65 (Q0.4-Q0.7)", "ic")
-        p.part("U56", 54, 92 + DY, 7, 7, "TPS272C45 (Q1.0-Q1.1)", "ic")
+        p.part("U56", 54, 92 + DY, 7, 7, "TPS272C45C (Q1.0-Q1.1)", "ic")
         p.part("D50+", 44, 101 + DY, 26, 5, "freewheel diodes 60 V; D90 / D91 SMBJ33A at 1L+, 2L+", "passive")
-        p.part("U57", 62, 92 + DY, 9, 7, "LMR36006 field 5 V", "pwr", "R")
+        p.part("U57", 62, 92 + DY, 9, 7, "LMR36006 field 3.3 V", "pwr", "R")
         p.part("U5/U6", 78, 14, 20, 9, "LMR36015 3.3 V + LMR36006 5 V bucks, L1/L2", "pwr", "R")
         p.part("U7", 89, 27, 8, 5, "TLV3011 power-fail comparator", "ic", "R")
         p.part("J62", 90, 64, 9, 7, "10-way 1.27 mm IDC to board C (signals)", "conn", "R")
@@ -271,7 +271,7 @@ def board_a(variant):
         f"Inputs: 1M and 2M copper {DI_X24[3][1] - DI_X24[2][1] - 4.9:.1f} mm apart (4 mm needed). No plane crosses an isolation gap.",
         "Front-side parts under board B: max. height 8 mm (stack height 12 mm).",
         "Terminal headers on the front side; plugs reach the front through the cover.",
-        "FE: X10 PE / FE star point near the DIN clip screw; Bob Smith and shields join there.",
+        "FE: X10 PE / FE star point near the DIN clip screw; RJ45 shells and shields join there.",
         "Holes: 5 x M3 to the housing bosses; 6 mm keep-out ring.",
     ]
     return p
@@ -284,8 +284,8 @@ def board_b():
     p.part("LED", 40, 3, 56, 12, "25 LEDs 0603 behind light pipes: DI 14, DQ 10, AI fault", "passive")
     p.part("LEDs", 3, 3, 30, 6, "RUN STOP ERROR MAINT SHOW BUS (bicolour)", "passive")
     p.part("X51", 3, 0.5, 15, 1.8, "microSD at the top edge: card enters from above (behind flap)", "conn")
-    p.part("X1 P1", 1.5, 45, 16.9, 16.2, "TMJD4012BENL vertical RJ45, 17 mm high (READ)", "conn")
-    p.part("X1 P2", 20, 45, 16.9, 16.2, "TMJD4012BENL vertical RJ45", "conn")
+    p.part("X1", 1.5, 45, 16.9, 16.2, "Port X1 P1: TMJD4012BENL vertical RJ45, 17 mm high (READ)", "conn")
+    p.part("X2", 20, 45, 16.9, 16.2, "Port X1 P2: TMJD4012BENL vertical RJ45", "conn")
     p.part("X50", 40, 52, 10, 5, "Vertical-mount USB-C receptacle (service)", "conn")
     p.part("U18", 51, 53, 3, 3, "TPD2E2U06 USB ESD, next to X50", "ic")
     p.part("S1", 40, 44, 10, 5, "RUN / STOP slide switch", "mech")
@@ -299,6 +299,7 @@ def board_b():
     p.part("U11", 64.5, 20, 6, 5, "W25Q128JV 16 MB QSPI", "ic", "R")
     p.part("U12", 72, 20, 6, 5, "FM25V02A FRAM 256 Kbit", "ic", "R")
     p.part("U13", 79.5, 20, 4, 4, "ATECC608C secure element", "ic", "R")
+    p.part("U19", 64.5, 34, 3, 3, "REF3030 3.0 V reference, at VREF+ of U10", "ic", "R")
     p.part("U14/15", 85, 20, 10, 5, "TPS3430 watchdog + 3-input AND (OUT_EN)", "ic", "R")
     p.part("U16/17", 64.5, 28, 14, 5, "TLC5925 LED drivers x2", "ic", "R")
     p.part("J60", 24, 13, 36, 5, "Board-to-board to board A (mates J60 on A)", "conn", "R")
@@ -309,7 +310,7 @@ def board_b():
         "RJ45 at the lower left, short pairs to U20; no plane split under pairs.",
         "RJ45 is 17 mm high: board B sits 17 mm behind the front face, so both boards move 6 mm",
         "  to the rear against P1. Deeper terminal headers on board A (16 mm to the recess face).",
-        "Bob Smith termination and shield path to FE via board A (J60 pins).",
+        "RJ45 termination (inside the jack) and shield path to FE via board A (J60 pins).",
         "U10 decoupling per ST AN; VDDA ferrite; crystals close, guard ring.",
         "LED field matches the light-pipe grid of the front cover (3.5 mm pitch).",
         "Only X1, X50, S1, LEDs, X30, X51 are user-accessible; J50 closed by the label.",

@@ -1,0 +1,780 @@
+{
+ "source": "Parts catalogue of the PCB assembler JLCPCB (jlcpcb.com), read 2026-12-17. An exact order code in this list exists there; stock is a snapshot and not an offer.",
+ "parts": {
+  "150060BS75000": {
+   "maker": "Wurth Elektronik",
+   "package": "0603",
+   "stock": 5502
+  },
+  "150060GS75000": {
+   "maker": "Wurth Elektronik",
+   "package": "0603",
+   "stock": 7110
+  },
+  "150060RS75000": {
+   "maker": "Wurth Elektronik",
+   "package": "0603",
+   "stock": 2721
+  },
+  "150060YS75000": {
+   "maker": "Wurth Elektronik",
+   "package": "0603",
+   "stock": 7491
+  },
+  "2N7002KT1G": {
+   "maker": "onsemi",
+   "package": "SOT-23",
+   "stock": 222385
+  },
+  "34.51.7.024.0010": {
+   "maker": "Finder Relays, Inc.",
+   "package": "Plugin",
+   "stock": 5
+  },
+  "3403.0171.24": {
+   "maker": "SCHURTER",
+   "package": "SMD,10.1x3mm",
+   "stock": 0
+  },
+  "3403.0173.24": {
+   "maker": "SCHURTER",
+   "package": "SMD,10.1x3mm",
+   "stock": 1711
+  },
+  "43045-0412": {
+   "maker": "MOLEX",
+   "package": "Plugin,P=3mm",
+   "stock": 32663
+  },
+  "ABS07-32.768KHZ-7-T": {
+   "maker": "Abracon LLC",
+   "package": "SMD3215-2P",
+   "stock": 6156
+  },
+  "ATECC608C-SSHDA-T": {
+   "maker": "Microchip Tech",
+   "package": "SOIC-8",
+   "stock": 1764
+  },
+  "B72214S0271K101": {
+   "maker": "TDK",
+   "package": "Plugin,P=7.5mm",
+   "stock": 2012
+  },
+  "BAT54HT1G": {
+   "maker": "onsemi",
+   "package": "SOD-323",
+   "stock": 103720
+  },
+  "BAV199,215": {
+   "maker": "Nexperia",
+   "package": "SOT-23",
+   "stock": 28023
+  },
+  "BLM15EX331SN1D": {
+   "maker": "Murata Electronics",
+   "package": "0402",
+   "stock": 30261
+  },
+  "BLM18AG601SN1D": {
+   "maker": "Murata Electronics",
+   "package": "0603",
+   "stock": 403150
+  },
+  "BZT52C9V1-7-F": {
+   "maker": "Diodes Incorporated",
+   "package": "SOD-123",
+   "stock": 0
+  },
+  "CC0603JRNPO9BN100": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 1513750
+  },
+  "CC0603JRNPO9BN101": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 1016141
+  },
+  "CC0603JRNPO9BN120": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 1177179
+  },
+  "CC0603JRNPO9BN180": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 415885
+  },
+  "CC0603JRNPO9BN200": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 2112981
+  },
+  "CC0603KRX7R0BB103": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 702327
+  },
+  "CC0603KRX7R0BB104": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 130106
+  },
+  "CC0603KRX7R0BB223": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 61839
+  },
+  "CC0603KRX7R0BB472": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 59359
+  },
+  "CC0603KRX7R8BB474": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 109649
+  },
+  "CC0603KRX7R9BB102": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 1587397
+  },
+  "CC0603KRX7R9BB103": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 2770367
+  },
+  "CC0603KRX7R9BB104": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 32022827
+  },
+  "CC0603KRX7R9BB473": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 870895
+  },
+  "CC0805KKX7R0BB224": {
+   "maker": "YAGEO",
+   "package": "0805",
+   "stock": 60790
+  },
+  "CC1812KKX7RDBB472": {
+   "maker": "YAGEO",
+   "package": "1812",
+   "stock": 22908
+  },
+  "CHS-01TB": {
+   "maker": "Nidec",
+   "package": "SMD",
+   "stock": 4
+  },
+  "CL10B105KA8NNNC": {
+   "maker": "Samsung Electro-Mechanics",
+   "package": "0603",
+   "stock": 4811726
+  },
+  "CL21A106KAYNNNE": {
+   "maker": "Samsung Electro-Mechanics",
+   "package": "0805",
+   "stock": 5123368
+  },
+  "CL21B225KAFNNNE": {
+   "maker": "Samsung Electro-Mechanics",
+   "package": "0805",
+   "stock": 635071
+  },
+  "CL32B226KOJNNNE": {
+   "maker": "Samsung Electro-Mechanics",
+   "package": "1210",
+   "stock": 117205
+  },
+  "CRCW251247R0FKEGHP": {
+   "maker": "Vishay Intertech",
+   "package": "2512",
+   "stock": 0
+  },
+  "CSD19533Q5A": {
+   "maker": "Texas Instruments",
+   "package": "SON-8(5x6)",
+   "stock": 3009
+  },
+  "DM3AT-SF-PEJM5": {
+   "maker": "HRS(Hirose)",
+   "package": "SMD",
+   "stock": 3343
+  },
+  "DMP6110SSS-13": {
+   "maker": "Diodes Incorporated",
+   "package": "SO-8",
+   "stock": 953
+  },
+  "DRV8844PWPR": {
+   "maker": "Texas Instruments",
+   "package": "HTSSOP-28",
+   "stock": 26692
+  },
+  "ECS-250-10-33B-CWN-TR": {
+   "maker": "ECS",
+   "package": "SMD3225-4P",
+   "stock": 748
+  },
+  "EEU-FR1H101": {
+   "maker": "PANASONIC",
+   "package": "Plugin,D8xL11.5mm",
+   "stock": 414
+  },
+  "EEU-FR1V221": {
+   "maker": "PANASONIC",
+   "package": "Plugin,D8xL11.5mm",
+   "stock": 819
+  },
+  "EEU-FR1V471": {
+   "maker": "PANASONIC",
+   "package": "Plugin,D10xL16mm",
+   "stock": 113
+  },
+  "EEU-FR1V821L": {
+   "maker": "PANASONIC",
+   "package": "Plugin",
+   "stock": 0
+  },
+  "FM25V02A-G": {
+   "maker": "Infineon/Cypress Semicon",
+   "package": "SOIC-8",
+   "stock": 413
+  },
+  "FTSH-105-01-L-DV-K": {
+   "maker": "Samtec",
+   "package": "SMD,P=1.27mm",
+   "stock": 4685
+  },
+  "FTSH-110-01-L-DV-K": {
+   "maker": "Samtec",
+   "package": "SMD,P=1.27mm",
+   "stock": 89
+  },
+  "FTSH-120-01-L-DV": {
+   "maker": "Samtec",
+   "package": "SMD,P=1.27mm",
+   "stock": 20
+  },
+  "GRM31CR72A105KA01L": {
+   "maker": "Murata Electronics",
+   "package": "1206",
+   "stock": 0
+  },
+  "GRM32DC72A475KE01L": {
+   "maker": "Murata Electronics",
+   "package": "1210",
+   "stock": 2890
+  },
+  "IRM-30-24": {
+   "maker": "MW(MEAN WELL Enterprises)",
+   "package": "DIP,69.5x39mm",
+   "stock": 8275
+  },
+  "IRM-60-24": {
+   "maker": "MW(MEAN WELL Enterprises)",
+   "package": "Throughhole",
+   "stock": 3007
+  },
+  "ISO1212DBQR": {
+   "maker": "Texas Instruments",
+   "package": "SSOP-16-150mil",
+   "stock": 3977
+  },
+  "ISO7721FDR": {
+   "maker": "Texas Instruments",
+   "package": "SOIC-8",
+   "stock": 4
+  },
+  "ISO7740FDBQR": {
+   "maker": "Texas Instruments",
+   "package": "SSOP-16-150mil",
+   "stock": 0
+  },
+  "ISO7741DBQR": {
+   "maker": "Texas Instruments",
+   "package": "SSOP-16-150mil",
+   "stock": 68795
+  },
+  "ISO7741FDBQR": {
+   "maker": "Texas Instruments",
+   "package": "SSOP-16-150mil",
+   "stock": 0
+  },
+  "ISOW1412DFMR": {
+   "maker": "Texas Instruments",
+   "package": "DFM-20",
+   "stock": 0
+  },
+  "JS102011SAQN": {
+   "maker": "C&K",
+   "package": "SMD",
+   "stock": 75
+  },
+  "JS102011SCQN": {
+   "maker": "C&K",
+   "package": "SMD",
+   "stock": 656
+  },
+  "KPHBM-2012SURKCGKC": {
+   "maker": "Kingbright",
+   "package": "SMD-4P,2x1.2mm",
+   "stock": 1324
+  },
+  "KSZ8863RLLI": {
+   "maker": "Microchip Tech",
+   "package": "LQFP-48(7x7)",
+   "stock": 2156
+  },
+  "LM74700QDBVRQ1": {
+   "maker": "Texas Instruments",
+   "package": "SOT-23-6",
+   "stock": 10851
+  },
+  "LMR36006BRNXR": {
+   "maker": "Texas Instruments",
+   "package": "VQFN-12(2x3)",
+   "stock": 1057
+  },
+  "LMR36015ARNXR": {
+   "maker": "Texas Instruments",
+   "package": "VQFN-12(2x3)",
+   "stock": 0
+  },
+  "MMA02040C1001FB300": {
+   "maker": "Vishay Intertech",
+   "package": "MELF-0204",
+   "stock": 90561
+  },
+  "MMBTA06LT1G": {
+   "maker": "onsemi",
+   "package": "SOT-23",
+   "stock": 190267
+  },
+  "NTF3055L108T1G": {
+   "maker": "onsemi",
+   "package": "SOT-223",
+   "stock": 648
+  },
+  "NUP2105LT1G": {
+   "maker": "onsemi",
+   "package": "SOT-23",
+   "stock": 213197
+  },
+  "RC0603FR-07100KL": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 10627886
+  },
+  "RC0603FR-07100RL": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 6310556
+  },
+  "RC0603FR-0710KL": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 13810989
+  },
+  "RC0603FR-0711K5L": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 32430
+  },
+  "RC0603FR-0711K8L": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 19824
+  },
+  "RC0603FR-0712K1L": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 154529
+  },
+  "RC0603FR-0713K3L": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 254975
+  },
+  "RC0603FR-0717K8L": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 9670
+  },
+  "RC0603FR-071KL": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 10500318
+  },
+  "RC0603FR-071M5L": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 205698
+  },
+  "RC0603FR-071ML": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 3252196
+  },
+  "RC0603FR-0722RL": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 1037411
+  },
+  "RC0603FR-0723K7L": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 34186
+  },
+  "RC0603FR-0724K9L": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 1661056
+  },
+  "RC0603FR-0726K7L": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 1884
+  },
+  "RC0603FR-072K2L": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 3721555
+  },
+  "RC0603FR-072K49L": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 277974
+  },
+  "RC0603FR-0731K6L": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 92446
+  },
+  "RC0603FR-07330RL": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 7056980
+  },
+  "RC0603FR-0734K8L": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 14126
+  },
+  "RC0603FR-0734KL": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 63854
+  },
+  "RC0603FR-0740K2L": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 391729
+  },
+  "RC0603FR-0743K2L": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 32946
+  },
+  "RC0603FR-0744K2L": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 79958
+  },
+  "RC0603FR-07470RL": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 806268
+  },
+  "RC0603FR-0747KL": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 10211847
+  },
+  "RC0603FR-0749R9L": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 673713
+  },
+  "RC0603FR-074K7L": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 8854043
+  },
+  "RC0603FR-07562RL": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 7
+  },
+  "RC0603FR-0756K2L": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 53961
+  },
+  "RC0603FR-075K1L": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 4657789
+  },
+  "RC0603FR-075K76L": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 17232
+  },
+  "RC0603FR-0760R4L": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 170555
+  },
+  "RC0603FR-0766K5L": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 10864
+  },
+  "RC0603FR-0768K1L": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 107634
+  },
+  "RC0603FR-076K04L": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 31441
+  },
+  "RC0603FR-077K15L": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 12923
+  },
+  "RC0603FR-077K5L": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 543975
+  },
+  "RC0603FR-077K87L": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 5
+  },
+  "RC0603FR-079K53L": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 49
+  },
+  "RC0603JR-070RL": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 2779909
+  },
+  "RC0805FR-07100KL": {
+   "maker": "YAGEO",
+   "package": "0805",
+   "stock": 3184125
+  },
+  "RC0805FR-0710KL": {
+   "maker": "YAGEO",
+   "package": "0805",
+   "stock": 1878485
+  },
+  "RC0805FR-07130KL": {
+   "maker": "YAGEO",
+   "package": "0805",
+   "stock": 12314
+  },
+  "RC0805FR-0722KL": {
+   "maker": "YAGEO",
+   "package": "0805",
+   "stock": 168940
+  },
+  "RC0805FR-07357RL": {
+   "maker": "YAGEO",
+   "package": "0805",
+   "stock": 0
+  },
+  "RC0805FR-074K7L": {
+   "maker": "YAGEO",
+   "package": "0805",
+   "stock": 399700
+  },
+  "RC0805FR-07681RL": {
+   "maker": "YAGEO",
+   "package": "0805",
+   "stock": 108
+  },
+  "RC1206FR-07120RL": {
+   "maker": "YAGEO",
+   "package": "1206",
+   "stock": 590705
+  },
+  "REF3030AIDBZR": {
+   "maker": "Texas Instruments",
+   "package": "SOT-23",
+   "stock": 119983
+  },
+  "RT0603BRD0710KL": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 1812012
+  },
+  "RT0603BRD0712K1L": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 7891
+  },
+  "RT0603BRD0733K2L": {
+   "maker": "YAGEO",
+   "package": "0603",
+   "stock": 3713
+  },
+  "RT2010BKD07250RL": {
+   "maker": "YAGEO",
+   "package": "2010",
+   "stock": 7321
+  },
+  "SM712.TCT": {
+   "maker": "SEMTECH",
+   "package": "SOT-23",
+   "stock": 8747
+  },
+  "SMAJ33CA": {
+   "maker": "RUILON(Shenzhen Ruilongyuan Elec)",
+   "package": "DO-214AC(SMA)",
+   "stock": 9864
+  },
+  "SMBJ26A": {
+   "maker": "MDD(Microdiode Semiconductor)",
+   "package": "DO-214AA(SMB)",
+   "stock": 46364
+  },
+  "SMBJ33A": {
+   "maker": "RUILON(Shenzhen Ruilongyuan Elec)",
+   "package": "DO-214AA(SMB)",
+   "stock": 10398
+  },
+  "SN74HC595DR": {
+   "maker": "Texas Instruments",
+   "package": "SOIC-16",
+   "stock": 196009
+  },
+  "SN74LVC1G04DBVR": {
+   "maker": "Texas Instruments",
+   "package": "SOT-23-5",
+   "stock": 77482
+  },
+  "SN74LVC1G11DBVR": {
+   "maker": "Texas Instruments",
+   "package": "SOT-23-6",
+   "stock": 33466
+  },
+  "SRN5040TA-150M": {
+   "maker": "BOURNS",
+   "package": "SMD,5x5mm",
+   "stock": 1
+  },
+  "SRP6540-100M": {
+   "maker": "BOURNS",
+   "package": "SMD,7.2x6.5mm",
+   "stock": 1434
+  },
+  "SS16T3G": {
+   "maker": "onsemi",
+   "package": "SMA(DO-214AC)",
+   "stock": 88263
+  },
+  "SS26T3G": {
+   "maker": "onsemi",
+   "package": "SMB(DO-214AA)",
+   "stock": 19562
+  },
+  "STM32H563ZIT6": {
+   "maker": "STMicroelectronics",
+   "package": "LQFP-144(20x20)",
+   "stock": 0
+  },
+  "TCA9555PWR": {
+   "maker": "Texas Instruments",
+   "package": "TSSOP-24",
+   "stock": 9885
+  },
+  "TCAN1462VDRQ1": {
+   "maker": "Texas Instruments",
+   "package": "SOIC-8",
+   "stock": 0
+  },
+  "TLC5925IPWR": {
+   "maker": "Texas Instruments",
+   "package": "TSSOP-24",
+   "stock": 5
+  },
+  "TLV3011AIDBVR": {
+   "maker": "Texas Instruments",
+   "package": "SOT-23-6",
+   "stock": 5660
+  },
+  "TLV9062IDR": {
+   "maker": "Texas Instruments",
+   "package": "SOIC-8",
+   "stock": 163540
+  },
+  "TMJD4012BENL": {
+   "maker": "Taoglas",
+   "package": "Plugin",
+   "stock": 0
+  },
+  "TPD2E2U06DRLR": {
+   "maker": "Texas Instruments",
+   "package": "SOT-553-5",
+   "stock": 16362
+  },
+  "TPL7407LDR": {
+   "maker": "Texas Instruments",
+   "package": "SOIC-16",
+   "stock": 1209
+  },
+  "TPS26600PWPR": {
+   "maker": "Texas Instruments",
+   "package": "HTSSOP-16-EP",
+   "stock": 7057
+  },
+  "TPS272C45CRHFR": {
+   "maker": "Texas Instruments",
+   "package": "VQFN-24(4x5)",
+   "stock": 14
+  },
+  "TPS274C65ASRHAR": {
+   "maker": "Texas Instruments",
+   "package": "VQFN-40-EP(6x6)",
+   "stock": 0
+  },
+  "TPS3430WDRCR": {
+   "maker": "Texas Instruments",
+   "package": "VSON-10-EP(3x3)",
+   "stock": 0
+  },
+  "TSW-106-08-L-D-RA": {
+   "maker": "Samtec",
+   "package": "Push-Pull,P=2.54mm",
+   "stock": 24
+  },
+  "USB4235-03-C": {
+   "maker": "Global Connector Technology",
+   "package": "-",
+   "stock": 0
+  },
+  "VGSOT36C-G3-08": {
+   "maker": "Vishay Intertech",
+   "package": "SOT-23",
+   "stock": 0
+  },
+  "W25Q128JVSIQ": {
+   "maker": "Winbond Elec",
+   "package": "SOIC-8-208mil",
+   "stock": 72937
+  }
+ }
+}

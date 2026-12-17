@@ -15,7 +15,8 @@
 ## P1 errors confirmed
 
 - 24 V on an input: the SMAJ15A clamps near 16.7 V, so about 73 mA flows for ever: TVS 1.2 W, R800 0.53 W, and the 250 R burden up to 1.12 W in current mode (CALC).
-- The over-range figures were wrong. With 33.2 k / 12.1 k the ADC clips at 12.35 V and 49.4 mA, not 11.7 V and 23.4 mA. 20 mA used only 40% of the ADC span.
+- The over-range figures were wrong. With 33.2 k / 12.1 k the ADC clipped at 12.35 V and 49.4 mA, not 11.7 V and 23.4 mA. 20 mA used only 40% of the ADC span.
+- Stage 2 correction: P2 assumed the internal reference (VREFBUF) at 3.3 V. It gives 2.5 V at most (READ AN5711 p.4), and the 3.3 V rail is too inaccurate. U19, a 3.0 V reference, now feeds VREF+.
 
 ## P2 circuit (per channel)
 
@@ -29,8 +30,8 @@
 
 | Item | Value |
 |---|---|
-| 0-10 V: ADC use at 10 V, clip level | 81%, 12.35 V |
-| 0-20 mA: ADC use at 20 mA, clip level | 76%, 26.4 mA |
+| 0-10 V: ADC use at 10 V, clip level | 89%, 11.23 V |
+| 0-20 mA: ADC use at 20 mA, clip level | 83%, 24.0 mA |
 | Hardware current limit (gate and threshold spread) | 24.6 to 34.2 mA |
 | Voltage drop for the sensor at 20 mA | 5.6 V |
 | +30 V continuous, current mode, worst spread: Q80 / burden | 0.72 W / 0.29 W (burden 1 W part) |
@@ -41,7 +42,7 @@
 | Term | 25 C | -20 to +85 C inside |
 |---|---|---|
 | ADC offset, gain, INL after calibration (4 LSB of 4096) | 0.10 | 0.10 |
-| Reference (VREFBUF) after calibration; drift 60 K x 50 ppm/K | 0.02 | 0.30 |
+| Reference U19 (3.0 V) after calibration; drift 60 K x 50 ppm/K (part limit to be read) | 0.02 | 0.30 |
 | Divider and burden, 0.1 % parts calibrated; drift 60 K x 25 ppm/K | 0.02 | 0.15 |
 | Op-amp offset drift | 0.02 | 0.06 |
 | Clamp leakage (BAV199 class) | 0.00 | 0.10 |

@@ -24,7 +24,7 @@ TEMPS = [
     ("U30-U36, U300-U317", "ISO1212", 125, "READ SLLSEY7G", "-"),
     ("U50-U52, U58", "ISO774x, ISO7721F", 125, "READ", "-"),
     ("U53", "DRV8844", 125, "READ SLVSBA2E p.5; junction about 119 degC (calc/outputs.py)", "-"),
-    ("U55-U59", "TPS274C65, TPS272C45", 125, "READ", "-"),
+    ("U55-U59", "TPS274C65, TPS272C45C", 125, "READ", "-"),
     ("U60, U61", "ISOW1412", 125, "READ SLLSF86D p.7, with a limit on extra load", "-"),
     ("U70", "TCAN1462-Q1", 125, "Automotive grade 1 by name; junction limit 165 degC abs. max (READ)", "-"),
     ("U46, U47, U91-U94", "TPL7407L", 125, "READ", "-"),
@@ -117,8 +117,16 @@ DECISIONS = [
                  ("C. Back to 1.6 mm spacing in one row", "Against the relay maker's advice and against decision DP-08")],
         rec="A. Stage 2 (schematics) does not depend on it. Stage 3 (layout of the relay boards) waits for the answer.",
          done="B: 33 mm taller housing (158 mm) for both products. C24R: all relays in one row. C60R: the outputs 5L and 6L move to the top edge, analog and port plugs to the bottom. Every contact track fits on the outer layers (calc/relay_fit.py)."),
+    dict(id="DP-15", title="Battery or capacitor for the clock (C10)", why="The clock must keep time for 7 days or more without supply. No capacitor was found that is rated to 85 degC, fits the 12 mm between the boards and gives 7 days. "
+         "KEMET FT0H474ZF is rated -40 to 85 degC (EXTRACT) but is about 13 mm high and its self-discharge is not proved. Panasonic EECRG0V105V is discontinued. The schematic keeps the place of C10 open.",
+         options=[("A. Lithium coin cell Panasonic BR1225A with pins, soldered", "48 mAh, -40 to 125 degC (EXTRACT). Years instead of days. Cannot be recharged: the charging path D10 / R10 changes to a blocking diode. Lithium cells have transport rules; the cell is a service part. Price: quote"),
+                  ("B. Rechargeable cell (ML / MS type)", "Small and no service part, but the small types found are not rated for 85 degC (NOT VERIFIED)"),
+                  ("C. Capacitor for some hours only, time from the network", "Cheapest. After a long power cut the clock is wrong until a PC or time server answers. The promise of 7 days must go"),
+                  ("D. No part on the board; clock backup only with the option board OB-BAT (CR2032)", "No cost in the base product; the customer buys the option. The promise of 7 days moves to the option")],
+         rec="A. Stage 3 (layout) needs the answer, because the place on board B depends on it."),
 ]
 OPEN = [d for d in DECISIONS if "done" not in d]
+DECIDED = "DP-01 to " + [d["id"] for d in DECISIONS if "done" in d][-1]
 
 
 def power_html(codes, e, table):

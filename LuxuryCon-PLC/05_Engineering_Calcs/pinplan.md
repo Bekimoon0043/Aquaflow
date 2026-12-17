@@ -16,16 +16,19 @@
 
 | Product | Package | I/O pins of the package | Nets needed | Nets without a pin | Result |
 |---|---|---|---|---|---|
-| LC-C24 | LQFP100 (STM32H563VIT) | 80 | 106 | 26 | **DOES NOT FIT** |
-| LC-C24 | LQFP144 (STM32H563ZIT) | 112 | 106 | 0 | fits, 6 spare |
-| LC-C60 | LQFP100 (STM32H563VIT) | 80 | 91 | 11 | **DOES NOT FIT** |
-| LC-C60 | LQFP144 (STM32H563ZIT) | 112 | 91 | 0 | fits, 21 spare |
+| LC-C24 | LQFP100 (STM32H563VIT) | 80 | 107 | 27 | **DOES NOT FIT** |
+| LC-C24 | LQFP144 (STM32H563ZIT) | 112 | 107 | 0 | fits, 5 spare |
+| LC-C60 | LQFP100 (STM32H563VIT) | 80 | 92 | 12 | **DOES NOT FIT** |
+| LC-C60 | LQFP144 (STM32H563ZIT) | 112 | 92 | 0 | fits, 20 spare |
 
 "Nets without a pin" lists nets left over after the best possible matching. Nets whose signal does not exist on the package: none.
 
 P1 named the LQFP100 part. It does not fit either product. **P2 uses the LQFP144 part STM32H563ZIT** as the working assumption (decision DP-03).
 
-Open point: U56 (TPS272C45, C24T) has an analog sense output on the field side. P2 reads only its fault line; a measured current needs an isolated ADC (DP-12).
+Open point: U56 (TPS272C45C, C24T) has an analog sense output on the field side. P2 reads only its fault line; a measured current needs an isolated ADC (DP-12).
+
+**One plan for both products.** The CPU circuit and the firmware image are shared, so every common net has the same pin in both products (108 nets in total, checked by this script).
+Stage 1 gave several common nets different pins on the C24 and the C60; Stage 2 corrected this.
 
 ## Counters and pulse outputs
 
@@ -46,7 +49,25 @@ Side effect: PB3 is the SWO trace pin. Trace is lost; debugging over SWD stays.
 
 ## Not yet done
 
-The `.ioc` files are written by this script and **were not opened in STM32CubeMX** (not installed). Clock tree, DMA and EXTI line conflicts are Stage 2 work. Inputs on the same EXTI line number cannot both interrupt; event inputs must be assigned with that in mind.
+The `.ioc` files are written by this script and **were not opened in STM32CubeMX** (not installed). The clock tree and the DMA plan belong to the firmware.
+
+## Interrupt lines
+
+The processor has 16 interrupt lines; line n serves pin n of **one** port. Stage 1 let I0.6 and I1.4, I1.0 and I1.3, and PFAIL_N and OB_IRQ share a line. Now each signal that must interrupt has its own line (checked by this script). All other signals are read by polling.
+
+| Net | Pin | EXTI line |
+|---|---|---|
+| OB_IRQ | PG14 | 14 |
+| PFAIL_N | PD15 | 15 |
+| DI_I0.6 | PG12 | 12 |
+| DI_I0.7 | PD11 | 11 |
+| DI_I1.0 | PG10 | 10 |
+| DI_I1.1 | PA9 | 9 |
+| DI_I1.2 | PA8 | 8 |
+| DI_I1.3 | PG7 | 7 |
+| DI_I1.4 | PG6 | 6 |
+| DI_I1.5 | PF5 | 5 |
+| EXP_INT_N | PC13 | 13 |
 
 ## Pin tables
 
@@ -71,24 +92,24 @@ The `.ioc` files are written by this script and **were not opened in STM32CubeMX
 | ETH_TX_EN | RMII to U20 | PA5 | 41 | ETH_RMII_TX_EN |
 | ETH_TXD0 | RMII to U20 | PB12 | 73 | ETH_RMII_TXD0 |
 | ETH_TXD1 | RMII to U20 | PB15 | 76 | ETH_RMII_TXD1 |
-| ETH_RST_N | U20 reset | PE11 | 64 | GPIO |
+| ETH_RST_N | U20 reset | PE7 | 58 | GPIO |
 | SD_D0 | microSD X51 | PC8 | 98 | SDMMC1_D0 |
 | SD_D1 | microSD X51 | PC9 | 99 | SDMMC1_D1 |
 | SD_D2 | microSD X51 | PC10 | 111 | SDMMC1_D2 |
 | SD_D3 | microSD X51 | PC11 | 112 | SDMMC1_D3 |
 | SD_CK | microSD X51 | PC12 | 113 | SDMMC1_CK |
 | SD_CMD | microSD X51 | PB2 | 48 | SDMMC1_CMD |
-| SD_CD | Card detect | PF8 | 20 | GPIO |
-| QSPI_IO0 | Flash U11 | PD11 | 80 | OCTOSPI1_IO0 |
+| SD_CD | Card detect | PE3 | 2 | GPIO |
+| QSPI_IO0 | Flash U11 | PF8 | 20 | OCTOSPI1_IO0 |
 | QSPI_IO1 | Flash U11 | PF9 | 21 | OCTOSPI1_IO1 |
 | QSPI_IO2 | Flash U11 | PE2 | 1 | OCTOSPI1_IO2 |
 | QSPI_IO3 | Flash U11 | PF6 | 18 | OCTOSPI1_IO3 |
-| QSPI_CLK | Flash U11 | PB4(NJTRST) | 134 | OCTOSPI1_CLK |
-| QSPI_NCS | Flash U11 | PG6 | 91 | OCTOSPI1_NCS |
+| QSPI_CLK | Flash U11 | PF10 | 22 | OCTOSPI1_CLK |
+| QSPI_NCS | Flash U11 | PE11 | 64 | OCTOSPI1_NCS |
 | SPI1_SCK | FRAM U12 | PG11 | 126 | SPI1_SCK |
 | SPI1_MISO | FRAM U12 | PG9 | 124 | SPI1_MISO |
 | SPI1_MOSI | FRAM U12 | PD7 | 123 | SPI1_MOSI |
-| FRAM_CS | FRAM U12 | PF5 | 15 | GPIO |
+| FRAM_CS | FRAM U12 | PE15 | 68 | GPIO |
 | I2C1_SCL | U13, option ID, expanders | PB6 | 136 | I2C1_SCL |
 | I2C1_SDA | U13, option ID, expanders | PB9 | 140 | I2C1_SDA |
 | CAN1_TX | LC-BUS U70 | PB7 | 137 | FDCAN1_TX |
@@ -103,32 +124,33 @@ The `.ioc` files are written by this script and **were not opened in STM32CubeMX
 | OB_UART_RX | Option slot | PD2 | 116 | UART5_RX |
 | RS485_DE | U60 | PD4 | 118 | USART2_DE |
 | DMX_DE | U61 | PB14 | 75 | USART3_DE |
-| OB_UART_DE | Option slot | PD3 | 117 | GPIO |
+| OB_UART_DE | Option slot | PG8 | 93 | GPIO |
 | SPI4_SCK | LED drivers, option slot | PE12 | 65 | SPI4_SCK |
 | SPI4_MISO | LED drivers, option slot | PE13 | 66 | SPI4_MISO |
 | SPI4_MOSI | LED drivers, option slot | PE6 | 5 | SPI4_MOSI |
-| LED_LE | LED latch | PD15 | 86 | GPIO |
-| OB_CS | Option slot | PG10 | 125 | GPIO |
-| OB_IRQ | Option slot | PF2 | 12 | GPIO |
-| OB_GPIO | Option slot | PE7 | 58 | GPIO |
-| OB_NRST | Option slot | PE3 | 2 | GPIO |
-| WDI | Watchdog U14 | PE15 | 68 | GPIO |
-| RUN_OK | U15 input B | PG8 | 93 | GPIO |
-| PFAIL_N | From U7 (EXTI) | PF10 | 22 | GPIO |
-| RUN_STOP | Switch S1 | PE8 | 59 | GPIO |
-| U1_FLT | eFuse U1 | PE10 | 63 | GPIO |
-| U2_FLT | eFuse U2 | PD0 | 114 | GPIO |
-| AI0_I_EN | AI0 current path | PC13 | 7 | GPIO |
-| AI1_I_EN | AI1 current path | PF15 | 55 | GPIO |
+| LED_LE | LED latch | PE8 | 59 | GPIO |
+| OB_CS | Option slot | PE10 | 63 | GPIO |
+| OB_IRQ | Option slot | PG14 | 129 | GPIO |
+| OB_GPIO | Option slot | PD0 | 114 | GPIO |
+| OB_NRST | Option slot | PF15 | 55 | GPIO |
+| WDI | Watchdog U14 | PE14 | 67 | GPIO |
+| RUN_OK | U15 input B | PD14 | 85 | GPIO |
+| PFAIL_N | From U7 (EXTI) | PD15 | 86 | GPIO |
+| RUN_STOP | Switch S1 | PG4 | 89 | GPIO |
+| USB_VBUS_DET | USB cable detect X50 | PG3 | 88 | GPIO |
+| U1_FLT | eFuse U1 | PG2 | 87 | GPIO |
+| U2_FLT | eFuse U2 | PG1 | 57 | GPIO |
+| AI0_I_EN_N | AI0 current path, low = on | PF3 | 13 | GPIO |
+| AI1_I_EN_N | AI1 current path, low = on | PF14 | 54 | GPIO |
 | LED_OE_A | LED dimming, group A (inverted PWM) | PG13 | 128 | LPTIM1_CH1 |
-| LED_OE_B | LED dimming, group B | PG14 | 129 | LPTIM1_CH2 |
+| LED_OE_B | LED dimming, group B | PB4(NJTRST) | 134 | LPTIM1_CH2 |
 | AI0_U | AI0 voltage | PA6 | 42 | ADC1_INP3 |
-| AI0_I | AI0 burden | PA4 | 40 | ADC1_INP18 |
+| AI0_I | AI0 burden | PB1 | 47 | ADC1_INP5 |
 | AI1_U | AI1 voltage | PB0 | 46 | ADC1_INP9 |
-| AI1_I | AI1 burden | PA3 | 37 | ADC1_INP15 |
-| U1_IMON | Sensor current | PF11 | 49 | ADC1_INP2 |
-| U2_IMON | 24V_SYS current | PC0 | 26 | ADC1_INP10 |
-| BOARD_ID | Board A ID resistor | PB1 | 47 | ADC1_INP5 |
+| AI1_I | AI1 burden | PF11 | 49 | ADC1_INP2 |
+| U1_IMON | Sensor current | PA3 | 37 | ADC1_INP15 |
+| U2_IMON | 24V_SYS current | PA4 | 40 | ADC1_INP18 |
+| BOARD_ID | Board A ID resistor | PC0 | 26 | ADC1_INP10 |
 | DI_I0.0 | Fast input | PC6 | 96 | TIM3_CH1 |
 | DI_I0.1 | Fast input | PC7 | 97 | TIM3_CH2 |
 | DI_I0.2 | Fast input | PA0 | 34 | TIM2_CH1 |
@@ -139,27 +161,27 @@ The `.ioc` files are written by this script and **were not opened in STM32CubeMX
 | PTO1 | Q0.1: pulse output (T) or relay (R) | PE5 | 4 | TIM15_CH1 |
 | PTO2 | Q0.2: pulse output (T) or relay (R) | PB8 | 139 | TIM16_CH1 |
 | PTO3 | Q0.3: pulse output (T) or relay (R) | PF7 | 19 | TIM17_CH1 |
-| SPI2_SCK | Output stage (U51 / U95) | PA9 | 101 | SPI2_SCK |
+| SPI2_SCK | Output stage (U51 / U95) | PD3 | 117 | SPI2_SCK |
 | SPI2_MISO | Output stage (U51 / U95) | PC2 | 28 | SPI2_MISO |
 | SPI2_MOSI | Output stage (U51 / U95) | PC3 | 29 | SPI2_MOSI |
-| OUT_CS | Output stage | PE14 | 67 | GPIO |
-| DRV_FLT_N | Fault of U53 over U52 (T) | PD14 | 85 | GPIO |
-| DI_I0.6 | Input, EXTI | PG4 | 89 | GPIO |
-| DI_I0.7 | Input, EXTI | PG3 | 88 | GPIO |
-| DI_I1.0 | Input, EXTI | PG2 | 87 | GPIO |
-| DI_I1.1 | Input, EXTI | PG1 | 57 | GPIO |
-| DI_I1.2 | Input, EXTI | PF3 | 13 | GPIO |
-| DI_I1.3 | Input, EXTI | PF14 | 54 | GPIO |
-| DI_I1.4 | Input, EXTI | PF13 | 53 | GPIO |
-| DI_I1.5 | Input, EXTI | PF12 | 50 | GPIO |
+| OUT_CS | Output stage | PF13 | 53 | GPIO |
+| DRV_FLT_N | Fault of U53 over U52 (T) | PF12 | 50 | GPIO |
+| DI_I0.6 | Input, EXTI | PG12 | 127 | GPIO |
+| DI_I0.7 | Input, EXTI | PD11 | 80 | GPIO |
+| DI_I1.0 | Input, EXTI | PG10 | 125 | GPIO |
+| DI_I1.1 | Input, EXTI | PA9 | 101 | GPIO |
+| DI_I1.2 | Input, EXTI | PA8 | 100 | GPIO |
+| DI_I1.3 | Input, EXTI | PG7 | 92 | GPIO |
+| DI_I1.4 | Input, EXTI | PG6 | 91 | GPIO |
+| DI_I1.5 | Input, EXTI | PF5 | 15 | GPIO |
 | DQ_Q0.4 | Relay (R) | PD10 | 79 | GPIO |
 | DQ_Q0.5 | Relay (R) | PD1 | 115 | GPIO |
 | DQ_Q0.6 | Relay (R) | PG5 | 90 | GPIO |
 | DQ_Q0.7 | Relay (R) | PG0 | 56 | GPIO |
 | DQ_Q1.0 | Relay (R); input of U56 over U58 (T) | PF4 | 14 | GPIO |
 | DQ_Q1.1 | Relay (R); input of U56 over U58 (T) | PF1 | 11 | GPIO |
-| U56_FLT | U56 TPS272C45 over U58 (T) | PF0 | 10 | GPIO |
-| U56_DIA | U56 TPS272C45 over U58 (T) | PD8 | 77 | GPIO |
+| U56_FLT | U56 TPS272C45C over U58 (T) | PF0 | 10 | GPIO |
+| U56_DIA | U56 TPS272C45C over U58 (T) | PD8 | 77 | GPIO |
 
 ### LC-C60, STM32H563ZIT (LQFP144)
 
@@ -182,14 +204,14 @@ The `.ioc` files are written by this script and **were not opened in STM32CubeMX
 | ETH_TX_EN | RMII to U20 | PA5 | 41 | ETH_RMII_TX_EN |
 | ETH_TXD0 | RMII to U20 | PB12 | 73 | ETH_RMII_TXD0 |
 | ETH_TXD1 | RMII to U20 | PB15 | 76 | ETH_RMII_TXD1 |
-| ETH_RST_N | U20 reset | PC13 | 7 | GPIO |
+| ETH_RST_N | U20 reset | PE7 | 58 | GPIO |
 | SD_D0 | microSD X51 | PC8 | 98 | SDMMC1_D0 |
 | SD_D1 | microSD X51 | PC9 | 99 | SDMMC1_D1 |
 | SD_D2 | microSD X51 | PC10 | 111 | SDMMC1_D2 |
 | SD_D3 | microSD X51 | PC11 | 112 | SDMMC1_D3 |
 | SD_CK | microSD X51 | PC12 | 113 | SDMMC1_CK |
 | SD_CMD | microSD X51 | PB2 | 48 | SDMMC1_CMD |
-| SD_CD | Card detect | PF15 | 55 | GPIO |
+| SD_CD | Card detect | PE3 | 2 | GPIO |
 | QSPI_IO0 | Flash U11 | PF8 | 20 | OCTOSPI1_IO0 |
 | QSPI_IO1 | Flash U11 | PF9 | 21 | OCTOSPI1_IO1 |
 | QSPI_IO2 | Flash U11 | PE2 | 1 | OCTOSPI1_IO2 |
@@ -199,11 +221,11 @@ The `.ioc` files are written by this script and **were not opened in STM32CubeMX
 | SPI1_SCK | FRAM U12 | PG11 | 126 | SPI1_SCK |
 | SPI1_MISO | FRAM U12 | PG9 | 124 | SPI1_MISO |
 | SPI1_MOSI | FRAM U12 | PD7 | 123 | SPI1_MOSI |
-| FRAM_CS | FRAM U12 | PE14 | 67 | GPIO |
+| FRAM_CS | FRAM U12 | PE15 | 68 | GPIO |
 | I2C1_SCL | U13, option ID, expanders | PB6 | 136 | I2C1_SCL |
 | I2C1_SDA | U13, option ID, expanders | PB9 | 140 | I2C1_SDA |
 | CAN1_TX | LC-BUS U70 | PB7 | 137 | FDCAN1_TX |
-| CAN1_RX | LC-BUS U70 | PD0 | 114 | FDCAN1_RX |
+| CAN1_RX | LC-BUS U70 | PE0 | 141 | FDCAN1_RX |
 | CAN2_TX | Option slot | PA10 | 102 | FDCAN2_TX |
 | CAN2_RX | Option slot | PB5 | 135 | FDCAN2_RX |
 | RS485_TX | U60 | PD5 | 119 | USART2_TX |
@@ -214,32 +236,33 @@ The `.ioc` files are written by this script and **were not opened in STM32CubeMX
 | OB_UART_RX | Option slot | PD2 | 116 | UART5_RX |
 | RS485_DE | U60 | PD4 | 118 | USART2_DE |
 | DMX_DE | U61 | PB14 | 75 | USART3_DE |
-| OB_UART_DE | Option slot | PD14 | 85 | GPIO |
+| OB_UART_DE | Option slot | PG8 | 93 | GPIO |
 | SPI4_SCK | LED drivers, option slot | PE12 | 65 | SPI4_SCK |
 | SPI4_MISO | LED drivers, option slot | PE13 | 66 | SPI4_MISO |
 | SPI4_MOSI | LED drivers, option slot | PE6 | 5 | SPI4_MOSI |
-| LED_LE | LED latch | PG4 | 89 | GPIO |
-| OB_CS | Option slot | PG3 | 88 | GPIO |
-| OB_IRQ | Option slot | PG2 | 87 | GPIO |
-| OB_GPIO | Option slot | PG1 | 57 | GPIO |
-| OB_NRST | Option slot | PF3 | 13 | GPIO |
-| WDI | Watchdog U14 | PF14 | 54 | GPIO |
-| RUN_OK | U15 input B | PF13 | 53 | GPIO |
-| PFAIL_N | From U7 (EXTI) | PF12 | 50 | GPIO |
-| RUN_STOP | Switch S1 | PD10 | 79 | GPIO |
-| U1_FLT | eFuse U1 | PD1 | 115 | GPIO |
-| U2_FLT | eFuse U2 | PG5 | 90 | GPIO |
-| AI0_I_EN | AI0 current path | PG0 | 56 | GPIO |
-| AI1_I_EN | AI1 current path | PF4 | 14 | GPIO |
+| LED_LE | LED latch | PE8 | 59 | GPIO |
+| OB_CS | Option slot | PE10 | 63 | GPIO |
+| OB_IRQ | Option slot | PG14 | 129 | GPIO |
+| OB_GPIO | Option slot | PD0 | 114 | GPIO |
+| OB_NRST | Option slot | PF15 | 55 | GPIO |
+| WDI | Watchdog U14 | PE14 | 67 | GPIO |
+| RUN_OK | U15 input B | PD14 | 85 | GPIO |
+| PFAIL_N | From U7 (EXTI) | PD15 | 86 | GPIO |
+| RUN_STOP | Switch S1 | PG4 | 89 | GPIO |
+| USB_VBUS_DET | USB cable detect X50 | PG3 | 88 | GPIO |
+| U1_FLT | eFuse U1 | PG2 | 87 | GPIO |
+| U2_FLT | eFuse U2 | PG1 | 57 | GPIO |
+| AI0_I_EN_N | AI0 current path, low = on | PF3 | 13 | GPIO |
+| AI1_I_EN_N | AI1 current path, low = on | PF14 | 54 | GPIO |
 | LED_OE_A | LED dimming, group A (inverted PWM) | PG13 | 128 | LPTIM1_CH1 |
-| LED_OE_B | LED dimming, group B | PG14 | 129 | LPTIM1_CH2 |
+| LED_OE_B | LED dimming, group B | PB4(NJTRST) | 134 | LPTIM1_CH2 |
 | AI0_U | AI0 voltage | PA6 | 42 | ADC1_INP3 |
-| AI0_I | AI0 burden | PA4 | 40 | ADC1_INP18 |
+| AI0_I | AI0 burden | PB1 | 47 | ADC1_INP5 |
 | AI1_U | AI1 voltage | PB0 | 46 | ADC1_INP9 |
-| AI1_I | AI1 burden | PA3 | 37 | ADC1_INP15 |
-| U1_IMON | Sensor current | PF11 | 49 | ADC1_INP2 |
-| U2_IMON | 24V_SYS current | PC0 | 26 | ADC1_INP10 |
-| BOARD_ID | Board A ID resistor | PB1 | 47 | ADC1_INP5 |
+| AI1_I | AI1 burden | PF11 | 49 | ADC1_INP2 |
+| U1_IMON | Sensor current | PA3 | 37 | ADC1_INP15 |
+| U2_IMON | 24V_SYS current | PA4 | 40 | ADC1_INP18 |
+| BOARD_ID | Board A ID resistor | PC0 | 26 | ADC1_INP10 |
 | DI_I0.0 | Fast input | PC6 | 96 | TIM3_CH1 |
 | DI_I0.1 | Fast input | PC7 | 97 | TIM3_CH2 |
 | DI_I0.2 | Fast input | PA0 | 34 | TIM2_CH1 |
@@ -253,6 +276,6 @@ The `.ioc` files are written by this script and **were not opened in STM32CubeMX
 | SPI2_SCK | Output stage (U51 / U95) | PD3 | 117 | SPI2_SCK |
 | SPI2_MISO | Output stage (U51 / U95) | PC2 | 28 | SPI2_MISO |
 | SPI2_MOSI | Output stage (U51 / U95) | PC3 | 29 | SPI2_MOSI |
-| OUT_CS | Output stage | PF1 | 11 | GPIO |
-| DRV_FLT_N | Fault of U53 over U52 (T) | PF0 | 10 | GPIO |
-| EXP_INT_N | Input expanders U98/U99 | PD8 | 77 | GPIO |
+| OUT_CS | Output stage | PF13 | 53 | GPIO |
+| DRV_FLT_N | Fault of U53 over U52 (T) | PF12 | 50 | GPIO |
+| EXP_INT_N | Input expanders U98/U99 | PC13 | 7 | GPIO |

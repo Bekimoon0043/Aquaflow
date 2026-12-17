@@ -6,7 +6,7 @@
 | Version | P2 |
 | Date | 2026-12-17 |
 | Responsible role | Hardware release engineer (AI-assisted, not reviewed) |
-| Status | STAGE 1 COMPLETE, WAITING FOR THE OWNER'S APPROVAL. Nothing is TESTED |
+| Status | STAGE 1 COMPLETE, APPROVED BY THE OWNER 2026-12-17. Nothing is TESTED |
 | Requirements | HW-121 to HW-140 |
 | Related | 05_Engineering_Calcs/, 12_Documentation/P2_change_log.md, DECISIONS_PENDING.md, RE-10 |
 | Revision history | P2: first issue; same day: DP-14 decided (option B, taller housing) and applied |
@@ -181,4 +181,4 @@ Stage 2 (pin-level KiCad schematics) starts only after the owner's written appro
 
 | Approval | Name | Date |
 |---|---|---|
-| Stage 1 approved | | |
+| Stage 1 approved | Project owner ("yes everything approved", in the work session) | 2026-12-17 |

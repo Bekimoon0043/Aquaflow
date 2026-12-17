@@ -3,13 +3,13 @@
 | Field | Value |
 |---|---|
 | Document ID | LCP-RE-010 |
-| Version | 0.2 |
+| Version | 0.3 |
 | Date | 2026-12-17 |
 | Responsible role | Hardware release engineer (AI-assisted draft, not reviewed) |
 | Status | DRAFT for engineering review |
 | Requirements | HW-121 to HW-140 |
 | Related documents | RE-08, RE-09, LCP-DP-002, LCP-DP-003, 12_Documentation/P2_change_log.md |
-| Revision history | 0.1, 2026-12-17: first issue. 0.2, 2026-12-17: Stage 1 parts (fuses, varistor, MOSFETs, DRV8844, ISO7721F, input surge parts), insulation values from TI notes |
+| Revision history | 0.1, 2026-12-17: first issue. 0.2, 2026-12-17: Stage 1 parts (fuses, varistor, MOSFETs, DRV8844, ISO7721F, input surge parts), insulation values from TI notes. 0.3, 2026-12-17: Stage 2: Ethernet switch, remaining ICs, order codes of all parts (section 5) |
 
 **Labels.** READ = the maker's data sheet was opened. EXTRACT = distributor page, search result or third party. NOT VERIFIED = the maker's document could not be opened. Page numbers are PDF pages. Read on 2026-12-16 and 2026-12-17.
 
@@ -78,17 +78,60 @@ TI data sheets: `https://www.ti.com/lit/ds/symlink/<part>.pdf`, with the file na
 
 | Part or fact | What is missing |
 |---|---|
-| KSZ8863RLLI | The maker's data sheet did not open. Strap pins, power and temperature must be read before Stage 2 |
 | ATECC608C | Temperature range; the full data sheet is not public |
-| W25Q128JV, FM25V02A / CY15B256Q | The maker's sheets did not open; page-program time is an ASSUMPTION |
-| 74LVC1G11 | The sheet was not opened; only 1G04 and 1G08 were |
-| TPD2E2U06, SM712, SS26, SMAJ33CA, BAV199 | Sheets not opened in this check |
-| VGSOT36C | Its own data sheet did not open. The values of the GSOT36C were used |
 | ISO1212 at the fast inputs with a 60 V clamp | The clamp limit equals the IC limit at 1 A; the real surge is 0.5 A. Test T-10 decides |
-| C11, C2, C3, C50 electrolytics | Panasonic FR is the candidate for C11. Its sheet did not open; life and ripple at temperature are open |
-| Q2, D3, D4, D50+ | Part class chosen, no maker and number |
 | DRV8844 at 100 kHz | TI states data below 50 kHz only. Test T-04 |
-| RTC backup part, crystals, USB-C, microSD, S1, J40, J60-J63, terminal headers | No part number chosen |
 | TMJD4012BENL | Stock, price and lifecycle |
 | IRM-30 and IRM-60 | Efficiency at 115 V AC; acceptance of the approvals in a 61010-2-201 product |
 | IEC 60664-1, IEC 61010-2-201, IEC 61131-2 | Not opened. Distance values come from TI application notes (READ); some limits of IEC 61131-2 are from memory (ASSUMPTION) |
+| BAV199, BAT54HT1G, SS16T3G, SMAJ33CA, BZT52C9V1, BLM18AG601SN1D, CRCW2512-HP pulse curve, LEDs, ceramic capacitors, Micro-Fit 43045-0412 | Order codes exist (section 5); the maker's sheets were not opened |
+| VGSOT36C-G3-08 | Its own data sheet. The catalogue gives 36 V, 71 V at 5.6 A, -55 to 150 degC (EXTRACT). Pinout taken as GSOT36C |
+| ABS07-32.768KHZ-7-T | Values are EXTRACT. The sheet behind the catalogue link belongs to another maker |
+| J60 / J61 | 2 x 20, 1.27 mm, 12 mm between the boards: the pair of lead styles must be fixed with the maker |
+| C10 | Clock backup: decision DP-15 |
+| Phoenix Contact headers and plugs | Order numbers of the pole counts not in section 5; data sheets not opened |
+
+## 5. Stage 2 additions
+
+### Maker documents, READ
+
+| Ref | Part | Document | Facts used |
+|---|---|---|---|
+| U20 | KSZ8863RLLI | Micrel data sheet rev 1.5; Microchip checklist DS00003048B (2019), read from file.aichiplink.com | ISET 11.8 k 1 %; 49.9 R and 0.1 uF per pair; centre taps to 3.3 V with 10 uF; 22 R in series on RMII; mode 5 by register 198 bit 3; MDIO pull-up 4.7 k; supply currents p.92 |
+| U19 | REF3030AIDBZR | TI SBVS032F, Aug 2008 (1-8) | 2.994 to 3.006 V, 75 ppm/K, input 3.05 to 5.5 V; pin 1 IN, 2 OUT, 3 GND; 0.47 uF at the input; large low-ESR output capacitors need care, 1 uF is used |
+| U11 | W25Q128JVSIQ | Winbond rev J, 2024-04-25 (6, 68) | SOIC-8 208 mil pinout |
+| U12 | FM25V02A-G | Cypress 001-90865 rev E (3) | SOIC-8 pinout; WP must not float |
+| Q2 | MMBTA06LT1G | onsemi MMBTA05LT1/D rev 10 (1) | 80 V; pin 1 base, 2 emitter, 3 collector |
+| Q82, Q83 | 2N7002KT1G | onsemi 2N7002K/D rev 15 (1) | 60 V, gate 20 V; pin 1 gate, 2 source, 3 drain |
+| TVS6, TVS7 | SM712.TCT | Semtech, 11/17/04 (1) | +12 / -7 V lines 1 and 2, pin 3 common |
+| D700 | NUP2105LT1G | onsemi NUP2105L/D rev 5 (1) | CAN bus protector, SOT-23 |
+| S1 | JS102011SCQN | C&K JS series, 2016-06-29 (I-53) | Vertical, pin 2 common, pads 1 x 2.5 mm; -40 to 85 degC |
+| X50 | USB4235-03-C | GCT drawing rev A, 2024-08-21 | Vertical, 16 pins, -25 to 85 degC |
+| X51 | DM3AT-SF-PEJM5 | Hirose DM3 series 2017.1 (1-3) | Push-push, pin order, detect switch normally open, **-25** to 85 degC |
+| Y1, Y20 | ECS-250-10-33B-CWN-TR | ECS ECS-33B, 2019 (1) | 10 pF, 40 R maximum, 3 pF shunt, 10 + 15 ppm, -40 to 85 degC |
+| LED6 | APHB1608CGKSEKC | Kingbright DSAM3825 rev V.5A (1-2) | Green: pin 1 anode, 2 cathode. Orange: pin 3 anode, 4 cathode |
+| L1 | SRP6540-100M | Bourns SRP6540 series (1) | 10 uH, 4 A, 78.5 mohm |
+| L2, L50 | SRN5040TA-150M | Bourns SRN5040TA series (1) | 15 uH, 1.8 A, 80 mohm |
+| S2, S3 | CHS-01TB | Nidec Copal CHS series (2-7) | 1 position, gull wing, washable with tape, -40 to 85 degC |
+| C2, C3, C11, C50 | Panasonic EEU-FR | FR series table (5) | EEU-FR1V821L: 10 x 25 mm, 18 mohm, 2.47 A, 10,000 h at 105 degC. EEU-FR1V221 8 x 11.5; EEU-FR1V471 10 x 16; EEU-FR1H101 8 x 11.5 mm |
+| R801, R805 | RT2010BKD07250RL | Yageo RT series (4-6) | 250 R 0.1 %, 25 ppm/K, 0.5 W, 200 V |
+| J60, J61 | FW-20-05-L-D-385-075 on board A, CLP-120-02-L-D on board B | Samtec catalogue pages F-226, FW-SM (Rev 09 DEC25) and CLP (Rev 22DEC25) | Mated height is the stacker height plus 2.21 mm in both examples of the maker (5.92 to 8.13, 7.70 to 9.91 mm). 0.385 in gives 11.99 mm. Lead style 05: stacker 6.30 to 15.49 mm, stacker plus post 10.29 to 17.15 mm (here 11.68). CLP: insertion at least 1.40 mm (here 1.91), 3.4 A per pin with 2 pins powered. The exact order code is built by the maker's rule and was not found at a distributor. Not returnable |
+| U10 clocks | STM32H563ZIT6 | DS14258 rev 6 (153-154) | Critical gm: 1.5 mA/V for the main oscillator, 0.5 to 2.7 uA/V for the 32 kHz oscillator |
+
+### Order codes, EXTRACT
+
+The exact order code of 155 parts was found in the parts catalogue of a PCB assembler (JLCPCB, read 2026-12-17). The list with package and stock is `tools/lcplc/kicad/order_codes.json`. It proves that the code exists. It is not an offer, and it does not replace the data sheet.
+
+**Stock was 0 that day** for, among others: STM32H563ZIT6, TPS274C65ASRHAR, ISOW1412DFMR, LMR36015ARNXR, ISO7740FDBQR, ISO7741FDBQR, TPS3430WDRCR, TCAN1462VDRQ1, TMJD4012BENL, USB4235-03-C, 3403.0171.24. Ask every bidder for availability.
+
+| Family (Phoenix Contact) | One order number found | Source |
+|---|---|---|
+| MSTBVA 2,5/ 3-G-5,08, vertical header | 1755749 | shop.shortec.com |
+| FKC 2,5/ 3-ST-5,08, push-in plug, 12 A, 320 V (III/2) | 1873061 | search result |
+| MCDNV 1,5/ 8-G1-3,5 P26THR, two-level header | 1952843 | uk.rs-online.com |
+| DFMC 1,5, FMC 1,5 plugs, MCV 1,5 header | not found | type code only |
+
+| Clock backup candidates | Value | Source |
+|---|---|---|
+| Panasonic BR1225A | 3 V, 48 mAh, -40 to 125 degC, 12.5 x 2.5 mm, pins available | energy.panasonic.com, search result |
+| KEMET FT0H474ZF | 0.47 F, 5.5 V, -40 to 85 degC | Distributor, search result |

@@ -66,7 +66,7 @@ y_l, y_n = X["L1"][1], X["N"][1]
 s.w(X["L1"], (180, y_l)); s.two("F", 180, y_l, "F1", "", vertical=False, L=110); s.t(372, y_l - 6, "3.15 A time-lag, UMT 250", 10)
 s.w((290, y_l), (560, y_l)); s.w(X["N"], (560, y_n))
 s.dot(360, y_l); s.w((360, y_l), (360, y_l + 4)); s.two("VAR", 360, y_l + 4, "RV1", "S14K275 (275 V AC)", vertical=True, L=60); s.w((360, y_l + 64), (360, y_n + 40), (430, y_n + 40), (430, y_n)); s.dot(430, y_n)
-s.w(X["PE"], (300, X["PE"][1]), (300, 330)); s.net(300, 330, "FE (rail clip, Bob Smith, shields)", "r")
+s.w(X["PE"], (300, X["PE"][1]), (300, 330)); s.net(300, 330, "FE (rail clip, RJ45 shells, shields)", "r")
 p = s.ic(580, 135, 160, "PS1", f"{PSU} (RE-09)", ["AC/L", "AC/N"], ["+V 24V", "-V"], pitch=30)
 s.w((560, y_l), p["AC/L"]); s.w((560, y_n), p["AC/N"])
 s.t(580, 230, "Certified AC/DC module, PCB mount.", 10, italic=True)
@@ -76,7 +76,7 @@ s.w(v, (1010, v[1])); s.dot(820, v[1]); s.two("CP", 820, v[1], "C2", "470 uF 35 
 s.dot(940, v[1]); s.two("TVS", 940, v[1], "D1", "SMBJ33A", vertical=True, L=60); s.gnd(940, v[1] + 60, "M")
 s.gnd(p["r:-V"][0] + 10, p["r:-V"][1], "M"); s.w(p["r:-V"], (p["r:-V"][0] + 10, p["r:-V"][1]))
 s.net(1010, v[1], "+24V_INT")
-for ref, lim, out, y in (("U1", "34.3 k = 0.35 A", "X12 L+ (sensor supply 0.3 A)", 380), ("U2", "40 k = 0.30 A", "24V_SYS 0.25 A -> J63", 560)):
+for ref, lim, out, y in (("U1", "34.0 k = 0.35 A", "X12 L+ (sensor supply 0.3 A)", 380), ("U2", "40 k = 0.30 A", "24V_SYS 0.25 A -> J63", 560)):
     e = s.ic(820, y, 220, ref, "TPS2660 eFuse (60 V)", ["IN", "SHDN_N", "ILIM", "GND"], ["OUT", "FLT", "IMON"])
     s.net(e["SHDN_N"][0], e["SHDN_N"][1], "PFAIL_N", "l"); s.net(e["IN"][0], e["IN"][1], "+24V_INT", "l"); s.net(e["ILIM"][0], e["ILIM"][1], lim, "l"); s.gnd(e["GND"][0] - 14, e["GND"][1], "M"); s.w(e["GND"], (e["GND"][0] - 14, e["GND"][1]))
     s.net(e["r:OUT"][0], e["r:OUT"][1], out); s.net(e["r:FLT"][0], e["r:FLT"][1], f"{ref}_FLT -> U10"); s.net(e["r:IMON"][0], e["r:IMON"][1], f"{ref}_IMON -> ADC")
@@ -152,16 +152,16 @@ s.note(160, 640, [
 s = sheet(8, "C60T outputs: Q0.0-Q0.3 fast push-pull, Q0.4-Q2.7 high-side (5 x TPS274C65), isolated field side", "LC-C60T board A", "U50-U53 U55-U59 U89 D50 D90-D92 X13 X15")
 s.barrier(600, 230, 375, ""); s.barrier(600, 500, 535, ""); s.barrier(600, 690, 850, "")
 s.t(600, 80, "ISOLATION INSIDE U50, U51, U52 (logic left, field right)", 11, "middle", "700", RED)
-iso = s.ic(490, 150, 220, "U50", "ISO7740F (4 forward, default LOW)", ["A1-A4 <- PTO0-3", "VCC1 3V3"], ["B1-B4 -> PP0-PP3", "VCC2 5V_F"])
+iso = s.ic(490, 150, 220, "U50", "ISO7740F (4 forward, default LOW)", ["A1-A4 <- PTO0-3", "VCC1 3V3"], ["B1-B4 -> PP0-PP3", "VCC2 3V3_F"])
 s.net(iso["A1-A4 <- PTO0-3"][0], iso["A1-A4 <- PTO0-3"][1], "TIM1/15/16/17 CH1 (U10)", "l")
 pp = CS.fast_stage(s)
 s.w(iso["r:B1-B4 -> PP0-PP3"], (pp["IN1-4 <- PP0-3"][0], pp["IN1-4 <- PP0-3"][1]))
 iso2 = s.ic(490, 420, 220, "U51", "ISO7741 (SPI, default HIGH)", ["SPI2 in", "MISO out"], ["SPI to U55-59"])
 iso3 = s.ic(490, 580, 220, "U52", "ISO7721F (1 + 1, default LOW)", ["A <- OUT_EN", "-> DRV_FLT_N"], ["B -> EN_F", "<- nFAULT (U53)"])
-hs = s.ic(800, 400, 300, "U55-U59", "TPS274C65 x5 (4-ch high-side, SPI chain)", ["SPI", "DO_EN <- EN_F", "VS <- 1L+ / 2L+ / 3L+", "GND <- M"], ["OUT -> Q0.4-Q2.7 (20)", "current sense / fault (SPI)"], pitch=30)
+hs = s.ic(800, 400, 300, "U55-U59", "TPS274C65 x5 (4-ch high-side, SPI chain)", ["SPI", "DO_EN <- EN_F", "VS <- 1L+ / 2L+ / 3L+", "GND <- M_F (field)"], ["OUT -> Q0.4-Q2.7 (20)", "current sense / fault (SPI)"], pitch=30)
 s.w(iso2["r:SPI to U55-59"], (hs["SPI"][0], hs["SPI"][1]))
 s.w(iso3["r:B -> EN_F"], (750, iso3["r:B -> EN_F"][1]), (750, pp["EN1-4, nSLEEP, nRESET <- EN_F"][1]), pp["EN1-4, nSLEEP, nRESET <- EN_F"]); s.w((750, hs["DO_EN <- EN_F"][1]), hs["DO_EN <- EN_F"]); s.dot(750, hs["DO_EN <- EN_F"][1])
-s.ic(800, 640, 260, "U89", "LMR36006 -> 5V_F (field)", ["VIN <- L+ (diode-OR)"], ["5V_F"])
+s.ic(800, 640, 260, "U89", "LMR36006 -> 3V3_F (field)", ["VIN <- L+ (diode-OR)"], ["3V3_F"])
 s.note(60, 860, [
     "Groups: 1L+ Q0.0-Q0.7 (U53 + U55), 2L+ Q1.0-Q1.7 (U56, U57), 3L+ Q2.0-Q2.7 (U58, U59); common M.",
     "Ratings (PROPOSED): 0.5 A per output (as ST60), 4 A per group; Q0.0-Q0.3 up to 100 kHz (TI data below 50 kHz: test T-04). TPS274C65: SPI only, PWM <= 1 kHz,",

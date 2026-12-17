@@ -86,7 +86,7 @@ s.barrier(400, 440, 1000, "FIELD | LOGIC")
 s.block(560, 160, 480, 420, "Board B: CPU (CSC-04 / 05)", ["U10 STM32H563ZIT6 (LQFP144), 250 MHz, 2 MB flash", "U11 16 MB QSPI NOR (2 program slots, shows)", "U12 FRAM 256 Kbit (retain 16 KB)", "U13 ATECC608C secure element (device identity)", "U14 TPS3430, U15: OUT_EN = WDO AND RUN_OK AND PFAIL_N", "U20 KSZ8863RLLI switch -> X1 P1, X1 P2 (RJ45)", "X50 USB-C service   X51 microSD", "S1 RUN / STOP switch   LEDs via U16/U17 TLC5925", "Y1 25 MHz, Y2 32.768 kHz, C10 supercap -> VBAT", "X30 option slot (SPI, UART, I2C, 2 GPIO, 3V3, 24V)", "", "Runs: LC runtime (bytecode, 10 ms + 1 ms tasks),", "show player, LC-Link, Modbus TCP, Art-Net / sACN in,", "DMX out, LC-BUS master, web diagnostics.", "No Linux. No program runs outside the scan watchdog."], "#e7f0f8", BLU)
 s.block(560, 620, 480, 150, "Ports X20 / X21 (CSC-10)", ["U60 isolated RS-485 (integrated DC-DC): Modbus RTU", "U61 isolated RS-485: DMX512-A / RDM", "SM712 TVS, termination switch, shield to FE", "each port isolated from M and from each other"], "#fdeee6")
 s.block(1120, 160, 470, 200, "Board C: LC-BUS (CSC-10)", ["J40 2 x 6 header, right wall (U-connector)", "U70 TCAN1462 CAN FD, 120 R termination (CPU end)", "24V_SYS: C24T 1.8 A (eFuse U2); C24R none, use LC-PS", "OUT_EN, DETECT_OUT high (first in chain), FE", "-> up to 8 LC-PLC modules (LCP-DP-001)", "-> more modules with LC-PS"], "#e7f0f8", BLU)
-s.block(1120, 400, 470, 170, "Ethernet", ["X1 P1 / P2: 10/100, auto-MDIX, internal switch", "LC-Link (AquaFlow, TLS), Modbus TCP,", "Art-Net / sACN in, NTP, HTTP diagnostics,", "S7-compatible DB profile (option, legal TBD)", "Magnetics 1.5 kV; Bob Smith to FE"], "#e7f0f8", BLU)
+s.block(1120, 400, 470, 170, "Ethernet", ["X1 P1 / P2: 10/100, auto-MDIX, internal switch", "LC-Link (AquaFlow, TLS), Modbus TCP,", "Art-Net / sACN in, NTP, HTTP diagnostics,", "S7-compatible DB profile (option, legal TBD)", "Magnetics 1.5 kV; termination in the jack, to FE"], "#e7f0f8", BLU)
 s.arrow(370, 195, 560, 250, "+24V_INT, 3V3, 5V")
 s.arrow(370, 525, 560, 400, "DI signals (isolated)")
 s.arrow(560, 470, 370, 860, "DQ commands + OUT_EN")
@@ -115,7 +115,7 @@ y_l, y_n = X["L1"][1], X["N"][1]
 s.w(X["L1"], (180, y_l)); s.two("F", 180, y_l, "F1", "", vertical=False, L=110); s.t(372, y_l - 6, "3.15 A time-lag, UMT 250", 10)
 s.w((290, y_l), (560, y_l)); s.w(X["N"], (560, y_n))
 s.dot(360, y_l); s.w((360, y_l), (360, y_l + 4)); s.two("VAR", 360, y_l + 4, "RV1", "S14K275 (275 V AC)", vertical=True, L=60); s.w((360, y_l + 64), (360, y_n + 40), (430, y_n + 40), (430, y_n)); s.dot(430, y_n)
-s.w(X["PE"], (300, X["PE"][1]), (300, 330)); s.net(300, 330, "FE (rail clip, Bob Smith, shields)", "r")
+s.w(X["PE"], (300, X["PE"][1]), (300, 330)); s.net(300, 330, "FE (rail clip, RJ45 shells, shields)", "r")
 p = s.ic(580, 135, 160, "PS1", "IRM-30-24 (69.5x39x24, RE-08)", ["AC/L", "AC/N"], ["+V 24V", "-V"], pitch=30)
 s.w((560, y_l), p["AC/L"]); s.w((560, y_n), p["AC/N"])
 s.t(580, 230, "Certified AC/DC module (IEC/UL 62368-1 class).", 10, italic=True)
@@ -126,7 +126,7 @@ s.dot(940, v[1]); s.two("TVS", 940, v[1], "D1", "SMBJ33A", vertical=True, L=60);
 s.gnd(p["r:-V"][0] + 10, p["r:-V"][1], "M"); s.w(p["r:-V"], (p["r:-V"][0] + 10, p["r:-V"][1]))
 s.net(1010, v[1], "+24V_INT")
 # eFuses
-for i, (ref, lim, out, y) in enumerate((("U1", "34.3 k = 0.35 A", "X12 L+ (sensor supply 0.3 A)", 380), ("U2 (not fitted on the C24R)", "C24T 6 k = 2.0 A", "24V_SYS -> J63 (C24T only)", 560))):
+for i, (ref, lim, out, y) in enumerate((("U1", "34.0 k = 0.35 A", "X12 L+ (sensor supply 0.3 A)", 380), ("U2 (not fitted on the C24R)", "C24T 6 k = 2.0 A", "24V_SYS -> J63 (C24T only)", 560))):
     e = s.ic(820, y, 220, ref, "TPS2660 eFuse (60 V)", ["IN", "SHDN_N", "ILIM", "GND"], ["OUT", "FLT", "IMON"])
     s.net(e["SHDN_N"][0], e["SHDN_N"][1], "PFAIL_N", "l"); s.net(e["IN"][0], e["IN"][1], "+24V_INT", "l"); s.net(e["ILIM"][0], e["ILIM"][1], lim, "l"); s.gnd(e["GND"][0] - 14, e["GND"][1], "M"); s.w(e["GND"], (e["GND"][0] - 14, e["GND"][1]))
     s.net(e["r:OUT"][0], e["r:OUT"][1], out); s.net(e["r:FLT"][0], e["r:FLT"][1], f"{ref[:2]}_FLT -> U10"); s.net(e["r:IMON"][0], e["r:IMON"][1], f"{ref[:2]}_IMON -> ADC")
@@ -142,7 +142,7 @@ s.note(60, 760, [
     "values set by the insulation review (IEC 61010-2-201); PROPOSED >= 3 mm L-N, >= 6.3 mm mains to SELV (calc/insulation.py).",
     "F1: Schurter UMT 250, breaks 200 A at 250 V AC (READ). The installer must put a breaker of 10 A or less upstream (manual). calc/fuses.py.",
     "PS1 approvals are IEC 62368-1 / 61558 (not 61010): confirm with the certifier for a 61010-2-201 product (RE-08 R2).",
-    "PE terminal bonds to FE: DIN clip spring, Ethernet Bob Smith, port shields. No mains current on FE.",
+    "PE terminal bonds to FE: DIN clip spring, RJ45 pin 8 and shells (termination inside the jack), port shields. No mains current on FE.",
     f"Load at rated values {C.psu_load_R():.1f} W, at the eFuse limits {C.PT.budget('LC-C24R')[2]:.1f} W (CALC, calc/power_thermal.py). PS1: 30 W to 50 C, 22.5 W at 60 C, 15 W at 70 C,",
     f"nothing above 85 C air at the module (READ, RE-10). Rated cabinet air: {C.PT.limits('LC-C24R')['amb']:.0f} C (DP-01).",
     "PFAIL_N low (24 V below 18 V) switches U1 and U2 off, so sensors and modules cannot drain the CPU hold-up. Modules on a C24R need an LC-PS.",
@@ -170,14 +170,14 @@ s.t(460, 276, "at 28.8 V the stress is 71 V (CALC), inside the 75 V limit of U4 
 # CPU hold-up
 s.net(90, 400, "+24V_INT", "l")
 s.two("DS", 90, 400, "D3", "60 V 2 A", vertical=False, L=70); s.w((160, 400), (330, 400)); s.dot(180, 400); s.dot(290, 400)
-s.two("R", 180, 400, "R11", "10 R", vertical=True, L=60); s.two("CP", 180, 460, "C11", f"{C.HU.C_FIT * 1e6:.0f} uF 35 V", vertical=True, L=60); s.gnd(180, 520, "M")
+s.two("R", 180, 400, "R11", "47 R", vertical=True, L=60); s.two("CP", 180, 460, "C11", f"{C.HU.C_FIT * 1e6:.0f} uF 35 V", vertical=True, L=60); s.gnd(180, 520, "M")
 s.w((180, 460), (290, 460)); s.dot(180, 460); s.two("DS", 290, 460, "D4", "", vertical=True, L=0.1) if False else None
 s.w((290, 460), (290, 400)); s.t(276, 480, "D4: C11 feeds U5 only", 10, weight="700")
 s.o.append(f'<polygon points="282,444 298,444 290,430" fill="{INK}"/>'); s.w((282, 430), (298, 430), width=2.2)
 b1 = s.ic(420, 380, 230, "U5", "LMR36015 (60 V, 1.5 A buck)", ["VIN", "EN", "GND"], ["SW", "BOOT", "FB", "PG"])
 s.w((330, 400), (330, b1["VIN"][1]), b1["VIN"]); s.t(336, b1["VIN"][1] - 6, "VHOLD", 11, weight="700")
 s.net(b1["EN"][0], b1["EN"][1], "on 17 V, off 6 V", "l"); s.gnd(b1["GND"][0] - 14, b1["GND"][1], "M"); s.w(b1["GND"], (b1["GND"][0] - 14, b1["GND"][1]))
-s.two("L", b1["r:SW"][0], b1["r:SW"][1], "L1", "15 uH 2 A", vertical=False, L=80)
+s.two("L", b1["r:SW"][0], b1["r:SW"][1], "L1", "10 uH 4 A", vertical=False, L=80)
 s.w((b1["r:SW"][0] + 80, b1["r:SW"][1]), (b1["r:SW"][0] + 190, b1["r:SW"][1])); s.dot(b1["r:SW"][0] + 160, b1["r:SW"][1])
 s.two("C", b1["r:SW"][0] + 160, b1["r:SW"][1], "C4", "3x 22 uF 10 V", vertical=True, L=60); s.gnd(b1["r:SW"][0] + 160, b1["r:SW"][1] + 60, "M")
 s.net(b1["r:SW"][0] + 190, b1["r:SW"][1], f"+3V3 ({C.PT.rail(C.PT.V33, 'C24') / 1000:.2f} A C24, {C.PT.rail(C.PT.V33, 'C60') / 1000:.2f} A C60)")
@@ -185,11 +185,11 @@ s.net(b1["r:PG"][0], b1["r:PG"][1], "PG_3V3 -> U10 NRST")
 b2 = s.ic(420, 620, 230, "U6", "LMR36006 (60 V, 0.6 A buck)", ["VIN", "EN", "GND"], ["SW", "FB"])
 s.net(b2["VIN"][0], b2["VIN"][1], "+24V_INT", "l"); s.gnd(b2["GND"][0] - 14, b2["GND"][1], "M"); s.w(b2["GND"], (b2["GND"][0] - 14, b2["GND"][1]))
 s.net(b2["EN"][0], b2["EN"][1], "UVLO 17 V divider", "l")
-s.two("L", b2["r:SW"][0], b2["r:SW"][1], "L2", "22 uH 1 A", vertical=False, L=80)
+s.two("L", b2["r:SW"][0], b2["r:SW"][1], "L2", "15 uH 1.8 A", vertical=False, L=80)
 s.w((b2["r:SW"][0] + 80, b2["r:SW"][1]), (b2["r:SW"][0] + 140, b2["r:SW"][1])); s.net(b2["r:SW"][0] + 140, b2["r:SW"][1], f"+5V ({C.PT.rail(C.PT.V5, 'C24') / 1000:.2f} A C24, {C.PT.rail(C.PT.V5, 'C60') / 1000:.2f} A C60)")
 # power fail
 pf = s.ic(1220, 150, 230, "U7", "TLV3011 comparator + ref", ["IN+", "REF 1.242 V"], ["OUT (open drain)"])
-s.net(pf["IN+"][0], pf["IN+"][1], "+24V_INT via 130 k / 9.65 k", "l")
+s.net(pf["IN+"][0], pf["IN+"][1], "+24V_INT via 130 k / 9.53 k", "l")
 s.net(pf["r:OUT (open drain)"][0], pf["r:OUT (open drain)"][1], "PFAIL_N")
 for i, t_ in enumerate((f"Divider {C.HU.DIV:.1f} : 1, trip at 18 V (CALC). Pull-up 10 k to 3V3. Low = supply failing.",
                         "PFAIL_N low acts in hardware:",
@@ -210,11 +210,11 @@ s.note(60, 830, [
 
 # =====================================================================================
 # CSC-04  CPU core
-s = sheet(4, "CPU core: STM32H563, memories, clocks, RTC backup, USB-C, microSD, watchdog and OUT_EN", "LC-C24 / LC-C60 board B shared", "U10-U18 Y1 Y2 C10 X50 X51 S1 J50 J60 J61")
+s = sheet(4, "CPU core: STM32H563, memories, clocks, RTC backup, USB-C, microSD, watchdog and OUT_EN", "LC-C24 / LC-C60 board B shared", "U10-U19 Y1 Y2 C10 X50 X51 S1 J50 J60 J61")
 m = s.ic(620, 120, 300, "U10", "STM32H563ZIT6 (LQFP144, 85 C, 2 MB)",
-         ["VDD x6 / VDDA", "VBAT", "NRST", "BOOT0", "PH0/PH1 HSE 25 MHz", "PC14/PC15 LSE 32.768 kHz", "SWDIO / SWCLK", "USB_DP / USB_DM", "SDMMC1 (4 bit)", "OCTOSPI1 (quad)", "SPI1 (FRAM)", "I2C1", "PFAIL_N (EXTI)", "RUN/STOP (S1)"],
+         ["VDD x11 / VDDA", "VBAT", "NRST", "BOOT0", "PH0/PH1 HSE 25 MHz", "PC14/PC15 LSE 32.768 kHz", "SWDIO / SWCLK", "USB_DP / USB_DM", "SDMMC1 (4 bit)", "OCTOSPI1 (quad)", "SPI1 (FRAM)", "I2C1", "PFAIL_N (EXTI)", "RUN/STOP (S1)"],
          ["ETH RMII (9)", "FDCAN1 -> LC-BUS", "FDCAN2 -> option slot", "USART2 -> RS-485", "USART3 -> DMX", "GPIO/EXTI -> DI I0.6-I1.5 (C24)", "TIM2/3/4, 5, 8, LPTIM4 -> fast DI", "TIM1/15/16/17 -> pulse outputs", "GPIO / SPI2 -> DQ, relays", "ADC1 x4 -> AI, x2 IMON, x1 ID", "SPI4 -> LEDs, option slot", "WDI -> U14", "RUN_OK -> U15", "VSS"], pitch=26)
-s.net(m["VDD x6 / VDDA"][0], m["VDD x6 / VDDA"][1], "+3V3 (100 nF each + 4.7 uF, ferrite on VDDA)", "l")
+s.net(m["VDD x11 / VDDA"][0], m["VDD x11 / VDDA"][1], "+3V3 (100 nF each + 2 x 10 uF, ferrite on VDDA). VREF+ 3.0 V from U19 REF3030", "l")
 s.net(m["NRST"][0], m["NRST"][1], "NRST (PG_3V3, 100 nF, J50)", "l"); s.net(m["BOOT0"][0], m["BOOT0"][1], "10 k to GND", "l")
 s.net(m["PH0/PH1 HSE 25 MHz"][0], m["PH0/PH1 HSE 25 MHz"][1], "Y1 25 MHz 20 ppm, 2 x 12 pF", "l")
 s.net(m["PC14/PC15 LSE 32.768 kHz"][0], m["PC14/PC15 LSE 32.768 kHz"][1], "Y2 32.768 kHz, low ESR (RTC)", "l")
@@ -266,10 +266,10 @@ s.note(60, 860, [
 
 # =====================================================================================
 # CSC-05  Ethernet
-s = sheet(5, "Ethernet: 3-port switch KSZ8863RLLI (industrial temp.), two RJ45 with magnetics, LEDs, EMC", "LC-C24 / LC-C60 board B shared", "U20 Y20 X1 (P1, P2) R/C Bob Smith")
+s = sheet(5, "Ethernet: 3-port switch KSZ8863RLLI (industrial temp.), two RJ45 with magnetics, LEDs, EMC", "LC-C24 / LC-C60 board B shared", "U20 Y20 X1 (P1, P2) R/C")
 e = s.ic(560, 140, 300, "U20", "KSZ8863RLLI (3-port 10/100 switch, 2 PHY, -40-85 C)",
          ["RMII TXD0/1, TX_EN", "RMII RXD0/1, CRS_DV", "REFCLK 50 MHz out", "MDC / MDIO (SMI)", "RST_N", "X1/X2 25 MHz", "VDD 3V3 (A/IO)", "GND"],
-         ["P1 TX+/TX-", "P1 RX+/RX-", "P2 TX+/TX-", "P2 RX+/RX-", "P1 LED link/act", "P2 LED link/act", "ISET 3.01 k 1 %"], pitch=30)
+         ["P1 TX+/TX-", "P1 RX+/RX-", "P2 TX+/TX-", "P2 RX+/RX-", "P1 LED link/act", "P2 LED link/act", "ISET 11.8 k 1 %"], pitch=30)
 for nm, lab in (("RMII TXD0/1, TX_EN", "U10 ETH RMII TX"), ("RMII RXD0/1, CRS_DV", "U10 ETH RMII RX"), ("REFCLK 50 MHz out", "U10 ETH_REF_CLK"), ("MDC / MDIO (SMI)", "U10 MDC/MDIO"), ("RST_N", "U10 GPIO, 10 k + 100 nF"), ("X1/X2 25 MHz", "Y20 25 MHz 50 ppm"), ("VDD 3V3 (A/IO)", "+3V3 (ferrite to analog)")):
     s.net(e[nm][0], e[nm][1], lab, "l")
 s.gnd(e["GND"][0] - 14, e["GND"][1]); s.w(e["GND"], (e["GND"][0] - 14, e["GND"][1]))
@@ -279,8 +279,8 @@ for i, port in enumerate(("P1", "P2")):
     xa, xb = (1080, 1110) if i == 0 else (980, 1010)
     s.w(e[f"r:{port} TX+/TX-"], (xa, e[f"r:{port} TX+/TX-"][1]), (xa, j["TD+/TD-"][1]), j["TD+/TD-"])
     s.w(e[f"r:{port} RX+/RX-"], (xb, e[f"r:{port} RX+/RX-"][1]), (xb, j["RD+/RD-"][1]), j["RD+/RD-"])
-    s.net(j["CT (centre taps)"][0], j["CT (centre taps)"][1], "Bob Smith -> FE", "l")
-    s.net(j["r:Shield"][0], j["r:Shield"][1], "FE (1 M || 4.7 nF 2 kV)")
+    s.net(j["CT (centre taps)"][0], j["CT (centre taps)"][1], "+3V3A, 100 nF", "l")
+    s.net(j["r:Shield"][0], j["r:Shield"][1], "FE (pin 8: 1 nF 2 kV inside)")
 s.note(60, 760, [
     "Two ports with a switch: fountains are wired as a line (pump house -> controller -> next controller) without an extra switch.",
     "U20 port 3 (RMII) to U10; U20 provides the 50 MHz RMII reference clock (check strap options in the data sheet).",
@@ -381,15 +381,15 @@ s = sheet(8, "C24T outputs: Q0.0-Q0.3 fast push-pull, Q0.4-Q1.1 high-side with d
 for a_, b_ in ((230, 375), (500, 528), (770, 830)):
     s.barrier(600, a_, b_, "")
 s.t(600, 80, "ISOLATION INSIDE U50, U51, U52, U58 (logic left, field right)", 11, "middle", "700", RED)
-iso = s.ic(490, 150, 220, "U50", "ISO7740F (4 forward, default LOW)", ["A1-A4 <- PTO0-3", "VCC1 3V3"], ["B1-B4 -> PP0-PP3", "VCC2 5V_F"])
+iso = s.ic(490, 150, 220, "U50", "ISO7740F (4 forward, default LOW)", ["A1-A4 <- PTO0-3", "VCC1 3V3"], ["B1-B4 -> PP0-PP3", "VCC2 3V3_F"])
 s.net(iso["A1-A4 <- PTO0-3"][0], iso["A1-A4 <- PTO0-3"][1], "TIM1/15/16/17 CH1 (U10)", "l")
 pp = fast_stage(s)
 s.w(iso["r:B1-B4 -> PP0-PP3"], (pp["IN1-4 <- PP0-3"][0], pp["IN1-4 <- PP0-3"][1]))
 iso2 = s.ic(490, 420, 220, "U51", "ISO7741 (SPI, default HIGH)", ["SCLK/MOSI/CS <- SPI2", "MISO -> SPI2"], ["B side -> U55 SPI"])
 iso3 = s.ic(490, 570, 220, "U52", "ISO7721F (1 + 1, default LOW)", ["A <- OUT_EN", "-> DRV_FLT_N"], ["B -> EN_F", "<- nFAULT (U53)"])
 iso4 = s.ic(490, 690, 220, "U58", "ISO7741F (3 + 1, default LOW)", ["Q1.0, Q1.1, DIA_EN", "FLT <- U56"], ["B side -> U56", "EN2 <- EN_F"])
-hs = s.ic(800, 400, 280, "U55", "TPS274C65 (4-ch high-side, SPI)", ["SPI", "DO_EN <- EN_F", "VS <- 2L+", "GND <- M"], ["OUT1-4 -> Q0.4-Q0.7", "current sense / fault (SPI)"], pitch=30)
-hs2 = s.ic(800, 680, 280, "U56", "TPS272C45 (2-ch high-side)", ["EN1 / EN2 / DIA_EN / FLT", "VS <- 2L+", "GND <- M"], ["OUT1-2 -> Q1.0-Q1.1"], pitch=30)
+hs = s.ic(800, 400, 280, "U55", "TPS274C65 (4-ch high-side, SPI)", ["SPI", "DO_EN <- EN_F", "VS <- 2L+", "GND <- M_F (field)"], ["OUT1-4 -> Q0.4-Q0.7", "current sense / fault (SPI)"], pitch=30)
+hs2 = s.ic(800, 680, 280, "U56", "TPS272C45C (2-ch high-side)", ["EN1 / EN2 / DIA_EN / FLT", "VS <- 2L+", "GND <- M_F (field)"], ["OUT1-2 -> Q1.0-Q1.1"], pitch=30)
 s.w(iso2["r:B side -> U55 SPI"], (760, iso2["r:B side -> U55 SPI"][1]), (760, hs["SPI"][1]), hs["SPI"])
 enf = 740
 s.w(iso3["r:B -> EN_F"], (enf, iso3["r:B -> EN_F"][1])); s.dot(enf, iso3["r:B -> EN_F"][1])
@@ -398,7 +398,7 @@ s.w(iso4["r:EN2 <- EN_F"], (enf, iso4["r:EN2 <- EN_F"][1])); s.t(enf + 6, 560, "
 s.w(iso4["r:B side -> U56"], (770, iso4["r:B side -> U56"][1]), (770, hs2["EN1 / EN2 / DIA_EN / FLT"][1]), hs2["EN1 / EN2 / DIA_EN / FLT"])
 s.t(1120, 470, "D50-D55: Schottky 60 V from each output to M.", 10)
 s.t(1120, 486, "D90, D91: SMBJ33A at 1L+ and 2L+, 53.3 V clamp (READ).", 10)
-s.ic(1180, 690, 260, "U57", "LMR36006 -> 5V_F (field)", ["VIN <- 1L+/2L+ (diode-OR)"], ["5V_F"])
+s.ic(1180, 690, 260, "U57", "LMR36006 -> 3V3_F (field)", ["VIN <- 1L+/2L+ (diode-OR)"], ["3V3_F"])
 s.note(60, 840, [
     "EN_F LOW switches off all ten outputs: U53 ENx / nSLEEP / nRESET, U55 DO_EN, and U58 EN2 (its outputs go high-impedance; 10 k pull-downs hold U56 off).",
     "Default states with a dead logic side: U50, U52, U58 LOW (outputs off); U51 HIGH, which keeps the SPI chip select inactive. Table: 05_Engineering_Calcs/isolator_defaults.md.",
@@ -410,7 +410,7 @@ s.note(60, 840, [
 
 # =====================================================================================
 # CSC-09  Analog inputs and sensor supply
-s = sheet(9, "Analog inputs AI0 / AI1: 0-10 V or 0/4-20 mA, 12 bit, +/-30 V continuous; 24 V sensor supply out", "LC-C24 / LC-C60 board A shared", "U80 U81 Q80 Q81 R801-R815 D80-D87 X12")
+s = sheet(9, "Analog inputs AI0 / AI1: 0-10 V or 0/4-20 mA, 12 bit, +/-30 V continuous; 24 V sensor supply out", "LC-C24 / LC-C60 board A shared", "U80 U81 Q80-Q83 R801-R815 D80-D89 X12")
 J = s.conn(60, 140, "X12", "3.5 mm, 6 pole", C.TERMINALS["X12"]["R"], "l")
 y = J["AI0"][1]
 s.w(J["AI0"], (736, y)); s.dot(230, y)
@@ -423,17 +423,17 @@ s.w((736, y), (736, a["IN+A (voltage)"][1]), a["IN+A (voltage)"])
 s.dot(400, y); s.two("DS", 400, y, "D84", "Schottky 60 V", vertical=True, L=80)
 q = s.ic(380, 330, 150, "Q80", "NTF3055L108, 60 V", ["D", "G"], ["S"])
 s.w((400, y + 80), (340, y + 80), (340, q["D"][1]), q["D"])
-s.net(q["G"][0], q["G"][1], "AI0_I_EN, held at 9.1 V (D82)", "l")
+s.net(q["G"][0], q["G"][1], "AI0_I_EN_N low = on, held at 9.1 V (D82)", "l")
 xs = q["r:S"][0] + 60
 s.w(q["r:S"], (xs + 120, q["r:S"][1])); s.dot(xs, q["r:S"][1])
 s.two("R", xs, q["r:S"][1], "R801", "250 R 0.1 % 1 W", vertical=True, L=80); s.gnd(xs, q["r:S"][1] + 80, "M")
-s.w((xs + 120, q["r:S"][1]), (xs + 120, 300), (800, 300), (800, a["IN+B (burden)"][1]), a["IN+B (burden)"]); s.t(xs + 126, 320, "10 k / 10 k divider, D86 BAV199 clamp", 10)
+s.w((xs + 120, q["r:S"][1]), (xs + 120, 300), (800, 300), (800, a["IN+B (burden)"][1]), a["IN+B (burden)"]); s.t(xs + 126, 320, "10 k / 10 k divider, D88 BAV199 clamp", 10)
 for i, t_ in enumerate(("How it protects itself (calc/analog.py):",
                         f"- Gate at 9.1 V: Q80 limits the loop to {AN.ILIM[0]:.0f}-{AN.ILIM[1]:.0f} mA without any firmware.",
                         "- +30 V wired to the input: about 0.7 W in Q80 and 0.3 W in R801, then off after 10 ms.",
                         "- Negative voltage: D84 blocks. D80 (33 V) conducts only on surges.",
                         "- Voltage mode: 45.3 k to M, 0.66 mA at 30 V. No part is near its limit.",
-                        "AI1: same circuit (U81, Q81, D81, D83, D85, D87, R805-R811).")):
+                        "AI1: same circuit (U81, Q81, D81, D83, D85, D87, D89, R805-R820).")):
     s.t(1120, 140 + i * 18, t_, 11, weight="700" if i == 0 else "400")
 s.w(J["L+"], (300, J["L+"][1])); s.net(300, J["L+"][1], "U1 OUT: 24 V sensor supply, 0.3 A (R) / 0.4 A (T), CSC-02", "r")
 s.net(J["M"][0], J["M"][1], "M (internal ground)")

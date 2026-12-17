@@ -1,5 +1,15 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-17 (PLC project): LC-C24 / LC-C60 release Stage 2 done, waiting for the owner's approval**
+
+- **Asked:** Stage 2 of the release plan: pin-level schematics in KiCad with checks.
+- **Made:** seven KiCad 9 projects in `LuxuryCon-PLC/03_PCB_Design/KiCad/` with PDF, netlist, BOM and ERC report per board; generator in `LuxuryCon-PLC/tools/lcplc/kicad/`; component values `05_Engineering_Calcs/schematic_values.md`; report `LuxuryCon-PLC/release/STAGE_2_REPORT.md`. KiCad 9.0.9 is installed for the current Windows user. Rebuild and check: `python design_check.py` in `LuxuryCon-PLC/tools/lcplc`.
+- **Checked:** ERC 0 errors on all boards; 113 warnings, all for footprints that Stage 3 draws. KiCad netlists equal the circuit data and the `.ioc` pin files. BOMs are now made from the schematic data.
+- **Corrected:** Ethernet current setting and centre taps, analog reference (new part U19), shared interrupt lines, different processor pins on the two products, R11 pulse load, RUN/STOP switch type. Full-load rating now 45 degC (C24R), 57 (C24T), 51 (C60R), 63 (C60T).
+- **Open:** DP-15 (clock backup C10) before Stage 3; eleven parts without stock at the one assembler checked; some data sheets not opened (report, open items); review by a qualified electronics engineer before the layout.
+- **Not done:** Stages 3-6 wait for approval. No layout or Gerber files; nothing tested. Do not send the P2 RFQ packs.
+- `session-report.json` not written: the session was not a LUXHUB-AUTO task (rule 3).
+
 **2026-12-17 (AquaFlow Render): separate render program with realistic water and light, plus the Lagoon film study**
 
 - **Asked:** plan and build a render-only .exe with the picture quality of two reference films (made in other software); the scenes may be designed in AquaFlow.

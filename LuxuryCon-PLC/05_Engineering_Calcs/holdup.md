@@ -15,12 +15,12 @@
 ## Why P1 was wrong
 
 P1 claimed 8 ms. The bucks stopped at 17 V, so 220 uF gives only **0.96 ms** from 18 V to 17 V at 4 W (CALC), and relays, sensor supply and 24V_SYS drew on the same capacitor.
-A second P1 error: U7 compared 24 V / 10 with 1.242 V, which trips at 12.4 V, not 18 V. The divider must be **14.49 : 1** (130 k 0.5 % over 9.65 k 0.5 %: 18.0 V, CALC 17.97 V).
+A second P1 error: U7 compared 24 V / 10 with 1.242 V, which trips at 12.4 V, not 18 V. The divider must be **14.49 : 1** (Stage 2 values with hysteresis: 130 k over 9.53 k, see schematic_values.md).
 
 ## P2 circuit
 
-1. +24V_INT feeds U5 (3V3) through Schottky D3. C11 (820 uF, 35 V, 105 C) charges through 10 R and feeds U5 through D4. Nothing else uses C11.
-2. U5 starts at 17 V and, once running, stops only at 6 V (UVLO hysteresis network; values in capture). U6 (5 V) stays on +24V_INT with its 17 V UVLO and stops by itself.
+1. +24V_INT feeds U5 (3V3) through Schottky D3. C11 (820 uF, 35 V, 105 C) charges through 47 R and feeds U5 through D4. Nothing else uses C11.
+2. U5 starts at 17 V and, once running, stops only at 6 V (UVLO hysteresis network; values in schematic_values.md). U6 (5 V) stays on +24V_INT with its 17 V UVLO and stops by itself.
 3. PFAIL_N (U7, 18 V) acts in hardware: SHDN of eFuses U1 and U2, and a third input of the OUT_EN gate (U15 is now a 3-input AND). OUT_EN low switches off 24V_RLY, EN_F and the expansion modules.
 4. PFAIL_N also interrupts U10, which closes the FRAM image and the log.
 
@@ -35,5 +35,5 @@ Start 16.65 V, stop 6 V, full 3V3 load (no load shedding assumed), derating 0.64
 
 | Product | Power at U5 input (W) | C needed, ideal (uF) | C needed with derating (uF) | C11 fitted (uF) | Hold-up (ms) | Margin over the need (ms) |
 |---|---|---|---|---|---|---|
-| C24 | 2.63 | 436 | 681 | 820 | **24.1** | +11.4 |
-| C60 | 2.87 | 476 | 744 | 820 | **22.1** | +9.4 |
+| C24 | 2.80 | 465 | 727 | 820 | **22.6** | +9.9 |
+| C60 | 3.04 | 505 | 789 | 820 | **20.8** | +8.1 |
