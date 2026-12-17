@@ -36,8 +36,8 @@ LuxuryCon approves the vendor's Gerbers in writing (gate G2) before any board is
 
 PCBA BOMs (one per board):
 
-- PCBA_BOM_LC-C60_board-A-R.csv: Board A, C60R (AC supply, 24 relays), 35 lines
-- PCBA_BOM_LC-C60_board-A-T.csv: Board A, C60T (24 V DC, transistor outputs), 37 lines
+- PCBA_BOM_LC-C60_board-A-R.csv: Board A, C60R (AC supply, 24 relays), 37 lines
+- PCBA_BOM_LC-C60_board-A-T.csv: Board A, C60T (24 V DC, transistor outputs), 39 lines
 - PCBA_BOM_LC-C60_board-B60.csv: Board B60, CPU board, 19 lines
 - PCBA_BOM_LC-C60_board-C.csv: Board C, LC-BUS board (same part as LC-C24), 4 lines
 

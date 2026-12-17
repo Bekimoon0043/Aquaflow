@@ -1,5 +1,15 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-17 (PLC project): LC-C24 / LC-C60 release Stage 1 done, waiting for the owner's approval**
+
+- **Asked:** Stage 1 of the release plan: calculations as code, part choice, and the 13 owner decisions applied to the design.
+- **Made:** five new calculation scripts in `LuxuryCon-PLC/tools/lcplc/calc/` (fuses, relay space, inputs, timers, cost), `LuxuryCon-PLC/release/STAGE_1_REPORT.md`, RE-10 v0.2, D-026 to D-029, and all P2 sheets, plans, BOMs, PDFs, RFQ packs, 3D models and renders built again. Rebuild and check: `python design_check.py` in `LuxuryCon-PLC/tools/lcplc` (was `stage0_check.py`).
+- **Results (CALC):** full load up to 45 degC cabinet air (C24R), 56 (C24T), 50 (C60R), 62 (C60T). R variants up to 2,000 m, T variants up to 3,000 m. Relays 5 mm apart fit in two rows in the same housing.
+- **Corrected:** the fast transistor outputs of Stage 0 could not switch off at 24 V; one DRV8844 replaces that circuit.
+- **Open:** DP-14 (250 V relay tracks on inner layers, ask a certifier before Stage 3); mains fuse breaks 200 A only; parts listed as NOT VERIFIED in RE-10.
+- **Not done:** Stages 2-6 wait for approval. No pin-level schematic, layout or Gerber files; nothing tested. Do not send the P2 RFQ packs yet.
+- `session-report.json` not written: the session was not a LUXHUB-AUTO task (rule 3).
+
 **2026-12-17 (PLC project): LC-C24 / LC-C60 revision P2, release Stage 0 done, waiting for the owner's approval**
 
 - **Asked:** take both compact controllers from the design package to a PCBA-ready release, in stages, with an approval after each stage. Stage 0 corrects the P1 errors.
