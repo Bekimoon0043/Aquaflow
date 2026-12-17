@@ -146,7 +146,7 @@ def board_from_plan(prefix, plan, x0, z_top, y, c):
     box(f"{prefix} PCB", xb, xb + plan.W, y, y + 1.6, z_top - plan.H, z_top, M["pcb"], c)
 
     def height(ref, kind):
-        for k, h in (("X1 P", 17), ("X50", 7), ("X51", 2), ("X", 12), ("PS1", C.PS1_H if hasattr(C, "PS1_H") else 24), ("C11", 25), ("C2", 14), ("C3", 14), ("F1", 9), ("U5/U6", 4), ("J", 5), ("S1", 4), ("LED", 0.8)):
+        for k, h in (("X1 P", 17), ("X50", 7), ("X51", 2), ("X", 12), ("PS1", C.PS1_H if hasattr(C, "PS1_H") else 24), ("C11", 25), ("C2", 14), ("C3", 14), ("F1", 3), ("RV1", 18.5), ("U5/U6", 4), ("J", 5), ("S1", 4), ("LED", 0.8)):
             if ref.startswith(k):
                 return h
         return {"relay": 15.7, "iso": 1.8, "mcu": 1.6, "ic": 1.5, "passive": 1.2, "pwr": 2.0, "conn": 0.8, "mech": 2.0}[kind]

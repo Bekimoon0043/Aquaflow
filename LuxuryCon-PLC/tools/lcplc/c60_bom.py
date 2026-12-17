@@ -31,8 +31,9 @@ def io_common():
     return [
         L("U300-U317", 18, "ISO1212DBQR", "2-ch isolated inputs I0.0-I4.3 (I0.0-I0.5 to timers); ISO1211 x36 fallback", "TI", "about 0.77 (100) USD, Digi-Key 2026-12-16 (EXTRACT, RE-09); 0 in stock that day"),
         L("U98/U99", 2, "TCA9555", "16-bit I2C input expanders (I0.6-I4.3)", "TI / NXP", "Quote"),
-        L("R300+", 1, "RTHR 1 k MiniMELF 0.25 W x36, RSENSE 562 R 1 % x36, CIN 10 nF x30", "Input threshold, current set, surge filter", "various"),
-        L("D300-D305", 6, "TVS 33 V bidirectional, SOD-123FL", "Surge protection of the fast inputs I0.0-I0.5 (no CIN there)", "TBD"),
+        L("R300+", 36, "MMA02040C1001FB300", "RTHR 1 k 1 % MiniMELF 0204, surge-rated (calc/inputs.py); order code from memory, NOT VERIFIED"),
+        L("R302+", 1, "RSENSE 562 R 1 % x36, CIN 10 nF x30", "Input current set, surge filter", "various"),
+        L("D300-D302", 3, "VGSOT36C", "Two-line TVS, SOT-23, after RTHR of the fast inputs I0.0-I0.5 (successor of GSOT36C, end of life)"),
         *CB.analog_and_rails(),
         L("TVS6/7", 2, "SM712", "Port surge protection"),
         L("S2/S3", 2, "DIP switch 1 position", "Port termination", "TBD"),
@@ -61,23 +62,24 @@ def bom(code):
     if code == "LC-C60R":
         rows += [
             L("PS1", 1, C.POWER["psu"], "AC/DC module 85-264 V AC -> 24 V 60 W, 45 W at 60 degC air at the module, 2,000 m (READ), 87 x 52 x 29.5 mm", "MEAN WELL", "15.40 (1) USD, Digi-Key 2026-12-16 (EXTRACT, RE-09)"),
-            L("F1", 1, "Fuse T 3.15 A 250 V time-lag (external fuse + MOV: IRM fuse status not verified, RE-09)", "Mains input fuse", "Littelfuse / Schurter class"),
-            L("RV1", 1, "S14K275", "Mains surge varistor"),
-            L("C1", 1, "100 nF X2 275 V AC", "EMC (optional)", "various"),
+            L("F1", 1, "3403.0171.xx", "Mains fuse UMT 250, 3.15 A time-lag, 200 A breaking capacity (calc/fuses.py)"),
+            L("RV1", 1, "B72214S0271K101 (S14K275)", "Mains surge varistor, 15.5 x 5 mm, 18.5 mm high"),
+            L("D1", 1, "SMBJ33A", "Surge clamp on +24V_INT"),
             L("C2", 1, "470 uF 35 V 105 C electrolytic", "24 V bulk", "various"),
             L("K1-K24", 24, "34.51.7.024.0010", "Relay outputs 2 A (relay rated 6 A)"),
             L("U91-U94", 4, "TPL7407L", "Relay coil drivers"),
-            L("U95-U97", 3, "74HC595", "Output shift registers (OE from /OUT_EN); 125 degC version required", "TI / Nexperia", "Quote"),
+            L("U95-U97", 3, "74HC595", "Output shift registers (OE from /OUT_EN)", "TI / Nexperia", "Quote"),
             L("U90", 1, "74LVC1G04", "Inverter OUT_EN -> /OUT_EN for the 74HC595 OE pins"),
-            L("Q1/Q2", 2, "P-MOSFET 40 V 3 A (DMP4047 class) + NPN", "24V_RLY switched by OUT_EN", "Diodes Inc. class"),
+            L("Q1", 1, "DMP6110SSS-13", "24V_RLY switch, P-MOSFET 60 V, SO-8"),
+            L("Q2", 1, "NPN 60 V SOT-23 (MMBT class)", "Level shifter from OUT_EN", "various"),
         ]
     else:
         rows += [
             *CB.dc_input_and_isolators(),
-            L("Q50-Q57", 8, "MOSFET 40 V (N and P, SO-8)", "Push-pull fast outputs Q0.0-Q0.3", "TBD (phase B)"),
             L("U55-U59", 5, "TPS274C65", "High-side outputs Q0.4-Q2.7, 0.5 A; SPI chain, PWM <= 1 kHz (RE-08)"),
-            L("D50+", 24, "SS24 / TVS per output", "Freewheel and surge per output", "various"),
-            L("U89", 1, "LMR36006", "Field-side 5 V / 12 V"),
+            L("D50+", 20, "Schottky 60 V 2 A (SS26 class)", "Freewheel diode, Q0.4-Q2.7", "various"),
+            L("D90-D92", 3, "SMBJ33A", "Surge clamp at 1L+, 2L+ and 3L+"),
+            L("U89", 1, "LMR36006", "Field-side 5 V"),
         ]
     return rows + mech()
 

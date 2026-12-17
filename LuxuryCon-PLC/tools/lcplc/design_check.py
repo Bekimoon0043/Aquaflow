@@ -1,4 +1,4 @@
-"""Stage 0: run every calculation, generator and check, and print the raw result.  Usage: python stage0_check.py   (about 1 min)
+"""Release check (Stage 0 and 1): run every calculation, generator and check, and print the raw result.  Usage: python design_check.py   (about 1 min)
 
 Checks at the end: refdes of the BOM against schematic sheets and placement plans, old P1 text in the current files,
 and places named in the change log.  Exit code 1 if a step fails.
@@ -13,7 +13,7 @@ H = os.path.dirname(os.path.abspath(__file__))
 R = os.path.abspath(os.path.join(H, "..", ".."))
 ENV = dict(os.environ, PYTHONIOENCODING="utf8")
 P = lambda *a: os.path.join(R, *a)
-STEPS = [(f"calc/{n}.py", []) for n in ("led", "power_thermal", "holdup", "analog", "outputs", "insulation", "pinplan")] + [
+STEPS = [(f"calc/{n}.py", []) for n in ("led", "power_thermal", "holdup", "analog", "pinplan", "timers", "inputs", "outputs", "fuses", "relay_fit", "insulation", "cost")] + [
     ("compact_schematics.py", [P("03_PCB_Design", "Schematics_LC-C24")]), ("c60_schematics.py", []),
     ("compact_layout.py", [P("03_PCB_Design", "Placement_LC-C24")]), ("c60_layout.py", []),
     ("compact_bom.py", [P("02_Hardware_Engineering", "BOM")]), ("c60_bom.py", []),
@@ -60,7 +60,9 @@ for code, prod, plans in (("LC-C24R", "C24", ("C24R-A", "C24-B", "C24-C")), ("LC
 
 print("\n== old P1 text in generated P2 files")
 OLD = {"LQFP100 part number": r"STM32H563VIT6", "SPI3": r"SPI3", "2.2 A module supply": r"up to 2\.2 A", "plastic limit": r"12\.9 W|21\.5 W", "66 LEDs": r"66 LED",
-       "revision": r"[Rr]ev P1\b", "sink and source": r"sink and source", "74LVC1G08 gate": r"U15[^.]{0,20}1G08"}
+       "revision": r"[Rr]ev P1\b", "sink and source": r"sink and source", "74LVC1G08 gate": r"U15[^.]{0,20}1G08",
+       # Stage 0 text that Stage 1 replaced
+       "old fast outputs": r"ISO7710F(?!,)|Q50-Q57|12V_F", "old relay spacing": r"(?<!Back to )1\.6 mm (relay )?spacing|this plan has", "40 V MOSFET": r"MOSFET 40 V", "open DP-01": r"OPEN \(DP-0"}
 files = [P(a, d, n) for a, ds in (("03_PCB_Design", ("Schematics_LC-C24", "Schematics_LC-C60", "Placement_LC-C24", "Placement_LC-C60")),
                                   ("04_Mechanical_Engineering", ("Drawings_LC-C24", "Drawings_LC-C60")), ("07_Manufacturing_China", ("RFQ_LC-C24", "RFQ_LC-C60")))
          for d in ds for n in os.listdir(P(a, d)) if n.endswith((".svg", ".csv", ".html", ".md"))]

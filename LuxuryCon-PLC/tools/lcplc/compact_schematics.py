@@ -77,15 +77,15 @@ BLU = "#1f4e79"
 # CSC-01  Block diagram
 s = sheet(1, "Block diagram: boards A / B / C, isolation barriers, power and signal paths", "LC-C24R / LC-C24T", "Boards A, B, C (block level)")
 s.rect(40, 70, 1600, 960, dash=True); s.t(50, 90, "Housing 105 x 125 x 95 mm, PC/ABS V-0. Board A (IO / power) behind board B (CPU); board C at the right wall carries LC-BUS.", 12, weight="700")
-s.block(70, 120, 300, 150, "Supply X10", ["C24R: 100-240 V AC -> PS1 IRM-30-24 class", "   (certified module, reinforced isolation)", "C24T: 24 V DC -> reverse + surge + eFuse", "-> +24V_INT, M (internal ground)", "-> 3V3 and 5V bucks (CSC-02 / 03)"], "#fde3e0", RED)
-s.block(70, 300, 300, 120, "Sensor supply X12 L+ / M", ["24 V 0.4 A through eFuse U1", "short-circuit proof, fault to CPU"])
+s.block(70, 120, 300, 150, "Supply X10", ["C24R: 100-240 V AC -> PS1 IRM-30-24 class", "   (certified module, reinforced isolation)", "C24T: 24 V DC -> reverse + surge + eFuse", "-> +24V_INT, M (internal ground)", "-> 3V3 and 5V bucks (CSC-03)"], "#fde3e0", RED)
+s.block(70, 300, 300, 120, "Sensor supply X12 L+ / M", ["24 V through eFuse U1: 0.3 A (C24R), 0.4 A (C24T)", "short-circuit proof, fault to CPU"])
 s.block(70, 450, 300, 150, "Digital inputs X11 (CSC-06)", ["I0.0-I0.5: 3 x ISO1212, fast, to timers", "I0.6-I1.5: 4 x ISO1212, to GPIO", "groups 1M / 2M isolated from M", "and from each other"], "#fdeee6")
 s.block(70, 630, 300, 110, "Analog inputs X12 (CSC-09)", ["2 x 0-10 V / 0-20 mA, 12 bit", "+/-30 V safe, not isolated: AIM = M"])
 s.block(70, 770, 300, 220, "Outputs X13", ["C24R (CSC-07): 10 relays Finder 34.51 class,", "   driver TPL7407L, coil supply 24V_RLY", "   switched by OUT_EN (hardware off)", "C24T (CSC-08): Q0.0-Q0.3 fast push-pull,", "   Q0.4-Q1.1 high-side drivers on an", "   isolated field side, EN default LOW", "Contacts / field side: isolated from M"], "#fdeee6")
 s.barrier(400, 440, 1000, "FIELD | LOGIC")
 s.block(560, 160, 480, 420, "Board B: CPU (CSC-04 / 05)", ["U10 STM32H563ZIT6 (LQFP144), 250 MHz, 2 MB flash", "U11 16 MB QSPI NOR (2 program slots, shows)", "U12 FRAM 256 Kbit (retain 16 KB)", "U13 ATECC608C secure element (device identity)", "U14 TPS3430, U15: OUT_EN = WDO AND RUN_OK AND PFAIL_N", "U20 KSZ8863RLLI switch -> X1 P1, X1 P2 (RJ45)", "X50 USB-C service   X51 microSD", "S1 RUN / STOP switch   LEDs via U16/U17 TLC5925", "Y1 25 MHz, Y2 32.768 kHz, C10 supercap -> VBAT", "X30 option slot (SPI, UART, I2C, 2 GPIO, 3V3, 24V)", "", "Runs: LC runtime (bytecode, 10 ms + 1 ms tasks),", "show player, LC-Link, Modbus TCP, Art-Net / sACN in,", "DMX out, LC-BUS master, web diagnostics.", "No Linux. No program runs outside the scan watchdog."], "#e7f0f8", BLU)
 s.block(560, 620, 480, 150, "Ports X20 / X21 (CSC-10)", ["U60 isolated RS-485 (integrated DC-DC): Modbus RTU", "U61 isolated RS-485: DMX512-A / RDM", "SM712 TVS, termination switch, shield to FE", "each port isolated from M and from each other"], "#fdeee6")
-s.block(1120, 160, 470, 200, "Board C: LC-BUS (CSC-10)", ["J40 2 x 6 header, right wall (U-connector)", "U70 TCAN1462 CAN FD, 120 R termination (CPU end)", "24V_SYS feed: eFuse U2 (C24R 0.3 A / C24T 2.0 A)", "OUT_EN, DETECT_OUT high (first in chain), FE", "-> up to 8 LC-PLC modules (LCP-DP-001)", "-> more modules with LC-PS"], "#e7f0f8", BLU)
+s.block(1120, 160, 470, 200, "Board C: LC-BUS (CSC-10)", ["J40 2 x 6 header, right wall (U-connector)", "U70 TCAN1462 CAN FD, 120 R termination (CPU end)", "24V_SYS: C24T 1.8 A (eFuse U2); C24R none, use LC-PS", "OUT_EN, DETECT_OUT high (first in chain), FE", "-> up to 8 LC-PLC modules (LCP-DP-001)", "-> more modules with LC-PS"], "#e7f0f8", BLU)
 s.block(1120, 400, 470, 170, "Ethernet", ["X1 P1 / P2: 10/100, auto-MDIX, internal switch", "LC-Link (AquaFlow, TLS), Modbus TCP,", "Art-Net / sACN in, NTP, HTTP diagnostics,", "S7-compatible DB profile (option, legal TBD)", "Magnetics 1.5 kV; Bob Smith to FE"], "#e7f0f8", BLU)
 s.arrow(370, 195, 560, 250, "+24V_INT, 3V3, 5V")
 s.arrow(370, 525, 560, 400, "DI signals (isolated)")
@@ -108,46 +108,44 @@ s.note(1120, 610, [
 
 # =====================================================================================
 # CSC-02  AC supply (C24R)
-s = sheet(2, "C24R: 100-240 V AC input, AC/DC module, 24 V distribution, eFuses, relay coil supply", "LC-C24R", "X10 F1 RV1 C1 PS1 C2 D1 U1 U2 Q1 Q2")
+s = sheet(2, "C24R: 100-240 V AC input, AC/DC module, 24 V distribution, eFuses, relay coil supply", "LC-C24R", "X10 F1 RV1 PS1 C2 D1 U1 Q1 Q2 (U2 not fitted)")
 s.barrier(660, 272, 340, "REINFORCED (INSIDE PS1)")
 X = s.conn(60, 150, "X10", "5.08 mm, 3 pole, 300 V", ["L1", "N", "PE"], "l")
 y_l, y_n = X["L1"][1], X["N"][1]
-s.w(X["L1"], (180, y_l)); s.two("F", 180, y_l, "F1", "T 2 A 250 V, 5x20 or TR5 (time-lag)", vertical=False, L=110)
+s.w(X["L1"], (180, y_l)); s.two("F", 180, y_l, "F1", "", vertical=False, L=110); s.t(372, y_l - 6, "3.15 A time-lag, UMT 250", 10)
 s.w((290, y_l), (560, y_l)); s.w(X["N"], (560, y_n))
 s.dot(360, y_l); s.w((360, y_l), (360, y_l + 4)); s.two("VAR", 360, y_l + 4, "RV1", "S14K275 (275 V AC)", vertical=True, L=60); s.w((360, y_l + 64), (360, y_n + 40), (430, y_n + 40), (430, y_n)); s.dot(430, y_n)
-s.dot(500, y_l); s.w((500, y_l), (500, y_l + 6)); s.w((488, y_l + 6), (512, y_l + 6), width=2.4); s.w((488, y_l + 13), (512, y_l + 13), width=2.4); s.w((500, y_l + 13), (500, y_n)); s.dot(500, y_n)
-s.t(470, y_n + 34, "C1 100 nF X2 (opt.)", 10, weight="700")
 s.w(X["PE"], (300, X["PE"][1]), (300, 330)); s.net(300, 330, "FE (rail clip, Bob Smith, shields)", "r")
 p = s.ic(580, 135, 160, "PS1", "IRM-30-24 (69.5x39x24, RE-08)", ["AC/L", "AC/N"], ["+V 24V", "-V"], pitch=30)
 s.w((560, y_l), p["AC/L"]); s.w((560, y_n), p["AC/N"])
 s.t(580, 230, "Certified AC/DC module (IEC/UL 62368-1 class).", 10, italic=True)
-s.t(580, 244, "Derating and altitude: calc/power_thermal.py, DP-01 / DP-02.", 10, italic=True)
+s.t(580, 244, "Use up to 2,000 m only (DP-02). Derating: calc/power_thermal.py.", 10, italic=True)
 v = p["r:+V 24V"]
 s.w(v, (1010, v[1])); s.dot(820, v[1]); s.two("CP", 820, v[1], "C2", "220 uF 35 V 105 C", vertical=True, L=60); s.gnd(820, v[1] + 60, "M")
 s.dot(940, v[1]); s.two("TVS", 940, v[1], "D1", "SMBJ33A", vertical=True, L=60); s.gnd(940, v[1] + 60, "M")
 s.gnd(p["r:-V"][0] + 10, p["r:-V"][1], "M"); s.w(p["r:-V"], (p["r:-V"][0] + 10, p["r:-V"][1]))
 s.net(1010, v[1], "+24V_INT")
 # eFuses
-for i, (ref, lim, out, y) in enumerate((("U1", "ILIM 0.45 A", "X12 L+ (sensor supply)", 380), ("U2", "ILIM 0.3 A", "24V_SYS -> J40 (board C)", 560))):
+for i, (ref, lim, out, y) in enumerate((("U1", "34.3 k = 0.35 A", "X12 L+ (sensor supply 0.3 A)", 380), ("U2 (not fitted on the C24R)", "C24T 6 k = 2.0 A", "24V_SYS -> J63 (C24T only)", 560))):
     e = s.ic(820, y, 220, ref, "TPS2660 eFuse (60 V)", ["IN", "SHDN_N", "ILIM", "GND"], ["OUT", "FLT", "IMON"])
     s.net(e["SHDN_N"][0], e["SHDN_N"][1], "PFAIL_N", "l"); s.net(e["IN"][0], e["IN"][1], "+24V_INT", "l"); s.net(e["ILIM"][0], e["ILIM"][1], lim, "l"); s.gnd(e["GND"][0] - 14, e["GND"][1], "M"); s.w(e["GND"], (e["GND"][0] - 14, e["GND"][1]))
-    s.net(e["r:OUT"][0], e["r:OUT"][1], out); s.net(e["r:FLT"][0], e["r:FLT"][1], f"{ref}_FLT -> U10"); s.net(e["r:IMON"][0], e["r:IMON"][1], f"{ref}_IMON -> ADC")
+    s.net(e["r:OUT"][0], e["r:OUT"][1], out); s.net(e["r:FLT"][0], e["r:FLT"][1], f"{ref[:2]}_FLT -> U10"); s.net(e["r:IMON"][0], e["r:IMON"][1], f"{ref[:2]}_IMON -> ADC")
 # relay coil supply switched by OUT_EN
-q = s.ic(1250, 700, 230, "Q1", "P-MOSFET 40 V 3 A (DMP4047 class)", ["S", "G"], ["D"])
+q = s.ic(1250, 700, 230, "Q1", "DMP6110SSS P-MOSFET 60 V", ["S", "G"], ["D"])
 s.net(q["S"][0], q["S"][1], "+24V_INT", "l"); s.net(q["r:D"][0], q["r:D"][1], "24V_RLY")
 q2 = s.ic(1250, 840, 230, "Q2", "NPN / N-MOSFET level shifter", ["B", "E"], ["C -> Q1 G"])
 s.net(q2["B"][0], q2["B"][1], "OUT_EN (CSC-04)", "l"); s.w(q2["r:C -> Q1 G"], (1530, q2["r:C -> Q1 G"][1]), (1530, 800), (1200, 800), (1200, q["G"][1]), q["G"]); s.gnd(q2["E"][0] - 14, q2["E"][1], "M"); s.w(q2["E"], (q2["E"][0] - 14, q2["E"][1]))
-s.t(1250, 950, "R 10 k G-S on Q1 (off by default); D 18 V zener G-S.", 10, italic=True)
+s.t(1250, 950, "R 10 k G-S on Q1 (off by default), 4.7 k in series with Q2: 16 V at the gate (limit 20 V, READ).", 10, italic=True)
 s.t(1250, 966, "OUT_EN low -> 24V_RLY off -> all relays drop (hardware).", 10, italic=True)
 s.note(60, 760, [
-    "Mains zone (left of the barrier): creepage / clearance for 300 V, OVC III, pollution degree 2, altitude 3,000 m:",
+    "Mains zone (left of the barrier): creepage / clearance for 300 V, OVC III, pollution degree 2; use up to 2,000 m (DP-02):",
     "values set by the insulation review (IEC 61010-2-201); PROPOSED >= 3 mm L-N, >= 6.3 mm mains to SELV (calc/insulation.py).",
-    "F1 time-lag fuse + RV1 fitted by default: the external fuse PS1 needs is NOT VERIFIED (read the MEAN WELL manual, RE-08 R3).",
+    "F1: Schurter UMT 250, breaks 200 A at 250 V AC (READ). The installer must put a breaker of 10 A or less upstream (manual). calc/fuses.py.",
     "PS1 approvals are IEC 62368-1 / 61558 (not 61010): confirm with the certifier for a 61010-2-201 product (RE-08 R2).",
     "PE terminal bonds to FE: DIN clip spring, Ethernet Bob Smith, port shields. No mains current on FE.",
     f"Load at rated values {C.psu_load_R():.1f} W, at the eFuse limits {C.PT.budget('LC-C24R')[2]:.1f} W (CALC, calc/power_thermal.py). PS1: 30 W to 50 C, 22.5 W at 60 C, 15 W at 70 C,",
-    "nothing above 85 C air at the module (READ, RE-10). OPEN (DP-01): at 60 C cabinet air the inside is hotter than PS1 permits.",
-    "PFAIL_N low (24 V below 18 V) switches U1 and U2 off, so sensors and modules cannot drain the CPU hold-up.",
+    f"nothing above 85 C air at the module (READ, RE-10). Rated cabinet air: {C.PT.limits('LC-C24R')['amb']:.0f} C (DP-01).",
+    "PFAIL_N low (24 V below 18 V) switches U1 and U2 off, so sensors and modules cannot drain the CPU hold-up. Modules on a C24R need an LC-PS.",
     "Rails and U5/U6/U7: CSC-03. C24T: X10 and PS1 are replaced by the DC input of CSC-03; U1, U2, Q1, Q2 are the same.",
 ], 900)
 
@@ -157,7 +155,7 @@ s = sheet(3, "24 V DC input (C24T / C60T); internal rails 5 V and 3.3 V; power-f
 X = s.conn(60, 150, "X10", "5.08 mm, 3 pole (C24T)", ["L+ 24V", "M", "FE"], "l")
 y = X["L+ 24V"][1]
 s.w(X["L+ 24V"], (200, y))
-s.two("F", 200, y, "F2", "5 A time-lag, 2410", vertical=False, L=90)
+s.two("F", 200, y, "F2", "5 A time-lag", vertical=False, L=90)
 s.w((290, y), (340, y)); s.dot(320, y); s.two("TVSB", 320, y, "", "", vertical=True, L=90)
 for i_, t_ in enumerate(("D2 + D5", "SMBJ33A + SMBJ26A", "back to back")):
     s.t(304, y + 42 + i_ * 14, t_, 12 if i_ == 0 else 10, "end", "700" if i_ == 0 else "400")
@@ -167,7 +165,7 @@ s.w((340, y), (340, r["IN"][1]), r["IN"]); s.gnd(r["GND"][0] - 14, r["GND"][1], 
 s.w(r["r:OUT"], (800, r["r:OUT"][1])); s.dot(760, r["r:OUT"][1]); s.two("CP", 760, r["r:OUT"][1], "C3", "220 uF 35 V", vertical=True, L=60); s.gnd(760, r["r:OUT"][1] + 60, "M")
 s.net(800, r["r:OUT"][1], "+24V_INT (as C24R)")
 s.w(X["M"], (140, X["M"][1])); s.gnd(140, X["M"][1], "M")
-s.t(460, 262, "Q3: N-MOSFET, 80 V or 100 V. With reversed supply D5 clamps at 42 V; with C3 still", 10, italic=True)
+s.t(460, 262, "Q3: N-MOSFET, 100 V. With reversed supply D5 clamps at 42 V; with C3 still", 10, italic=True)
 s.t(460, 276, "at 28.8 V the stress is 71 V (CALC), inside the 75 V limit of U4 (READ).", 10, italic=True)
 # CPU hold-up
 s.net(90, 400, "+24V_INT", "l")
@@ -206,7 +204,7 @@ s.note(60, 830, [
     "(isolated from M), so an output short cannot pull down the CPU supply.",
     "U5 is fed from VHOLD (D3 / D4), so relays, sensors, modules and U6 cannot drain C11. U5 starts at 17 V and stops at 6 V (hysteresis network, values in capture).",
     "U6 (5 V: CAN, RS-485 / DMX, LEDs, option slot) stays on +24V_INT and stops at 17 V: these functions end at power-fail.",
-    "Rail loads, losses and their basis: 05_Engineering_Calcs/power_thermal.md. F2: 05_Engineering_Calcs/outputs.md.",
+    "Rail loads, losses and their basis: 05_Engineering_Calcs/power_thermal.md. F2 (Schurter UMT 250, 5 A): fuses.md.",
     "Layout: bucks and C11 on board A near J61; 3V3 to board B through the board-to-board connectors J60 / J61 (4 power pins).",
 ], 1000)
 
@@ -245,7 +243,7 @@ s.w(wd["r:WDO"], (1520, wd["r:WDO"][1]), (1520, 260), (1250, 260), (1250, g["A =
 s.net(g["B = RUN_OK"][0] - 10, g["B = RUN_OK"][1], "RUN_OK (U10, low in STOP)", "l") if False else s.net(g["B = RUN_OK"][0], g["B = RUN_OK"][1], "RUN_OK (U10)", "l")
 s.net(g["r:Y = OUT_EN"][0], g["r:Y = OUT_EN"][1], "OUT_EN")
 s.t(1280, 394, "OUT_EN goes to: Q2 (relay coil supply, CSC-02),", 10)
-s.t(1280, 408, "ISO7710F EN (C24T field side, CSC-08),", 10)
+s.t(1280, 408, "U52 -> EN_F (C24T field side, CSC-08),", 10)
 s.t(1280, 422, "J40 pin 9 (every expansion module), X30 option slot.", 10)
 s.t(1280, 436, "10 k pull-down on OUT_EN: open = all outputs off.", 10, weight="700")
 # LEDs
@@ -261,7 +259,7 @@ s.note(60, 860, [
     "QSPI 16 MB: 2 program packages (active + previous) and 12 MB show store. FRAM 32 KB (FM25V02A): retain 16 KB + settings; event log in QSPI flash.",
     "Boot: ST secure boot with the firmware signature checked against a key in U10 (TrustZone, option bytes locked in production).",
     "Pin plan: 05_Engineering_Calcs/pinplan.md (.ioc files there), checked against ST pin data, not yet opened in CubeMX. LQFP100 has 80 I/O;",
-    "  the C24 needs 105 and the C60 90, so P2 uses the LQFP144 package (DP-03).",
+    "  the C24 needs 106 and the C60 91, so P2 uses the LQFP144 package (DP-03).",
     "USB-C: device mode only, 5.1 k CC pull-downs; VBUS not used to power the CPU (service only, no program runs from USB power).",
     "Board-to-board to board A: 2 x 2 x 20 pins 1.27 mm (Samtec FTSH / CLP class), 4 power pins 3V3, 2 x 5V, 6 GND.",
 ], 1100)
@@ -295,12 +293,12 @@ s.note(60, 760, [
 
 # =====================================================================================
 # CSC-06  Digital inputs
-s = sheet(6, "Digital inputs: 7 x ISO1212; I0.0-I0.5 fast to timers, I0.6-I1.5 to GPIO, IEC 61131-2 type 1/3", "LC-C24 board A", "U30-U36 R300-R327 C300-C307 D300-D305 X11")
+s = sheet(6, "Digital inputs: 7 x ISO1212; I0.0-I0.5 fast to timers, I0.6-I1.5 to GPIO, IEC 61131-2 type 1/3", "LC-C24 board A", "U30-U36 R300-R327 C300-C307 D300-D302 X11")
 s.barrier(610, 330, 366, ""); s.t(1000, 90, "ISOLATION INSIDE U30-U36 (basic): field side left of each IC, logic side right", 11, "middle", "700", RED)
 J = s.conn(60, 130, "X11", "3.5 mm, 2 x 8 pole", C.TERMINALS["X11"]["R"], "l")
 
 
-def di_pair(s, ref, yic, pin_a, pin_b, com, rth, rse, fast, out_a, out_b):
+def di_pair(s, ref, yic, pin_a, pin_b, com, rth, rse, fast, out_a, out_b, cn=300):
     """One ISO1212 with both channels drawn: RTHR in series, RSENSE, surge part from input to common."""
     u = s.ic(480, yic, 260, ref, "ISO1212 (2-ch isolated 24 V input)", ["SENSE1", "IN1", "FGND1", "SENSE2", "IN2", "FGND2"], ["VCC1 3V3", "OUT1", "OUT2", "EN", "GND1"], pitch=28)
     for k, (pin, xj) in enumerate(((pin_a, 176), (pin_b, 160))):
@@ -309,7 +307,7 @@ def di_pair(s, ref, yic, pin_a, pin_b, com, rth, rse, fast, out_a, out_b):
         s.two("R", 200, se[1], f"R{rth + k}", "", vertical=False, L=90); s.w((290, se[1]), se); s.dot(400, se[1])
         s.w((400, se[1]), (400, inn[1]), (410, inn[1])); s.rect(410, inn[1] - 6, 28, 12); s.w((438, inn[1]), inn); s.t(424, inn[1] + 17, f"R{rse + k}", 9, "middle", "700")
         s.net(fg[0], fg[1], com, "l")
-        s.t(206, se[1] + 18, ("TVS " if fast else "CIN 10 nF ") + f"{'D' if fast else 'C'}{300 + k} to {com}", 9, italic=True)
+        s.t(206, se[1] + 18, "then " + (f"TVS D300 ({k + 1} of 2) to {com}" if fast else f"CIN 10 nF C{cn + k} to {com}"), 9, italic=True)
     s.net(u["r:OUT1"][0], u["r:OUT1"][1], out_a); s.net(u["r:OUT2"][0], u["r:OUT2"][1], out_b)
     s.net(u["r:VCC1 3V3"][0], u["r:VCC1 3V3"][1], "+3V3 (100 nF)"); s.net(u["r:EN"][0], u["r:EN"][1], "+3V3")
     s.gnd(u["r:GND1"][0] + 10, u["r:GND1"][1]); s.w(u["r:GND1"], (u["r:GND1"][0] + 10, u["r:GND1"][1]))
@@ -327,12 +325,12 @@ s.t(60, 700, "U31, U32: I0.2-I0.5 (group 1M, as U30). U34-U36: I1.0-I1.5 (group 
 s.note(60, 730, [
     "Two isolated groups: 1M (fast, 6 inputs, 3 ICs) and 2M (8 inputs, 4 ICs), isolated from each other and from M (basic).",
     "The two channels of one IC always belong to one group. Sinking inputs for PNP sensors: the common goes to 0 V of the sensor supply.",
-    "NPN sensors do NOT work with this circuit: the field ground of each channel is tied to the common (READ, Figure 8-15 / 8-16). Option: DP-13.",
+    "NPN sensors do NOT work with this circuit: the field ground of each channel is tied to the common (READ, Figure 8-15 / 8-16). PNP only (DP-13).",
     "No isolated supply needed: ISO1212 takes its field-side power from the input current (READ).",
     "Input current 2.25 mA typical, 2.05-2.75 mA up to 30 V with RSENSE 562 R (READ, SLLSEY7G).",
     "With RTHR 1 k: OFF up to 8.7 V, ON from 10.95 V (READ): type 3 (covers type 1).",
-    "Surge: 10 nF CIN per slow input. On the six fast inputs a TVS per input replaces CIN (READ: the capacitor would limit the speed).",
-    "Filtering is digital in U10 (0.2-12.8 ms, or off for counters). Counter frequency is a target until the EVT test (T-02). Cable: shielded above 20 kHz.",
+    "Surge: RTHR is a surge-rated MELF (MMA 0204). After it: 10 nF CIN on slow inputs, a TVS (D300-D302, two lines each) on fast inputs. Limit 500 V line to 1M / 2M (calc/inputs.py).",
+    "Filtering is digital in U10 (0.2-12.8 ms, or off for counters). Counter frequency is a target until the EVT test (T-02). Above about 20 kHz: push-pull sensor and shielded cable.",
     "ISO1212DBQR had 0 in stock on 2026-12-16 (EXTRACT, RE-09). Fallback: 14 x ISO1211; then the input area must be placed again (DP-04).",
     "Status LEDs are driven by the CPU (U16/U17), not by input current: no load on the sensors, LED shows the filtered state.",
 ], 960)
@@ -360,47 +358,53 @@ s.t(780, 486, "No contact protection on the board: RC snubber at AC coils, diode
 s.note(160, 640, [
     "Ratings (PROPOSED): 2 A resistive per contact (250 V AC / 24 V DC), 8 A per common, 1 Hz at rated load.",
     "Inductive: AC-15 1.3 A at 230 V AC (relay: 300 VA, READ). 24 V DC valves: 2 A only with a diode at the coil; no DC-13 value exists without one.",
-    f"Heat: coils {10 * C.PT.COIL:.1f} W, contacts {10 * C.PT.CONTACT:.1f} W (CALC). OPEN (DP-08): Finder asks for 5 mm between relays, this plan has 1.6 mm.",
+    f"Heat: coils {10 * C.PT.COIL:.1f} W, contacts {10 * C.PT.CONTACT:.1f} W (CALC). 5 mm between relays as Finder asks (DP-08).",
     "Coil supply 24V_RLY is switched off by OUT_EN (CSC-02): watchdog or STOP drops every relay in hardware.",
     "Creepage: >= 8 mm contact nets to logic (relay pin pitch), slot under each relay; 3 mm + slot between groups.",
-    "Relays in one row of 10 along the bottom edge, contacts towards X13 (placement plan PCB-C24R-A).",
+    "Relays in two rows of 7 and 3, contacts towards X13 (PCB-C24R-A). Tracks of K8-K10 on inner layers: certifier question (DP-14).",
     "Pumps and large valves: relay drives a contactor coil or a pump starter, never the pump directly.",
     "Contact wear and load data in the manual: life at 2 A resistive from the relay data sheet (RE-08).",
 ], 1000)
 
 # =====================================================================================
 # CSC-08  Transistor outputs (C24T)
-s = sheet(8, "C24T outputs: Q0.0-Q0.3 fast push-pull, Q0.4-Q1.1 high-side with diagnostics, isolated field side", "LC-C24T board A", "U50-U58 Q50-Q57 X13")
-for a_, b_ in ((230, 375), (500, 528), (640, 652), (770, 830)):
+def fast_stage(s):
+    """Q0.0-Q0.3: one DRV8844; the same circuit on the C24T and the C60T."""
+    u = s.ic(800, 140, 260, "U53", "DRV8844 (4 half-bridges, 60 V)", ["IN1-4 <- PP0-3", "EN1-4, nSLEEP, nRESET <- EN_F", "VM <- 1L+", "LGND, VNEG, SRC <- M"], ["OUT1-4", "nFAULT -> U52"])
+    s.block(1150, 120, 340, 150, "Fast outputs Q0.0-Q0.3", ["Push-pull, 0.5 A, 100 kHz target, from 1L+", "Trip at 3 A, thermal shutdown (READ)", "Dead time 90 ns, level shift inside (READ)", "EN low: outputs high-impedance", "C50: 100 uF + 4 x 100 nF at VM", "No external MOSFETs"])
+    s.w(u["r:OUT1-4"], (1150, u["r:OUT1-4"][1]))
+    s.arrow(1490, 190, 1540, 190, "Q0.0-Q0.3", lab_dy=-12)
+    return u
+
+
+s = sheet(8, "C24T outputs: Q0.0-Q0.3 fast push-pull, Q0.4-Q1.1 high-side with diagnostics, isolated field side", "LC-C24T board A", "U50-U58 D50 D90 D91 X13")
+for a_, b_ in ((230, 375), (500, 528), (770, 830)):
     s.barrier(600, a_, b_, "")
 s.t(600, 80, "ISOLATION INSIDE U50, U51, U52, U58 (logic left, field right)", 11, "middle", "700", RED)
 iso = s.ic(490, 150, 220, "U50", "ISO7740F (4 forward, default LOW)", ["A1-A4 <- PTO0-3", "VCC1 3V3"], ["B1-B4 -> PP0-PP3", "VCC2 5V_F"])
 s.net(iso["A1-A4 <- PTO0-3"][0], iso["A1-A4 <- PTO0-3"][1], "TIM1/15/16/17 CH1 (U10)", "l")
-pp = s.ic(800, 140, 260, "U53/U54", "UCC27524 dual gate driver x2", ["INA/INB <- PP0-3", "ENA/ENB <- EN_F", "VDD 12V_F"], ["OUTA/B -> Q50-Q57"])
-s.w(iso["r:B1-B4 -> PP0-PP3"], (pp["INA/INB <- PP0-3"][0], pp["INA/INB <- PP0-3"][1]))
-s.block(1150, 120, 340, 150, "Q50-Q57 push-pull x4", ["High side: P-MOSFET 40 V (level shift)", "Low side: N-MOSFET 40 V", "Sense R 0.1 R + comparator -> FAULT", "Output 0.5 A, 100 kHz, 1L+ supply", "Rule: driver output LOW = high side OFF", "Final topology: Stage 2 (pin level)"])
-s.w(pp["r:OUTA/B -> Q50-Q57"], (1150, pp["r:OUTA/B -> Q50-Q57"][1]))
-s.arrow(1490, 190, 1540, 190, "Q0.0-Q0.3", lab_dy=-12)
+pp = fast_stage(s)
+s.w(iso["r:B1-B4 -> PP0-PP3"], (pp["IN1-4 <- PP0-3"][0], pp["IN1-4 <- PP0-3"][1]))
 iso2 = s.ic(490, 420, 220, "U51", "ISO7741 (SPI, default HIGH)", ["SCLK/MOSI/CS <- SPI2", "MISO -> SPI2"], ["B side -> U55 SPI"])
-iso3 = s.ic(490, 570, 220, "U52", "ISO7710F (default LOW)", ["A <- OUT_EN"], ["B -> EN_F"])
+iso3 = s.ic(490, 570, 220, "U52", "ISO7721F (1 + 1, default LOW)", ["A <- OUT_EN", "-> DRV_FLT_N"], ["B -> EN_F", "<- nFAULT (U53)"])
 iso4 = s.ic(490, 690, 220, "U58", "ISO7741F (3 + 1, default LOW)", ["Q1.0, Q1.1, DIA_EN", "FLT <- U56"], ["B side -> U56", "EN2 <- EN_F"])
 hs = s.ic(800, 400, 280, "U55", "TPS274C65 (4-ch high-side, SPI)", ["SPI", "DO_EN <- EN_F", "VS <- 2L+", "GND <- M"], ["OUT1-4 -> Q0.4-Q0.7", "current sense / fault (SPI)"], pitch=30)
 hs2 = s.ic(800, 680, 280, "U56", "TPS272C45 (2-ch high-side)", ["EN1 / EN2 / DIA_EN / FLT", "VS <- 2L+", "GND <- M"], ["OUT1-2 -> Q1.0-Q1.1"], pitch=30)
 s.w(iso2["r:B side -> U55 SPI"], (760, iso2["r:B side -> U55 SPI"][1]), (760, hs["SPI"][1]), hs["SPI"])
 enf = 740
 s.w(iso3["r:B -> EN_F"], (enf, iso3["r:B -> EN_F"][1])); s.dot(enf, iso3["r:B -> EN_F"][1])
-s.w((enf, iso4["r:EN2 <- EN_F"][1]), (enf, pp["ENA/ENB <- EN_F"][1]), pp["ENA/ENB <- EN_F"]); s.w((enf, hs["DO_EN <- EN_F"][1]), hs["DO_EN <- EN_F"]); s.dot(enf, hs["DO_EN <- EN_F"][1])
+s.w((enf, iso4["r:EN2 <- EN_F"][1]), (enf, pp["EN1-4, nSLEEP, nRESET <- EN_F"][1]), pp["EN1-4, nSLEEP, nRESET <- EN_F"]); s.w((enf, hs["DO_EN <- EN_F"][1]), hs["DO_EN <- EN_F"]); s.dot(enf, hs["DO_EN <- EN_F"][1])
 s.w(iso4["r:EN2 <- EN_F"], (enf, iso4["r:EN2 <- EN_F"][1])); s.t(enf + 6, 560, "EN_F", 11, weight="700")
 s.w(iso4["r:B side -> U56"], (770, iso4["r:B side -> U56"][1]), (770, hs2["EN1 / EN2 / DIA_EN / FLT"][1]), hs2["EN1 / EN2 / DIA_EN / FLT"])
-s.t(1120, 470, "Freewheel per output: TVS / diode to M per the driver", 10)
-s.t(1120, 486, "data sheet (inductive valve coils; same rule as D-015).", 10)
-s.ic(1180, 690, 260, "U57", "LMR36006 -> 5V_F, 12V_F (field)", ["VIN <- 1L+/2L+ (diode-OR)"], ["5V_F, 12V_F"])
+s.t(1120, 470, "D50-D55: Schottky 60 V from each output to M.", 10)
+s.t(1120, 486, "D90, D91: SMBJ33A at 1L+ and 2L+, 53.3 V clamp (READ).", 10)
+s.ic(1180, 690, 260, "U57", "LMR36006 -> 5V_F (field)", ["VIN <- 1L+/2L+ (diode-OR)"], ["5V_F"])
 s.note(60, 840, [
-    "EN_F LOW switches off all ten outputs: U53/U54 enable pins, U55 DO_EN, and U58 EN2 (its outputs go high-impedance; 10 k pull-downs hold U56 off).",
+    "EN_F LOW switches off all ten outputs: U53 ENx / nSLEEP / nRESET, U55 DO_EN, and U58 EN2 (its outputs go high-impedance; 10 k pull-downs hold U56 off).",
     "Default states with a dead logic side: U50, U52, U58 LOW (outputs off); U51 HIGH, which keeps the SPI chip select inactive. Table: 05_Engineering_Calcs/isolator_defaults.md.",
-    "UCC27524 enable pins have internal 200 k pull-ups (READ: floating = enabled), so EN_F drives them directly and has a 10 k pull-down.",
+    "U53 replaces the UCC27524 and eight MOSFETs of Stage 0: a 12 V gate driver cannot switch off a P-MOSFET at 24 V. All DRV8844 inputs have internal pull-downs (READ); EN_F has 10 k.",
     "Field side isolated from M: own ground (X13 M), supply from 1L+/2L+.",
-    "Ratings (PROPOSED): Q0.0-Q0.3 0.5 A, 100 kHz; Q0.4-Q0.7 1 A; Q1.0-Q1.1 2 A. Sum on 2L+ at most 6 A (one terminal pole); a second pole is DP-06.",
+    "Ratings (PROPOSED): Q0.0-Q0.3 0.5 A, 100 kHz (TI states data below 50 kHz: test T-04); Q0.4-Q0.7 1 A; Q1.0-Q1.1 2 A. Sum on 2L+ at most 6 A (DP-06).",
     "TPS274C65: SPI only, PWM <= 1 kHz, 1.6 A per channel all-on at 85 degC (READ). TPS272C45: EN1 / EN2 inputs, FLT, SNS, no SPI (READ, RE-10).",
 ], 1000)
 
@@ -417,7 +421,7 @@ a = s.ic(840, 120, 220, "U80", "TLV9062 dual op-amp (AI0)", ["IN+A (voltage)", "
 s.w((736, y), (736, a["IN+A (voltage)"][1]), a["IN+A (voltage)"])
 # current path
 s.dot(400, y); s.two("DS", 400, y, "D84", "Schottky 60 V", vertical=True, L=80)
-q = s.ic(380, 330, 150, "Q80", "N-MOSFET 60 V, SOT-223", ["D", "G"], ["S"])
+q = s.ic(380, 330, 150, "Q80", "NTF3055L108, 60 V", ["D", "G"], ["S"])
 s.w((400, y + 80), (340, y + 80), (340, q["D"][1]), q["D"])
 s.net(q["G"][0], q["G"][1], "AI0_I_EN, held at 9.1 V (D82)", "l")
 xs = q["r:S"][0] + 60
@@ -431,7 +435,7 @@ for i, t_ in enumerate(("How it protects itself (calc/analog.py):",
                         "- Voltage mode: 45.3 k to M, 0.66 mA at 30 V. No part is near its limit.",
                         "AI1: same circuit (U81, Q81, D81, D83, D85, D87, R805-R811).")):
     s.t(1120, 140 + i * 18, t_, 11, weight="700" if i == 0 else "400")
-s.w(J["L+"], (300, J["L+"][1])); s.net(300, J["L+"][1], "U1 OUT: 24 V sensor supply, eFuse 0.45 A (CSC-02)", "r")
+s.w(J["L+"], (300, J["L+"][1])); s.net(300, J["L+"][1], "U1 OUT: 24 V sensor supply, 0.3 A (R) / 0.4 A (T), CSC-02", "r")
 s.net(J["M"][0], J["M"][1], "M (internal ground)")
 s.note(60, 640, [
     f"Scaling (CALC): 10 V gives 2.67 V at the ADC, clip at {AN.VREF / AN.KV:.2f} V. 20 mA gives 5 V on the burden and 2.50 V at the ADC, clip at {AN.VREF / AN.KI / AN.RB * 1000:.1f} mA.",
@@ -462,13 +466,13 @@ bus = [p[1] for p in F.BACKPLANE["pins"]]
 s.conn(1540, 130, "J40", "LC-BUS 2 x 6 (right)", bus, "r")
 c = s.ic(1100, 140, 200, "U70", "TCAN1462 CAN FD", ["TXD <- FDCAN1", "RXD", "VIO 3V3", "VCC 5V"], ["CANH -> J40.5", "CANL -> J40.6"])
 s.t(1100, 290, "120 R split termination fixed (the CPU is one end of the bus).", 10)
-s.t(1100, 306, "24V_SYS: U2 eFuse (C24R 0.3 A, C60R 0.6 A, C24T / C60T 2.0 A) -> J40.1/2.", 10)
+s.t(1100, 306, "24V_SYS: C60R 0.25 A, C24T / C60T 1.8 A (eFuse U2) -> J40.1/2. C24R: none.", 10)
 s.t(1100, 322, "OUT_EN -> J40.9 (10 k pull-down in every module).", 10)
 s.t(1100, 338, "DETECT_OUT J40.10 = high (first in chain); CAN2 pins open.", 10)
 s.t(1100, 354, "FE J40.11 to the PE/FE star point.", 10)
 s.t(1100, 370, "J62: 10-way 1.27 mm IDC, signals only (TXD, RXD, 3V3, 5V, OUT_EN,", 10)
 s.t(1100, 386, "DETECT, FE, M x3).", 10)
-s.t(1100, 402, "J63: 4-way 3.0 mm power connector, 2 x 24V_SYS + 2 x M, AWG 20.", 10, weight="700")
+s.t(1100, 402, "J63: 4-way 3.0 mm power connector, AWG 20; not on the C24R.", 10, weight="700")
 # option slot
 o = s.ic(240, 640, 260, "X30", "Option slot 2 x 10, 1.27 mm (keyed)", ["3V3 (0.2 A)", "5V (0.15 A)", "GND x4", "SPI4 + CS_OB", "UART5 TX/RX/DE", "I2C1 (ID EEPROM on card)"], ["OB_IRQ", "OB_GPIO", "OUT_EN", "NRST_OB", "FDCAN2 TX/RX"], pitch=26)
 s.note(60, 880, [

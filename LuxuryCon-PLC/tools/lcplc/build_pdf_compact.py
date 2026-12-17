@@ -98,16 +98,16 @@ def product():
 
 def architecture():
     iso = table(["Barrier", "Between", "Type (PROPOSED)", "Made by"], [
-        ["Mains / SELV (C24R)", "X10 L1 N PE and 24 V side", "Reinforced", "PS1 (certified module) + 6.3 mm PCB distance + slot"],
+        ["Mains / SELV (C24R)", "X10 L1 N PE and 24 V side", "Reinforced", "PS1 (certified module) + 6.3 mm PCB distance + slot; use up to 2,000 m"],
         ["Relay coil / contact (C24R)", "Relay contacts 1L-3L and logic", "Reinforced, 8 mm", "Finder 34.51 (6 kV / 8 mm, READ RE-08) + slot"],
         ["DI groups", "1M group, 2M group, logic M", "Basic, 2500 Vrms component rating", "7 x ISO1212, one group per IC (READ SLLSEY7G, RE-10)"],
-        ["DQ field side (C24T)", "1L+ / 2L+ / M of X13 and logic", "Functional / basic, 4 mm target", "U50 ISO7740F, U51 ISO7741, U52 ISO7710F, U58 ISO7741F"],
+        ["DQ field side (C24T)", "1L+ / 2L+ / M of X13 and logic", "Functional / basic, 4 mm target", "U50 ISO7740F, U51 ISO7741, U52 ISO7721F, U58 ISO7741F"],
         ["RS-485, DMX", "Port and logic", "Basic, 5000 Vrms component rating", "ISOW1412 class (READ RE-08)"],
         ["Ethernet", "RJ45 and logic", "1.5 kV functional", "Magnetics in the RJ45"],
         ["Analog inputs", "AI0 / AI1", "Not isolated (AIM = M); withstands +/-30 V (CALC)", "-"]], "small")
     safety = '''<ul class="note">
 <li><b>OUT_EN</b> = window watchdog output AND processor RUN_OK AND supply good PFAIL_N (74LVC1G11, 10 k pull-down). OUT_EN low switches all outputs off in hardware: the relay coil supply
-24V_RLY (C24R) or EN_F of the field drivers (C24T, ISO7710F default low). A hung program, a power fail or a stopped watchdog therefore opens all outputs.</li>
+24V_RLY (C24R) or EN_F of the field drivers (C24T, ISO7721F default low). A hung program, a power fail or a stopped watchdog therefore opens all outputs.</li>
 <li>Outputs are also off in STOP, during program download and before the program is armed. Default state after power-on: all off.</li>
 <li>The LC-C24 is <b>not</b> a safety PLC. Emergency stop, guard and pump dry-run safety go through a certified safety relay that cuts the load supply outside the controller (DWG-C24-02).</li>
 <li>No Linux processor is used: the STM32H563 runs the scan, the show player and the network stack on a real-time scheduler.</li></ul>'''
@@ -222,8 +222,8 @@ def firmware():
 def tests():
     rows = [["T-01", "Insulation", "Hipot and creepage check for every barrier in section 5", "Values from the insulation review (phase B)"],
             ["T-02", "Digital inputs", "Thresholds type 1/3 with PNP sensors, filter, 6 counters 200 kHz single phase / 3 x 100 kHz A/B", "Count error 0 over 10^6 pulses"],
-            ["T-03", "Relay outputs (C24R)", "2 A resistive, AC-15 1.3 A at 230 V AC, 24 V DC valve 2 A with diode, 8 A per common, 1 Hz; temperature rise at 1.6 mm relay spacing", "Contact and terminal temperature within ratings"],
-            ["T-04", "Transistor outputs (C24T)", "1 A / 2 A all-on up to the 6 A group limit at the rated ambient, short circuit, inductive turn-off, 100 kHz pulse train", "No damage; diagnostics report the fault"],
+            ["T-03", "Relay outputs (C24R)", "2 A resistive, AC-15 1.3 A at 230 V AC, 24 V DC valve 2 A with diode, 8 A per common, 1 Hz; temperature rise at 5 mm relay spacing", "Contact and terminal temperature within ratings"],
+            ["T-04", "Transistor outputs (C24T)", "1 A / 2 A all-on up to the 6 A group limit at the rated ambient, short circuit, inductive turn-off, 100 kHz pulse train (U53 is specified by TI below 50 kHz only)", "No damage; diagnostics report the fault"],
             ["T-05", "Analog inputs", "Accuracy, noise, wire break (4-20 mA), +30 V and -30 V for 1 hour in both modes", "+/-0.5 % at 25 degC, +/-1.0 % over temperature; no damage"],
             ["T-06", "Ports", "RS-485 500 kbit/s, DMX512 + RDM, Ethernet line wiring, CAN FD with 8 modules", "No frame loss in 24 h"],
             ["T-07", "OUT_EN / watchdog", "Stop the scan, cut power, pull the bus cable, hold the processor in reset, remove 3.3 V", "All outputs off within the set time; no pulse on any output"],
@@ -241,22 +241,23 @@ def compliance():
             ["EMC", "IEC 61000-6-2 / 6-4 (industrial), IEC 61131-2 levels", "TBD"],
             ["Market", "CE first; UL / cULus later", "TBD"], ["Materials", "RoHS, REACH; UL 94 V-0 housing", "PROPOSED"]]
     open_items = '''<ol class="note">
-<li>PS1: confirm IEC 62368-1 / 61558 approvals are accepted in a 61010-2-201 product, and the external fuse the maker requires (RE-08 R2, R3).</li>
+<li>PS1: confirm IEC 62368-1 / 61558 approvals are accepted in a 61010-2-201 product, (RE-08 R2).</li>
 <li>RTC backup part: 85 degC low-leakage supercap or ML-type coin cell, >= 7 days (RE-08 R7).</li>
 <li>Ethernet switch KSZ8863RLLI: 33-week lead time and single source; evaluate LAN9303I as a second footprint (NOT VERIFIED).</li>
-<li>Fast-output MOSFET parts (pin assignment of every signal is planned, calc/pinplan.py; open it once in CubeMX).</li>
-<li>Relay spacing 1.6 mm against at least 5 mm asked by the maker (READ): DP-08.</li>
+<li>Pin assignment of every signal is planned (calc/pinplan.py, calc/timers.py); open it once in CubeMX (Stage 2).</li>
+<li>Relay tracks of K8-K10 on inner layers: the certifier must accept this before layout (DP-14).</li>
+<li>F1 breaks 200 A at 250 V AC (READ): the manual must ask for a breaker of 10 A or less upstream.</li>
 <li>Housing: insulating rib between X10 and X11 and between X13 and X20. On the board the gaps are large enough; between the plug bodies they are not (calc/insulation.py).</li>
-<li>Field wiring: a TVS at 1L+ / 2L+ must clamp below the 40 V limit of the field MOSFETs in a surge (Stage 1).</li>
-<li>All IEC distance values are from memory (ASSUMPTION); the certifier confirms them.</li>
+<li>Surge on a digital input: 500 V from a line to its common (calc/inputs.py). More needs slower inputs.</li>
+<li>IEC distance values are taken from TI application notes (READ), not from the standards; the certifier confirms them.</li>
 <li>Larger FRAM (64 KB retentive) as an option: part not yet found (RE-08).</li>
 <li>Housing: injection-mould quote; light-pipe design; terminal flap hinge.</li>
 <li>Prices marked "Quote"; plug parts (Phoenix Contact class are ASSUMPTION) and their availability in China.</li>
 <li>S7-compatible profile: legal review before release.</li></ol>'''
     risks = table(["Risk (RE-08)", "Mitigation"], [
-        ["PS1 gives less power in hot air and is stated for 2,000 m only", "DP-01 and DP-02; T variants for hot or high sites"],
+        ["PS1 gives less power in hot air and is stated for 2,000 m only", "Lower loads (DP-01); mains variant up to 2,000 m only (DP-02); T variants for hot or high sites"],
         ["Long lead time / single source (KSZ8863RLLI, STM32H563)", "Order early; second footprint; portable firmware HAL"],
-        ["TPS274C65: no PWM above 1 kHz", "Fast outputs Q0.0-Q0.3 use their own push-pull stage"],
+        ["TPS274C65: no PWM above 1 kHz", "Fast outputs Q0.0-Q0.3 use their own driver, DRV8844"],
         ["ISO1212 stock (0 on 2026-12-16)", "Order early; ISO1211 is the fallback with a new placement (DP-04)"],
         [f"C24R heat {C.loss('LC-C24R'):.1f} W: full load only up to about {RD.amb('LC-C24R')} cabinet air (CALC)", "Vent slots, honest rating per variant, thermal test first (DP-01)"],
         ["Relay life", "Finder 34.51 about 4-5 x 10^5 operations at 2 A; use C24T or contactors for fast cycling"],

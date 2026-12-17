@@ -70,6 +70,7 @@ def common_nets():
     for s in ("SCK", "MISO", "MOSI"):
         a(f"SPI2_{s}", "Output stage (U51 / U95)", f"SPI2_{s}")
     a("OUT_CS", "Output stage", "GPIO")
+    a("DRV_FLT_N", "Fault of U53 over U52 (T)", "GPIO")
     return n
 
 

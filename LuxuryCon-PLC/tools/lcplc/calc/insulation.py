@@ -1,13 +1,25 @@
-"""Stage 0 check of the terminal gaps and PS1 zone. The full insulation table follows in Stage 1."""
+"""Insulation coordination of every barrier, terminal gaps and PS1 zone. Table values from TI notes that quote IEC 60664-1 (RE-10)."""
 import common as K
 
-ALT_F = 1.14          # clearance factor at 3000 m (IEC 60664-1 table A.2, from memory: ASSUMPTION)
-CLR_R = {"OVC II": 3.0, "OVC III": 5.5}      # reinforced clearance, 300 V system (ASSUMPTION)
-CRP_R = 6.0           # reinforced creepage 300 V, PD 2, material group IIIa/b (ASSUMPTION)
+# Altitude factor for clearances, IEC 60664-1 table A.2: 4,000 and 5,000 m quoted by TI (READ: SLUAAR5 p.10, SLUP419 p.10); 2,000 m = 1 by definition; 3,000 m from memory (ASSUMPTION)
+ALT_T = {2000: 1.0, 3000: 1.14, 4000: 1.29, 5000: 1.48}
+ALT_F = ALT_T[3000]
+IMP = {("I", 300): 1.5, ("II", 300): 2.5, ("III", 300): 4.0, ("IV", 300): 6.0, ("II", 50): 0.5, ("III", 50): 0.8}     # kV, table F.1 as quoted in SLUP419 p.8 (READ)
+CLR = {0.5: 0.2, 0.8: 0.2, 1.5: 0.5, 2.5: 1.5, 4.0: 3.0, 6.0: 5.5}     # mm at pollution degree 2, table F.2 as quoted in SLUP419 p.8 and SLUAAR5 p.9 (READ; 0.8 kV: ASSUMPTION)
+STEP = {0.5: 0.8, 0.8: 1.5, 1.5: 2.5, 2.5: 4.0, 4.0: 6.0, 6.0: 8.0}    # reinforced = next higher impulse voltage (READ, same pages)
+CLR_R = {f"OVC {c}": CLR[STEP[IMP[(c, 300)]]] for c in ("II", "III")}
 
 
-def need(ovc="OVC III"):
-    return max(CLR_R[ovc] * ALT_F, CRP_R)
+def creep(v):
+    """Basic creepage, pollution degree 2, material group III, mm. READ points 63 V: 1.25, 400 V: 4.0, 800 V: 8.0 (table F.4 in SLUP419 p.8): 1 mm per 100 V above 125 V."""
+    return 1.25 if v <= 125 else v / 100
+
+
+CRP_R = 2 * creep(300)      # reinforced creepage = twice the basic value (READ)
+
+
+def need(ovc="OVC III", alt=3000):
+    return max(CLR_R[ovc] * ALT_T[alt], CRP_R)
 
 
 def pole(x, pitch, n, i):      # centre of pole i in a header starting at x (1.8 mm end wall, as plug_w)
@@ -21,15 +33,71 @@ GAPS = [  # product, pair, body gap, centre distance between the nearest live ma
 ]
 PAD = 2.2      # pad allowance, both sides together, mm
 
+def barrier(v, ovc, kind, alt):
+    """(clearance, creepage, test voltage) for a circuit of v volts. kind: reinforced, basic, functional."""
+    u = 300 if v > 50 else 50
+    k = IMP[(ovc, u)]
+    k = STEP[k] if kind == "reinforced" else k
+    c = CLR[k] * ALT_T[alt]
+    e = creep(v) * (2 if kind == "reinforced" else 1)
+    tov = (v + 1200) * (2 if kind == "reinforced" else 1)      # temporary overvoltage rule U + 1,200 V for 5 s (ASSUMPTION, from memory)
+    return c, max(c, e), tov
+
+
 if __name__ == "__main__":
+    import relay_fit as RF
+    r = {c: RF.study(a, b) for c, (a, b) in (("C24R", RF.P24), ("C60R", RF.P60))}
+    rc = min(x["d"] for x in r.values())
+    lv = min(x["dp"] for x in r.values())
+    # name, between, working voltage (V AC), OVC, insulation, altitude, design value (mm), source, test type, test routine
+    B = [
+        ("Mains to 24 V side, circuit board", "X10 L1, N and the PS1 band", 264, "III", "reinforced", 2000, 8.0, "PS1 zone rule, 8 mm band", "3,000 V AC, 60 s", "3,000 V AC, 2 s"),
+        ("Mains to 24 V side, terminals", "X10 to X11", 264, "III", "reinforced", 2000, min(c - PAD for _, b, _, c in GAPS if b.startswith("X10")), "Copper to copper on the board", "with the first", "with the first"),
+        ("L1 to N", "X10, F1, RV1", 264, "III", "basic", 2000, 3.0, "Layout rule", "with impulse test only", "-"),
+        ("Mains to FE / PE", "X10 PE, clip", 264, "III", "basic", 2000, 3.0, "Layout rule", "1,500 V AC, 60 s", "1,500 V AC, 2 s"),
+        ("Relay contact to coil, pins", "K1-K24", 250, "III", "reinforced", 2000, rc, "relay_fit.md", "3,000 V AC, 60 s", "3,000 V AC, 2 s"),
+        ("Relay contact to other low-voltage parts", "Contact pins to the nearest part", 250, "III", "reinforced", 2000, lv, "relay_fit.md", "with the line above", "with the line above"),
+        ("Relay group to group", "1L, 2L, ... 6L", 250, "III", "basic", 2000, 3.0, "Layout rule, plus slot", "1,500 V AC, 60 s", "1,500 V AC, 2 s"),
+        ("Digital input group to logic and to other groups", "1M-5M, M", 30, "II", "functional", 3000, 3.7, "ISO1212 body, 3.7 mm (READ); groups 4 mm or more", "500 V AC, 60 s", "500 V AC, 2 s"),
+        ("Transistor field side to logic", "X13 M, 1L+ ... 3L+ to M", 30, "II", "functional", 3000, 4.0, "Isolation gap", "500 V AC, 60 s", "500 V AC, 2 s"),
+        ("RS-485 and DMX port to logic, port to port", "X20, X21", 30, "II", "functional", 3000, 4.0, "Layout rule; ISOW1412: 5,000 V rms part", "500 V AC, 60 s", "500 V AC, 2 s"),
+        ("Ethernet", "RJ45 to logic", 30, "II", "functional", 3000, 2.0, "Layout rule under the magnetics", "1,500 V AC, 60 s", "part tested by its maker"),
+    ]
+    tb, bad = [], 0
+    for n, w, v, o, k, alt, d, src, tt, tr in B:
+        c, e, tov = barrier(v, o, k, alt)
+        ok = d >= e - 1e-9
+        bad += not ok
+        tb.append([n, w, f"{v}", o, k, f"{alt:,}", f"{ALT_T[alt]:g}", f"{c:.1f}", f"{e:.1f}", f"{d:.1f}", src, "OK" if ok else "**TOO SMALL**", tt, tr])
     rows = [[a, b, f"{g:.1f}", f"{c:.1f}", f"{c - PAD:.1f}", f"{need():.1f}", "OK on the board" if c - PAD >= need() else "TOO SMALL"] for a, b, g, c in GAPS]
-    body = f"""Requirement used: the larger of clearance {CLR_R['OVC III']} mm x {ALT_F} (3,000 m, OVC III) and creepage {CRP_R} mm = **{need():.1f} mm** reinforced.
-**These IEC values are from memory (ASSUMPTION). The standard was not opened; the certifier confirms them.**
+    body = f"""**Result: {len(B) - bad} of {len(B)} barriers have enough distance, measured in the plans or set as a layout rule. One question stays open for the certifier: the relay tracks on inner layers (below).**
+
+## Basis
+
+- Pollution degree 2 (closed cabinet). Mains circuits: overvoltage category III, 300 V. Circuits up to 30 V: category II.
+- Mains variants are used up to 2,000 m (owner decision DP-02), so the altitude factor is 1. The 24 V variants: 3,000 m, factor {ALT_F:g}. The layout rule stays at **{need():.1f} mm**, the value for 3,000 m, as reserve.
+- FR-4 is taken as material group III, CTI 175 or more (ASSUMPTION; the board maker must state the CTI).
+- Values come from two TI notes that quote IEC 60664-1 (READ, RE-10). The standards themselves (IEC 60664-1, IEC 61010-2-201) were **not opened**. The certifier confirms every line.
+- Test voltages: U + 1,200 V for basic insulation, twice that for reinforced, rounded up (ASSUMPTION, from memory): {barrier(250, "III", "basic", 2000)[2]:,.0f} V and {barrier(250, "III", "reinforced", 2000)[2]:,.0f} V for 250 V circuits. 500 V AC for low-voltage groups is our choice.
+  L and N are joined for the test, so RV1 sees no voltage.
+
+## Barriers
+
+""" + K.table(["Barrier", "Between", "Working voltage (V)", "OVC", "Insulation", "Altitude (m)", "Factor", "Clearance needed (mm)", "Creepage needed (mm)", "Design (mm)", "Where", "Result", "Type test", "Every unit"], tb) + f"""
+
+## Open: relay tracks on inner layers
+
+The contact tracks of the second relay row pass between coil pins of the first row on inner layers, {RF.INNER:g} mm from the pads. Inside the board there is no air and no surface, so the rule for solid insulation should apply. TI reports 0.4 mm for 300 V circuits in IEC 61010-1 (EXTRACT).
+But another TI example (SLUAAR5 p.10, READ) keeps the full 5.5 mm on inner layers as well. With that stricter reading this routing is **not possible**, because {RF.INNER:g} mm is less than 5.5 mm. **Ask the certifier before the layout starts.** The fallback is in relay_fit.md.
+
+## Terminal gaps
+
+Requirement used: the larger of clearance {CLR_R['OVC III']} mm x {ALT_F} (3,000 m, OVC III) and creepage {CRP_R:.1f} mm = **{need():.1f} mm** reinforced.
 
 """ + K.table(["Product", "Pair", "Gap between bodies (mm)", "Pole centre to pole centre (mm)", "Copper to copper (mm)", "Needed (mm)", "Result"], rows) + """
 
-**Field wiring:** the gap between the plug bodies (4.2 to 5.4 mm) is smaller than the requirement. A loose strand or a bent wire can cross it. P2 therefore asks for an insulating rib between the two plug recesses of the housing,
-at least 3 mm above the plugs, and for the same rib in the terminal cover. This goes to the housing drawing in Stage 3 and to the certifier.
+**Field wiring:** the gap between the plug bodies (4.2 to 5.4 mm) is smaller than the requirement. A loose strand or a bent wire can cross it. The housing therefore needs an insulating rib between the two plug recesses,
+at least 3 mm above the plugs, and the same rib in the terminal cover. This goes to the housing drawing in Stage 3 and to the certifier.
 
 **PS1 zone rule (replaces "no copper under PS1"):**
 
@@ -39,4 +107,4 @@ at least 3 mm above the plugs, and for the same rib in the terminal cover. This 
 4. J60 and J61 are SMD types, so no pin reaches the PS1 side.
 
 MEAN WELL's data sheet gives no such rule (READ: not stated). This rule is PROPOSED; ask MEAN WELL to confirm it."""
-    K.write("LCP-CAL-INS", "insulation", "Terminal gaps and PS1 zone (Stage 0 part)", body)
+    K.write("LCP-CAL-INS", "insulation", "Insulation coordination, terminal gaps and PS1 zone", body)

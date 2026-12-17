@@ -8,10 +8,10 @@ TI = {c: 60 + PT.limits(c)["rise"] for c in PT.VAR}      # internal air at 60 de
 # ---------------------------------------------------------------- temperature grade of every IC
 # (ref, part, max ambient of the fitted grade in degC or None, evidence, higher grade or action)
 TEMPS = [
-    ("U10", "STM32H563ZIT6", 85, "READ DS14258 p.272. P1 drawing said 105 C: wrong", "Suffix 7: 105 degC (READ); availability NOT VERIFIED. Suffix 3: 125 degC, SMPS versions only. VOS0 (250 MHz) allows at most 105 degC junction (READ p.131)"),
+    ("U10", "STM32H563ZIT6", 85, "READ DS14258 p.272. P1 drawing said 105 C: wrong", "Suffix 7: 105 degC exists (READ); not chosen (DP-11)"),
     ("U20", "KSZ8863RLLI", 85, "EXTRACT (RE-08); maker's sheet could not be opened", "No 105 degC version found: NOT VERIFIED. This part sets the limit"),
-    ("U11", "W25Q128JV (industrial, suffix I)", 85, "EXTRACT, distributor text; maker's sheet NOT VERIFIED", "Suffix J (W25Q128JVSJQ): 105 degC (EXTRACT)"),
-    ("U12", "FM25V02A", 85, "RE-08", "CY15B256Q-SXE: 125 degC (EXTRACT)"),
+    ("U11", "W25Q128JV (industrial, suffix I)", 85, "EXTRACT, distributor text; maker's sheet NOT VERIFIED", "Suffix J: 105 degC exists (EXTRACT); not chosen (DP-11)"),
+    ("U12", "FM25V02A", 85, "RE-08", "CY15B256Q-SXE: 125 degC exists (EXTRACT); not chosen (DP-11)"),
     ("U13", "ATECC608C", None, "NOT VERIFIED", "Read the maker's sheet"),
     ("U14", "TPS3430", 125, "READ", "-"),
     ("U15, U90", "74LVC1G11, 74LVC1G04", 125, "READ for 74LVC1G04 / 1G08; 1G11 sheet NOT VERIFIED", "-"),
@@ -22,21 +22,21 @@ TEMPS = [
     ("U7", "TLV3011", 125, "READ", "-"),
     ("U80, U81", "TLV9062", 125, "READ", "-"),
     ("U30-U36, U300-U317", "ISO1212", 125, "READ SLLSEY7G", "-"),
-    ("U50-U52, U58", "ISO774x, ISO7710F", 125, "READ", "-"),
-    ("U53, U54", "UCC27524", 125, "Junction limit 150 degC abs. max (READ)", "-"),
+    ("U50-U52, U58", "ISO774x, ISO7721F", 125, "READ", "-"),
+    ("U53", "DRV8844", 125, "READ SLVSBA2E p.5; junction about 119 degC (calc/outputs.py)", "-"),
     ("U55-U59", "TPS274C65, TPS272C45", 125, "READ", "-"),
     ("U60, U61", "ISOW1412", 125, "READ SLLSF86D p.7, with a limit on extra load", "-"),
     ("U70", "TCAN1462-Q1", 125, "Automotive grade 1 by name; junction limit 165 degC abs. max (READ)", "-"),
     ("U46, U47, U91-U94", "TPL7407L", 125, "READ", "-"),
-    ("U95-U97", "SN74HC595", 85, "READ", "125 degC versions from other makers exist: type TBD; now required in the BOM"),
-    ("U98, U99", "TCA9555", 85, "READ", "125 degC type TBD"),
+    ("U95-U97", "SN74HC595", 85, "READ", "85 degC part kept (DP-11)"),
+    ("U98, U99", "TCA9555", 85, "READ", "85 degC part kept (DP-11)"),
     ("X1", "TMJD4012BENL (RJ45)", 85, "READ SPE-22-8-042-A", "-"),
     ("K1-K24", "Finder 34.51", 85, "READ", "-"),
     ("PS1", "IRM-30-24, IRM-60-24", 85, "READ, but only 20 % output at 85 degC", "See DP-01"),
 ]
 PRODUCT_OF = {"K1-K24": ("LC-C24R", "LC-C60R"), "PS1": ("LC-C24R", "LC-C60R"), "U95-U97": ("LC-C60R",), "U98, U99": ("LC-C60R", "LC-C60T"),
               "U46, U47, U91-U94": ("LC-C24R", "LC-C60R"), "U4": ("LC-C24T", "LC-C60T"), "U50-U52, U58": ("LC-C24T", "LC-C60T"),
-              "U53, U54": ("LC-C24T", "LC-C60T"), "U55-U59": ("LC-C24T", "LC-C60T")}
+              "U53": ("LC-C24T", "LC-C60T"), "U55-U59": ("LC-C24T", "LC-C60T")}
 
 
 def temp_rows():
@@ -54,58 +54,70 @@ TEMP_HEAD = ["Ref", "Part", "Max ambient (degC)", "Internal air, worst variant (
 # ---------------------------------------------------------------- isolator default states
 ISO_HEAD = ["Ref", "Part", "Signal", "Default with a dead logic side", "Effect", "P1"]
 ISOLATORS = [
-    ["U50", "ISO7740F (4 forward)", "PTO0-3 to the gate drivers", "LOW (suffix F, READ)", "Outputs off", "ISO7741: default HIGH, outputs could switch on"],
+    ["U50", "ISO7740F (4 forward)", "PTO0-3 to U53", "LOW (suffix F, READ)", "Outputs off", "ISO7741: default HIGH, outputs could switch on"],
     ["U51", "ISO7741 (3 + 1)", "SPI clock, data, chip select", "HIGH (no suffix, READ)", "Chip select inactive; no command reaches the drivers", "Same"],
-    ["U52", "ISO7710F", "OUT_EN to EN_F", "LOW (READ)", "EN_F low: every field driver disabled", "Same"],
+    ["U52", "ISO7721F (1 + 1)", "OUT_EN to EN_F; fault of U53 back", "LOW (suffix F, READ)", "EN_F low: every field driver disabled", "ISO7710F, no fault signal"],
     ["U58 (C24T)", "ISO7741F (3 + 1)", "Q1.0, Q1.1, DIA_EN; fault back", "LOW, and high-impedance when EN2 is low (READ)", "U56 off by its pull-downs", "Missing: U56 had no isolated inputs"],
-    ["U53, U54", "UCC27524 enable pins", "EN_F", "Floating = ENABLED (200 k pull-up, READ)", "Driven by EN_F with a 10 k pull-down", "Not connected"],
+    ["U53", "DRV8844 inputs, EN1-4, nSLEEP, nRESET", "PP0-3, EN_F", "LOW: internal pull-downs (READ)", "Outputs high-impedance, chip asleep", "UCC27524 with 8 MOSFETs: enables open; could not switch off at 24 V"],
     ["U30-U36, U300-U317", "ISO1212", "Digital inputs", "Output LOW with no input current", "Input reads 0", "Same"],
     ["U60, U61", "ISOW1412", "RS-485, DMX", "Bus pins high-impedance when a supply is missing (READ)", "Bus stays free", "Same"],
 ]
 
 # ---------------------------------------------------------------- decisions for the project owner
-L24, L60 = PT.limits("LC-C24R"), PT.limits("LC-C60R")
+S24, S60 = PT.STAGE0["LC-C24R"], PT.STAGE0["LC-C60R"]      # state before the decisions: the texts below keep the numbers the owner decided on
+DAY = "2026-12-17"
 DECISIONS = [
     dict(id="DP-01", title="Temperature rating and cooling", why=(
-        f"With every output, sensor and module supply at full load, no variant clearly meets 60 degC cabinet air. Estimate with vent slots, full load, 3,000 m: C24R {amb('LC-C24R')}, "
-        f"C24T {amb('LC-C24T')}, C60R {amb('LC-C60R')}, C60T {amb('LC-C60T')}. Without slots: C24R about 0 degC."),
+        f"With every output, sensor and module supply at full load, no variant clearly meets 60 degC cabinet air. Estimate with vent slots, full load, 3,000 m: C24R {amb('LC-C24R', **S24)}, "
+        f"C24T {amb('LC-C24T')}, C60R {amb('LC-C60R', **S60)}, C60T {amb('LC-C60T')}. Without slots: C24R about 0 degC."),
         options=[
             ("A. Vent slots on all variants and an honest rating per variant with a derating table", "Small mould change (quote). Dust and insects enter: cabinet must be clean"),
-            (f"B. A + C24R without module supply and with 0.3 A sensor supply: {amb('LC-C24R', sensor=0.3, sys=0.0)}. C60R with 0.25 A module and 0.3 A sensor supply: {amb('LC-C60R', sensor=0.3, sys=0.25)}", "No part cost. Modules on a C24R then need an LC-PS"),
-            (f"C. A + IRM-60 in the C24R at full ratings: {amb('LC-C24R', psu='IRM-60-24')}", "About +2.50 USD per unit (15.40 against 12.90 USD, EXTRACT). New placement; the module is 87 mm of the 101 mm board width"),
+            (f"B. A + C24R without module supply and with 0.3 A sensor supply: {amb('LC-C24R', alt=3000.0)}. C60R with 0.25 A module and 0.3 A sensor supply: {amb('LC-C60R', alt=3000.0)}", "No part cost. Modules on a C24R then need an LC-PS"),
+            (f"C. A + IRM-60 in the C24R at full ratings: {amb('LC-C24R', **dict(S24, psu='IRM-60-24'))}", "About +2.50 USD per unit (15.40 against 12.90 USD, EXTRACT). New placement; the module is 87 mm of the 101 mm board width"),
             ("D. No mains module inside: sell only the T variants, with a separate DIN-rail 24 V supply", "Removes mains, PS1 heat and the altitude question (DP-02) from our product. One more device in the cabinet"),
-        ], rec="B for the prototypes, and lead with the T variants (D) for the first Ethiopian sites. Decide the final rating after thermal test T-08."),
+        ], rec="B for the prototypes, and lead with the T variants (D) for the first Ethiopian sites. Decide the final rating after thermal test T-08.",
+         done="B, and the 24 V DC variants for the first Ethiopian sites. C24R: sensor supply 0.3 A, no module supply. C60R: 0.3 A and 0.25 A."),
     dict(id="DP-02", title="Altitude of the AC/DC module", why="MEAN WELL states 2,000 m operating altitude for the IRM-30 and IRM-60 (READ). Addis Ababa is at 2,355 m and our target is 3,000 m.",
         options=[("A. Ask MEAN WELL for a written statement for 3,000 m", "No cost; time unknown"), ("B. Another certified module rated for 3,000 m or more", "Part search and new placement; price: quote"),
                  ("C. Use only T variants above 2,000 m", "No design cost; the external supply must be rated for the altitude")],
-        rec="A now, C until the answer is there. Do not sell an AC variant for a site above 2,000 m before that."),
-    dict(id="DP-03", title="Processor package", why="C24 needs 105 I/O pins and C60 needs 90. The LQFP100 part in P1 has 80.",
+        rec="A now, C until the answer is there. Do not sell an AC variant for a site above 2,000 m before that.",
+         done="C, as a permanent rule. The maker is not asked. Mains variants are rated to 2,000 m, 24 V DC variants to 3,000 m."),
+    dict(id="DP-03", title="Processor package", why="C24 needs 106 I/O pins and C60 needs 91. The LQFP100 part in P1 has 80.",
         options=[("A. STM32H563ZIT, LQFP144, for both products", "+1.47 USD (11.96 against 10.49 USD, EXTRACT). 22 x 22 mm instead of 16 x 16 mm; fits board B"),
-                 ("B. Keep LQFP100 and add I/O expanders on both", "Slower inputs on the C24, more parts, different firmware paths")], rec="A. P2 is drawn this way."),
+                 ("B. Keep LQFP100 and add I/O expanders on both", "Slower inputs on the C24, more parts, different firmware paths")], rec="A. P2 is drawn this way.", done="A."),
     dict(id="DP-04", title="Input ICs of the LC-C24", why="14 x ISO1211 do not fit the input area with the 4 mm group distance. 7 x ISO1212 do.",
         options=[("A. 7 x ISO1212 (same part as the C60)", "Cheaper (about 0.77 USD for 2 channels against 0.74 USD for 1, EXTRACT), but 0 in stock on 2026-12-16"),
-                 ("B. 14 x ISO1211 on both board sides", "In stock on 2026-12-16 (RE-08); more parts and cost")], rec="A. Order samples early. Check stock again before Stage 3 freezes the footprint."),
+                 ("B. 14 x ISO1211 on both board sides", "In stock on 2026-12-16 (RE-08); more parts and cost")], rec="A. Order samples early. Check stock again before Stage 3 freezes the footprint.", done="A."),
     dict(id="DP-05", title="Number of encoder inputs", why="Six fast inputs give 6 counters or 3 A/B encoders. P1 promised 4 A/B.",
-        options=[("A. Keep 6 fast inputs", "No cost; correct the promise"), ("B. 8 fast inputs", "One more timer pair; not yet checked in the pin plan")], rec="A. Fountains use flow meters more than encoders."),
+        options=[("A. Keep 6 fast inputs", "No cost; correct the promise"), ("B. 8 fast inputs", "One more timer pair; not yet checked in the pin plan")], rec="A. Fountains use flow meters more than encoders.", done="A."),
     dict(id="DP-06", title="C24T: output group 2L+ and module supply", why="The outputs on 2L+ add up to 8 A on a 6 A terminal pole. The module supply eFuse was set at its upper limit.",
-        options=[("A. Limit the sum on 2L+ to 6 A; module supply 1.8 A", "No cost. P2 is drawn this way"), ("B. Add a second 2L+ pole and a larger eFuse", "One more pole on X13 (bottom row has room); part TBD")], rec="A for the prototypes."),
+        options=[("A. Limit the sum on 2L+ to 6 A; module supply 1.8 A", "No cost. P2 is drawn this way"), ("B. Add a second 2L+ pole and a larger eFuse", "One more pole on X13 (bottom row has room); part TBD")], rec="A for the prototypes.", done="A."),
     dict(id="DP-07", title="Relay ratings for inductive loads", why="P1 printed only 2 A resistive. The relay maker gives 300 VA AC-15 (1.3 A at 230 V AC) and no DC-13 value without a diode (READ).",
-        options=[("A. Print both ratings; a diode at every DC valve is mandatory", "No cost"), ("B. Fit suppression on the board", "Space and leakage current; not possible for mixed AC and DC use")], rec="A."),
-    dict(id="DP-08", title="Relay spacing (C24R and C60R)", why="Finder asks for at least 5 mm between relays (READ). Both boards have 1.6 mm.",
+        options=[("A. Print both ratings; a diode at every DC valve is mandatory", "No cost"), ("B. Fit suppression on the board", "Space and leakage current; not possible for mixed AC and DC use")], rec="A.", done="A."),
+    dict(id="DP-08", title="Relay spacing (C24R and C60R)", why="Finder asks for at least 5 mm between relays (READ). Both boards had 1.6 mm.",
         options=[("A. Keep the spacing, ask Finder about 2 A use, test it", "No cost now; the rating may drop after the test"), ("B. Wider housing or fewer relays per row", "Pitch 10 mm: 24 relays need 240 mm, so C60R grows or needs two rows")],
-        rec="A, with the thermal test as the gate."),
+        rec="A, with the thermal test as the gate.",
+         done="B: 5 mm spacing. C60R: two rows in the same housing width. The C24R also needs two rows (7 + 3). Both fit without a larger housing (calc/relay_fit.py). One new question follows: DP-14."),
     dict(id="DP-09", title="Ethernet jack and board position", why="P1 had no real part. The vertical jack found (Taoglas TMJD4012BENL, -40 to 85 degC) is 17 mm high.",
-        options=[("A. Use it; both boards sit 6 mm further back", "No housing size change; taller terminal headers. Price, stock and lifecycle NOT VERIFIED"), ("B. Right-angle jack at the bottom edge", "Takes space from the output terminals")], rec="A."),
+        options=[("A. Use it; both boards sit 6 mm further back", "No housing size change; taller terminal headers. Price, stock and lifecycle NOT VERIFIED"), ("B. Right-angle jack at the bottom edge", "Takes space from the output terminals")], rec="A.", done="A."),
     dict(id="DP-10", title="Modbus TCP writing is off by default", why="Anyone on the network could switch pumps. Writing must be enabled over LC-Link and only for listed IP addresses.",
-        options=[("A. Off by default with allow-list", "AquaFlow's Modbus driver needs this one-time setup step before it can control outputs"), ("B. On by default", "Faster start, unsafe in a shared network")], rec="A."),
+        options=[("A. Off by default with allow-list", "AquaFlow's Modbus driver needs this one-time setup step before it can control outputs"), ("B. On by default", "Faster start, unsafe in a shared network")], rec="A.", done="A."),
     dict(id="DP-11", title="Higher temperature grades", why="At 60 degC cabinet air the 85 degC parts are too hot in several variants (table in temperature_grades.md).",
         options=[("A. Buy 105 / 125 degC versions of flash, FRAM, expanders, shift registers and, if available, the processor", "Cost: quote"), ("B. Keep 85 degC parts and the lower rating of DP-01", "No cost")],
-        rec="A where the part is a drop-in. It does not raise the rating alone: the Ethernet switch, relays and PS1 stay at 85 degC."),
+        rec="A where the part is a drop-in. It does not raise the rating alone: the Ethernet switch, relays and PS1 stay at 85 degC.",
+         done="B: 85 degC parts stay. The rating of DP-01 is the limit."),
     dict(id="DP-12", title="C24T: current measurement on Q1.0 and Q1.1", why="The 2 A driver has an analog current output on the isolated side. P2 reads only its fault line.",
-        options=[("A. Fault line only", "No cost"), ("B. Add an isolated ADC", "Price: quote; space on the field side")], rec="A."),
+        options=[("A. Fault line only", "No cost"), ("B. Add an isolated ADC", "Price: quote; space on the field side")], rec="A.", done="A."),
     dict(id="DP-13", title="NPN sensors", why="P1 promised sinking or sourcing inputs per group. With the circuit drawn, only PNP sensors work (READ, TI figure 8-15).",
-        options=[("A. PNP only, stated clearly", "No cost. The Siemens reference accepts both"), ("B. A diode bridge per input", "4 diodes per channel: 56 on the C24, 144 on the C60; no room in the P2 placement")], rec="A."),
+        options=[("A. PNP only, stated clearly", "No cost. The Siemens reference accepts both"), ("B. A diode bridge per input", "4 diodes per channel: 56 on the C24, 144 on the C60; no room in the P2 placement")], rec="A.", done="A."),
+    dict(id="DP-14", title="Relay tracks of the second row on inner layers", why="The relays now stand 5 mm apart in two rows. The 250 V tracks of the second row must pass between the coil pins of the first row. On the outer layers there is no room, "
+         "so they run on inner layers. For insulation inside a board, the TI notes name 0.4 mm as the smallest thickness, but a TI example board keeps 5.5 mm between such tracks (READ).",
+        options=[("A. Keep the two rows and ask the certifier first", "Fee for the question: quote. No layout of board A (R variants) before the answer"),
+                 ("B. Taller housing, so that the tracks stay on the outer layers", "About 33 mm more height (CALC); new housing and front cover for both products"),
+                 ("C. Back to 1.6 mm spacing in one row", "Against the relay maker's advice and against decision DP-08")],
+        rec="A. Stage 2 (schematics) does not depend on it. Stage 3 (layout of the relay boards) waits for the answer."),
 ]
+OPEN = [d for d in DECISIONS if "done" not in d]
 
 
 def power_html(codes, e, table):
@@ -118,16 +130,16 @@ def power_html(codes, e, table):
     t1 = table(["Heat inside the housing, full load (W, CALC)"] + list(codes), [[k] + [f(B[c][3].get(k), 2) for c in codes] for k in keys] +
                [["<b>Total</b>"] + [f"<b>{sum(B[c][3].values()):.1f}</b>" for c in codes]], "small")
     L = {(c, v): PT.limits(c, vent=v) for c in codes for v in (False, True)}
-    t2 = table(["At 3,000 m (CALC, +/-30 %)", "Internal air at 60 degC cabinet", "Max cabinet air for 85 degC parts", "Max cabinet air for PS1", "Max cabinet air, full load"],
+    t2 = table(["At the altitude limit: R variants 2,000 m, T variants 3,000 m (CALC, +/-30 %)", "Internal air at 60 degC cabinet", "Max cabinet air for 85 degC parts", "Max cabinet air for PS1", "Max cabinet air, full load"],
                [[f"{c}, {'vent slots' if v else 'closed'}", f"{60 + l['rise']:.0f} degC", f"{l['parts']:.0f} degC", "-" if l["psu"] is None else f"{abs(round(l['psu'])):.0f} degC", f"<b>{abs(round(l['amb'])):.0f} degC</b>"] for (c, v), l in L.items()], "small")
     return t1, t2
 
 
 CHANGES = {   # revision history text in the PDFs; details in P2_change_log.md
     "LC-C24": "Release review: correct thermal criterion and ratings, power-fail hold-up, output drivers safe by default, reverse polarity, analog protection, counters and pins (LQFP144), "
-              "ISO1212 inputs, PS1 zone rule, separate power cable for board C, inductive relay ratings, Modbus writing off by default, real RJ45. Full list: P2_change_log.md",
+              "ISO1212 inputs, PS1 zone rule, separate power cable for board C, inductive relay ratings, Modbus writing off by default, real RJ45. Stage 1: owner decisions DP-01 to DP-13 applied, relays 5 mm apart in two rows, one driver chip (DRV8844) for the fast outputs, fuses and surge parts chosen. Full list: P2_change_log.md",
     "LC-C60": "Release review: correct thermal criterion and ratings, power-fail hold-up, output drivers safe by default, reverse polarity, analog protection, counters and pins (LQFP144), "
-              "input row re-placed, PS1 zone rule, separate power cable for board C, inductive relay ratings, Modbus writing off by default, real RJ45. Full list: P2_change_log.md",
+              "input row re-placed, PS1 zone rule, separate power cable for board C, inductive relay ratings, Modbus writing off by default, real RJ45. Stage 1: owner decisions DP-01 to DP-13 applied, relays 5 mm apart in two rows, one driver chip (DRV8844) for the fast outputs, fuses and surge parts chosen. Full list: P2_change_log.md",
 }
 
 
@@ -144,21 +156,21 @@ def power_pages(codes, page, table):
     hc = C.HU
     notes = f"""<ul class="note">
 <li><b>PS1 curve (READ):</b> 100 % to 50 degC, 75 % at 60, 50 % at 70, 20 % at 85 degC of the air <b>at the module</b>, then off. Above 2,000 m: 3.5 K less per 1,000 m. The air at the module is the
-internal air, not the cabinet air. P1 used 60 degC there and was wrong.</li>
-<li><b>Altitude:</b> the maker states 2,000 m. The target is 3,000 m. Open decision DP-02.</li>
-<li>The old limit (4.3 W per 35 mm) only protects the plastic, at about 113 degC inside. It is no longer used.</li>
+internal air, not the cabinet air.</li>
+<li><b>Altitude:</b> the maker of PS1 states 2,000 m (READ). So {R} is for sites up to 2,000 m only. Higher sites use {T} (decision DP-02).</li>
 <li>The model has about +/-30 % uncertainty on the internal rise. Thermal test T-08 comes first in EVT and sets the final rating.</li>
 <li><b>Hold-up:</b> +24V_INT feeds the 3.3 V converter through D3; C11 (820 uF) feeds it through D4 after a power fail and supplies nothing else. Needed {hc.T_NEED * 1e3 if hc.T_NEED < 1 else hc.T_NEED:.1f} ms
 (budget, to be measured), available 22 to 24 ms (CALC). At 18 V PFAIL_N switches off the outputs, the sensor supply and the module supply in hardware.</li>
-<li><b>{T}:</b> F2 is a 5 A time-lag fuse. U2 gives {a['sys']:g} A to the modules. D2 is two TVS back to back, so a reversed supply does not short it.</li></ul>"""
+<li><b>{T}:</b> F2 is a 5 A time-lag fuse (Schurter UMT 250, calc/fuses.py). U2 gives {a['sys']:g} A to the modules. D2 is two TVS back to back, so a reversed supply does not short it.</li></ul>"""
     p1 = page("Power and thermal budget", f'<div class="cols"><div>{t0}{t1}</div><div>{t2}{notes}</div></div>', "8")
     n = C.PT.limits
-    opt = table(["Option (CALC, vented, full load, 3,000 m)", "Max cabinet air"], [
-        [f"{R} as in this package", amb(R)], [f"{R}, sensor supply 0.3 A", amb(R, sensor=0.3)],
-        [f"{R}, sensor supply 0.3 A and " + ("no 24V_SYS (modules need an LC-PS)" if R == "LC-C24R" else "24V_SYS 0.25 A"), amb(R, sensor=0.3, sys=0.0 if R == "LC-C24R" else 0.25)],
-        *([[f"{R} with IRM-60-24 (larger module, new placement)", amb(R, psu="IRM-60-24")]] if R == "LC-C24R" else []), [f"{T} as in this package", amb(T)]], "small")
+    n_r = PT.VAR[R]["relays"] // 2
+    opt = table(["Load case (CALC, vented, at the altitude limit of the variant)", "Max cabinet air"], [
+        [f"{R}, full load (rating of this package)", amb(R)], [f"{R}, half of the relays on", amb(R, relays=n_r)],
+        [f"{R}, sensor supply not used", amb(R, sensor=0.0)], *([[f"{R}, no modules", amb(R, sys=0.0)]] if R == "LC-C60R" else []),
+        [f"{T}, full load (rating of this package)", amb(T)]], "small")
     rows = [r for r, t in zip(temp_rows(), TEMPS) if any(c in codes for c in PRODUCT_OF.get(t[0], codes)) and not (R == "LC-C24R" and t[0] == "U95-U97")]
-    p2 = page("Options to raise the ambient rating, and temperature grade of every IC", opt + table(TEMP_HEAD, rows, "small ids tight") +
+    p2 = page("Cabinet temperature for other loads, and temperature grade of every IC", opt + table(TEMP_HEAD, rows, "small ids tight") +
               '<p class="note">Internal air is the worst of the variants that use the part, at 60 degC cabinet air. A negative margin means: not usable at 60 degC and full load with this grade. '
               'These margins are the reason for decision DP-01.</p>', "8")
     return p1 + p2
@@ -174,6 +186,6 @@ def decision_pages(page, table, n):
     out, k = "", 5
     parts = [DECISIONS[i:i + k] for i in range(0, len(DECISIONS), k)]
     for i, p in enumerate(parts):
-        out += page(f"Open decisions of the project owner ({i + 1}/{len(parts)})", table(["ID", "Decision", "Why it is open", "Options", "Recommendation"],
-                    [[d["id"], d["title"], d["why"], "<span>" + "<br/>".join(f"{o}. <i>{c}.</i>" for o, c in d["options"]) + "</span>", d["rec"]] for d in p], "small ids"), n)
+        out += page(f"Decisions of the project owner ({i + 1}/{len(parts)})", table(["ID", "Decision", "Reason", "Options", "Recommendation", f"Decided {DAY}"],
+                    [[d["id"], d["title"], d["why"], "<span>" + "<br/>".join(f"{o}. <i>{c}.</i>" for o, c in d["options"]) + "</span>", d["rec"], f"<b>{d['done'] if 'done' in d else 'OPEN'}</b>"] for d in p], "small ids"), n)
     return out

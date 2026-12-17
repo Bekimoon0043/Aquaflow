@@ -107,13 +107,13 @@ def architecture():
         ["Relay coil / contact (C60R)", "Relay contacts 1L-6L and logic", "Reinforced, 8 mm", "Finder 34.51 (6 kV / 8 mm, READ RE-08) + slot under the relay row"],
         ["Between relay commons", "1L-6L", "Basic, 3 mm + slot", "PCB layout"],
         ["DI groups", "1M, 2M, 3M, 4M, 5M and logic M", "Basic, 2500 Vrms component rating", "ISO1212 x 18 (READ RE-09)"],
-        ["DQ field side (C60T)", "1L+ / 2L+ / 3L+ / M and logic", "Functional / basic, 4 mm target", "U50 ISO7740F, U51 ISO7741, U52 ISO7710F"],
+        ["DQ field side (C60T)", "1L+ / 2L+ / 3L+ / M and logic", "Functional / basic, 4 mm target", "U50 ISO7740F, U51 ISO7741, U52 ISO7721F"],
         ["RS-485, DMX", "Port and logic", "Basic, 5000 Vrms component rating", "ISOW1412 class (READ RE-08)"],
         ["Ethernet", "RJ45 and logic", "1.5 kV functional", "Magnetics in the RJ45"],
         ["Analog inputs", "AI0 / AI1", "Not isolated (AIM = M); withstands +/-30 V (CALC)", "-"]], "small")
     safety = '''<ul class="note">
 <li><b>OUT_EN</b> = window watchdog output AND processor RUN_OK AND supply good PFAIL_N (74LVC1G11, as LC-C24, CSC-04). OUT_EN low switches all outputs off in hardware: the relay coil supply
-24V_RLY (C60R, Q1/Q2) and the shift-register OE, or EN_F of the field drivers (C60T, ISO7710F default low).</li>
+24V_RLY (C60R, Q1/Q2) and the shift-register OE, or EN_F of the field drivers (C60T, ISO7721F default low).</li>
 <li>Outputs are off in STOP, during program download and before the program is armed. Default state after power-on: all off.</li>
 <li>The LC-C60 is <b>not</b> a safety PLC. Emergency stop, guard and pump dry-run safety go through a certified safety relay that cuts the load supply outside the controller (DWG-C60-02).</li>
 <li>No Linux processor: the STM32H563 runs the scan, the show player and the network stack on a real-time scheduler.</li>
@@ -237,8 +237,8 @@ def firmware():
 def tests():
     rows = [["T-01", "Insulation", "Hipot and creepage check for every barrier in section 5", "Values from the insulation review (phase B)"],
             ["T-02", "Digital inputs", "Thresholds type 1/3 with PNP sensors, all 5 groups, filter, 6 counters 200 kHz single phase / 3 x 100 kHz A/B", "Count error 0 over 10^6 pulses"],
-            ["T-03", "Relay outputs (C60R)", "2 A resistive on all 24 at once, AC-15 1.3 A at 230 V AC, 24 V DC valve 2 A with diode, 8 A per common, 1 Hz; relay temperature at 1.6 mm spacing", "Contact, coil and terminal temperature within ratings"],
-            ["T-04", "Transistor outputs (C60T)", "0.5 A all-on at the rated ambient, short circuit, inductive turn-off, 100 kHz pulse train on Q0.0-Q0.3", "No damage; diagnostics report the fault"],
+            ["T-03", "Relay outputs (C60R)", "2 A resistive on all 24 at once, AC-15 1.3 A at 230 V AC, 24 V DC valve 2 A with diode, 8 A per common, 1 Hz; relay temperature at 5 mm spacing, two rows", "Contact, coil and terminal temperature within ratings"],
+            ["T-04", "Transistor outputs (C60T)", "0.5 A all-on at the rated ambient, short circuit, inductive turn-off, 100 kHz pulse train on Q0.0-Q0.3 (U53 is specified by TI below 50 kHz only)", "No damage; diagnostics report the fault"],
             ["T-05", "Analog inputs", "Accuracy, noise, wire break (4-20 mA), +30 V and -30 V for 1 hour in both modes", "+/-0.5 % at 25 degC, +/-1.0 % over temperature; no damage"],
             ["T-06", "Ports", "RS-485 500 kbit/s, DMX512 + RDM, Ethernet line wiring, CAN FD with 8 modules", "No frame loss in 24 h"],
             ["T-07", "OUT_EN / watchdog", "Stop the scan, cut power, pull the bus cable, hold the processor in reset, remove 3.3 V", "All outputs off within the set time; no pulse on any output"],
@@ -256,24 +256,25 @@ def compliance():
             ["EMC", "IEC 61000-6-2 / 6-4 (industrial), IEC 61131-2 levels", "TBD"],
             ["Market", "CE first; UL / cULus later", "TBD"], ["Materials", "RoHS, REACH; UL 94 V-0 housing", "PROPOSED"]]
     open_items = '''<ol class="note">
-<li>Relay spacing: Finder recommends >= 5 mm between 34.51 relays (READ, RE-09); 24 relays in one row on 171 mm leave 1.6 mm. Ask Finder for the rule at 2 A; T-03 / T-08 decide.</li>
-<li>PS1 IRM-60-24: efficiency at 115 V AC, fuse requirement (installation manual not found) and acceptance of its approvals in a 61010-2-201 product (RE-09).</li>
+<li>Relay tracks of K17-K24 on inner layers: the certifier must accept this before layout (DP-14).</li>
+<li>F1 breaks 200 A at 250 V AC (READ): the manual must ask for a breaker of 10 A or less upstream.</li>
+<li>PS1 IRM-60-24: efficiency at 115 V AC and acceptance of its approvals in a 61010-2-201 product (RE-09).</li>
 <li>ISO1212DBQR stock: 0 at Digi-Key on 2026-12-16; ISO1211 x 36 is the fallback with a different footprint.</li>
 <li>C60T drivers: TPS274C65 x 5 kept (stock); VNI8200XP x 3 matches 3 groups of 8 but was not orderable on 2026-12-16 (RE-09).</li>
 <li>Vent slot pattern (2,500 mm2 at the top and at the bottom in the calculation) and airflow: with the mould maker.</li>
 <li>C60R board A: distance from the AC pin of PS1 to the coil pin of K1 is about 6.8 mm against 6.3 mm needed; the -V pin of PS1 is about 1 mm from J61. Layout must keep both (Stage 3).</li>
 <li>Housing: insulating rib between X10 and X11 (4.2 mm between the plug bodies, calc/insulation.py).</li>
-<li>Field wiring: a TVS at 1L+ to 3L+ must clamp below the 40 V limit of the field MOSFETs in a surge (Stage 1).</li>
-<li>All IEC distance values are from memory (ASSUMPTION); the certifier confirms them.</li>
+<li>Surge on a digital input: 500 V from a line to its common (calc/inputs.py). More needs slower inputs.</li>
+<li>IEC distance values are taken from TI application notes (READ), not from the standards; the certifier confirms them.</li>
 <li>RTC backup part, Ethernet switch second source, plug brand: as LCP-DP-002 open items.</li>
 <li>Prices marked "Quote"; plug parts (Phoenix Contact class are ASSUMPTION).</li>
 <li>110 V DC supply option (SR60 has it): not offered until a DC-rated module is chosen.</li></ol>'''
     risks = table(["Risk", "Mitigation"], [
         [f"C60R heat {C.loss('LC-C60R'):.1f} W: full load only up to about {RD.amb('LC-C60R')} cabinet air (CALC)", "Vent slots, honest rating per variant, lower 24V_SYS budget, thermal test first (DP-01)"],
-        ["PS1 is stated for 2,000 m only", "DP-02; C60T for higher sites"],
-        ["Relays packed closer than the maker's recommendation", "Ask Finder; measure; fallback two rows on a taller board A (housing change)"],
+        ["PS1 is stated for 2,000 m only", "C60R up to 2,000 m only; C60T for higher sites (DP-02)"],
+        ["250 V relay tracks on inner layers under the first relay row", "Certifier first (DP-14); fallback: about 33 mm taller housing"],
         ["ISO1212 / KSZ8863RLLI stock", "Order early; ISO1211 fallback footprint; LAN9303I second footprint"],
-        ["TPS274C65: no PWM above 1 kHz", "Fast outputs Q0.0-Q0.3 use their own push-pull stage"],
+        ["TPS274C65: no PWM above 1 kHz", "Fast outputs Q0.0-Q0.3 use their own driver, DRV8844"],
         ["Relay life", "Finder 34.51 about 4-5 x 10^5 operations at 2 A; use C60T or contactors for fast cycling"],
         ["AI-drafted design", "Phase A review by the manufacturer and an independent engineer before layout"]], "small")
     return page("Compliance, open items and risks", f'<div class="cols"><div>{table(["Area", "Basis", "Status"], rows, "small")}<h2>Risks</h2>{risks}</div>'

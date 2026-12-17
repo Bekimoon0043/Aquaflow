@@ -21,6 +21,7 @@ PS1_PINS60 = [("AC/N", 7.3, 67.25), ("AC/L", 7.3, 74.0), ("+V", 83.3, 32.75), ("
 # digital inputs: half of each group on the front, half on the rear, same x range, so no group crosses another
 DI_GROUPS = [("1M", 24.0, 300, 4), ("2M", 43.0, 304, 4), ("3M", 59.8, 308, 4), ("4M", 76.6, 312, 4), ("5M", 93.4, 316, 2)]
 DI_YIC = 18.2
+RELAYS60 = [(8 + 10 * k, 80) for k in range(16)] + [(94 + 10 * k, 47) for k in range(8)]   # DP-08: 10 mm pitch
 
 
 def board_a(variant):
@@ -42,6 +43,7 @@ def board_a(variant):
         p.zone(0, 94, W, 27, "contact")
         p.text(60, 117, "RELAY CONTACTS 250 V (1L-6L)", 9, weight="700", color="#7a3b12")
         p.gap(0, 86, W, 8, "REINFORCED: 8 mm + slot under the relay bodies (coil / contact)")
+        p.zone(91, 62, 80, 14, "contact")
     else:
         p.zone(0, 88, W, 33, "field")
         p.text(60, 106, "DQ FIELD SIDE (1L+ / 2L+ / 3L+ / M)", 9, weight="700", color="#7a3b12")
@@ -58,7 +60,7 @@ def board_a(variant):
             side = "F" if k < n / 2 else "R"
             CL.di_block(p, f"U{u0 + k}", x + (k % (n // 2)) * 5.4, DI_YIC - 5.8, side, nm == "1M", f"ISO1212 DBQ, group {nm}, pitch 5.4 mm" if k == 0 else "ISO1212", tvs=False)
     for k, side in enumerate("FR"):
-        p.part(f"TVS {side}", 34.9, 12.4, 3.7, 6.2, f"TVS SOD-123FL x3 (I0.{k * 3}-I0.{k * 3 + 2})", "passive", side)
+        p.part(f"TVS {side}", 34.9, 12.4, 3.7, 6.2, f"{('D300, D301: dual TVS SOT-23 (I0.0-I0.3)', 'D302: dual TVS SOT-23 (I0.4-I0.5)')[k]}", "passive", side)
     p.part("Q80/81", 111, 15, 15, 7.3, "N-MOSFET SOT-223 x2 (AI current path)", "ic")
     p.part("U80/81", 127.5, 15, 6.5, 8, "TLV9062 x2 AI buffers, dividers 0.1 %", "ic")
     p.part("D80-87", 111, 22.8, 15, 4, "AI surge, Schottky, zener, clamp; R801 / R805", "passive")
@@ -67,37 +69,39 @@ def board_a(variant):
     p.part("TVS6/7", 140, 23, 22, 4, "SM712 + termination switches S2/S3", "passive")
     p.part("J60", 24, 40.5, 36, 5, "Board-to-board to B60, 2 x 20, 1.27 mm, SMD (stack 12 mm)", "conn")
     p.part("J61", 62, 40.5, 36, 5, "Board-to-board to B60, 2 x 20, 1.27 mm, SMD", "conn")
-    p.part("J62", 160, 62, 9, 7, "10-way 1.27 mm IDC to board C (signals)", "conn", "R")
-    p.part("J63", 149, 62, 10, 9, "4-way 3.0 mm power connector to board C", "conn", "R")
-    p.part("C11", 118, 60, 13, 13, "820 uF 35 V CPU hold-up, D3 / D4 / R11 (size ASSUMPTION)", "pwr", "R")
+    yj, xc, yc, yu = (14, 101, 14, 36) if r else (62, 118, 60, 48)
+    p.part("J62", 160, yj, 9, 7, "10-way 1.27 mm IDC to board C (signals)", "conn", "R")
+    p.part("J63", 149, yj, 10, 9, "4-way 3.0 mm power connector to board C", "conn", "R")
+    p.part("C11", xc, yc, 13, 13, "820 uF 35 V CPU hold-up, D3 / D4 / R11 (size ASSUMPTION)", "pwr", "R")
     p.part("U5/U6", 140, 36, 20, 9, "LMR36015 3.3 V + LMR36006 5 V bucks", "pwr", "R")
-    p.part("U7", 162, 48, 7, 5, "TLV3011 power-fail", "ic", "R")
+    p.part("U7", 162, yu, 7, 5, "TLV3011 power-fail", "ic", "R")
     if r:
         pl, pw, _ = C.POWER["psu_size"]
-        p.part("F1/RV1", 1, 12.6, 13, 14, "Fuse + S14K275 varistor (+ C1 X2)", "pwr", "R")
+        p.part("RV1", 2, 11.2, 5, 15.5, "B72214S0271K101 varistor 15.5 x 5 mm, 18.5 mm high (READ)", "pwr", "R")
+        p.part("F1", 9.5, 12.6, 3.4, 14, "UMT 250 fuse 3.15 A, 10.1 x 3 mm + pads", "pwr", "R")
         p.part("PS1", 2, PS1_Y, pl, pw, f"{C.POWER['psu']} AC/DC {pl:g} x {pw:g} x {C.POWER['psu_size'][2]:g} mm (READ), turned 180 deg: AC pins left", "pwr", "R")
         for nm, x, y in PS1_PINS60:
             p.part(nm, x - 1, y - 1, 2, 2, "PS1 pin (position CALC from the maker's drawing)", "conn")
-        p.part("U1/U2", 100, 47, 14, 7, "TPS2660 eFuses: sensor 0.45 A, 24V_SYS 0.6 A", "ic", "R")
-        p.part("C2", 118, 46, 12, 12, "470 uF 35 V electrolytic, 105 C", "pwr", "R")
-        p.part("Q1/Q2", 134, 50, 10, 6, "24V_RLY switch (OUT_EN)", "pwr", "R")
-        for k in range(24):
-            p.part(f"K{k + 1}", 9 + k * 6.6, 80, 5, 28, "K1-K24: Finder 34.51, one row, 6.6 mm pitch, contacts down" if k == 0 else "relay", "relay", "R")
+        p.part("U1/U2", 101, 36, 14, 7, "TPS2660 eFuses: sensor 0.35 A, 24V_SYS 0.3 A", "ic", "R")
+        p.part("C2", 115, 14, 12, 12, "470 uF 35 V electrolytic, 105 C", "pwr", "R")
+        p.part("Q1/Q2", 118, 36, 10, 6, "24V_RLY switch (OUT_EN)", "pwr", "R")
+        for k, (x, y) in enumerate(RELAYS60):
+            p.part(f"K{k + 1}", x, y, 5, 28, "K1-K24: Finder 34.51, rows of 16 + 8, 10 mm pitch, contacts down" if k == 0 else "relay", "relay", "R")
         p.part("U91-U94", 24, 64, 60, 6, "TPL7407L x4 relay drivers (logic side)", "ic")
-        p.part("U90/95-97", 88, 64, 30, 6, "74HC595 x3, inverter 74LVC1G04 for OE", "ic")
+        p.part("U90/95-97", 24, 55, 30, 6, "74HC595 x3, inverter 74LVC1G04 for OE", "ic")
     else:
-        p.part("F2/D2", 2, 14, 9, 8, "F2 5 A time-lag + SMBJ33A + SMBJ26A", "pwr")
-        p.part("U4/Q3", 12, 14, 9, 8, "LM74700 ideal diode + 80/100 V MOSFET", "ic")
+        p.part("F2/D2", 0.6, 12.6, 11, 10, "F2 UMT 250 5 A (10.1 x 3 mm) + SMBJ33A + SMBJ26A", "pwr")
+        p.part("U4/Q3", 12, 14, 9, 8, "LM74700 ideal diode + 100 V MOSFET", "ic")
         p.part("U1/U2", 100, 47, 14, 7, "TPS2660 eFuses: sensor 0.45 A, 24V_SYS 2.0 A", "ic", "R")
         p.part("C3", 118, 46, 12, 12, "220 uF 35 V electrolytic", "pwr", "R")
-        p.part("U50-52", 6, 80, 30, 9, "ISO7740F, ISO7741, ISO7710F: straddle the gap", "iso")
-        p.part("U53/54", 4, 92, 12, 6, "UCC27524 gate drivers x2", "ic")
-        p.part("Q50-57", 18, 92, 24, 10, "8 x MOSFET (4 push-pull stages)", "pwr", "R")
+        p.part("U50-52", 6, 80, 30, 9, "ISO7740F, ISO7741, ISO7721F: straddle the gap", "iso")
+        p.part("U53", 4, 92, 11, 7, "DRV8844 HTSSOP-28, 4 half-bridges, thermal pad", "ic")
+        p.part("C50+", 18, 92, 20, 9, "C50 100 uF, 4 x 100 nF, charge-pump parts of U53", "pwr")
         for i in range(5):
             p.part(f"U{55 + i}", 48 + i * 14, 92, 9, 7, "TPS274C65 x5 (Q0.4-Q2.7), thermal pads" if i == 0 else "TPS274C65", "ic")
-        p.part("D50+", 48, 101, 66, 5, "freewheel / TVS per output (24)", "passive")
-        p.part("U89", 120, 92, 9, 7, "LMR36006 field 5 V / 12 V", "pwr", "R")
-    for x, y in (((3, 83), (168, 58), (100, 73), (168, 30)) if r else ((3, 78), (168, 58), (100, 72), (168, 30))):
+        p.part("D50+", 48, 101, 66, 5, "freewheel diodes 60 V (20); D90-D92 SMBJ33A at 1L+ to 3L+", "passive")
+        p.part("U89", 120, 92, 9, 7, "LMR36006 field 5 V", "pwr", "R")
+    for x, y in (((3, 83), (167.5, 92), (106, 31), (168, 30)) if r else ((3, 78), (168, 58), (100, 72), (168, 30))):
         p.hole(x, y)
     p.notes = ([
         "4 layers, 1.6 mm FR-4 Tg 170; 70 um outer copper (relay commons, 24 V).",
@@ -108,13 +112,15 @@ def board_a(variant):
         "Mains zone: no copper of other nets within 6.3 mm (reinforced) - final value from the insulation review.",
         "Relay contact nets: 8 mm to coil / logic copper, milled slot under the relay row;",
         "  >= 3 mm + slot between commons 1L-6L. Commons: 8 A traces, >= 3 mm or pour.",
-        "OPEN (DP-08): Finder recommends >= 5 mm between relays (READ); 24 relays in 171 mm allow 1.6 mm.",
-        "  At 2 A the contact heat is about 1/9 of the 6 A value; Finder confirmation + test T-08 required.",
+        "DP-08: 5 mm between relays (Finder, READ). K17-K24 (5L, 6L) sit in a second row beside PS1 (calc/relay_fit.py).",
+        "  Their contact tracks cross the coil line of K10-K16 on INNER layers only: certifier first (DP-14).",
+        "  No part over 3 mm on the rear of B60 above the second row.",
+        "RV1 starts at y 11.2: the solder pins of X10 must end above it (check with the real header).",
     ] if r else [
         "4 layers, 1.6 mm FR-4 Tg 170; 70 um outer copper (output groups, 24 V).",
         "No mains on this board. 24 V input protected by F2, D2 + D5 and the ideal diode U4.",
         "DQ field side: own ground (M) and planes; U50-U52 straddle the 4 mm gap.",
-        "Thermal vias under U55-U59 and the MOSFETs into an inner copper pour.",
+        "Thermal vias under U53 and U55-U59 into an inner copper pour.",
     ]) + [
         "Inputs: ICs on both sides, each group in one x range; at least 4.4 mm between groups (4 mm needed).",
         "  The rear ICs are in the space above PS1. No plane crosses an isolation gap.",

@@ -18,7 +18,7 @@ PRODUCT = "LC-C60"
 VARIANTS = [
     {"code": "LC-C60R", "name": "Compact CPU, 100-240 V AC supply, 36 DI 24 V DC, 24 relay outputs 2 A, 2 AI",
      "supply": "100-240 V AC (85-264 V), 47-63 Hz", "dq": "24 x relay, 2 A, 250 V AC / 24 V DC, 6 groups of 4 (1L-6L)",
-     "sensor": "24 V DC 0.4 A sensor supply out", "benchmark": "Siemens CPU SR60 (36 DI, 24 relay DQ, AC supply)", "board": "IO-R"},
+     "sensor": "24 V DC 0.3 A sensor supply out", "benchmark": "Siemens CPU SR60 (36 DI, 24 relay DQ, AC supply)", "board": "IO-R"},
     {"code": "LC-C60T", "name": "Compact CPU, 24 V DC supply, 36 DI 24 V DC, 24 transistor outputs, 2 AI",
      "supply": "24 V DC (19.2-28.8 V)", "dq": "4 x fast 0.5 A push-pull (100 kHz pulse / PWM) + 20 x 0.5 A high-side with diagnostics, 3 groups of 8",
      "sensor": "24 V DC 0.4 A sensor supply out (from the supply, eFuse)", "benchmark": "Siemens CPU ST60 (36 DI, 24 transistor DQ, DC supply)", "board": "IO-T"},
@@ -29,7 +29,7 @@ HOUSING = {
     "height": 125.0,  # same as LC-C24 and the LC-PLC modules
     "depth": 95.0,
     "material": C24.HOUSING["material"],
-    "why_plastic": "Mains parts need an insulating housing. It limits cooling: ventilation slots top and bottom (decision DP-01).",
+    "why_plastic": "Mains parts need an insulating housing. It limits cooling: ventilation slots top and bottom (DP-01).",
     "rail": C24.HOUSING["rail"],
     "ip": "IP20",
     "mounting": "DIN rail TS35 or two pairs of screw lugs (M4) for panel mounting; horizontal or vertical",
@@ -72,15 +72,15 @@ FRONT = [(k, v.replace("RUN, STOP, ERROR, MAINT, SHOW, BUS + one per DI / DQ + A
 SPEC = []
 for k, v in C24.SPEC:
     if k == "Digital inputs":
-        v = ("36 x 24 V DC, IEC 61131-2 type 1/3, sinking inputs for PNP sensors. Groups: 1M I0.0-I0.7 (I0.0-I0.5 fast), 2M I1.0-I1.7, "
+        v = ("36 x 24 V DC, IEC 61131-2 type 1/3, sinking inputs for PNP sensors only (DP-13). Groups: 1M I0.0-I0.7 (I0.0-I0.5 fast), 2M I1.0-I1.7, "
              "3M I2.0-I2.7, 4M I3.0-I3.7, 5M I4.0-I4.3; each group isolated (18 x ISO1212, 2 channels with separate field grounds, no field supply, RE-09); input current limited to about 2.3 mA (type 3). Filter 0.2-12.8 ms per input")
     elif k == "Outputs C24R":
         k, v = "Outputs C60R", "24 relays, 6 groups of 4 (1L-6L), 8 A per common. Resistive 2 A at 250 V AC / 24 V DC; contactor coils AC-15 1.3 A (300 VA) at 230 V AC; DC valve coils 2 A at 24 V only with a diode across the coil; 1 Hz at rated load; reinforced coil-contact"
     elif k == "Outputs C24T":
-        k, v = "Outputs C60T", ("Q0.0-Q0.3: 0.5 A push-pull, 100 kHz pulse train / PWM (4 axes); Q0.4-Q2.7: 20 x 0.5 A high-side, short-circuit proof, "
+        k, v = "Outputs C60T", ("Q0.0-Q0.3: 0.5 A push-pull (DRV8844), 100 kHz pulse train / PWM (4 axes; target, test T-04); Q0.4-Q2.7: 20 x 0.5 A high-side, short-circuit proof, "
                                 "diagnostics; 3 groups of 8 (1L+, 2L+, 3L+), 4 A per group")
     elif k == "Expansion":
-        v = "LC-BUS (CAN FD) on the right side: up to 8 LC-PLC modules of LCP-DP-001; more with LC-PS (24V_SYS budget CALC in section 8)"
+        v = "LC-BUS (CAN FD) on the right side: up to 8 LC-PLC modules of LCP-DP-001; more with LC-PS. Module supply 24V_SYS: C60R 0.25 A, C60T 1.8 A (DP-01)"
     SPEC.append((k, v))
 
 IO_MAP = [
@@ -116,7 +116,7 @@ BENCH = [  # Siemens values READ in RE-07 (system manual) or PHOTO (owner's phot
     ("Relay life", "100,000 operations at rated load, 1 Hz max (RE-09, SR60 manual)", "Finder 34.51: about 400,000-500,000 operations at 2 A (RE-08)"),
     ("Transistor outputs", "ST60: 24 x 0.5 A; 3 pulse outputs at 100 kHz (4 with V2.8) (RE-07)", "C60T: 4 x 0.5 A 100 kHz push-pull + 20 x 0.5 A high-side with diagnostics"),
     ("Analog inputs", "None on the CPU; signal board uses the only slot (RE-07)", "2 x 0-10 V / 0-20 mA on board; option slot stays free"),
-    ("Sensor supply", "24 V DC L+ / M, 300 mA, not isolated (PHOTO, RE-09)", "24 V 0.4 A, eFuse with fault report"),
+    ("Sensor supply", "24 V DC L+ / M, 300 mA, not isolated (PHOTO, RE-09)", "C60R 0.3 A, C60T 0.4 A, eFuse with fault report"),
     ("Ethernet", "1 port X1 P1 (PHOTO), S7 / PROFINET / Modbus TCP by library (RE-07)", "2 ports with switch; LC-Link, Modbus TCP built in, Art-Net / sACN in"),
     ("Serial port", "RS-485 X20 on a 9-pole D-sub (PHOTO), up to 187.5 kbit/s (RE-07)", "Isolated RS-485 up to 500 kbit/s + isolated DMX512 / RDM (push-in plug)"),
     ("Memory", "30 KB program, 20 KB data, 10 KB retentive (RE-07)", "256 KB program, 128 KB data, 16 KB retentive FRAM; 12 MB show store"),
@@ -124,7 +124,7 @@ BENCH = [  # Siemens values READ in RE-07 (system manual) or PHOTO (owner's phot
     ("Card slot", "microSD X50 (PHOTO)", "microSD behind the top flap"),
     ("Expansion", "6 modules + 1 signal board (RE-07)", "8 LC-PLC modules + 1 option board; more with LC-PS"),
     ("Size", "175 x 100 x 81 mm, 611.5 g (SR60, RE-07)", "175 x 125 x 95 mm (taller: terminal covers, 2 RJ45, mains module)"),
-    ("Ambient", "-20 to +60 degC horizontal (label, PHOTO)", "Target -20 to +60 degC; NOT met at full load by calculation (section 8, DP-01). Siemens is ahead here"),
+    ("Ambient", "-20 to +60 degC horizontal (label, PHOTO)", f"Full load, CALC: C60R {PT.limits('LC-C60R')['amb']:.0f} degC, C60T {PT.limits('LC-C60T')['amb']:.0f} degC (section 8, DP-01). Siemens is ahead of the C60R here"),
     ("Programming", "STEP 7-Micro/WIN SMART", "AquaFlow / LC Studio: fountain editor + Structured Text, later Ladder"),
     ("Lighting", "No DMX, Art-Net or sACN", "DMX out, Art-Net / sACN in, AquaFlow shows stored and played in the controller"),
     ("Certification", "CE, UKCA (label, PHOTO)", "None yet. CE planned, UL later. Siemens is clearly ahead here"),

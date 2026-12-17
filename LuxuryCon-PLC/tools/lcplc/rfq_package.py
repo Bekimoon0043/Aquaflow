@@ -29,7 +29,8 @@ CONTACT = "[name, e-mail and phone of the LuxuryCon buyer - fill in before sendi
 DUE = "[date - fill in before sending]"
 
 # Package suffixes that the MPN itself fixes (READ from the part number); everything else is chosen in layout.
-PKG = {"ISO1212DBQR": "SSOP-16 (DBQ)", "STM32H563ZIT6": "LQFP-144", "FM25V02A": "SOIC-8 (confirm suffix)", "ISO7740FDBQR": "SSOP-16 (DBQ)"}
+PKG = {"ISO1212DBQR": "SSOP-16 (DBQ)", "STM32H563ZIT6": "LQFP-144", "FM25V02A": "SOIC-8 (confirm suffix)", "ISO7740FDBQR": "SSOP-16 (DBQ)", "ISO7721FDR": "SOIC-8 (D)", "DRV8844PWPR": "HTSSOP-28 (PWP), thermal pad",
+       "DMP6110SSS-13": "SO-8", "NTF3055L108T1G": "SOT-223", "VGSOT36C": "SOT-23", "MMA02040C1001FB300": "MiniMELF 0204", "3403.0171.xx": "SMD 10.1 x 3 mm (UMT 250)", "3403.0173.xx": "SMD 10.1 x 3 mm (UMT 250)"}
 
 PRODUCTS = {
     "LC-C24": {
@@ -101,7 +102,7 @@ def fab_spec(p):
         ["Surface finish", "ENIG (fine-pitch LQFP / QFN, flat pads); HASL lead-free acceptable on board C"],
         ["Solder mask / legend", "LPI green both sides, white legend; mask between fine-pitch pads where the process allows"],
         ["Minimum features", "Vendor standard: 0.10 / 0.10 mm track / space on board B, 0.15 / 0.15 mm on boards A and C; vias >= 0.25 mm finished hole"],
-        ["Milled slots", "Board A: isolation slots under the relay row and at the mains / SELV boundary as in the placement plans (width >= 1 mm, final from insulation review)"],
+        ["Milled slots", "Board A: isolation slots under the relay rows and at the mains / SELV boundary as in the placement plans (width >= 1 mm, final from insulation review)"],
         ["Electrical test", "100 % netlist test (flying probe for prototypes) against the IPC-D-356 netlist"],
         ["Flammability", "UL 94 V-0 laminate; UL-recognised PCB maker; maker's UL mark and date code on the board"],
         ["Marking", "LuxuryCon part number, revision, board letter and a 2D data-matrix field for the serial number (filled in Ethiopia)"],

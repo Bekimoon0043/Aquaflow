@@ -29,7 +29,7 @@ DOC_ID = "LCP-DP-002"
 VARIANTS = [
     {"code": "LC-C24R", "name": "Compact CPU, 100-240 V AC supply, 14 DI 24 V DC, 10 relay outputs 2 A, 2 AI",
      "supply": "100-240 V AC (85-264 V), 47-63 Hz", "dq": "10 x relay, 2 A, 250 V AC / 24 V DC, groups 4 / 4 / 2",
-     "sensor": "24 V DC 0.4 A sensor supply out", "benchmark": "Siemens CPU SR20 (12 DI, 8 relay DQ, AC supply)", "board": "IO-R"},
+     "sensor": "24 V DC 0.3 A sensor supply out", "benchmark": "Siemens CPU SR20 (12 DI, 8 relay DQ, AC supply)", "board": "IO-R"},
     {"code": "LC-C24T", "name": "Compact CPU, 24 V DC supply, 14 DI 24 V DC, 10 transistor outputs, 2 AI",
      "supply": "24 V DC (19.2-28.8 V)", "dq": "4 x fast 0.5 A push-pull (100 kHz pulse/PWM) + 4 x 1 A + 2 x 2 A high-side with diagnostics; 6 A total on 2L+",
      "sensor": "24 V DC 0.4 A sensor supply out (from the supply, eFuse)", "benchmark": "Siemens CPU ST20 (12 DI, 8 transistor DQ, DC supply)", "board": "IO-T"},
@@ -42,12 +42,12 @@ HOUSING = {
     "depth": 95.0,    # rail face to front face; plugs sit in recesses, no projection
     "material": "PC/ABS UL 94 V-0, dark anthracite, two shells + hinged terminal covers + option-slot cover. "
                 "Prototypes: SLS/MJF PA12 or machined; series: injection mould (tool cost: Quote)",
-    "why_plastic": "Mains parts need an insulating housing. It limits cooling: P2 therefore plans ventilation slots top and bottom (decision DP-01).",
+    "why_plastic": "Mains parts need an insulating housing. It limits cooling: So there are ventilation slots top and bottom (decision DP-01).",
     "rail": F.HOUSING["rail"],
     "ip": "IP20",
     "mounting": "DIN rail TS35 or two screw lugs (M4) for panel mounting; horizontal or vertical",
     "ambient": "",
-    "altitude": "Target 3,000 m (site 2,355 m; SYS-008). OPEN for the AC variants: the maker states 2,000 m for PS1 (DP-02)",
+    "altitude": "24 V DC variants: up to 3,000 m. Mains variants: up to 2,000 m only (the maker of PS1 states 2,000 m, READ). Above 2,000 m, for example Addis Ababa at 2,355 m, use the 24 V DC variants (DP-02)",
 }
 
 BOARDS = {
@@ -90,16 +90,16 @@ SPEC = [
     ("Show storage", "Shows compiled by AquaFlow: 12 MB in QSPI flash + microSD (up to 32 GB)"),
     ("Cycle", "Main task 10 ms (default), fast task 1 ms, event tasks on input edges / counters; scan watchdog"),
     ("Real-time clock", "On-chip RTC with 32.768 kHz crystal. Target >= 7 days backup with an 85 \u00b0C low-leakage supercap or ML-type rechargeable coin cell (part TBD: a 1 F / 7 uA supercap gives only about 2.8 days, RE-08). OB-BAT for years"),
-    ("Digital inputs", "14 x 24 V DC, IEC 61131-2 type 1/3, sinking inputs for PNP sensors. Group 1 (1M): I0.0-I0.5 fast, group 2 (2M): I0.6-I1.5; 7 x ISO1212, 2 channels each (4 Mbps, 2500 Vrms, no field supply needed, RE-10; ISO1211 is the fallback, DP-04). Filter 0.2-12.8 ms per input"),
+    ("Digital inputs", "14 x 24 V DC, IEC 61131-2 type 1/3, sinking inputs for PNP sensors only (DP-13). Group 1 (1M): I0.0-I0.5 fast, group 2 (2M): I0.6-I1.5; 7 x ISO1212, 2 channels each (4 Mbps, 2500 Vrms, no field supply needed, RE-10; DP-04). Filter 0.2-12.8 ms per input"),
     ("Counters", "6 single-phase up to 200 kHz on I0.0-I0.5, or 3 A/B quadrature pairs up to 100 kHz (I0.0/I0.1, I0.2/I0.3, I0.4/I0.5), or a mix per pair; timer map checked in calc/pinplan.py; frequencies are a target until the EVT timing test"),
     ("Analog inputs", "2 x 0-10 V or 0/4-20 mA (software selected), 12 bit, not isolated (reference AIM = M). Target +/-0.5 % at 25 degC, +/-1.0 % over temperature. Withstands +/-30 V continuously in both modes (CALC, test T-05)"),
     ("Outputs C24R", "10 relays, groups 4/4/2, 8 A per common. Resistive 2 A at 250 V AC / 24 V DC; contactor coils AC-15 1.3 A (300 VA) at 230 V AC; DC valve coils 2 A at 24 V only with a diode across the coil; 1 Hz at rated load"),
-    ("Outputs C24T", "Q0.0-Q0.3: 0.5 A push-pull, 100 kHz pulse train / PWM (4 axes); Q0.4-Q0.7: 1 A and Q1.0-Q1.1: 2 A high-side, short-circuit proof; diagnostics per channel on Q0.4-Q0.7, common fault line on Q1.0-Q1.1. Sum on 2L+ at most 6 A"),
-    ("Sensor supply", "24 V DC 0.4 A, short-circuit proof (eFuse)"),
+    ("Outputs C24T", "Q0.0-Q0.3: 0.5 A push-pull (DRV8844), 100 kHz pulse train / PWM (4 axes; target, test T-04); Q0.4-Q0.7: 1 A and Q1.0-Q1.1: 2 A high-side, short-circuit proof; diagnostics per channel on Q0.4-Q0.7, common fault line on Q1.0-Q1.1. Sum on 2L+ at most 6 A"),
+    ("Sensor supply", "24 V DC, short-circuit proof (eFuse): mains variants 0.3 A, 24 V DC variants 0.4 A (DP-01)"),
     ("Ethernet", "2 x RJ45 10/100 with internal switch KSZ8863RLLI (-40 to 85 \u00b0C, RE-08) (line topology). LC-Link (AquaFlow), Modbus TCP server/client, Art-Net / sACN in, NTP, web diagnostics; S7-compatible DB profile as an option (legal check TBD)"),
     ("RS-485", "Isolated (ISOW1412 class, 5000 Vrms, up to 500 kbit/s, RE-08), 1.2-500 kbit/s, Modbus RTU master/slave, free-port; 120 R termination by switch"),
     ("DMX512", "Isolated DMX512-A out with RDM, 1 universe; more through LC-DMX4 modules"),
-    ("Expansion", "LC-BUS (CAN FD) on the right side: up to 8 LC-PLC modules of LCP-DP-001; more with LC-PS (24V_SYS budget CALC in section 8)"),
+    ("Expansion", "LC-BUS (CAN FD) on the right side: up to 8 LC-PLC modules of LCP-DP-001; more with LC-PS. Module supply 24V_SYS: C24T 1.8 A; the C24R has none, so modules on a C24R always need an LC-PS (DP-01)"),
     ("Option slot", "One option board: OB-DMX (2nd DMX port), OB-485 (2nd RS-485), OB-AQ2 (2 x 0-10 V/4-20 mA out), OB-BAT (RTC battery)"),
     ("Service", "USB-C, microSD, RUN/STOP switch, web page with the I/O state (read-only)"),
     ("Security", "Own device key in a secure element (ATECC608C), signed programs and firmware, TLS for LC-Link, no default password, debug port closed on sold units. Modbus TCP: writing is OFF by default and needs an IP allow-list; only LC-Link can switch it on (LCP-FW-REQ-01)"),
@@ -130,8 +130,8 @@ def loss(code):
 
 def ambient_text(codes):
     """Highest cabinet air temperature with vented housing (CALC)."""
-    return ("Target -20 to +60 degC is not met by every variant at full load. CALC for a vented housing at 3,000 m, full load: "
-            + ", ".join(f"{c} {PT.limits(c)['amb']:.0f} degC" for c in codes) + ". Estimate, +/-30 % on the internal rise; test T-08 decides. Decision DP-01")
+    return ("Highest cabinet air at full load with vent slots (CALC): " + ", ".join(f"{c} {PT.limits(c)['amb']:.0f} degC up to {PT.VAR[c]['alt']:,.0f} m" for c in codes)
+            + ". Lowest -20 degC (target). Estimate, +/-30 % on the internal rise; thermal test T-08 sets the final rating (DP-01)")
 
 
 HOUSING["ambient"] = ambient_text(("LC-C24R", "LC-C24T"))
@@ -146,7 +146,7 @@ BENCH = [  # Siemens values READ in RE-07 (System Manual V2.7 and SR20/ST20 data
     ("Relay life", "100,000 operations at rated load (data sheet)", "Finder 34.51: about 400,000-500,000 operations at 2 A resistive (RE-08, curve READ)"),
     ("Transistor outputs", "ST20: 8 x 0.5 A, no overload protection; 2-3 pulse outputs 100 kHz", "C24T: 4 x 0.5 A 100 kHz + 4 x 1 A + 2 x 2 A, short-circuit proof with per-channel diagnostics"),
     ("Analog inputs", "None on the CPU; SB AE01 board (1 AI, not isolated) uses the only slot", "2 x 0-10 V / 0-20 mA on board; option slot stays free"),
-    ("Sensor supply", "24 V 300 mA, not isolated", "24 V 400 mA, eFuse with fault report, not isolated"),
+    ("Sensor supply", "24 V 300 mA, not isolated", "C24R 300 mA, C24T 400 mA, eFuse with fault report, not isolated"),
     ("Ethernet", "1 port, 10/100; S7, PROFINET (V2.4+), Modbus TCP by library, 8+8 OUC", "2 ports with switch (line wiring); LC-Link, Modbus TCP built in, Art-Net / sACN in"),
     ("Serial port", "1 x RS-485 up to 187.5 kbit/s; manual contradicts itself on isolation", "Isolated RS-485 up to 500 kbit/s + isolated DMX512 / RDM"),
     ("Memory", "12 KB program, 8 KB data, 10 KB retentive (V2.8: 12 KB)", "256 KB program, 128 KB data, 16 KB retentive FRAM; 12 MB show store"),

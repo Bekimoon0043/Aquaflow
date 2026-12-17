@@ -29,12 +29,15 @@ CONTACT = 0.083               # W at 2 A: (0.5 - 0.2) W x (2/6)^2 = 0.033 (READ 
 PSU = {"IRM-30-24": dict(W=30.0, eff=0.86), "IRM-60-24": dict(W=60.0, eff=0.875)}
 # eff: 88.5 % / 90 % READ at 230 V AC; 2.5 points taken off for 115 V AC (ASSUMPTION)
 CURVE = [(50, 1.0), (60, 0.75), (70, 0.5), (85, 0.2)]   # READ MEAN WELL derating curve (load fraction against ambient)
-ALT = 3000.0
-PSU_ALT = 3.5 * (ALT - 2000) / 1000     # K, READ note 4: 3.5 C per 1000 m above 2000 m
+PSU_ALT_K = 3.5                         # K per 1000 m above 2000 m, READ note 4
 
 
-def derate(t):
-    t += PSU_ALT
+def psu_alt(alt):
+    return PSU_ALT_K * max(0.0, alt - 2000) / 1000
+
+
+def derate(t, alt=2000.0):
+    t += psu_alt(alt)
     if t <= 50:
         return 1.0
     for (a, x), (b, y) in zip(CURVE, CURVE[1:]):
@@ -43,14 +46,14 @@ def derate(t):
     return 0.0
 
 
-def t_for(frac):
+def t_for(frac, alt=2000.0):
     """Highest local air temperature at which PS1 may carry this load fraction."""
-    lo, hi = -20.0, 85.0 - PSU_ALT
-    if derate(hi) >= frac:
+    lo, hi = -20.0, 85.0 - psu_alt(alt)
+    if derate(hi, alt) >= frac:
         return hi
     for _ in range(60):
         m = (lo + hi) / 2
-        lo, hi = (m, hi) if derate(m) >= frac else (lo, m)
+        lo, hi = (m, hi) if derate(m, alt) >= frac else (lo, m)
     return lo
 
 
@@ -62,12 +65,14 @@ def electronics(p):
     return rail(V33, p) * 3.3 / 1000 / EFF33, rail(V5, p) * 5 / 1000 / EFF5
 
 
+# sensor, sys: rated currents (A); lim: typical eFuse limits; alt: highest site (m). Owner decisions of 2026-12-17: DP-01 (loads), DP-02 (mains variants to 2,000 m only), DP-06
 VAR = {
-    "LC-C24R": dict(p="C24", w=105, di=14, relays=10, sensor=0.4, sys=0.25, lim=(0.45, 0.30), psu="IRM-30-24", vent=1500.0),
-    "LC-C24T": dict(p="C24", w=105, di=14, relays=0, sensor=0.4, sys=1.8, lim=(0.45, 2.0), psu=None, vent=1500.0),
-    "LC-C60R": dict(p="C60", w=175, di=36, relays=24, sensor=0.4, sys=0.5, lim=(0.45, 0.60), psu="IRM-60-24", vent=2500.0),
-    "LC-C60T": dict(p="C60", w=175, di=36, relays=0, sensor=0.4, sys=1.8, lim=(0.45, 2.0), psu=None, vent=2500.0),
+    "LC-C24R": dict(p="C24", w=105, di=14, relays=10, sensor=0.3, sys=0.0, lim=(0.35, 0.0), psu="IRM-30-24", vent=1500.0, alt=2000.0),
+    "LC-C24T": dict(p="C24", w=105, di=14, relays=0, sensor=0.4, sys=1.8, lim=(0.45, 2.0), psu=None, vent=1500.0, alt=3000.0),
+    "LC-C60R": dict(p="C60", w=175, di=36, relays=24, sensor=0.3, sys=0.25, lim=(0.35, 0.30), psu="IRM-60-24", vent=2500.0, alt=2000.0),
+    "LC-C60T": dict(p="C60", w=175, di=36, relays=0, sensor=0.4, sys=1.8, lim=(0.45, 2.0), psu=None, vent=2500.0, alt=3000.0),
 }
+STAGE0 = {"LC-C24R": dict(sensor=0.4, sys=0.25, lim=(0.45, 0.30), alt=3000.0), "LC-C60R": dict(sensor=0.4, sys=0.5, lim=(0.45, 0.60), alt=3000.0)}   # before the decisions
 
 
 def budget(name, **over):
@@ -87,7 +92,8 @@ def budget(name, **over):
             out = (4 * 1.0 ** 2 * 0.072 + 2 * 1.0 ** 2 * 0.045) * rds   # 6 A limit on 2L+: 6 x 1 A (READ RON 72 / 45 mohm)
         else:
             out = 20 * 0.5 ** 2 * 0.072 * rds
-        heat["Output drivers (incl. 1 W switching, ASSUMPTION)"] = out + 4 * 0.5 ** 2 * 0.2 + 1.0
+        heat["High-side drivers"] = out
+        heat["Fast outputs (DRV8844, 4 x 0.5 A, 100 kHz)"] = 4 * (0.5 ** 2 * 0.39 + 24 * 0.5 * 150e-9 * 100e3) + 24 * 5e-3   # READ SLVSBA2E; same as calc/outputs.py
         heat["Field-side supply and input FET"] = 0.6                    # ASSUMPTION
     return v, load, worst, heat
 
@@ -99,16 +105,18 @@ TMAX_REF = (60 - 0.57 * 20) / (1 - 0.57)
 G_REF = 7.7 / (TMAX_REF - 20)
 A_REF = 99 * 35 + 2 * 114.5 * 35
 A_OURS = 125 * 35 + 2 * 95 * 35
-RHO_RATIO = math.exp(-ALT / 8434) if ALT else 1.0      # isothermal atmosphere
 CONV = 0.5                                              # share of convection in G, ASSUMPTION
 
 
-def g_wall(w, alt=True):
-    g = G_REF * A_OURS / A_REF * w / 35
-    return g * ((1 - CONV) + CONV * RHO_RATIO ** 0.5) if alt else g
+def rho_ratio(alt):
+    return math.exp(-alt / 8434)      # isothermal atmosphere
 
 
-def rise(heat, w, vent=0.0, alt=True):
+def g_wall(w, alt=3000.0):
+    return G_REF * A_OURS / A_REF * w / 35 * ((1 - CONV) + CONV * rho_ratio(alt) ** 0.5)
+
+
+def rise(heat, w, vent=0.0, alt=3000.0):
     """Internal air rise in K. vent = open area of the bottom slots in mm2 (same area at the top), chimney height 0.1 m."""
     g = g_wall(w, alt)
     lo, hi = 0.0, 400.0
@@ -116,7 +124,7 @@ def rise(heat, w, vent=0.0, alt=True):
         dt = (lo + hi) / 2
         t = 333 + dt
         q = 0.6 * vent * 1e-6 * math.sqrt(9.81 * 0.1 * dt / t)
-        rho = 353 / t * (RHO_RATIO if alt else 1)
+        rho = 353 / t * rho_ratio(alt)
         if g * dt + rho * 1007 * q * dt > heat:
             hi = dt
         else:
@@ -130,9 +138,9 @@ T_PARTS = 80.0    # highest internal air for 85 C parts, 5 K hot-spot allowance 
 def limits(name, vent=True, **over):
     v, load, worst, heat = budget(name, **over)
     h = sum(heat.values())
-    d = rise(h, v["w"], v["vent"] if vent else 0.0)
+    d = rise(h, v["w"], v["vent"] if vent else 0.0, v["alt"])
     amb_parts = T_PARTS - d
-    amb_psu = t_for(load / PSU[v["psu"]]["W"]) - d if v["psu"] else None
+    amb_psu = t_for(load / PSU[v["psu"]]["W"], v["alt"]) - d if v["psu"] else None
     amb = min(x for x in (amb_parts, amb_psu) if x is not None)
     return dict(v=v, load=load, worst=worst, heat=heat, total=h, rise=d, parts=amb_parts, psu=amb_psu, amb=amb)
 
@@ -155,26 +163,32 @@ if __name__ == "__main__":
         if l["psu"] is None:
             continue
         W = PSU[l["v"]["psu"]]["W"]
-        ti = 60 + l["rise"]
-        av = derate(ti) * W
-        psu.append([k, l["v"]["psu"], f(l["load"]), f(l["worst"]), f(derate(60) * W), f(ti), f(av), f"**{av - l['load']:+.1f}**", f"{av - l['worst']:+.1f}", f(0.8 * W)])
-    psu = K.table(["Variant", "PS1", "Load, rated (W)", "Load at the eFuse limits (W)", "PS1 if the air at the module were 60 C (W)", "Internal air at 60 C cabinet, vented (C)",
+        ti = 40 + l["rise"]
+        av = derate(ti, l["v"]["alt"]) * W
+        psu.append([k, l["v"]["psu"], f(l["load"]), f(l["worst"]), f(ti), f(av), f"**{av - l['load']:+.1f}**", f"{av - l['worst']:+.1f}", f(0.8 * W)])
+    psu = K.table(["Variant", "PS1", "Load, rated (W)", "Load at the eFuse limits (W)", "Internal air at 40 C cabinet air, vented (C)",
                    "PS1 available there (W)", "Margin, rated", "Margin, eFuse limits", "PS1 at 85 V AC, cool (W)"], psu)
-    th = K.table(["Variant", "Housing", "Internal rise (K)", "Internal air at 60 C (C)", "Margin to 80 C (K)", "Max cabinet air: parts (C)", "Max cabinet air: PS1 (C)", "**Max cabinet air (C)**"],
-                 [[k, "vented" if s else "closed", f(l["rise"]), f(60 + l["rise"]), f"{T_PARTS - 60 - l['rise']:+.0f}", f(l["parts"], 0), f(l["psu"], 0), f"**{f(l['amb'], 0)}**"] for (k, s), l in L.items()])
-    opts = [("LC-C24R as P2 baseline, vented", "LC-C24R", {}),
-            ("LC-C24R, sensor 0.3 A", "LC-C24R", dict(sensor=0.3)),
-            ("LC-C24R, sensor 0.3 A, no 24V_SYS (LC-PS needed for modules)", "LC-C24R", dict(sensor=0.3, sys=0.0)),
-            ("LC-C24R with IRM-60-24 (87 x 52 mm, layout change)", "LC-C24R", dict(psu="IRM-60-24")),
-            ("LC-C60R as P2 baseline, vented", "LC-C60R", {}),
-            ("LC-C60R, 24V_SYS 0.25 A", "LC-C60R", dict(sys=0.25)),
-            ("LC-C60R, sensor 0.3 A, 24V_SYS 0.25 A", "LC-C60R", dict(sensor=0.3, sys=0.25))]
+    th = K.table(["Variant", "Altitude (m)", "Housing", "Internal rise (K)", "Internal air at 60 C (C)", "Margin to 80 C (K)", "Max cabinet air: parts (C)", "Max cabinet air: PS1 (C)", "**Max cabinet air (C)**"],
+                 [[k, f"{VAR[k]['alt']:,.0f}", "vented" if s else "closed", f(l["rise"]), f(60 + l["rise"]), f"{T_PARTS - 60 - l['rise']:+.0f}", f(l["parts"], 0), f(l["psu"], 0), f"**{f(l['amb'], 0)}**"] for (k, s), l in L.items()])
+    opts = [("**LC-C24R as decided: sensor 0.3 A, no 24V_SYS, 2,000 m**", "LC-C24R", {}),
+            ("LC-C24R as Stage 0: 0.4 A + 0.25 A, 3,000 m", "LC-C24R", STAGE0["LC-C24R"]),
+            ("LC-C24R as decided, if it were used at 3,000 m (not permitted, DP-02)", "LC-C24R", dict(alt=3000.0)),
+            ("LC-C24R as decided, sensor supply not used", "LC-C24R", dict(sensor=0.0)),
+            ("LC-C24R as decided, half of the relays on", "LC-C24R", dict(relays=5)),
+            ("**LC-C60R as decided: sensor 0.3 A, 24V_SYS 0.25 A, 2,000 m**", "LC-C60R", {}),
+            ("LC-C60R as Stage 0: 0.4 A + 0.5 A, 3,000 m", "LC-C60R", STAGE0["LC-C60R"]),
+            ("LC-C60R as decided, if it were used at 3,000 m (not permitted, DP-02)", "LC-C60R", dict(alt=3000.0)),
+            ("LC-C60R as decided, no modules", "LC-C60R", dict(sys=0.0)),
+            ("LC-C60R as decided, half of the relays on", "LC-C60R", dict(relays=12)),
+            ("**LC-C24T, 3,000 m**", "LC-C24T", {}), ("LC-C24T, module supply 0.9 A", "LC-C24T", dict(sys=0.9)),
+            ("**LC-C60T, 3,000 m**", "LC-C60T", {}), ("LC-C60T, module supply 0.9 A", "LC-C60T", dict(sys=0.9))]
     o = K.table(["Option", "PS1 load (W)", "Heat (W)", "Max cabinet air (C)"], [[t, f(l["load"]), f(l["total"]), f"**{l['amb']:.0f}**"] for t, l in ((t, limits(k, **ov)) for t, k, ov in opts)])
     lim = {105: 12.9, 175: 21.5}
     p1 = K.table(["Variant", "Heat (W)", "P1 plastic limit (W)", "Margin (W)"], [[k, f(L[(k, False)]["total"]), lim[VAR[k]["w"]], f"{lim[VAR[k]['w']] - L[(k, False)]['total']:+.1f}"] for k in n])
     body = f"""## Result in plain words
 
-**The AC variants and the C24T do not meet +60 C cabinet air at full load.** The C60T reaches it only with vent slots, and by less than the uncertainty of the model. The P1 check passed only because its limit (4.3 W per 35 mm of width) was the wrong test:
+Rated cabinet air at full load with vent slots: {", ".join(f"**{k} {L[(k, True)]['amb']:.0f} C** (to {VAR[k]['alt']:,.0f} m)" for k in n)}.
+The owner's decisions are included: lower loads on the mains variants (DP-01) and use of the mains variants up to 2,000 m only (DP-02). **The mains variants and the C24T do not reach +60 C.** The C60T reaches it by less than the uncertainty of the model. The P1 check passed only because its limit (4.3 W per 35 mm of width) was the wrong test:
 Phoenix's 0.57 factor at 60 C implies about {TMAX_REF:.0f} C inside the reference housing (CALC, linear model). That is the plastic's limit. Our electronics are 85 C parts and PS1 gives nothing above 85 C.
 
 The internal temperature is an **estimate, about +/-30 % on the rise** (ASSUMPTION). Only thermal test T-08 gives the real value.
@@ -196,20 +210,20 @@ P1 used 4.2 W and 5.4 W in total.
 
 ## Temperature
 
-Model: wall conductance {G_REF:.4f} W/K per 35 mm from RE-04, scaled by surface to 125 x 95 mm, modules on both sides. Altitude {ALT:.0f} m: air density ratio {RHO_RATIO:.2f}, convection share {CONV:.0%} (ASSUMPTION).
+Model: wall conductance {G_REF:.4f} W/K per 35 mm from RE-04, scaled by surface to 125 x 95 mm, modules on both sides. Air density ratio {rho_ratio(2000):.2f} at 2,000 m and {rho_ratio(3000):.2f} at 3,000 m, convection share {CONV:.0%} (ASSUMPTION).
 Vented = chimney flow through {VAR['LC-C24R']['vent']:.0f} mm2 (C24) or {VAR['LC-C60R']['vent']:.0f} mm2 (C60) open area at the bottom and the same at the top.
 
 {th}
 
 ## PS1
 
-Curve READ: 100 % to 50 C, 75 % at 60 C, 50 % at 70 C, 20 % at 85 C, then off. Above 2,000 m MEAN WELL derates by 3.5 C per 1,000 m: {PSU_ALT:.1f} K at {ALT:.0f} m (READ, note 4).
+Curve READ: 100 % to 50 C, 75 % at 60 C, 50 % at 70 C, 20 % at 85 C, then off. Above 2,000 m MEAN WELL derates by {PSU_ALT_K} C per 1,000 m (READ, note 4). The mains variants are rated to 2,000 m, so this does not apply.
 
 {psu}
 
 Correction to P1: "80 % efficiency at 85 V AC" was a misreading. The graph shows the permitted **output** at 85 V AC (80 %). Efficiency is 88.5 % (IRM-30) and 90 % (IRM-60) at 230 V AC (READ).
 
-MEAN WELL also states an operating altitude of 2,000 m and OVC III up to 2,000 m (READ). The site is at 2,355 m. Use above 2,000 m needs the maker's written statement and the certifier's acceptance.
+MEAN WELL also states an operating altitude of 2,000 m and OVC III up to 2,000 m (READ). Addis Ababa is at 2,355 m. **Decision DP-02: only the 24 V variants are used above 2,000 m.**
 
 ## Options
 
