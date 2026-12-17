@@ -1,6 +1,6 @@
 # LC-C60 RFQ package manifest
 
-RFQ-LC-C60-01 rev P1, 2026-12-16. Status: PROPOSED - issued for quotation, not for production.
+RFQ-LC-C60-01 rev P2, 2026-12-17. Status: PROPOSED - issued for quotation, not for production.
 
 This package contains NO Gerber files, NO routed PCB layout and NO pin-level netlist. The layout is line 1 of the quotation;
 LuxuryCon approves the vendor's Gerbers in writing (gate G2) before any board is fabricated.
@@ -12,7 +12,7 @@ LuxuryCon approves the vendor's Gerbers in writing (gate G2) before any board is
 | RFQ/PCBA_BOM_LC-C60_board-A-T.csv | 07_Manufacturing_China/RFQ_LC-C60/PCBA_BOM_LC-C60_board-A-T.csv |
 | RFQ/PCBA_BOM_LC-C60_board-B60.csv | 07_Manufacturing_China/RFQ_LC-C60/PCBA_BOM_LC-C60_board-B60.csv |
 | RFQ/PCBA_BOM_LC-C60_board-C.csv | 07_Manufacturing_China/RFQ_LC-C60/PCBA_BOM_LC-C60_board-C.csv |
-| design/LC-C60_Compact_Controller_Design_Package_P1.pdf | 12_Documentation/LC-C60_Compact_Controller_Design_Package_P1.pdf |
+| design/LC-C60_Compact_Controller_Design_Package_P2.pdf | 12_Documentation/LC-C60_Compact_Controller_Design_Package_P2.pdf |
 | schematics/CSC60-01_LC-C60R.svg | 03_PCB_Design/Schematics_LC-C60/CSC60-01_LC-C60R.svg |
 | schematics/CSC60-02_LC-C60R.svg | 03_PCB_Design/Schematics_LC-C60/CSC60-02_LC-C60R.svg |
 | schematics/CSC60-06_LC-C60.svg | 03_PCB_Design/Schematics_LC-C60/CSC60-06_LC-C60.svg |
@@ -36,10 +36,10 @@ LuxuryCon approves the vendor's Gerbers in writing (gate G2) before any board is
 
 PCBA BOMs (one per board):
 
-- PCBA_BOM_LC-C60_board-A-R.csv: Board A, C60R (AC supply, 24 relays), 30 lines
-- PCBA_BOM_LC-C60_board-A-T.csv: Board A, C60T (24 V DC, transistor outputs), 32 lines
+- PCBA_BOM_LC-C60_board-A-R.csv: Board A, C60R (AC supply, 24 relays), 35 lines
+- PCBA_BOM_LC-C60_board-A-T.csv: Board A, C60T (24 V DC, transistor outputs), 37 lines
 - PCBA_BOM_LC-C60_board-B60.csv: Board B60, CPU board, 19 lines
-- PCBA_BOM_LC-C60_board-C.csv: Board C, LC-BUS board (same part as LC-C24), 3 lines
+- PCBA_BOM_LC-C60_board-C.csv: Board C, LC-BUS board (same part as LC-C24), 4 lines
 
 Before sending: set CONTACT and DUE at the top of tools/lcplc/rfq_package.py and run it again,
 and sign an NDA with the vendor.

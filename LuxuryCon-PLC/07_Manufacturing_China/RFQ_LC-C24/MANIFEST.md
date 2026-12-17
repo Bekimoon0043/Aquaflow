@@ -1,6 +1,6 @@
 # LC-C24 RFQ package manifest
 
-RFQ-LC-C24-01 rev P1, 2026-12-16. Status: PROPOSED - issued for quotation, not for production.
+RFQ-LC-C24-01 rev P2, 2026-12-17. Status: PROPOSED - issued for quotation, not for production.
 
 This package contains NO Gerber files, NO routed PCB layout and NO pin-level netlist. The layout is line 1 of the quotation;
 LuxuryCon approves the vendor's Gerbers in writing (gate G2) before any board is fabricated.
@@ -12,7 +12,7 @@ LuxuryCon approves the vendor's Gerbers in writing (gate G2) before any board is
 | RFQ/PCBA_BOM_LC-C24_board-A-T.csv | 07_Manufacturing_China/RFQ_LC-C24/PCBA_BOM_LC-C24_board-A-T.csv |
 | RFQ/PCBA_BOM_LC-C24_board-B.csv | 07_Manufacturing_China/RFQ_LC-C24/PCBA_BOM_LC-C24_board-B.csv |
 | RFQ/PCBA_BOM_LC-C24_board-C.csv | 07_Manufacturing_China/RFQ_LC-C24/PCBA_BOM_LC-C24_board-C.csv |
-| design/LC-C24_Compact_Controller_Design_Package_P1.pdf | 12_Documentation/LC-C24_Compact_Controller_Design_Package_P1.pdf |
+| design/LC-C24_Compact_Controller_Design_Package_P2.pdf | 12_Documentation/LC-C24_Compact_Controller_Design_Package_P2.pdf |
 | schematics/CSC-01_LC-C24R.svg | 03_PCB_Design/Schematics_LC-C24/CSC-01_LC-C24R.svg |
 | schematics/CSC-02_LC-C24R.svg | 03_PCB_Design/Schematics_LC-C24/CSC-02_LC-C24R.svg |
 | schematics/CSC-03_LC-C24.svg | 03_PCB_Design/Schematics_LC-C24/CSC-03_LC-C24.svg |
@@ -35,10 +35,10 @@ LuxuryCon approves the vendor's Gerbers in writing (gate G2) before any board is
 
 PCBA BOMs (one per board):
 
-- PCBA_BOM_LC-C24_board-A-R.csv: Board A, C24R (AC supply, 10 relays), 26 lines
-- PCBA_BOM_LC-C24_board-A-T.csv: Board A, C24T (24 V DC, transistor outputs), 30 lines
+- PCBA_BOM_LC-C24_board-A-R.csv: Board A, C24R (AC supply, 10 relays), 31 lines
+- PCBA_BOM_LC-C24_board-A-T.csv: Board A, C24T (24 V DC, transistor outputs), 37 lines
 - PCBA_BOM_LC-C24_board-B.csv: Board B, CPU board, 19 lines
-- PCBA_BOM_LC-C24_board-C.csv: Board C, LC-BUS board, 3 lines
+- PCBA_BOM_LC-C24_board-C.csv: Board C, LC-BUS board, 4 lines
 
 Before sending: set CONTACT and DUE at the top of tools/lcplc/rfq_package.py and run it again,
 and sign an NDA with the vendor.
