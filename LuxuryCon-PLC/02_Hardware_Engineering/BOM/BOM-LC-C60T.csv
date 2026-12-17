@@ -1,9 +1,9 @@
 ﻿Ref,Qty,Part,Manufacturer,Function,Price / evidence
-U10,1,STM32H563ZIT6,ST,"Processor, LQFP144. 85 degC version; suffix 7 (105 degC) preferred, availability not verified (DP-11)","11.96 USD (qty not stated), EXTRACT (Digi-Key, read 2026-12-16, RE-10)"
+U10,1,STM32H563ZIT6,ST,"Processor, LQFP144. 85 degC version (DP-11)","11.96 (1) / 8.18 (100) USD, EXTRACT (Digi-Key, read 2026-12-16, RE-10)"
 U20,1,KSZ8863RLLI,Microchip,"3-port 10/100 Ethernet switch, 2 PHY, RMII, -40-85 C","6.57 (1) / 5.29 (100) USD, 33 wk lead time, EXTRACT (Digi-Key, read 2026-12-16, RE-08)"
 X1,2,TMJD4012BENL,Taoglas,"Ethernet P1 / P2: vertical RJ45, 10/100 magnetics, LEDs, -40-85 C, 17 mm high",Quote
 U11,1,W25Q128JV,Winbond,"16 MB QSPI flash: program slots, shows",Quote
-U12,1,FM25V02A,Infineon,"256 Kbit FRAM: retentive data, settings; 125 degC alternative CY15B256Q-SXE (EXTRACT)","9.80 (1) / 8.41 (100) USD, EXTRACT (Digi-Key, read 2026-12-16, RE-08)"
+U12,1,FM25V02A,Infineon,"256 Kbit FRAM: retentive data, settings","9.80 (1) / 8.41 (100) USD, EXTRACT (Digi-Key, read 2026-12-16, RE-08)"
 U13,1,ATECC608C,Microchip,"Secure element: device identity, signed packages","0.75-1.04 USD (EXTRACT, RE-02)"
 U14,1,TPS3430,TI,Window watchdog -> OUT_EN,"0.75 USD @1k LCSC (EXTRACT, RE-02)"
 U15,1,74LVC1G11,TI / Nexperia,OUT_EN = WDO AND RUN_OK AND PFAIL_N (3-input AND),Quote
@@ -24,10 +24,11 @@ J62,2,10-way 1.27 mm IDC header + cable,TBD,"Board A <-> board C, signals only",
 J63,2,4-way 3.0 mm power connector + cable AWG 20,Molex Micro-Fit 3.0 class,"Board A <-> board C: 2 x 24V_SYS, 2 x M",Quote
 U300-U317,18,ISO1212DBQR,TI,2-ch isolated inputs I0.0-I4.3 (I0.0-I0.5 to timers); ISO1211 x36 fallback,"about 0.77 (100) USD, Digi-Key 2026-12-16 (EXTRACT, RE-09); 0 in stock that day"
 U98/U99,2,TCA9555,TI / NXP,16-bit I2C input expanders (I0.6-I4.3),Quote
-R300+,1,"RTHR 1 k MiniMELF 0.25 W x36, RSENSE 562 R 1 % x36, CIN 10 nF x30",various,"Input threshold, current set, surge filter",Quote
-D300-D305,6,"TVS 33 V bidirectional, SOD-123FL",TBD,Surge protection of the fast inputs I0.0-I0.5 (no CIN there),Quote
+R300+,36,MMA02040C1001FB300,Vishay,"RTHR 1 k 1 % MiniMELF 0204, surge-rated (calc/inputs.py); order code from memory, NOT VERIFIED",Quote
+R302+,1,"RSENSE 562 R 1 % x36, CIN 10 nF x30",various,"Input current set, surge filter",Quote
+D300-D302,3,VGSOT36C,Vishay,"Two-line TVS, SOT-23, after RTHR of the fast inputs I0.0-I0.5 (successor of GSOT36C, end of life)",Quote
 U80/U81,2,TLV9062,TI,AI buffers: voltage and burden path of AI0 / AI1,Quote
-Q80/Q81,2,"N-MOSFET 60 V logic level, SOT-223",TBD,AI current path: switch and current limiter,Quote
+Q80/Q81,2,NTF3055L108T1G,onsemi,"AI current path: switch and current limiter, 60 V logic level, SOT-223",Quote
 D80-D87,1,"SMAJ33CA x2, Schottky 60 V x2, zener 9.1 V x2, BAV199 x2",various,"AI surge, reverse blocking, gate clamp, ADC clamp",Quote
 R801/R805,2,250 R 0.1 % 1 W,various,AI burden resistors,Quote
 U1/U2,2,TPS2660,TI,"eFuses: sensor supply, 24V_SYS",Quote
@@ -35,7 +36,7 @@ U5,1,LMR36015,TI,"Buck 24 V -> 3.3 V, fed from VHOLD",Quote
 U6,1,LMR36006,TI,Buck 24 V -> 5 V,Quote
 U7,1,TLV3011,TI,"Power-fail comparator, 18 V (divider 130 k / 9.65 k)",Quote
 D3/D4,2,Schottky 60 V 2 A,TBD,Isolate the CPU hold-up capacitor,Quote
-C11,1,820 uF 35 V 105 C electrolytic,various,CPU hold-up (calc/holdup.py),Quote
+C11,1,"820 uF 35 V 105 C electrolytic, low ESR",Panasonic FR class,"CPU hold-up (calc/holdup.py); candidate Panasonic FR series, NOT VERIFIED",Quote
 U60/U61,2,ISOW1412,TI,"Isolated RS-485 and DMX512 ports, built-in DC-DC","10.61 (1) / 7.07 (100) USD, 26 wk, EXTRACT (Digi-Key, read 2026-12-16, RE-08)"
 TVS6/7,2,SM712,Semtech / various,Port surge protection,Quote
 S2/S3,2,DIP switch 1 position,TBD,Port termination,Quote
@@ -47,18 +48,19 @@ X13/X15,2,"Push-in header + plug, 15 pole, 5.08 mm, 300 V","Phoenix Contact FKC 
 X10,1,"Push-in header + plug, 3 pole, 5.08 mm, 300 V","Phoenix Contact FKC 2,5 class (ASSUMPTION)",Supply,Quote
 R_ID,1,Resistor 1 % (variant ID on J60),various,Board A identifies C60R / C60T,Quote
 C/R,1,Passives board A,various,"Decoupling, filters, dividers",Quote
-F2,1,"Fuse 5 A time-lag 63 V DC, SMD 2410",TBD (Littelfuse / Schurter class),24 V input fuse (calc/outputs.py),Quote
+F2,1,3403.0173.xx,Schurter,"24 V input fuse UMT 250, 5 A time-lag, SMD 10.1 x 3 mm (calc/fuses.py)",Quote
 D2/D5,2,SMBJ33A + SMBJ26A back to back,Vishay / Littelfuse,"24 V input surge, both polarities",Quote
-U4/Q3,1,LM74700-Q1,TI,Ideal diode (reverse polarity) + N-MOSFET 80 V or 100 V,Quote
+U4/Q3,1,LM74700-Q1,TI,"Ideal diode (reverse polarity) + N-MOSFET CSD19533Q5A, 100 V",Quote
 C3,1,220 uF 35 V 105 C electrolytic,various,24 V bulk,Quote
 U50,1,ISO7740FDBQR,TI,"Isolation of the 4 pulse outputs, default LOW",Quote
 U51,1,ISO7741,TI,SPI to the field side; default HIGH keeps chip select inactive,"1.29-1.76 USD (READ, RE-06)"
-U52,1,ISO7710F,TI,"Isolated EN_F, default LOW",Quote
-U53/U54,2,UCC27524,TI,"Gate drivers, fast outputs; ENA / ENB from EN_F",Quote
-Q50-Q57,8,"MOSFET 40 V (N and P, SO-8)",TBD (phase B),Push-pull fast outputs Q0.0-Q0.3,Quote
+U52,1,ISO7721FDR,TI,"EN_F out, fault of U53 back; default LOW",Quote
+U53,1,DRV8844PWPR,TI,"Fast outputs Q0.0-Q0.3: 4 half-bridges, 60 V, HTSSOP-28; nSLEEP / nRESET from EN_F","2.93 (100) USD, EXTRACT (Digi-Key Mexico page, currency not labelled, read 2026-12-17)"
+C50+,1,100 uF 50 V + 4 x 100 nF 100 V + charge-pump parts,various,Supply capacitors of U53,Quote
 U55-U59,5,TPS274C65,TI,"High-side outputs Q0.4-Q2.7, 0.5 A; SPI chain, PWM <= 1 kHz (RE-08)","7.23 (1) / 4.70 (100) USD, EXTRACT (Digi-Key, read 2026-12-16, RE-08)"
-D50+,24,SS24 / TVS per output,various,Freewheel and surge per output,Quote
-U89,1,LMR36006,TI,Field-side 5 V / 12 V,Quote
+D50+,20,Schottky 60 V 2 A (SS26 class),various,"Freewheel diode, Q0.4-Q2.7",Quote
+D90-D92,3,SMBJ33A,Littelfuse / various,"Surge clamp at 1L+, 2L+ and 3L+",Quote
+U89,1,LMR36006,TI,Field-side 5 V,Quote
 HSG,1,"Housing PC/ABS V-0, 175 x 125 x 95 mm: base, front cover, 2 terminal flaps, slot cover",Prototype: SLS/MJF PA12 or machined; series: injection mould (Quote),Enclosure,Quote
 LP,1,"Light-pipe array, 67 pipes","TBD (moulded, PC clear)",LED window,Quote
 CLIP,1,DIN rail clip with spring + FE contact,TBD,"Mounting, FE",Quote

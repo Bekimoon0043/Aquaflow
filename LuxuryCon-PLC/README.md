@@ -134,7 +134,11 @@ Both variants have 36 DI in five isolated groups (18 x ISO1212), 2 AI, 2 x Ether
 
 **Rebuild from `tools/lcplc/`:** `python c60_schematics.py`, `python c60_layout.py`, `python c60_bom.py`, `python c60_drawings.py` (they write to the folders above by default), then `blender -b --factory-startup --python blender_c60.py -- ../../04_Mechanical_Engineering/CAD renders`, then `python build_pdf_c60.py`.
 
-**Open before layout:** relay spacing (Finder asks for 5 mm, the row has 1.6 mm), temperature rating and altitude of the AC variants (DP-01, DP-02), ISO1212 stock, IRM-60 fuse and 115 V AC efficiency.
+**Rating at full load with vent slots (CALC, +/-30 % on the internal rise):** C24R 45 degC and C60R 50 degC, up to 2,000 m. C24T 56 degC and C60T 62 degC, up to 3,000 m. Above 2,000 m use the 24 V DC variants (DP-02).
+
+**Open before layout:** 250 V relay tracks on inner layers, to be accepted by the certifier (DP-14), ISO1212 stock, and the parts listed as NOT VERIFIED in RE-10.
+
+**Check everything:** `python design_check.py` in `tools/lcplc/` runs all calculations, generators and checks (about 15 s). Results: [05_Engineering_Calcs](05_Engineering_Calcs/), [DECISIONS_PENDING.md](DECISIONS_PENDING.md), stage reports in [release](release/).
 
 ## Manufacturing request packages (RFQ) for both controllers
 
