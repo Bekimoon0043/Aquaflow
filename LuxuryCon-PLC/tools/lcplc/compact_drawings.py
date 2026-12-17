@@ -43,13 +43,13 @@ class D:
                 self.l((x, y0 + off - 6), (x, y0 + off + 6), sw=1)
             self.t((x0 + x1) / 2, y0 + off - 6, label, 13, "middle", "700")
 
-    def frame(self, title, no):
+    def frame(self, title, no, product="LC-C24 compact controller"):
         tb_x, tb_y = W - 700, H - 130
         head = (f'<rect x="10" y="10" width="{W - 20}" height="{H - 20}" fill="#fff" stroke="{INK}" stroke-width="2"/>'
                 f'<rect x="20" y="20" width="{W - 40}" height="{H - 40}" fill="none" stroke="{INK}" stroke-width="0.8"/>'
                 f'<rect x="{tb_x}" y="{tb_y}" width="680" height="110" fill="#f6f8f9" stroke="{INK}" stroke-width="1.6"/>'
                 f'<line x1="{tb_x}" y1="{tb_y + 46}" x2="{W - 20}" y2="{tb_y + 46}" stroke="{INK}"/>')
-        self.t(tb_x + 10, tb_y + 22, "LC-C24 compact controller", 15, weight="700")
+        self.t(tb_x + 10, tb_y + 22, product, 15, weight="700")
         self.t(tb_x + 10, tb_y + 40, title, 11)
         self.t(tb_x + 10, tb_y + 66, f"Drawing {no}   Rev {C.REV}   {C.DATE}   {C.DOC_ID}", 11, weight="700")
         self.t(tb_x + 10, tb_y + 84, "Dimensions in mm. Concept dimensions, tolerances set in phase B.", 10)

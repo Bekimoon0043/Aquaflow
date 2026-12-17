@@ -19,6 +19,9 @@ SHEETS = []
 
 
 class CSheet(Sheet):
+    product = "LC-C24 compact controller"
+    prefix = "CSC"
+
     def render(self):
         frame = (f'<rect x="10" y="10" width="{W - 20}" height="{H - 20}" fill="#fff" stroke="{INK}" stroke-width="2"/>'
                  f'<rect x="20" y="20" width="{W - 40}" height="{H - 40}" fill="none" stroke="{INK}" stroke-width="0.8"/>')
@@ -30,14 +33,14 @@ class CSheet(Sheet):
 
         def tt(x, y, s, size=11, weight="400", color=INK):
             txt.append(f'<text x="{x}" y="{y}" font-size="{size}" font-weight="{weight}" fill="{color}">{html.escape(s)}</text>')
-        tt(tb_x + 10, tb_y + 20, f"LC-C24 compact controller  {self.module}", 15, "700")
+        tt(tb_x + 10, tb_y + 20, f"{self.product}  {self.module}", 15, "700")
         tt(tb_x + 10, tb_y + 38, self.title[:105], 11)
-        tt(tb_x + 10, tb_y + 64, f"Sheet CSC-{self.no:02d}   Rev {C.REV}   {C.DATE}   {C.DOC_ID}", 11, "700")
+        tt(tb_x + 10, tb_y + 64, f"Sheet {self.prefix}-{self.no:02d}   Rev {C.REV}   {C.DATE}   {C.DOC_ID}", 11, "700")
         tt(tb_x + 10, tb_y + 81, "Functional schematic. Pin numbers assigned in CAD capture.", 10)
         tt(tb_x + 10, tb_y + 98, f"Covers: {self.refs}"[:80], 10)
         tt(tb_x + 460, tb_y + 64, "STATUS: PROPOSED", 12, "700", "#b23a2b")
         tt(tb_x + 460, tb_y + 81, "Not reviewed. Not for production.", 10, "400", "#b23a2b")
-        tt(tb_x + 460, tb_y + 98, "LuxuryCon LC-C24 design package", 10)
+        tt(tb_x + 460, tb_y + 98, f"LuxuryCon {C.DOC_ID} design package", 10)
         return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="Arial, Helvetica, sans-serif">'
                 f'{frame}{"".join(self.o)}{tb}{"".join(txt)}</svg>')
 
@@ -60,6 +63,8 @@ class CSheet(Sheet):
 
 def sheet(no, title, module, refs):
     s = CSheet(no, title, module, refs)
+    if "shared" in module:
+        s.product = "LC-C24 / LC-C60"
     SHEETS.append(s)
     return s
 
@@ -146,7 +151,7 @@ s.note(60, 760, [
 
 # =====================================================================================
 # CSC-03  DC supply (C24T) and internal rails (both)
-s = sheet(3, "C24T 24 V DC input; internal rails 5 V and 3.3 V; power-fail detection (both variants)", "LC-C24R / LC-C24T", "X10 D1 U4 Q3 U5 U6 U7 C3-C9")
+s = sheet(3, "24 V DC input (C24T / C60T); internal rails 5 V and 3.3 V; power-fail detection (all variants)", "LC-C24 / LC-C60 shared", "X10 D1 U4 Q3 U5 U6 U7 C3-C9")
 X = s.conn(60, 150, "X10", "5.08 mm, 3 pole (C24T)", ["L+ 24V", "M", "FE"], "l")
 y = X["L+ 24V"][1]
 s.w(X["L+ 24V"], (200, y))
@@ -191,7 +196,7 @@ s.note(60, 820, [
 
 # =====================================================================================
 # CSC-04  CPU core
-s = sheet(4, "CPU core: STM32H563, memories, clocks, RTC backup, USB-C, microSD, watchdog and OUT_EN", "LC-C24 board B", "U10-U17 Y1 Y2 C10 X50 X51 S1 J50")
+s = sheet(4, "CPU core: STM32H563, memories, clocks, RTC backup, USB-C, microSD, watchdog and OUT_EN", "LC-C24 / LC-C60 board B shared", "U10-U17 Y1 Y2 C10 X50 X51 S1 J50")
 m = s.ic(620, 120, 300, "U10", "STM32H563VIT6 (LQFP100, 105 C, 2 MB)",
          ["VDD x6 / VDDA", "VBAT", "NRST", "BOOT0", "PH0/PH1 HSE 25 MHz", "PC14/PC15 LSE 32.768 kHz", "SWDIO / SWCLK / SWO", "USB_DP / USB_DM", "SDMMC1 (4 bit)", "OCTOSPI1 (quad)", "SPI1 (FRAM)", "I2C1", "PFAIL (EXTI)", "RUN/STOP (S1)"],
          ["ETH RMII (9)", "FDCAN1 -> LC-BUS", "FDCAN2 -> option slot", "USART2 -> RS-485", "USART3 -> DMX", "GPIO/EXTI -> DI I0.6-I1.5", "TIM1/2/3/4/5/8 -> fast DI", "TIM15/16/17 -> fast DQ (C24T)", "GPIO x10 -> DQ / relays", "ADC1 x2 -> AI, x3 IMON", "SPI3 -> LEDs, option slot", "WDI -> U14", "RUN_OK -> U15", "VSS"], pitch=26)
@@ -242,7 +247,7 @@ s.note(60, 860, [
 
 # =====================================================================================
 # CSC-05  Ethernet
-s = sheet(5, "Ethernet: 3-port switch KSZ8863RLLI (industrial temp.), two RJ45 with magnetics, LEDs, EMC", "LC-C24 board B", "U20 Y20 X1 (P1, P2) R/C Bob Smith")
+s = sheet(5, "Ethernet: 3-port switch KSZ8863RLLI (industrial temp.), two RJ45 with magnetics, LEDs, EMC", "LC-C24 / LC-C60 board B shared", "U20 Y20 X1 (P1, P2) R/C Bob Smith")
 e = s.ic(560, 140, 300, "U20", "KSZ8863RLLI (3-port 10/100 switch, 2 PHY, -40-85 C)",
          ["RMII TXD0/1, TX_EN", "RMII RXD0/1, CRS_DV", "REFCLK 50 MHz out", "MDC / MDIO (SMI)", "RST_N", "X1/X2 25 MHz", "VDD 3V3 (A/IO)", "GND"],
          ["P1 TX+/TX-", "P1 RX+/RX-", "P2 TX+/TX-", "P2 RX+/RX-", "P1 LED link/act", "P2 LED link/act", "ISET 3.01 k 1 %"], pitch=30)
@@ -364,7 +369,7 @@ s.note(60, 920, [
 
 # =====================================================================================
 # CSC-09  Analog inputs and sensor supply
-s = sheet(9, "Analog inputs AI0 / AI1: 0-10 V or 0/4-20 mA, 12 bit; 24 V sensor supply out", "LC-C24 board A", "U80 Q80 Q81 R800-R815 D80-D83 X12")
+s = sheet(9, "Analog inputs AI0 / AI1: 0-10 V or 0/4-20 mA, 12 bit; 24 V sensor supply out", "LC-C24 / LC-C60 board A shared", "U80 Q80 Q81 R800-R815 D80-D83 X12")
 J = s.conn(60, 140, "X12", "3.5 mm, 6 pole", C.TERMINALS["X12"]["R"], "l")
 y = J["AI0"][1]
 s.w(J["AI0"], (180, y)); s.two("R", 180, y, "R800", "100 R 0.5 W pulse", vertical=False, L=110)
@@ -398,7 +403,7 @@ s.note(60, 700, [
 
 # =====================================================================================
 # CSC-10  RS-485, DMX, LC-BUS, option slot
-s = sheet(10, "Isolated RS-485 and DMX512/RDM ports; LC-BUS (board C); option slot X30", "LC-C24 boards A / C", "U60 U61 TVS6 TVS7 S2 S3 U70 J40 X30")
+s = sheet(10, "Isolated RS-485 and DMX512/RDM ports; LC-BUS (board C); option slot X30", "LC-C24 / LC-C60 shared", "U60 U61 TVS6 TVS7 S2 S3 U70 J40 X30")
 s.barrier(560, 80, 560, "ISOLATED PORTS")
 for i, (ref, xp, port, sig) in enumerate((("U60", "X20", "RS-485", "USART2 (Modbus RTU)"), ("U61", "X21", "DMX512 / RDM", "USART3 (250 kbit/s, break)"))):
     y0 = 120 + i * 230
@@ -415,7 +420,7 @@ bus = [p[1] for p in F.BACKPLANE["pins"]]
 s.conn(1540, 130, "J40", "LC-BUS 2 x 6 (right)", bus, "r")
 c = s.ic(1100, 140, 200, "U70", "TCAN1462 CAN FD", ["TXD <- FDCAN1", "RXD", "VIO 3V3", "VCC 5V"], ["CANH -> J40.5", "CANL -> J40.6"])
 s.t(1100, 290, "120 R split termination fixed (the CPU is one end of the bus).", 10)
-s.t(1100, 306, "24V_SYS: U2 eFuse (C24R 0.3 A, C24T 2.2 A) -> J40.1/2.", 10)
+s.t(1100, 306, "24V_SYS: U2 eFuse (C24R 0.3 A, C60R 0.6 A, C24T / C60T 2.2 A) -> J40.1/2.", 10)
 s.t(1100, 322, "OUT_EN -> J40.9 (10 k pull-down in every module).", 10)
 s.t(1100, 338, "DETECT_OUT J40.10 = high (first in chain); CAN2 pins open.", 10)
 s.t(1100, 354, "FE J40.11 to the PE/FE star point.", 10)

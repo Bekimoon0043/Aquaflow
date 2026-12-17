@@ -224,14 +224,14 @@ def firmware():
     split = table(["Part", "Made by", "Content"], [
         ["Bootloader", "Manufacturer (to our specification)", "Secure boot: checks the signature of the firmware; A/B images; recovery from microSD or USB-C"],
         ["Board support package", "Manufacturer", "Drivers: Ethernet switch, QSPI, FRAM, inputs (ISO1211), relay / output drivers, AI, RS-485, DMX, CAN FD, LEDs, RTC, watchdog, power fail"],
-        ["Production-test firmware", "Manufacturer", "Runs the end-of-line test with the fixture; writes MAC address, serial number, variant; provisions the device key"],
+        ["Production-test firmware", "Manufacturer", "Runs the end-of-line board test with the fixture; writes the MAC address and variant. No LuxuryCon firmware, keys or serial numbers: those are loaded in Ethiopia (LCP-MFG-001)"],
         ["Runtime, LC-Link, show player, web page", "LuxuryCon", "Uses the BSP. Source stays with LuxuryCon"],
         ["AquaFlow / LC Studio", "LuxuryCon", "Programming and show software on the PC"]], "small")
     eol = table(["End-of-line test (every unit)", "Pass criterion (PROPOSED)"], [
         ["Hipot per barrier (section 5)", "No breakdown at the test voltage set in phase B"], ["Supply range", "Starts and runs at min / max input voltage"],
         ["Every DI, both groups", "ON at 15 V, OFF at 5 V"], ["Every DQ / relay", "Switches its load; OUT_EN off opens all outputs"],
         ["AI0 / AI1", "0 / 5 / 10 V and 4 / 12 / 20 mA within 0.5 %"], ["Ethernet P1 / P2, RS-485, DMX, CAN FD, USB-C, microSD", "Loop-back passes"],
-        ["Watchdog", "Stopped scan opens all outputs in < 100 ms"], ["Labels", "MAC, serial number and QR match the database"]], "small")
+        ["Watchdog", "Stopped scan opens all outputs in < 100 ms"], ["Labels", "Board ID and MAC label match the test record (serial number and keys added in Ethiopia)"]], "small")
     return page("Firmware split and production test", split + eol, "13")
 
 

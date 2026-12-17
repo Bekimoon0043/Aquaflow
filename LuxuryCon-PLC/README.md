@@ -98,6 +98,50 @@ The parts are checked in RE-08.
 
 **Status: PROPOSED.** The package has no Gerber files and no tested hardware.
 
+## Design package LCP-DP-003: LC-C60 compact controller (2026-12-16)
+
+**[LC-C60_Compact_Controller_Design_Package_P1.pdf](12_Documentation/LC-C60_Compact_Controller_Design_Package_P1.pdf)**, 38 pages, for manufacturers.
+
+The LC-C60 is the 60-I/O sister of the LC-C24, in the class of a 36-input / 24-output compact PLC. The benchmark is the S7-200 SMART CPU SR60 / ST60, read from the owner's photos and the maker's manual (RE-07, RE-09). It comes in two variants:
+
+- **LC-C60R:** 100-240 V AC supply (IRM-60-24), 24 relay outputs in 6 commons of 4.
+- **LC-C60T:** 24 V DC supply, 4 fast push-pull + 20 high-side transistor outputs.
+
+Both variants have 36 DI in five isolated groups (18 x ISO1212), 2 AI, 2 x Ethernet, RS-485 and DMX, in a 175 x 125 x 95 mm housing with vent slots. Board B60 reuses the LC-C24 CPU circuit and board C is the same part, so one firmware image runs both products. Decisions: D-022. Requirements: HW-131 to HW-140. Risk: R-26.
+
+| Content | Location |
+|---|---|
+| Functional schematics CSC60-01/02/06/07/08/11 (+ shared CSC-03/04/05/09/10) | [03_PCB_Design/Schematics_LC-C60](03_PCB_Design/Schematics_LC-C60/) |
+| PCB placement plans (3 + board C of the LC-C24) | [03_PCB_Design/Placement_LC-C60](03_PCB_Design/Placement_LC-C60/) |
+| BOMs | [BOM-LC-C60R.csv](02_Hardware_Engineering/BOM/BOM-LC-C60R.csv), [BOM-LC-C60T.csv](02_Hardware_Engineering/BOM/BOM-LC-C60T.csv) |
+| Outline and wiring drawings | [04_Mechanical_Engineering/Drawings_LC-C60](04_Mechanical_Engineering/Drawings_LC-C60/) |
+| 3D model, glTF family, renders 21-25 | [04_Mechanical_Engineering/CAD](04_Mechanical_Engineering/CAD/) |
+
+**Rebuild from `tools/lcplc/`:** `python c60_schematics.py`, `python c60_layout.py`, `python c60_bom.py`, `python c60_drawings.py` (they write to the folders above by default), then `blender -b --factory-startup --python blender_c60.py -- ../../04_Mechanical_Engineering/CAD renders`, then `python build_pdf_c60.py`.
+
+**Open before layout:** relay spacing (Finder asks for 5 mm, the row has 1.6 mm), C60R heat 21.2 W against 21.5 W, ISO1212 stock, IRM-60 fuse and 115 V AC efficiency.
+
+## Manufacturing request packages (RFQ) for both controllers
+
+| Package | Send this file |
+|---|---|
+| LC-C24 | [07_Manufacturing_China/RFQ_LC-C24/RFQ_LC-C24_package.zip](07_Manufacturing_China/RFQ_LC-C24/) |
+| LC-C60 | [07_Manufacturing_China/RFQ_LC-C60/RFQ_LC-C60_package.zip](07_Manufacturing_China/RFQ_LC-C60/) |
+
+Each zip holds the request for quotation (PDF), PCBA BOMs per board, the design package PDF, schematics, placement plans, drawings, engineering BOMs, the 3D model and a manifest. The request asks one PCB / PCBA company to quote:
+
+1. PCB design: schematic capture and layout.
+2. PCB fabrication.
+3. Turnkey assembly.
+4. Coating.
+5. Test fixture and tests.
+6. Prototype housings.
+7. Shipping to Addis Ababa.
+
+**The packages contain no Gerber files.** The layout is part of the quoted work, and LuxuryCon approves the schematics (gate G1) and the Gerbers (gate G2) before any board is made (D-023).
+
+Before sending, set `CONTACT` and `DUE` at the top of `tools/lcplc/rfq_package.py`, run it again, and sign an NDA with the vendor.
+
 ## Labels
 
 VERIFIED: read in a reliable source or in the code. PROPOSED: our recommendation. ASSUMPTION: not checked. TBD: decision needed. BLOCKED: information missing. TESTED: shown on real hardware. Nothing is TESTED yet.

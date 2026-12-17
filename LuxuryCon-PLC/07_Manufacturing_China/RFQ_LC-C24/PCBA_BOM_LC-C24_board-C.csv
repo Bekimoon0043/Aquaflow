@@ -1,0 +1,4 @@
+Board,Designator,Qty,Part / MPN,Manufacturer,Description,Package,DNP,Alternatives allowed,Price evidence (not an offer),Status
+"Board C, LC-BUS board",U70,1,TCAN1462VDRQ1,TI,"CAN FD transceiver, LC-BUS",TBD in layout (vendor proposes; LuxuryCon approves),No,Only with written approval,"0.63 USD LCSC (EXTRACT, RE-02)",PROPOSED
+"Board C, LC-BUS board",J40,1,"2 x 6 pin header 2.54 mm, right angle",TBD (as LC-PLC modules),LC-BUS to the U-connector,TBD in layout (vendor proposes; LuxuryCon approves),No,"Yes, equivalent with written approval",Quote,PROPOSED
+"Board C, LC-BUS board",J62,2,10-way 1.27 mm IDC header + cable,TBD,Board A <-> board C,TBD in layout (vendor proposes; LuxuryCon approves),No,"Yes, equivalent with written approval",Quote,PROPOSED

@@ -1,5 +1,17 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-16 (PLC project): LC-C60 compact controller (LCP-DP-003) and manufacturing request packages for LC-C24 and LC-C60**
+
+- **Asked:** from photos of a Siemens S7-200 SMART CPU SR60, research it and build our own version, then make files for both PLCs that can be sent to a PCB / PCBA company.
+- **Made:**
+  - `LuxuryCon-PLC/12_Documentation/LC-C60_Compact_Controller_Design_Package_P1.pdf` (LCP-DP-003, 38 pages, PROPOSED). LC-C60R (AC, 24 relays in 6 commons of 4, IRM-60-24) and LC-C60T (24 V DC, 4 fast + 20 high-side outputs). 36 DI in 5 isolated groups with 18 x ISO1212. Same CPU circuit and firmware as the LC-C24.
+  - RE-09 (SR60 / ST60 facts from the maker's manual, IRM-45/60, ISO1212, output drivers, Finder 34.51 heat and spacing).
+  - 6 C60 schematic sheets (+ 5 shared), 3 placement plans, 2 BOMs, 2 drawings, Blender model, glTF family, renders 21-25.
+  - RFQ packages `LuxuryCon-PLC/07_Manufacturing_China/RFQ_LC-C24/` and `RFQ_LC-C60/`: request for quotation PDF, PCBA BOM per board, manifest, and a zip with the full design basis.
+  - D-022, D-023; HW-131 to HW-140; R-26. LC-C24 schematics now mark the sheets shared with the LC-C60.
+- **Not done / honest status:** no Gerber files and no routed layout. The PCB company makes the layout (RFQ line 1), and LuxuryCon approves the Gerbers before fabrication (gate G2). Nothing is tested or certified.
+- **Open:** relay spacing (Finder asks 5 mm, layout has 1.6 mm); C60R heat 21.2 W against a 21.5 W limit (vent slots, thermal test first); ISO1212 stock; IRM-60 fuse rule and 115 V AC efficiency; RFQ contact and due date to fill in; NDA before sending.
+
 **2026-12-16 (PLC project): LC-C24 compact controller, design package LCP-DP-002**
 
 - **Asked:** from photos of a Siemens S7-200 SMART CPU SR20, study what it can do and design our own PLC of this type, programmable from AquaFlow, with everything a PLC manufacturer needs.
