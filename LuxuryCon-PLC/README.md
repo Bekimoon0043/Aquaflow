@@ -38,15 +38,16 @@ Also: [decision log](00_Project_Management/Decision_Log.md), [site survey form](
 
 ## Release work for LC-C24 and LC-C60: revision P2 (2026-12-17)
 
-Stages 0 to 2 of the release plan are done and approved: corrected design, calculations, pin-level schematics in KiCad. Stage 3 (PCB layout of the seven boards, KiCad DRC) waits for approval; its areas for human review are listed in the report. **There is no Gerber file yet and nothing is tested.**
+Stages 0 to 3 of the release plan are done and approved: corrected design, calculations, pin-level schematics and PCB layout in KiCad. Stage 4 (fabrication and assembly files in `release/<board>_P2/`) waits for approval. The files are for EVT prototypes: the layout still needs a layout engineer's review, and four owner decisions are open (DP-16 to DP-19). **Nothing is tested.**
 
 | Document | Content |
 |---|---|
 | [release/STAGE_0_REPORT.md](release/STAGE_0_REPORT.md) | Stage 0: what changed, check results, open items |
 | [release/STAGE_1_REPORT.md](release/STAGE_1_REPORT.md) | Stage 1: calculations, part choice, owner decisions |
 | [release/STAGE_2_REPORT.md](release/STAGE_2_REPORT.md) | Stage 2: schematics, ERC output. Approved |
-| [release/STAGE_3_REPORT.md](release/STAGE_3_REPORT.md) | Stage 3: PCB layout, DRC output, layer pictures, human review list. Waits for approval |
-| [DECISIONS_PENDING.md](DECISIONS_PENDING.md) | 15 decisions of the owner, with options and cost. None is open |
+| [release/STAGE_3_REPORT.md](release/STAGE_3_REPORT.md) | Stage 3: PCB layout, DRC output, layer pictures, human review list. Approved |
+| [release/STAGE_4_REPORT.md](release/STAGE_4_REPORT.md) | Stage 4: Gerber, drill, BOM, pick-and-place, drawings, programming notes, STEP; check output. Waits for approval |
+| [DECISIONS_PENDING.md](DECISIONS_PENDING.md) | 19 decisions of the owner, with options and cost. Open: DP-16 to DP-19 |
 | [P2_change_log.md](12_Documentation/P2_change_log.md) | Every finding, the change, the file and line, the evidence |
 | [05_Engineering_Calcs](05_Engineering_Calcs/) | Calculations, made by the scripts in [tools/lcplc/calc](tools/lcplc/calc/) |
 | [RE-10](99_Research_Evidence/RE-10_release_parts.md) | Data-sheet check of every part, and what is NOT VERIFIED |
@@ -142,7 +143,7 @@ Both variants have 36 DI in five isolated groups (18 x ISO1212), 2 AI, 2 x Ether
 
 **Open before layout:** ISO1212 stock, and the parts listed as NOT VERIFIED in RE-10.
 
-**Check everything:** `python design_check.py` in `tools/lcplc/` runs all calculations, generators and checks, including KiCad DRC of the saved boards (a few minutes). The layout itself is built by `tools/lcplc/pcb/build_pcb.py <board>` in KiCad's Python (hours for the C60 boards). Results: [05_Engineering_Calcs](05_Engineering_Calcs/), [DECISIONS_PENDING.md](DECISIONS_PENDING.md), stage reports in [release](release/).
+**Check everything:** `python design_check.py` in `tools/lcplc/` runs all calculations, generators and checks, including KiCad DRC of the saved boards (a few minutes). The layout itself is built by `tools/lcplc/pcb/build_pcb.py <board>` in KiCad's Python (hours for the C60 boards). The manufacturing files come from `python tools/lcplc/fab/release.py` (about 15 minutes; `fab/verify.py` checks them again). Results: [05_Engineering_Calcs](05_Engineering_Calcs/), [DECISIONS_PENDING.md](DECISIONS_PENDING.md), stage reports in [release](release/).
 
 ## Manufacturing request packages (RFQ) for both controllers
 

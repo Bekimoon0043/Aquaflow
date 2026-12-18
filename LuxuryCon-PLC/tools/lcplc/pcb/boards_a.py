@@ -316,7 +316,7 @@ def inputs60(L, rear=24.4, last=(87.0, 27.9)):
         L.at(f"TP{20 + g}", *((24.2, 6.5), (29.3, 6.7), (60.3, 6.5), (67.5, 6.7), (83.4, 14))[g], 0, B)
         L.area(f"DI{g + 1}", (x0, 12.6, x1, 26.8 if g < 4 else 24.0), side=F), L.area(f"DI{g + 1}", (x0, 11.6, x1, 22.4), side=B)
         ics = [300 + 4 * g + k for k in range(2 * len(c))]
-        L.classes[f"DI{g + 1}"] = dict(nets=[*sorted(DIG[g]), *(f"unconnected-(U{u}-SUB*" for u in ics)], **dict(SMALL, track=0.2, neck=0.15))      # input currents of a few mA
+        L.classes[f"DI{g + 1}"] = dict(nets=[*sorted(DIG[g]), *(f"unconnected-(U{u}-SUB*" for u in ics)], **dict(SMALL, track=0.2, neck=0.15))      # input currents of a few mA; 0.15 mm necks between pads: DP-19 (70 um copper)
     for i, x in enumerate((24.6, 29.1, 33.6)):        # group 1M: dual surge diodes instead of the filter capacitors
         L.at(f"D{300 + i}", x, 20.2, 90, F)
     L.at("C300", 35.55, 12.75, 90, B), L.at("C301", 35.55, 15.85, 90, B)

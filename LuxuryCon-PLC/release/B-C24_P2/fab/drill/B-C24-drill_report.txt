@@ -1,0 +1,35 @@
+Drill report for B-C24.kicad_pcb
+Created on 2026-12-18T16:16:17+0300
+
+Copper Layer Stackup:
+    =============================================================
+    L1 :  F.Cu                      front
+    L2 :  In1.Cu                    in1
+    L3 :  In2.Cu                    in2
+    L4 :  In3.Cu                    in3
+    L5 :  In4.Cu                    in4
+    L6 :  B.Cu                      back
+
+
+Drill file 'B-C24-PTH.drl' contains
+    plated through holes:
+    =============================================================
+    T1  0.250mm  0.0098"  (636 holes)
+    T2  0.300mm  0.0118"  (19 holes)
+    T3  0.600mm  0.0236"  (2 holes)  (with 2 slots)
+    T4  0.890mm  0.0350"  (16 holes)
+    T5  1.020mm  0.0402"  (8 holes)
+    T6  1.600mm  0.0630"  (4 holes)
+
+    Total plated holes count 685
+
+
+Drill file 'B-C24-NPTH.drl' contains
+    unplated through holes:
+    =============================================================
+    T1  0.600mm  0.0236"  (2 holes)  (with 1 slot)
+    T2  0.991mm  0.0390"  (3 holes)
+    T3  3.200mm  0.1260"  (4 holes)
+    T4  3.250mm  0.1280"  (4 holes)
+
+    Total unplated holes count 13

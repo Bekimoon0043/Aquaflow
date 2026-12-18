@@ -1,4 +1,4 @@
-"""Release check (Stages 0 to 3): run every calculation, generator and check, and print the raw result.  Usage: python design_check.py   (about 1 min)
+"""Release check (Stages 0 to 4): run every calculation, generator and check, and print the raw result.  Usage: python design_check.py   (about 1 min)
 
 Checks at the end: refdes of the BOM against schematic sheets and placement plans, old P1 text in the current files,
 and places named in the change log.  Exit code 1 if a step fails.
@@ -20,7 +20,7 @@ STEPS = [(f"calc/{n}.py", []) for n in ("led", "power_thermal", "holdup", "analo
     ("compact_layout.py", [P("03_PCB_Design", "Placement_LC-C24")]), ("c60_layout.py", []),
     ("compact_bom.py", [P("02_Hardware_Engineering", "BOM")]), ("c60_bom.py", []),
     ("compact_drawings.py", [P("04_Mechanical_Engineering", "Drawings_LC-C24")]), ("c60_drawings.py", []),
-    ("pcb/drc_all.py", []), ("pcb/mech.py", [], KPY),
+    ("pcb/drc_all.py", []), ("pcb/mech.py", [], KPY), ("fab/verify.py", []),
     ("build_docs.py", []), ("build_pdf_compact.py", []), ("build_pdf_c60.py", []), ("rfq_package.py", [])]
 bad = 0
 
@@ -46,7 +46,7 @@ for s, a, *py in STEPS:
     bad += r.returncode != 0
     print(f"{'ok  ' if r.returncode == 0 else 'FAIL'} exit {r.returncode}  {s}")
     for l in (r.stdout + r.stderr).splitlines():
-        if re.search(r"conflict|distance|terminal row|lines$|not found|boms|Error|Traceback|^FAIL|ERC errors|ALL CHECKS|all boards|RESULT|checks failed|errors \d|NOT VERIFIED", l):
+        if re.search(r"conflict|distance|terminal row|lines$|not found|boms|Error|Traceback|^FAIL|ERC errors|ALL CHECKS|all boards|RESULT|checks failed|errors \d|NOT VERIFIED|release folders", l):
             print("       " + l)
 
 print("\n== active parts and connectors of the BOM: named in a schematic sheet / in a placement plan")

@@ -1,5 +1,15 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-18 (PLC project): LC-C24 / LC-C60 release Stage 4 (manufacturing and assembly files) done, waiting for the owner's approval**
+
+- **Asked:** Stage 4 of the release plan: fabrication and assembly files per board, programming notes, STEP files.
+- **Made:** `LuxuryCon-PLC/release/<board>_P2/` for all seven boards: Gerber X2, Excellon (plated and non-plated apart), IPC-D-356, ODB++, fabrication drawing PDF, BOM (CSV and XLSX), pick-and-place, assembly drawing PDF with pad-1 marks, assembly notes, `PROGRAMMING.md` (boards B), board STEP, SHA256SUMS. Assembly STEP per product in `release/products/` (not in git, made again by the script). Generator `LuxuryCon-PLC/tools/lcplc/fab/release.py`, check `fab/verify.py`. Report `LuxuryCon-PLC/release/STAGE_4_REPORT.md`.
+- **Checked:** release.py 0 failed checks; BOM and pick-and-place name the same parts on every board; verify.py consistent; design_check passes (DRC still 0 errors / 0 unconnected).
+- **Found:** the PCB maker's 2 oz copper guide asks for tracks above 8 mil (0.203 mm). Board A uses 0.20 mm, and the C60 input sections 0.15 mm. Routing the C60 boards with 0.20 mm left 5 and 3 crossings, so the Stage 3 boards stay and the owner decides (DP-19).
+- **Open decisions:** DP-16 MAC address source, DP-17 conformal coating, DP-18 IPC-A-610 Class 3, DP-19 narrow tracks in 70 um copper.
+- **Not done:** Gerbers not opened in an independent viewer; lifecycle, RoHS, MSL and most prices NOT VERIFIED; Stages 5-6 wait for approval; nothing tested. Stage 3 commit not yet on GitHub (push timed out).
+- `session-report.json` not written: the session was not a LUXHUB-AUTO task (rule 3).
+
 **2026-12-18 (PLC project): LC-C24 / LC-C60 release Stage 3 (PCB layout) done, waiting for the owner's approval**
 
 - **Asked:** Stage 3 of the release plan: place and route the seven boards with real footprints, isolation rules, Ethernet stack, DRC zero errors.
