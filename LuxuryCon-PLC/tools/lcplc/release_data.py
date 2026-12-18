@@ -129,12 +129,14 @@ DECISIONS = [
          options=[("A. LuxuryCon buys a block of addresses from the IEEE Registration Authority (MA-S, 4,096 addresses) and sends the factory a list with each order", "IEEE fee: NOT VERIFIED (IEEE price list). No board change"),
                   ("B. A memory chip with a factory-written address on board B (for example Microchip 24AA02E48)", "One part per board, price: quote. Board B layout must change (Stage 3 again for B-C24 and B60)"),
                   ("C. Addresses made from the unique ID of the processor, marked as locally administered", "No cost. Not unique world-wide; not suitable for a product sold to other companies")],
-         rec="A. No layout change, and the addresses belong to LuxuryCon."),
+         rec="A. No layout change, and the addresses belong to LuxuryCon.", day="2026-12-18",
+         done="A: LuxuryCon buys an IEEE MA-S block and sends the factory a list of addresses with each order."),
     dict(id="DP-17", title="Conformal coating of the boards", why="Fountain plant rooms are humid. Coating protects the boards against condensation and dirt, but connectors, switches, relays and test points must stay free. It adds a process step at the assembler.",
          options=[("A. Acrylic coating to IPC-CC-830, both sides, selective spray, keep-outs as in the assembly notes", "Cost per board: quote. Can be removed for repair"),
                   ("B. Silicone coating", "Cost per board: quote, usually more than acrylic. Higher temperature range; harder to repair"),
                   ("C. No coating; protection by the housing and the cabinet only", "No cost. Higher risk of failures from condensation")],
-         rec="A for the series. For the EVT lot coat half of the boards and keep half uncoated for measurements."),
+         rec="A for the series. For the EVT lot coat half of the boards and keep half uncoated for measurements.", day="2026-12-18",
+         done="A: acrylic coating to IPC-CC-830 with the keep-outs of the assembly notes. EVT lot: half coated, half uncoated."),
     dict(id="DP-18", title="IPC-A-610 Class 3 for any area", why="The assembly notes ask for IPC-A-610 Class 2 (dedicated service electronics) everywhere. Class 3 (high reliability) asks for more solder fill and stricter inspection and costs more.",
          options=[("A. Class 2 everywhere", "Standard price"), ("B. Class 3 for the mains and relay-contact solder joints of board A (R variants)", "Extra cost: quote. Inspection of these joints by the assembler"), ("C. Class 3 for all boards", "Extra cost: quote, highest")],
          rec="A for the EVT lot; look at the joints in the EVT tests and decide again before the series."),
@@ -143,10 +145,12 @@ DECISIONS = [
          options=[("A. Ask the PCB makers in the RFQ to confirm 0.20 mm everywhere and 0.15 mm in the C60 input sections in 70 um copper; choose a maker that confirms in writing", "No cost if accepted; a possible price adder: quote. No design change"),
                   ("B. 35 um (1 oz) outer copper on board A", "The relay commons (8 A) and the 2 A outputs must be calculated again; wider tracks may not fit (DP-14 was decided for 70 um). Stage 3 again for board A"),
                   ("C. New layout of the input section of A-C60R and A-C60T for 0.20 mm", "About half a day of layout; success not sure (more space or other parts needed)")],
-         rec="A, as a question of the RFQ (Phase B, DFM review). If no maker confirms: C, then B."),
+         rec="A, as a question of the RFQ (Phase B, DFM review). If no maker confirms: C, then B.", day="2026-12-18",
+         done="A: the RFQ asks the makers to confirm 0.20 mm and 0.15 mm in 70 um copper in writing; only a maker that confirms gets the order of boards A. If none confirms: C, then B."),
 ]
 OPEN = [d for d in DECISIONS if "done" not in d]
-DECIDED = "DP-01 to " + [d["id"] for d in DECISIONS if "done" in d][-1]
+DECIDED = "DP-01 to DP-15 (2026-12-17), " + ", ".join(d["id"] for d in DECISIONS if "done" in d and d.get("day")) + " (2026-12-18)"
+day_of = lambda d: d.get("day", DAY)
 
 
 def power_html(codes, e, table):
@@ -215,6 +219,6 @@ def decision_pages(page, table, n):
     out, k = "", 5
     parts = [DECISIONS[i:i + k] for i in range(0, len(DECISIONS), k)]
     for i, p in enumerate(parts):
-        out += page(f"Decisions of the project owner ({i + 1}/{len(parts)})", table(["ID", "Decision", "Reason", "Options", "Recommendation", f"Decided {DAY}"],
+        out += page(f"Decisions of the project owner ({i + 1}/{len(parts)})", table(["ID", "Decision", "Reason", "Options", "Recommendation", "Decided"],
                     [[d["id"], d["title"], d["why"], "<span>" + "<br/>".join(f"{o}. <i>{c}.</i>" for o, c in d["options"]) + "</span>", d["rec"], f"<b>{d['done'] if 'done' in d else 'OPEN'}</b>"] for d in p], "small ids"), n)
     return out

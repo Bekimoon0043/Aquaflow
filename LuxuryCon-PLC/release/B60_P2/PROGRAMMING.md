@@ -39,7 +39,7 @@ Board B60 carries the processor U10 (STM32H563ZIT6). The assembler loads two ima
 
 | Item | Where | Note |
 |---|---|---|
-| MAC address | FRAM U12, address set in the production-test firmware specification (Stage 5) | One address per board from the list LuxuryCon sends with each order. Source of the addresses: open owner decision DP-16 |
+| MAC address | FRAM U12, address set in the production-test firmware specification (Stage 5) | One address per board from the list LuxuryCon sends with each order. LuxuryCon buys the addresses as an IEEE MA-S block (owner decision DP-16, 2026-12-18) |
 | Board test record | Test log of the assembler; also in FRAM U12 | Board serial or lot label, image hashes, MAC, test result |
 | Variant | Nothing is written | The variant is set by hardware: resistor R40 on board A gives the voltage on BOARD_ID. The test of the stack checks that it matches the ordered variant |
 

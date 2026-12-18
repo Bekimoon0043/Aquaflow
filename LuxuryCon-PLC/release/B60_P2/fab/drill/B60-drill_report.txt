@@ -1,5 +1,5 @@
 Drill report for B60.kicad_pcb
-Created on 2026-12-18T16:16:30+0300
+Created on 2026-12-18T16:53:10+0300
 
 Copper Layer Stackup:
     =============================================================

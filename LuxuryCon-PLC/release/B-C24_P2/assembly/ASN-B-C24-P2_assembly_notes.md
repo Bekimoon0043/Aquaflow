@@ -43,13 +43,13 @@
 | First article | First board of each lot: report with photos of every part marked with a dot on the assembly drawing (orientation), and of every through-hole joint |
 | Polarity | The dot on the assembly drawing marks pad 1. Position file rotation as KiCad (IPC-7351 zero orientation of the library footprints): the assembler checks each rotation against the drawing on the first article |
 
-## Conformal coating (open owner decision DP-17)
+## Conformal coating (owner decision DP-17, 2026-12-18)
 
 | Item | Requirement |
 |---|---|
-| Proposal | Acrylic coating qualified to IPC-CC-830, both sides, applied after the board test, by selective spray |
+| Coating | Acrylic coating qualified to IPC-CC-830, both sides, applied after the board test, by selective spray |
 | Keep free of coating | Connectors, terminal headers, switches, test points, relays, fuses and the power module: J50, J60, J61, S1, TP60, TP61, TP62, TP63, TP64, TP65, TP66, TP67, TP68, TP69, TP70, TP71, TP72, TP73, TP74, TP75, TP76, TP77, TP78, TP79, X1, X2, X30, X50, X51; and the TC2030 pads (J50) where present |
-| EVT lot | Coat half of the boards, leave half uncoated for measurements (PROPOSED) |
+| EVT lot | Coat half of the boards, leave half uncoated for measurements |
 | Cost | Quote per board from the assembler; no price recorded |
 
 ## Programming and test

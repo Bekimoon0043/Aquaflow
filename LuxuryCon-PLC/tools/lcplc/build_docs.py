@@ -171,11 +171,11 @@ def change_log():
 
 def decisions():
     t = head("LCP-DEC-P2", "Decisions of the project owner", "12_Documentation/P2_change_log.md, Decision_Log.md")
-    t += f"**Open: {', '.join(d['id'] for d in RD.OPEN) or 'none'}.** The project owner decided {RD.DECIDED} on {RD.DAY}. The design follows these decisions.\n\n## Open\n\n"
+    t += f"**Open: {', '.join(d['id'] for d in RD.OPEN) or 'none'}.** The project owner decided {RD.DECIDED}. The design follows these decisions.\n\n## Open\n\n"
     t += md(["ID", "Decision", "Recommendation", "Your decision (name, date)"], [[d["id"], d["title"], d["rec"], ""] for d in RD.OPEN]) + "\n## Decided\n\n"
-    t += md(["ID", "Decision", f"Decided by the project owner, {RD.DAY}", "Recommendation was"], [[d["id"], d["title"], d["done"], d["rec"]] for d in RD.DECISIONS if "done" in d]) + "\nThe texts below show the state on which each decision was made.\n\n"
+    t += md(["ID", "Decision", "Decided by the project owner", "Date", "Recommendation was"], [[d["id"], d["title"], d["done"], RD.day_of(d), d["rec"]] for d in RD.DECISIONS if "done" in d]) + "\nThe texts below show the state on which each decision was made.\n\n"
     for d in RD.DECISIONS:
-        t += f"## {d['id']}: {d['title']}\n\n{d['why']}\n\n" + md(["Option", "Cost, lead time, effect"], d["options"]) + f"\n**Recommendation:** {d['rec']}\n\n" + (f"**Decided {RD.DAY}:** {d['done']}\n\n" if "done" in d else "**Decision: OPEN**\n\n")
+        t += f"## {d['id']}: {d['title']}\n\n{d['why']}\n\n" + md(["Option", "Cost, lead time, effect"], d["options"]) + f"\n**Recommendation:** {d['rec']}\n\n" + (f"**Decided {RD.day_of(d)}:** {d['done']}\n\n" if "done" in d else "**Decision: OPEN**\n\n")
     write("DECISIONS_PENDING.md", t)
 
 

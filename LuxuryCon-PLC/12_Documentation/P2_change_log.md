@@ -117,7 +117,7 @@ File names are in `tools/lcplc/`. The line numbers are found by the script, so t
 
 | Topic | What changed or was found | File and line | Evidence |
 |---|---|---|---|
-| Track width in 70 um copper | The PCB maker's copper-weight guide asks for tracks and gaps above 8 mil (0.203 mm) at 2 oz. Board A uses 0.20 mm; the C60 input sections have 0.15 mm necks between pads (120 on A-C60R, 90 on A-C60T). Routing with 0.20 mm left 5 and 3 crossings, so the Stage 3 boards stay and the owner decides (DP-19) | pcb/boards_a.py:319, release_data.py:141 | JLCPCB copper-weight page (EXTRACT 2026-12-18); router log |
+| Track width in 70 um copper | The PCB maker's copper-weight guide asks for tracks and gaps above 8 mil (0.203 mm) at 2 oz. Board A uses 0.20 mm; the C60 input sections have 0.15 mm necks between pads (120 on A-C60R, 90 on A-C60T). Routing with 0.20 mm left 5 and 3 crossings, so the Stage 3 boards stay and the owner decides (DP-19) | pcb/boards_a.py:319, release_data.py:143 | JLCPCB copper-weight page (EXTRACT 2026-12-18); router log |
 | Release files | Gerber X2, Excellon (plated and non-plated apart), IPC-D-356, ODB++, fabrication drawing, BOM, pick-and-place, assembly drawing with pad-1 marks, assembly notes, programming notes and STEP files are made by one script from the KiCad files | fab/release.py:393, fab/board_data.py:29 | STAGE_4_REPORT.md |
 | BOM and pick-and-place | Made from the schematic and the board, then compared: same designators, same quantity, same side | fab/release.py:379 | fab/verify.py |
 | Board stack in 3D | An assembly STEP of board B on board A for every product, at the 11.99 mm stack height | fab/board_data.py:101 | pcb/mech.py: GAP |

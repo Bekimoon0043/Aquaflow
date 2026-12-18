@@ -95,7 +95,7 @@ def fab_rules(b, d):
     ]
     if kind(b) == "A":
         rows.append(("Copper check by the maker", f"Outer copper 70 um with tracks down to {tw:.2f} mm and gaps down to 0.20 mm. The maker's copper-weight guide asks for more than 8 mil (0.203 mm) at 2 oz: "
-                     f"the maker confirms in writing that it can make this, or proposes a change, before production (owner decision DP-19)"))
+                     f"the maker confirms in writing that it can make this, or proposes a change, before production. Only a maker that confirms gets the order (owner decision DP-19, 2026-12-18)"))
     rows.append(("Isolation", ("Mains and relay contacts are separated from the low-voltage circuits by 6.3 mm (reinforced insulation) and by the milled slots. " if mains else "") +
                  "No copper may be added by the maker: no thieving or balancing copper, no logo, date code or marking in copper. The maker's marks go on the silkscreen only, and outside every isolation gap"))
     rows.append(("Panel", "Proposed by the PCB assembler. Rails with fiducials and tooling holes outside the board; V-score or tabs must not damage the edges or the slots"))
@@ -287,9 +287,9 @@ def notes(b, d, rows):
                          ["X-ray", ("Every board of the EVT lot, then by sample: " + ", ".join(xr)) if xr else "No part with a hidden joint"],
                          ["First article", "First board of each lot: report with photos of every part marked with a dot on the assembly drawing (orientation), and of every through-hole joint"],
                          ["Polarity", "The dot on the assembly drawing marks pad 1. Position file rotation as KiCad (IPC-7351 zero orientation of the library footprints): the assembler checks each rotation against the drawing on the first article"]]),
-         ("Conformal coating (open owner decision DP-17)", [["Proposal", "Acrylic coating qualified to IPC-CC-830, both sides, applied after the board test, by selective spray"],
+         ("Conformal coating (owner decision DP-17, 2026-12-18)", [["Coating", "Acrylic coating qualified to IPC-CC-830, both sides, applied after the board test, by selective spray"],
                                                             ["Keep free of coating", "Connectors, terminal headers, switches, test points, relays, fuses and the power module: " + (", ".join(ko) if ko else "none") + "; and the TC2030 pads (J50) where present"],
-                                                            ["EVT lot", "Coat half of the boards, leave half uncoated for measurements (PROPOSED)"], ["Cost", "Quote per board from the assembler; no price recorded"]]),
+                                                            ["EVT lot", "Coat half of the boards, leave half uncoated for measurements"], ["Cost", "Quote per board from the assembler; no price recorded"]]),
          ("Programming and test", [["Programming", "See PROGRAMMING.md in this folder" if kind(b) == "B" else "No programmable part on this board"],
                                    ["Board test", "To the production test specification PT-SPEC-C24 / PT-SPEC-C60 (Stage 5). A board is coated and packed only after it passes"],
                                    ["Traceability", "Assembler's serial or lot label on the bottom side, outside the keep-outs; recorded with the test result"]]),
@@ -336,7 +336,7 @@ def programming(b, d):
 
 | Item | Where | Note |
 |---|---|---|
-| MAC address | FRAM U12, address set in the production-test firmware specification (Stage 5) | One address per board from the list LuxuryCon sends with each order. Source of the addresses: open owner decision DP-16 |
+| MAC address | FRAM U12, address set in the production-test firmware specification (Stage 5) | One address per board from the list LuxuryCon sends with each order. LuxuryCon buys the addresses as an IEEE MA-S block (owner decision DP-16, 2026-12-18) |
 | Board test record | Test log of the assembler; also in FRAM U12 | Board serial or lot label, image hashes, MAC, test result |
 | Variant | Nothing is written | The variant is set by hardware: resistor R40 on board A gives the voltage on BOARD_ID. The test of the stack checks that it matches the ordered variant |
 
