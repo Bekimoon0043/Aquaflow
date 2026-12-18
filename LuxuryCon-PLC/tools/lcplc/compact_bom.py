@@ -121,7 +121,7 @@ def rows_of(project, full=False, code=None):
         rows.append(dict(L(refs([x.ref for x, _ in xs]), len(xs), part, txt, mfr if mfr != "TBD" else "TBD", PRICE.get(mpn, "Quote"), f["ev"]), Package=f["fp"].split(":")[-1], Second=f["second"]))
     for k, r in small.items():
         rows.append(L({"R": "R", "C": "C"}.get(k, k), len(r), {"R": "Resistors", "C": "Ceramic capacitors", "LED": "LED 0603 (green / yellow / red / blue)", "FB": "Ferrite beads"}[k],
-                      f"Board {project}: {len(r)} pieces, order codes in the PCBA BOM", "various"))
+                      f"Board {project}: {len(r)} pieces, order codes in the PCBA BOM", "various", ev=f"Per piece in release/{project}_P2/assembly/{project}_BOM.csv: order code with its own label (READ or EXTRACT)"))
     return rows
 
 
@@ -146,11 +146,11 @@ def plugs(code):
 def mech(prod="C24"):
     w, pipes, screws = {"C24": (105, 31, 6), "C60": (175, 67, 8)}[prod]
     return [
-        L("HSG", 1, f"Housing PC/ABS V-0, {w} x 158 x 95 mm: base, front cover, 2 terminal flaps, slot cover", "Enclosure", "Prototype: SLS/MJF PA12 or machined; series: injection mould (Quote)"),
-        L("LP", 1, f"Light-pipe array, {pipes} pipes", "LED window", "TBD (moulded, PC clear)"),
-        L("CLIP", 1, "DIN rail clip with spring + FE contact", "Mounting, FE"),
-        L("LBL", 1, "Laser label / pad print", "Terminal names, MAC, serial, QR"),
-        L("SCR", screws, "Self-tapping screws for plastic, 2.5 mm", "Board fixing", "various"),
+        L("HSG", 1, f"Housing PC/ABS V-0, {w} x 158 x 95 mm: base, front cover, 2 terminal flaps, slot cover", "Enclosure", "Prototype: SLS/MJF PA12 or machined; series: injection mould (Quote)", ev="PROPOSED (own design, DWG-C24-01 / DWG-C60-01)"),
+        L("LP", 1, f"Light-pipe array, {pipes} pipes", "LED window", "TBD (moulded, PC clear); owner: mechanical lead, with the housing design", ev="PROPOSED"),
+        L("CLIP", 1, "DIN rail clip with spring + FE contact", "Mounting, FE", "TBD; owner: mechanical lead, with the housing design", ev="PROPOSED"),
+        L("LBL", 1, "Laser label / pad print", "Terminal names, MAC, serial, QR", "TBD; owner: LuxuryCon workshop (Ethiopia), LCP-MFG-001 line 12", ev="PROPOSED"),
+        L("SCR", screws, "Self-tapping screws for plastic, 2.5 mm", "Board fixing", "various", ev="PROPOSED"),
     ]
 
 

@@ -87,7 +87,7 @@ FRONT = [  # other front parts (CPU board)
 SPEC = [
     ("Processor", "STM32H563ZIT, LQFP144 (Cortex-M33, 250 MHz, 2 MB flash, 640 KB RAM), same family as HEAD-RT (D-006; package: DP-03); no Linux (RE-02, RE-08)"),
     ("User program", "256 KB bytecode area, 128 KB variables, 2 program slots (active + previous) in 16 MB QSPI flash"),
-    ("Retentive data", "16 KB retentive variables in FRAM FM25V02A (256 Kbit, no battery, RE-08); event log in QSPI flash; larger FRAM is an option (part TBD)"),
+    ("Retentive data", "16 KB retentive variables in FRAM FM25V02A (256 Kbit, no battery, RE-08); event log in QSPI flash; larger FRAM is an option (part TBD; owner: hardware lead, only if a customer needs more)"),
     ("Show storage", "Shows compiled by AquaFlow: 12 MB in QSPI flash + microSD (up to 32 GB)"),
     ("Cycle", "Main task 10 ms (default), fast task 1 ms, event tasks on input edges / counters; scan watchdog"),
     ("Real-time clock", "On-chip RTC with 32.768 kHz crystal. No backup in the basic product (DP-15): after a power cut a PC or the network sets the clock again. Option OB-BAT (CR2032): >= 1 year (target)"),
@@ -97,7 +97,7 @@ SPEC = [
     ("Outputs C24R", "10 relays, groups 4/4/2, 8 A per common. Resistive 2 A at 250 V AC / 24 V DC; contactor coils AC-15 1.3 A (300 VA) at 230 V AC; DC valve coils 2 A at 24 V only with a diode across the coil; 1 Hz at rated load"),
     ("Outputs C24T", "Q0.0-Q0.3: 0.5 A push-pull (DRV8844), 100 kHz pulse train / PWM (4 axes; target, test T-04); Q0.4-Q0.7: 1 A and Q1.0-Q1.1: 2 A high-side, short-circuit proof; diagnostics per channel on Q0.4-Q0.7, common fault line on Q1.0-Q1.1. Sum on 2L+ at most 6 A"),
     ("Sensor supply", "24 V DC, short-circuit proof (eFuse): mains variants 0.3 A, 24 V DC variants 0.4 A (DP-01)"),
-    ("Ethernet", "2 x RJ45 10/100 with internal switch KSZ8863RLLI (-40 to 85 \u00b0C, RE-08) (line topology). LC-Link (AquaFlow), Modbus TCP server/client, Art-Net / sACN in, NTP, web diagnostics; S7-compatible DB profile as an option (legal check TBD)"),
+    ("Ethernet", "2 x RJ45 10/100 with internal switch KSZ8863RLLI (-40 to 85 \u00b0C, RE-08) (line topology). LC-Link (AquaFlow), Modbus TCP server/client, Art-Net / sACN in, NTP, web diagnostics; S7-compatible DB profile as an option (legal check TBD; owner: project owner with a lawyer, before release of the option)"),
     ("RS-485", "Isolated (ISOW1412 class, 5000 Vrms, up to 500 kbit/s, RE-08), 1.2-500 kbit/s, Modbus RTU master/slave, free-port; 120 R termination by switch"),
     ("DMX512", "Isolated DMX512-A out with RDM, 1 universe; more through LC-DMX4 modules"),
     ("Expansion", "LC-BUS (CAN FD) on the right side: up to 8 LC-PLC modules of LCP-DP-001; more with LC-PS. Module supply 24V_SYS: C24T 1.8 A; the C24R has none, so modules on a C24R always need an LC-PS (DP-01)"),

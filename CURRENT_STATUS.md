@@ -1,6 +1,17 @@
 # AquaFlow Studio — Current Status
 
-**2026-12-18 (PLC project): LC-C24 / LC-C60 release Stage 4 (manufacturing and assembly files) done, waiting for the owner's approval**
+**2026-12-18 (PLC project): LC-C24 / LC-C60 release Stage 5 (production test, EVT plan, compliance plan, release check) done, waiting for the owner's approval**
+
+- **Asked:** Stage 5 of the release plan: production test specification and fixture, production-test firmware spec, EVT plan, CE compliance plan with draft DoC, and `check_release.py`.
+- **Decided before the stage (2026-12-18):** Stage 4 approved; DP-16 A (buy an IEEE MA-S block), DP-17 A (acrylic coating, EVT lot half coated), DP-19 A (makers confirm 0.20 / 0.15 mm in 70 um copper in the RFQ).
+- **Made:** `LuxuryCon-PLC/09_Testing_Validation/PT-SPEC-C24.md`, `PT-SPEC-C60.md`, `EVT-PLAN-C24-C60.md`; `05_Firmware/LCP-FW-PT-01_Production_Test_Firmware.md`; `10_Compliance/LCP-CMP-001_Compliance_Plan.md`, `DoC_DRAFT_LC-C24.md`, `DoC_DRAFT_LC-C60.md` (DRAFT, not signed); `99_Research_Evidence/RE-11_compliance.md`. Generators `tools/lcplc/test_docs.py` and `compliance_docs.py`; check `tools/lcplc/check_release.py` (also run by `design_check.py`). Report `LuxuryCon-PLC/release/STAGE_5_REPORT.md`.
+- **Checked:** check_release 71 passed, 0 failed (designators, MPN and quantity across schematic, BOM, pick-and-place and PDF; .ioc pins; ratings vs calculations; evidence labels; TBD only with an owner). design_check exit 0, DRC still 0 errors / 0 unconnected.
+- **Found:** BOM lines without evidence labels and TBDs without owners (fixed in the generators); EN 61131-2 is listed only as the 2007 edition and the EMC list found still names the 2005/2007 generic standards, so the lab must confirm the editions; an EU importer or authorised representative is needed.
+- **Open:** DP-18 (IPC-A-610 Class 3). EMC test levels must come from the bought standards. No lab contacted.
+- **Not done:** Stage 6 (RFQ pack) waits for approval. Nothing tested; no certificate.
+- `session-report.json` not written: the session was not a LUXHUB-AUTO task (rule 3).
+
+**2026-12-18 (PLC project): LC-C24 / LC-C60 release Stage 4 (manufacturing and assembly files) done, approved 2026-12-18**
 
 - **Asked:** Stage 4 of the release plan: fabrication and assembly files per board, programming notes, STEP files.
 - **Made:** `LuxuryCon-PLC/release/<board>_P2/` for all seven boards: Gerber X2, Excellon (plated and non-plated apart), IPC-D-356, ODB++, fabrication drawing PDF, BOM (CSV and XLSX), pick-and-place, assembly drawing PDF with pad-1 marks, assembly notes, `PROGRAMMING.md` (boards B), board STEP, SHA256SUMS. Assembly STEP per product in `release/products/` (not in git, made again by the script). Generator `LuxuryCon-PLC/tools/lcplc/fab/release.py`, check `fab/verify.py`. Report `LuxuryCon-PLC/release/STAGE_4_REPORT.md`.

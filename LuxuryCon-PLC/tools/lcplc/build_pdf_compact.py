@@ -197,7 +197,7 @@ The LC-C24 therefore mirrors all values into holding registers 40001-40099 as li
 <li><b>LC-Link (target):</b> AquaFlow's own protocol over TLS: program download, show transfer, online view, firmware update, all signed.</li>
 <li><b>Runtime:</b> cyclic main task 10 ms, fast task 1 ms, event tasks; bytecode interpreter in the processor's flash, scan watchdog (decision D-005).</li>
 <li><b>Show player:</b> AquaFlow shows play in the controller from flash; Art-Net / sACN in for live lighting control; DMX out on X21.</li>
-<li><b>Optional S7-compatible profile</b> (DB1 read / write) so that tools written for the S7 contract work: legal review TBD before release.</li></ul>'''
+<li><b>Optional S7-compatible profile</b> (DB1 read / write) so that tools written for the S7 contract work: legal review TBD before release (owner: project owner with a lawyer).</li></ul>'''
     p1 = page("Programming with AquaFlow / LC Studio", f'<div class="cols"><div>{flow}{txt}</div><div style="flex:0.75">' +
               img(R + "14_c24_with_modules.png", "Render 14: LC-C24R with LC-DI32, LC-DQ32 and LC-DMX4 on LC-BUS", "col") + "</div></div>", "12")
     p2 = page("Address map: LC-C24 for AquaFlow and other masters", io, "12")
@@ -237,9 +237,9 @@ def tests():
 
 
 def compliance():
-    rows = [["Product safety", "IEC 61010-2-201 (control equipment) / IEC 61131-2", "TBD - insulation review in phase B"],
-            ["EMC", "IEC 61000-6-2 / 6-4 (industrial), IEC 61131-2 levels", "TBD"],
-            ["Market", "CE first; UL / cULus later", "TBD"], ["Materials", "RoHS, REACH; UL 94 V-0 housing", "PROPOSED"]]
+    rows = [["Product safety", "IEC 61010-2-201 (control equipment) / IEC 61131-2", "Plan in 10_Compliance/LCP-CMP-001 (Stage 5); insulation review by the certifier (owner: compliance lead)"],
+            ["EMC", "IEC 61000-6-2 / 6-4 (industrial), IEC 61131-2 levels", "Plan in LCP-CMP-001; pre-scan T-10, formal test at an accredited lab (owner: compliance lead)"],
+            ["Market", "CE first; UL / cULus later", "PROPOSED; UL after CE (owner: project owner)"], ["Materials", "RoHS, REACH; UL 94 V-0 housing", "PROPOSED"]]
     open_items = '''<ol class="note">
 <li>PS1: confirm IEC 62368-1 / 61558 approvals are accepted in a 61010-2-201 product, (RE-08 R2).</li>
 <li>Clock backup: no part on the board. Without OB-BAT the clock must be set again after a power cut (DP-15).</li>

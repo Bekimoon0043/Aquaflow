@@ -20,17 +20,17 @@ J60 J61,2,CLP-120-02-L-D,Samtec,Board B <-> board A,Quote,"READ catalogue page F
 X30,1,FTSH-110-01-L-DV-K,Samtec,Option slot,Quote,EXTRACT (catalogue data); keyed
 U16 U17,2,TLC5925IPWR,TI,"LED drivers, R-EXT 7.15 k 1 %",Quote,"READ SLVS765B, RE-10"
 LED6,1,APHB1608CGKSEKC,Kingbright,"BUS lamp, two colours",Quote,"READ rev V.5A p.1-2 (second colour is orange, 605 nm), RE-10"
-C,67,Ceramic capacitors,various,"Board B-C24: 67 pieces, order codes in the PCBA BOM",Quote,
-FB,3,Ferrite beads,various,"Board B-C24: 3 pieces, order codes in the PCBA BOM",Quote,
-R,71,Resistors,various,"Board B-C24: 71 pieces, order codes in the PCBA BOM",Quote,
-LED,30,LED 0603 (green / yellow / red / blue),various,"Board B-C24: 30 pieces, order codes in the PCBA BOM",Quote,
+C,67,Ceramic capacitors,various,"Board B-C24: 67 pieces, order codes in the PCBA BOM",Quote,Per piece in release/B-C24_P2/assembly/B-C24_BOM.csv: order code with its own label (READ or EXTRACT)
+FB,3,Ferrite beads,various,"Board B-C24: 3 pieces, order codes in the PCBA BOM",Quote,Per piece in release/B-C24_P2/assembly/B-C24_BOM.csv: order code with its own label (READ or EXTRACT)
+R,71,Resistors,various,"Board B-C24: 71 pieces, order codes in the PCBA BOM",Quote,Per piece in release/B-C24_P2/assembly/B-C24_BOM.csv: order code with its own label (READ or EXTRACT)
+LED,30,LED 0603 (green / yellow / red / blue),various,"Board B-C24: 30 pieces, order codes in the PCBA BOM",Quote,Per piece in release/B-C24_P2/assembly/B-C24_BOM.csv: order code with its own label (READ or EXTRACT)
 J62,2,FTSH-105-01-L-DV-K,Samtec,"Board A <-> board C, signals only (with ribbon cable)",Quote,"EXTRACT (catalogue data); keyed. Cable: Samtec FFSD-05 class, length in Stage 3"
 J63,2,43045-0412,Molex,"Board A <-> board C: 2 x 24V_SYS, 2 x M (cable AWG 20)",Quote,EXTRACT (catalogue 2026-12-17); data sheet not opened
 U70,1,TCAN1462VDRQ1,TI,"CAN FD transceiver, LC-BUS","0.63 USD LCSC (EXTRACT, RE-02)","READ, RE-10"
 D700,1,NUP2105LT1G,onsemi,Surge protection LC-BUS,Quote,"READ rev 5 p.1, RE-10"
 J40,1,TSW-106-08-L-D-RA,Samtec,LC-BUS to the U-connector,Quote,"EXTRACT (catalogue data); must mate with the bus connector of the modules, which has no part number yet"
-C,5,Ceramic capacitors,various,"Board C-LCBUS: 5 pieces, order codes in the PCBA BOM",Quote,
-R,4,Resistors,various,"Board C-LCBUS: 4 pieces, order codes in the PCBA BOM",Quote,
+C,5,Ceramic capacitors,various,"Board C-LCBUS: 5 pieces, order codes in the PCBA BOM",Quote,Per piece in release/C-LCBUS_P2/assembly/C-LCBUS_BOM.csv: order code with its own label (READ or EXTRACT)
+R,4,Resistors,various,"Board C-LCBUS: 4 pieces, order codes in the PCBA BOM",Quote,Per piece in release/C-LCBUS_P2/assembly/C-LCBUS_BOM.csv: order code with its own label (READ or EXTRACT)
 X10,1,"MSTBVA 2,5/ 3-G-5,08",Phoenix Contact,Supply,Quote,"EXTRACT: type family and one order number per family (RE-10); other pole counts by the type code of the maker, order number to confirm"
 F2,1,3403.0173.24,Schurter,"24 V input fuse UMT 250, 5 A time-lag, SMD 10.1 x 3 mm (calc/fuses.py)",Quote,"READ, RE-10"
 D2 D30 D35 D90 D91,5,SMBJ33A,Littelfuse,"24 V input surge, with D5 back to back; Surge clamp at the output of the eFuse; Surge clamp at each field supply (1L+, 2L+, 3L+)",Quote,READ clamp data (RE-10)
@@ -73,16 +73,16 @@ U60 U61,2,ISOW1412DFMR,TI,"Isolated RS-485 and DMX512 ports, built-in DC-DC","10
 S2 S3,2,CHS-01TB,Nidec Copal,Port termination,Quote,"READ CHS series p.2-7, RE-10"
 TVS6 TVS7,2,SM712.TCT,Semtech,Port surge protection,Quote,"READ p.1, RE-10"
 J60 J61,2,FW-20-05-L-D-385-075,Samtec,Board B <-> board A,Quote,"READ catalogue page FW-SM (DEC25) / CLP (DEC25), RE-10; order code by the maker's rule, to confirm with a sample. Land pattern to check in Stage 3"
-C,107,Ceramic capacitors,various,"Board A-C24T: 107 pieces, order codes in the PCBA BOM",Quote,
-R,88,Resistors,various,"Board A-C24T: 88 pieces, order codes in the PCBA BOM",Quote,
-FB,6,Ferrite beads,various,"Board A-C24T: 6 pieces, order codes in the PCBA BOM",Quote,
+C,107,Ceramic capacitors,various,"Board A-C24T: 107 pieces, order codes in the PCBA BOM",Quote,Per piece in release/A-C24T_P2/assembly/A-C24T_BOM.csv: order code with its own label (READ or EXTRACT)
+R,88,Resistors,various,"Board A-C24T: 88 pieces, order codes in the PCBA BOM",Quote,Per piece in release/A-C24T_P2/assembly/A-C24T_BOM.csv: order code with its own label (READ or EXTRACT)
+FB,6,Ferrite beads,various,"Board A-C24T: 6 pieces, order codes in the PCBA BOM",Quote,Per piece in release/A-C24T_P2/assembly/A-C24T_BOM.csv: order code with its own label (READ or EXTRACT)
 Plug X10,1,"FKC 2,5/ 3-ST-5,08",Phoenix Contact,"Push-in plug for X10 (loose, packed with the controller)",Quote,EXTRACT: type family (RE-10); order number to confirm
 Plug X11,1,"DFMC 1,5/ 8-ST-3,5",Phoenix Contact,"Push-in plug for X11 (loose, packed with the controller)",Quote,EXTRACT: type family (RE-10); order number to confirm
 Plug X13,1,"FKC 2,5/13-ST-5,08",Phoenix Contact,"Push-in plug for X13 (loose, packed with the controller)",Quote,EXTRACT: type family (RE-10); order number to confirm
 Plug X12,1,"FMC 1,5/ 6-ST-3,5",Phoenix Contact,"Push-in plug for X12 (loose, packed with the controller)",Quote,EXTRACT: type family (RE-10); order number to confirm
 Plug X20,1,"DFMC 1,5/ 4-ST-3,5",Phoenix Contact,"Push-in plug for X20 (loose, packed with the controller)",Quote,EXTRACT: type family (RE-10); order number to confirm
-HSG,1,"Housing PC/ABS V-0, 105 x 158 x 95 mm: base, front cover, 2 terminal flaps, slot cover",Prototype: SLS/MJF PA12 or machined; series: injection mould (Quote),Enclosure,Quote,
-LP,1,"Light-pipe array, 31 pipes","TBD (moulded, PC clear)",LED window,Quote,
-CLIP,1,DIN rail clip with spring + FE contact,TBD,"Mounting, FE",Quote,
-LBL,1,Laser label / pad print,TBD,"Terminal names, MAC, serial, QR",Quote,
-SCR,6,"Self-tapping screws for plastic, 2.5 mm",various,Board fixing,Quote,
+HSG,1,"Housing PC/ABS V-0, 105 x 158 x 95 mm: base, front cover, 2 terminal flaps, slot cover",Prototype: SLS/MJF PA12 or machined; series: injection mould (Quote),Enclosure,Quote,"PROPOSED (own design, DWG-C24-01 / DWG-C60-01)"
+LP,1,"Light-pipe array, 31 pipes","TBD (moulded, PC clear); owner: mechanical lead, with the housing design",LED window,Quote,PROPOSED
+CLIP,1,DIN rail clip with spring + FE contact,"TBD; owner: mechanical lead, with the housing design","Mounting, FE",Quote,PROPOSED
+LBL,1,Laser label / pad print,"TBD; owner: LuxuryCon workshop (Ethiopia), LCP-MFG-001 line 12","Terminal names, MAC, serial, QR",Quote,PROPOSED
+SCR,6,"Self-tapping screws for plastic, 2.5 mm",various,Board fixing,Quote,PROPOSED

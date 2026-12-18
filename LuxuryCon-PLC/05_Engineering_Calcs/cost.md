@@ -111,9 +111,9 @@ Largest priced item at 100 units: LC-C24R: 34.51.7.024.0010 x 10 = 65.80 USD; LC
 | FMC 1,5/ 6-ST-3,5 | Phoenix Contact | 1 | 1 | 1 | 1 |
 | DFMC 1,5/ 4-ST-3,5 | Phoenix Contact | 1 | 1 | 1 | 1 |
 | Housing PC/ABS V-0, 105 x 158 x 95 mm: base, front cover, 2 terminal flaps, slot cover | Prototype: SLS/MJF PA12 or machined; series: injection mould (Quote) | 1 | 1 | - | - |
-| Light-pipe array, 31 pipes | TBD (moulded, PC clear) | 1 | 1 | - | - |
-| DIN rail clip with spring + FE contact | TBD | 1 | 1 | 1 | 1 |
-| Laser label / pad print | TBD | 1 | 1 | 1 | 1 |
+| Light-pipe array, 31 pipes | TBD (moulded, PC clear); owner: mechanical lead, with the housing design | 1 | 1 | - | - |
+| DIN rail clip with spring + FE contact | TBD; owner: mechanical lead, with the housing design | 1 | 1 | 1 | 1 |
+| Laser label / pad print | TBD; owner: LuxuryCon workshop (Ethiopia), LCP-MFG-001 line 12 | 1 | 1 | 1 | 1 |
 | Self-tapping screws for plastic, 2.5 mm | various | 6 | 6 | 8 | 8 |
 | 43045-0412 | Molex | - | 2 | 2 | 2 |
 | 3403.0173.24 | Schurter | - | 1 | - | 1 |
@@ -137,7 +137,7 @@ Largest priced item at 100 units: LC-C24R: 34.51.7.024.0010 x 10 = 65.80 USD; LC
 | FKC 2,5/20-ST-5,08 | Phoenix Contact | - | - | 1 | - |
 | FKC 2,5/10-ST-5,08 | Phoenix Contact | - | - | 1 | - |
 | Housing PC/ABS V-0, 175 x 158 x 95 mm: base, front cover, 2 terminal flaps, slot cover | Prototype: SLS/MJF PA12 or machined; series: injection mould (Quote) | - | - | 1 | 1 |
-| Light-pipe array, 67 pipes | TBD (moulded, PC clear) | - | - | 1 | 1 |
+| Light-pipe array, 67 pipes | TBD (moulded, PC clear); owner: mechanical lead, with the housing design | - | - | 1 | 1 |
 | MSTBVA 2,5/15-G-5,08 | Phoenix Contact | - | - | - | 2 |
 | FKC 2,5/15-ST-5,08 | Phoenix Contact | - | - | - | 2 |
 

@@ -46,13 +46,14 @@ def barrier(v, ovc, kind, alt):
     return c, max(c, e), tov
 
 
-if __name__ == "__main__":
+def barriers():
+    """Every barrier: (name, between, working voltage V, OVC, insulation, altitude m, design mm, source, type test, routine test)."""
     import relay_fit as RF
     r = RF.distances()
     rc = min(x["coil"][0] for x in r.values())
     lv = min(x["lv"][0] for x in r.values())
     # name, between, working voltage (V AC), OVC, insulation, altitude, design value (mm), source, test type, test routine
-    B = [
+    return [
         ("Mains to 24 V side, circuit board", "X10 L1, N and the PS1 band", 264, "III", "reinforced", 2000, 8.0, "PS1 zone rule, 8 mm band", "3,000 V AC, 60 s", "3,000 V AC, 2 s"),
         ("Mains to 24 V side, terminals", "X10 to X11", 264, "III", "reinforced", 2000, min(c - PAD for _, b, _, c in GAPS if b.startswith("X10")), "Copper to copper on the board", "with the first", "with the first"),
         ("L1 to N", "X10, F1, RV1", 264, "III", "basic", 2000, 3.0, "Layout rule", "with impulse test only", "-"),
@@ -65,6 +66,10 @@ if __name__ == "__main__":
         ("Transistor field side to logic", "X13 M, 1L+ ... 3L+ to M", 30, "II", "functional", 3000, 3.5, "Layout rule 3.5 mm (pcb/boards_a.py FUNC); ISO7741F, ISO7721F bodies", "500 V AC, 60 s", "500 V AC, 2 s"),
         ("RS-485 and DMX port to logic, port to port", "X20, X21", 30, "II", "functional", 3000, 4.0, "Layout rule 4 mm (pcb/boards_a.py PORT); ISOW1412: 5,000 V rms part", "500 V AC, 60 s", "500 V AC, 2 s"),
     ]
+
+
+if __name__ == "__main__":
+    B = barriers()
     tb, bad = [], 0
     for n, w, v, o, k, alt, d, src, tt, tr in B:
         c, e, tov = barrier(v, o, k, alt)

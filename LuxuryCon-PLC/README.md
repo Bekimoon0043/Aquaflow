@@ -38,7 +38,7 @@ Also: [decision log](00_Project_Management/Decision_Log.md), [site survey form](
 
 ## Release work for LC-C24 and LC-C60: revision P2 (2026-12-17)
 
-Stages 0 to 3 of the release plan are done and approved: corrected design, calculations, pin-level schematics and PCB layout in KiCad. Stage 4 (fabrication and assembly files in `release/<board>_P2/`) waits for approval. The files are for EVT prototypes: the layout still needs a layout engineer's review, and four owner decisions are open (DP-16 to DP-19). **Nothing is tested.**
+Stages 0 to 4 of the release plan are done and approved: corrected design, calculations, pin-level schematics, PCB layout in KiCad and fabrication and assembly files in `release/<board>_P2/`. Stage 5 (production test, EVT plan, compliance plan, release check) waits for approval. The files are for EVT prototypes: the layout still needs a layout engineer's review, and one owner decision is open (DP-18). **Nothing is tested.**
 
 | Document | Content |
 |---|---|
@@ -46,14 +46,16 @@ Stages 0 to 3 of the release plan are done and approved: corrected design, calcu
 | [release/STAGE_1_REPORT.md](release/STAGE_1_REPORT.md) | Stage 1: calculations, part choice, owner decisions |
 | [release/STAGE_2_REPORT.md](release/STAGE_2_REPORT.md) | Stage 2: schematics, ERC output. Approved |
 | [release/STAGE_3_REPORT.md](release/STAGE_3_REPORT.md) | Stage 3: PCB layout, DRC output, layer pictures, human review list. Approved |
-| [release/STAGE_4_REPORT.md](release/STAGE_4_REPORT.md) | Stage 4: Gerber, drill, BOM, pick-and-place, drawings, programming notes, STEP; check output. Waits for approval |
-| [DECISIONS_PENDING.md](DECISIONS_PENDING.md) | 19 decisions of the owner, with options and cost. Open: DP-16 to DP-19 |
+| [release/STAGE_4_REPORT.md](release/STAGE_4_REPORT.md) | Stage 4: Gerber, drill, BOM, pick-and-place, drawings, programming notes, STEP; check output. Approved |
+| [release/STAGE_5_REPORT.md](release/STAGE_5_REPORT.md) | Stage 5: production test specs, test firmware spec, EVT plan, compliance plan with draft DoC, `check_release.py` output. Waits for approval |
+| [09_Testing_Validation](09_Testing_Validation/) and [10_Compliance](10_Compliance/) | PT-SPEC, EVT plan, LCP-CMP-001 compliance plan, DoC drafts (not signed) |
+| [DECISIONS_PENDING.md](DECISIONS_PENDING.md) | 19 decisions of the owner, with options and cost. Open: DP-18 |
 | [P2_change_log.md](12_Documentation/P2_change_log.md) | Every finding, the change, the file and line, the evidence |
 | [05_Engineering_Calcs](05_Engineering_Calcs/) | Calculations, made by the scripts in [tools/lcplc/calc](tools/lcplc/calc/) |
 | [RE-10](99_Research_Evidence/RE-10_release_parts.md) | Data-sheet check of every part, and what is NOT VERIFIED |
 | [LCP-FW-REQ-01](05_Firmware/LCP-FW-REQ-01_Firmware_Requirements.md) | Firmware requirements that the hardware depends on |
 
-To rebuild: run the scripts in `tools/lcplc/calc/` (each writes its own Markdown file), then the generators listed below, then `python build_docs.py`, then the PDF builders and `python rfq_package.py`.
+To rebuild: run the scripts in `tools/lcplc/calc/` (each writes its own Markdown file), then the generators listed below, then `python build_docs.py`, then the PDF builders and `python rfq_package.py`. Stage 5: `python test_docs.py`, `python compliance_docs.py`, then `python check_release.py` (must end with 0 failed).
 
 ## Design package LCP-DP-001 (2026-12-16)
 

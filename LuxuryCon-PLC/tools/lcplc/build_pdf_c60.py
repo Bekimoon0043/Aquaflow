@@ -252,9 +252,9 @@ def tests():
 
 
 def compliance():
-    rows = [["Product safety", "IEC 61010-2-201 (control equipment) / IEC 61131-2", "TBD - insulation review in phase B"],
-            ["EMC", "IEC 61000-6-2 / 6-4 (industrial), IEC 61131-2 levels", "TBD"],
-            ["Market", "CE first; UL / cULus later", "TBD"], ["Materials", "RoHS, REACH; UL 94 V-0 housing", "PROPOSED"]]
+    rows = [["Product safety", "IEC 61010-2-201 (control equipment) / IEC 61131-2", "Plan in 10_Compliance/LCP-CMP-001 (Stage 5); insulation review by the certifier (owner: compliance lead)"],
+            ["EMC", "IEC 61000-6-2 / 6-4 (industrial), IEC 61131-2 levels", "Plan in LCP-CMP-001; pre-scan T-10, formal test at an accredited lab (owner: compliance lead)"],
+            ["Market", "CE first; UL / cULus later", "PROPOSED; UL after CE (owner: project owner)"], ["Materials", "RoHS, REACH; UL 94 V-0 housing", "PROPOSED"]]
     open_items = '''<ol class="note">
 <li>Housing 158 mm high (DP-14 B): new mould and front cover for the family; quote. The C60R has its outputs 5L and 6L on the top edge.</li>
 <li>F1 breaks 200 A at 250 V AC (READ): the manual must ask for a breaker of 10 A or less upstream.</li>
