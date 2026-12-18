@@ -47,7 +47,7 @@
 
 1. Contact copper only inside the contact areas of the plans. Low-voltage copper stays 6.3 mm or more away from these areas, on every layer.
 2. Outputs 1.5 mm wide (2 A), commons 2.4 mm wide (8 A), 70 um copper. 2.5 mm between tracks of one group: this is the gap between the relay's own pins. 3 mm between groups (basic insulation).
-   At the terminal pins the pitch of 5.08 mm fixes the gap: about 2.6 mm, also between two groups. The certifier must accept this; it is a property of every 5.08 mm terminal.
+   At the terminal pins the pads are 2.08 mm wide at a pitch of 5.08 mm: 3.0 mm from pad to pad, also between two groups.
 3. Where a front track crosses a rear track, the whole board thickness lies between them. No inner-layer copper of any net in the contact areas.
 4. The contact pins reach through to the front, 10 mm below the CPU board (12 mm stack, 2 mm pin). Parts on the rear of the CPU board above them may be at most 3.7 mm high.
 5. LC-C60R: 24 V, analog and port signals reach the bottom right corner only along the right edge (about 8 mm wide).

@@ -1,0 +1,52 @@
+(version 1)
+(rule "iso_1_AC1_Default"
+  (constraint clearance (min 6.3mm))
+  (condition "(A.NetClass == 'AC1' || A.NetClass == 'AC2' || A.NetClass == 'AC3') && (B.NetClass == 'Default' || B.NetClass == 'P24' || B.NetClass == 'SW' || B.NetClass == 'SUP' || B.NetClass == 'COIL' || B.NetClass == 'DI1' || B.NetClass == 'DI2' || B.NetClass == 'DI3' || B.NetClass == 'DI4' || B.NetClass == 'DI5' || B.NetClass == 'P60' || B.NetClass == 'P61' || B.NetClass == 'RL1' || B.NetClass == 'RL2' || B.NetClass == 'RL3' || B.NetClass == 'RL4' || B.NetClass == 'RL5' || B.NetClass == 'RL6')"))
+(rule "iso_2_AC1_FE"
+  (constraint clearance (min 2.98mm))
+  (condition "(A.NetClass == 'AC1' || A.NetClass == 'AC2' || A.NetClass == 'AC3') && (B.NetClass == 'FE')"))
+(rule "iso_3_RL1_Default"
+  (constraint clearance (min 6.3mm))
+  (condition "(A.NetClass == 'RL1' || A.NetClass == 'RL2' || A.NetClass == 'RL3' || A.NetClass == 'RL4' || A.NetClass == 'RL5' || A.NetClass == 'RL6') && (B.NetClass == 'Default' || B.NetClass == 'P24' || B.NetClass == 'SW' || B.NetClass == 'SUP' || B.NetClass == 'COIL' || B.NetClass == 'P60' || B.NetClass == 'P61' || B.NetClass == 'DI1' || B.NetClass == 'DI2' || B.NetClass == 'DI3' || B.NetClass == 'DI4' || B.NetClass == 'DI5')"))
+(rule "iso_4_RL1_FE"
+  (constraint clearance (min 3.0mm))
+  (condition "(A.NetClass == 'RL1' || A.NetClass == 'RL2' || A.NetClass == 'RL3' || A.NetClass == 'RL4' || A.NetClass == 'RL5' || A.NetClass == 'RL6') && (B.NetClass == 'FE')"))
+(rule "iso_5_RL1_RL2"
+  (constraint clearance (min 2.95mm))
+  (condition "(A.NetClass == 'RL1') && (B.NetClass == 'RL2' || B.NetClass == 'RL3' || B.NetClass == 'RL4' || B.NetClass == 'RL5' || B.NetClass == 'RL6')"))
+(rule "iso_6_RL2_RL3"
+  (constraint clearance (min 2.95mm))
+  (condition "(A.NetClass == 'RL2') && (B.NetClass == 'RL3' || B.NetClass == 'RL4' || B.NetClass == 'RL5' || B.NetClass == 'RL6')"))
+(rule "iso_7_RL3_RL4"
+  (constraint clearance (min 2.95mm))
+  (condition "(A.NetClass == 'RL3') && (B.NetClass == 'RL4' || B.NetClass == 'RL5' || B.NetClass == 'RL6')"))
+(rule "iso_8_RL4_RL5"
+  (constraint clearance (min 2.95mm))
+  (condition "(A.NetClass == 'RL4') && (B.NetClass == 'RL5' || B.NetClass == 'RL6')"))
+(rule "iso_9_RL5_RL6"
+  (constraint clearance (min 2.95mm))
+  (condition "(A.NetClass == 'RL5') && (B.NetClass == 'RL6')"))
+(rule "iso_10_DI1_Default"
+  (constraint clearance (min 3.5mm))
+  (condition "(A.NetClass == 'DI1' || A.NetClass == 'DI2' || A.NetClass == 'DI3' || A.NetClass == 'DI4' || A.NetClass == 'DI5') && (B.NetClass == 'Default' || B.NetClass == 'P24' || B.NetClass == 'SW' || B.NetClass == 'SUP' || B.NetClass == 'COIL' || B.NetClass == 'P60' || B.NetClass == 'P61')"))
+(rule "iso_11_DI1_DI2"
+  (constraint clearance (min 1.3mm))
+  (condition "(A.NetClass == 'DI1') && (B.NetClass == 'DI2' || B.NetClass == 'DI3' || B.NetClass == 'DI4' || B.NetClass == 'DI5')"))
+(rule "iso_12_DI2_DI3"
+  (constraint clearance (min 1.3mm))
+  (condition "(A.NetClass == 'DI2') && (B.NetClass == 'DI3' || B.NetClass == 'DI4' || B.NetClass == 'DI5')"))
+(rule "iso_13_DI3_DI4"
+  (constraint clearance (min 1.3mm))
+  (condition "(A.NetClass == 'DI3') && (B.NetClass == 'DI4' || B.NetClass == 'DI5')"))
+(rule "iso_14_DI4_DI5"
+  (constraint clearance (min 1.3mm))
+  (condition "(A.NetClass == 'DI4') && (B.NetClass == 'DI5')"))
+(rule "iso_15_P60_Default"
+  (constraint clearance (min 4.0mm))
+  (condition "(A.NetClass == 'P60' || A.NetClass == 'P61') && (B.NetClass == 'Default' || B.NetClass == 'P24' || B.NetClass == 'SW' || B.NetClass == 'SUP' || B.NetClass == 'COIL')"))
+(rule "iso_16_P60_P61"
+  (constraint clearance (min 1.3mm))
+  (condition "(A.NetClass == 'P60') && (B.NetClass == 'P61')"))
+(rule "iso_17_FE_DI1"
+  (constraint clearance (min 0.8mm))
+  (condition "(A.NetClass == 'FE') && (B.NetClass == 'DI1' || B.NetClass == 'DI2' || B.NetClass == 'DI3' || B.NetClass == 'DI4' || B.NetClass == 'DI5' || B.NetClass == 'P60' || B.NetClass == 'P61')"))

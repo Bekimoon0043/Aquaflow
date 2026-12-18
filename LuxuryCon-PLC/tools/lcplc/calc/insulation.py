@@ -60,10 +60,10 @@ if __name__ == "__main__":
         ("Relay contact copper to coil pins", "K1-K24", 250, "III", "reinforced", 2000, rc, "relay_fit.md", "3,000 V AC, 60 s", "3,000 V AC, 2 s"),
         ("Relay contact to other low-voltage parts", "Contact area to the nearest copper", 250, "III", "reinforced", 2000, lv, "relay_fit.md", "with the line above", "with the line above"),
         ("Relay group to group", "1L, 2L, ... 6L", 250, "III", "basic", 2000, 3.0, "Layout rule, plus slot", "1,500 V AC, 60 s", "1,500 V AC, 2 s"),
-        ("Digital input group to logic and to other groups", "1M-5M, M", 30, "II", "functional", 3000, 3.7, "ISO1212 body, 3.7 mm (READ); groups 4 mm or more", "500 V AC, 60 s", "500 V AC, 2 s"),
-        ("Transistor field side to logic", "X13 M, 1L+ ... 3L+ to M", 30, "II", "functional", 3000, 4.0, "Isolation gap", "500 V AC, 60 s", "500 V AC, 2 s"),
-        ("RS-485 and DMX port to logic, port to port", "X20, X21", 30, "II", "functional", 3000, 4.0, "Layout rule; ISOW1412: 5,000 V rms part", "500 V AC, 60 s", "500 V AC, 2 s"),
-        ("Ethernet", "RJ45 to logic", 30, "II", "functional", 3000, 2.0, "Layout rule under the magnetics", "1,500 V AC, 60 s", "part tested by its maker"),
+        ("Digital input group to logic", "1M-5M to M", 30, "II", "functional", 3000, 3.5, "ISO1212 land pattern, 3.6 mm between the pad rows; layout rule 3.5 mm (pcb/boards_a.py FUNC)", "500 V AC, 60 s", "500 V AC, 2 s"),
+        ("Digital input group to group", "1M, 2M, ... 5M", 30, "II", "functional", 3000, 1.3, "3.5 mm terminal: 1.4 mm pad to pad; layout rule 1.3 mm (pcb/boards_a.py GROUP)", "500 V AC, 60 s", "500 V AC, 2 s"),
+        ("Transistor field side to logic", "X13 M, 1L+ ... 3L+ to M", 30, "II", "functional", 3000, 3.5, "Layout rule 3.5 mm (pcb/boards_a.py FUNC); ISO7741F, ISO7721F bodies", "500 V AC, 60 s", "500 V AC, 2 s"),
+        ("RS-485 and DMX port to logic, port to port", "X20, X21", 30, "II", "functional", 3000, 4.0, "Layout rule 4 mm (pcb/boards_a.py PORT); ISOW1412: 5,000 V rms part", "500 V AC, 60 s", "500 V AC, 2 s"),
     ]
     tb, bad = [], 0
     for n, w, v, o, k, alt, d, src, tt, tr in B:
@@ -86,6 +86,10 @@ if __name__ == "__main__":
 ## Barriers
 
 """ + K.table(["Barrier", "Between", "Working voltage (V)", "OVC", "Insulation", "Altitude (m)", "Factor", "Clearance needed (mm)", "Creepage needed (mm)", "Design (mm)", "Where", "Result", "Type test", "Every unit"], tb) + f"""
+
+Ethernet: the barrier is the transformer inside the RJ45 jack (TMJD4012BENL). The board has no Ethernet barrier of its own: the cable side ends in the jack. The maker's insulation value of the jack was NOT VERIFIED.
+
+Digital input groups: the old plan asked for 4 mm between groups. At the 3.5 mm terminals only 1.4 mm is possible from pad to pad. For 30 V, functional insulation, 1.25 mm is enough. The layout uses 1.3 mm.
 
 ## Relay tracks: solved by the taller housing (DP-14 B)
 

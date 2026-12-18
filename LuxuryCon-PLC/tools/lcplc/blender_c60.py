@@ -94,7 +94,7 @@ def housing(x0, c, variant="R", explode=0.0, flaps=True, label=True):
     top, bot = L6.ROWS[pv]
     for key, x in top:
         plug(key, x0 + BX + x, Z1 - 4, key, c, e * 3, pv)
-    xp, zp = (142, ZB - 6) if pv == "R" else (139, Z1 - 4)
+    xp, zp = (139, ZB - 6) if pv == "R" else (139, Z1 - 4)
     box("X21 lower level", x0 + BX + xp, x0 + BX + xp + L6.plug_w("X21"), YR - 14 - e * 3, YR - 11 - e * 3, zp - 16, zp - 9, M["plug"], c)
     for key, x in bot:
         plug(key, x0 + BX + x, ZB - 6, key, c, e * 3, pv)

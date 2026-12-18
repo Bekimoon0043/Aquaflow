@@ -3,13 +3,13 @@
 | Field | Value |
 |---|---|
 | Document ID | LCP-RE-010 |
-| Version | 0.3 |
-| Date | 2026-12-17 |
+| Version | 0.4 |
+| Date | 2026-12-18 |
 | Responsible role | Hardware release engineer (AI-assisted draft, not reviewed) |
 | Status | DRAFT for engineering review |
 | Requirements | HW-121 to HW-140 |
 | Related documents | RE-08, RE-09, LCP-DP-002, LCP-DP-003, 12_Documentation/P2_change_log.md |
-| Revision history | 0.1, 2026-12-17: first issue. 0.2, 2026-12-17: Stage 1 parts (fuses, varistor, MOSFETs, DRV8844, ISO7721F, input surge parts), insulation values from TI notes. 0.3, 2026-12-17: Stage 2: Ethernet switch, remaining ICs, order codes of all parts (section 5) |
+| Revision history | 0.1, 2026-12-17: first issue. 0.2, 2026-12-17: Stage 1 parts (fuses, varistor, MOSFETs, DRV8844, ISO7721F, input surge parts), insulation values from TI notes. 0.3, 2026-12-17: Stage 2: Ethernet switch, remaining ICs, order codes of all parts (section 5). 0.4, 2026-12-18: Stage 3: board stack, land patterns, part heights (section 6) |
 
 **Labels.** READ = the maker's data sheet was opened. EXTRACT = distributor page, search result or third party. NOT VERIFIED = the maker's document could not be opened. Page numbers are PDF pages. Read on 2026-12-16 and 2026-12-17.
 
@@ -128,10 +128,47 @@ The exact order code of 155 parts was found in the parts catalogue of a PCB asse
 |---|---|---|
 | MSTBVA 2,5/ 3-G-5,08, vertical header | 1755749 | shop.shortec.com |
 | FKC 2,5/ 3-ST-5,08, push-in plug, 12 A, 320 V (III/2) | 1873061 | search result |
-| MCDNV 1,5/ 8-G1-3,5 P26THR, two-level header | 1952843 | uk.rs-online.com |
+| DMCV 1,5/ 8-G1-3,5 P20THR, two-level header (Stage 3: the design uses DMCV; the MCDNV number found earlier is a different series) | not found | type code only; DMCV data sheet 1818656 READ (section 6) |
 | DFMC 1,5, FMC 1,5 plugs, MCV 1,5 header | not found | type code only |
 
 | Clock backup candidates | Value | Source |
 |---|---|---|
 | Panasonic BR1225A | 3 V, 48 mAh, -40 to 125 degC, 12.5 x 2.5 mm, pins available | energy.panasonic.com, search result |
 | KEMET FT0H474ZF | 0.47 F, 5.5 V, -40 to 85 degC | Distributor, search result |
+
+## 6. Stage 3 additions (layout)
+
+### Board stack and impedance
+
+| Item | Value | Source | Label |
+|---|---|---|---|
+| 6-layer stack of board B | 0.035 / 3313 0.0994 / 0.0152 / core 0.55 / 0.0152 / 2116 0.1088 / 0.0152 / core 0.55 / 0.0152 / 3313 0.0994 / 0.035 mm | jlcpcb.com/impedance, "JLC06161H-3313" (read 2026-12-18) | EXTRACT (maker's web page) |
+| Dielectric constants | 3313: 4.1; 2116: 4.16; core 4.6 | same page | EXTRACT |
+| Solder mask, etch | 1.2 mil on laminate, 0.6 mil on copper, Er 3.8; track top 0.7 mil narrower | jlcpcb.com help article "User Guide to the JLCPCB Impedance Calculator", updated Nov 10, 2026 | EXTRACT |
+| Ethernet pairs | 0.14 mm track, 0.25 mm gap: 99.8 ohm differential | 05_Engineering_Calcs/impedance.md (CALC). The maker's own calculator was not run | CALC |
+
+The stack belongs to one PCB maker. Any other maker must send its own stack and impedance report for approval (RFQ). Tg 170 material was not checked against this stack.
+
+### Land patterns
+
+Every footprint of the project library `03_PCB_Design/KiCad/lib/LC_PLC.pretty` carries its source in its description; `tools/lcplc/pcb/footprints.py` makes them.
+
+| Footprint | Source | Label |
+|---|---|---|
+| VQFN-HR-12 RNX (LMR36015, LMR36006) | TI land pattern 4223969/C, LMR36015 data sheet p.48 | READ |
+| SOIC-20W DFM (ISOW1412) | TI DFM0020A, ISOW1412 data sheet p.52 | READ |
+| SOIC-8 D0008B, HV option (ISO7721F) | TI 4221445/C, ISO7721 data sheet p.35: 4.1 mm between the pad rows | READ |
+| VSONP-8 DQJ (CSD19533Q5A) | TI SLPS486A p.10 | READ |
+| IRM-30, IRM-60 (PS1) | MEAN WELL IRM-30-SPEC 2026-04-03 p.4, IRM-60-SPEC 2025-11-21 p.4 (bottom view, mirrored) | READ |
+| SRP6540, SRN5040TA | Bourns data sheets p.1 | READ |
+| APHB1608 LED | Kingbright rev V.5A p.1 | READ |
+| TMJD4012BENL RJ45 | Taoglas SPE-22-8-042-A p.5 | READ |
+| USB4235 | GCT drawing rev A, sheet 2. **The maker designs it for a 1.0 mm board; board B is 1.6 mm** | READ, open point |
+| JS102011SCQN | C&K JS series p.I-53 | READ |
+| DMCV 1,5-G1-3,5 P20THR | Phoenix data sheet 1818656 p.3 and 6 | READ |
+| MSTBVA 2,5-G-5,08 and MCV 1,5-G-3,5 | pads and body of the KiCad 9 library footprints | **NOT VERIFIED** against the maker's drawing |
+| Samtec FW / CLP (J60, J61) | KiCad 9 library 1.27 mm SMD header and socket | **NOT VERIFIED** against the Samtec land pattern |
+
+### Part heights used in the stack check
+
+From the 3D models of the KiCad 9 library, or from the maker's drawing for the project footprints (`tools/lcplc/pcb/mech.py`). These parts have no model in the installed library; 10 mm is assumed and they stand outside board B: F1, F2 (Schurter UMT 250), J63 (Micro-Fit), the VQFN drivers U53, U55-U59. **NOT VERIFIED.** The PS1 heights 24 and 29.5 mm are READ.

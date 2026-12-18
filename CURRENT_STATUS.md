@@ -1,5 +1,15 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-18 (PLC project): LC-C24 / LC-C60 release Stage 3 (PCB layout) done, waiting for the owner's approval**
+
+- **Asked:** Stage 3 of the release plan: place and route the seven boards with real footprints, isolation rules, Ethernet stack, DRC zero errors.
+- **Made:** layouts of A-C24R, A-C24T, A-C60R, A-C60T, B-C24, B60, C-LCBUS in `LuxuryCon-PLC/03_PCB_Design/KiCad/`, made by `LuxuryCon-PLC/tools/lcplc/pcb/` (own footprints, placer and grid router; `build_pcb.py <board>` in KiCad's Python). Ethernet stack and width `05_Engineering_Calcs/impedance.md`; board stack against the housing `board_stack.json` and STEP files in `export/`; layer pictures `release/stage3_layers/`; report `LuxuryCon-PLC/release/STAGE_3_REPORT.md`.
+- **Checked:** `kicad-cli pcb drc` with schematic parity: 0 errors and 0 unconnected items on all seven boards (only silkscreen warnings). Stack and housing check, relay_fit, insulation (11 of 11) and impedance checks pass.
+- **Corrected on the way:** real relay terminal pads, C60 input section arranged again, parts off the PS1 courtyard and the mounting hole, input series resistors 1.3 mm from the next group, router search limit and plane connections.
+- **Open:** input groups 1.3 mm apart (not 4 mm, enough for 30 V functional); USB-C socket made for 1.0 mm boards; DMCV plug height; Samtec and Phoenix land patterns and some part heights NOT VERIFIED; the PCB maker must confirm the 6-layer stack with Tg 170. The layout areas in the report (Ethernet, regulators, isolation gaps, mains and relay copper, STM32 decoupling and crystals, heat) need review by an experienced layout engineer.
+- **Not done:** Stages 4-6 wait for approval. No Gerber files; nothing tested.
+- `session-report.json` not written: the session was not a LUXHUB-AUTO task (rule 3).
+
 **2026-12-17 (PLC project): LC-C24 / LC-C60 release Stage 2 done, waiting for the owner's approval**
 
 - **Asked:** Stage 2 of the release plan: pin-level schematics in KiCad with checks.

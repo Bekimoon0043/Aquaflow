@@ -14,7 +14,7 @@ CL.C = C          # plug widths and title blocks from the C60 data
 Plan, plug_w = CL.Plan, CL.plug_w
 K = 3.4           # px per mm (board 171 mm wide)
 # DP-14 B: on the C60R the outputs 5L and 6L are on the top edge; X12 and X20 are at the bottom
-ROWS = {"R": ([("X10", 1), ("X11", 24), ("X14", 60.5), ("X15", 115.6)], [("X13", 1), ("X12", 113), ("X20", 142)]),
+ROWS = {"R": ([("X10", 1), ("X11", 24), ("X14", 60.5), ("X15", 115.6)], [("X13", 1), ("X12", 113), ("X20", 139)]),
         "T": ([("X10", 1), ("X11", 24), ("X14", 60.5), ("X12", 111), ("X20", 139)], [("X13", 1), ("X15", 84)])}
 DY, J_Y = CL.DY, CL.J_Y
 CONTACT60 = {"low": [(0.5, 95.2, 109.1, 153.5), (0.5, 95.2, 156.4, 123.1)], "up": [(97.4, 20.3, 170.5, 37.6), (110, 0.5, 170.5, 20.3)]}   # contact copper only here

@@ -1,1 +1,4 @@
 (version 1)
+(rule "pair_to_pour"
+  (constraint clearance (min 0.4mm))
+  (condition "A.NetClass == 'ETH' && B.Type == 'Zone'"))

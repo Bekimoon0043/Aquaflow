@@ -1,0 +1,28 @@
+(version 1)
+(rule "iso_1_DI1_Default"
+  (constraint clearance (min 3.5mm))
+  (condition "(A.NetClass == 'DI1' || A.NetClass == 'DI2' || A.NetClass == 'DI3' || A.NetClass == 'DI4' || A.NetClass == 'DI5') && (B.NetClass == 'Default' || B.NetClass == 'P24' || B.NetClass == 'SW' || B.NetClass == 'SUP' || B.NetClass == 'COIL' || B.NetClass == 'P60' || B.NetClass == 'P61' || B.NetClass == 'VL' || B.NetClass == 'OUT' || B.NetClass == 'FSW' || B.NetClass == 'FSUP' || B.NetClass == 'FLD')"))
+(rule "iso_2_DI1_DI2"
+  (constraint clearance (min 1.3mm))
+  (condition "(A.NetClass == 'DI1') && (B.NetClass == 'DI2' || B.NetClass == 'DI3' || B.NetClass == 'DI4' || B.NetClass == 'DI5')"))
+(rule "iso_3_DI2_DI3"
+  (constraint clearance (min 1.3mm))
+  (condition "(A.NetClass == 'DI2') && (B.NetClass == 'DI3' || B.NetClass == 'DI4' || B.NetClass == 'DI5')"))
+(rule "iso_4_DI3_DI4"
+  (constraint clearance (min 1.3mm))
+  (condition "(A.NetClass == 'DI3') && (B.NetClass == 'DI4' || B.NetClass == 'DI5')"))
+(rule "iso_5_DI4_DI5"
+  (constraint clearance (min 1.3mm))
+  (condition "(A.NetClass == 'DI4') && (B.NetClass == 'DI5')"))
+(rule "iso_6_P60_Default"
+  (constraint clearance (min 4.0mm))
+  (condition "(A.NetClass == 'P60' || A.NetClass == 'P61') && (B.NetClass == 'Default' || B.NetClass == 'P24' || B.NetClass == 'SW' || B.NetClass == 'SUP' || B.NetClass == 'COIL' || B.NetClass == 'VL' || B.NetClass == 'OUT' || B.NetClass == 'FSW' || B.NetClass == 'FSUP' || B.NetClass == 'FLD')"))
+(rule "iso_7_P60_P61"
+  (constraint clearance (min 1.3mm))
+  (condition "(A.NetClass == 'P60') && (B.NetClass == 'P61')"))
+(rule "iso_8_VL_Default"
+  (constraint clearance (min 3.5mm))
+  (condition "(A.NetClass == 'VL' || A.NetClass == 'OUT' || A.NetClass == 'FSW' || A.NetClass == 'FSUP' || A.NetClass == 'FLD') && (B.NetClass == 'Default' || B.NetClass == 'P24' || B.NetClass == 'SW' || B.NetClass == 'SUP' || B.NetClass == 'COIL')"))
+(rule "iso_9_FE_DI1"
+  (constraint clearance (min 0.8mm))
+  (condition "(A.NetClass == 'FE') && (B.NetClass == 'DI1' || B.NetClass == 'DI2' || B.NetClass == 'DI3' || B.NetClass == 'DI4' || B.NetClass == 'DI5' || B.NetClass == 'P60' || B.NetClass == 'P61' || B.NetClass == 'VL' || B.NetClass == 'OUT' || B.NetClass == 'FSW' || B.NetClass == 'FSUP' || B.NetClass == 'FLD')"))

@@ -1,0 +1,118 @@
+** Drc report for A-C60T.kicad_pcb **
+** Created on 2026-12-18T13:30:11+0300 **
+** Report includes: Errors, Warnings, Exclusions **
+
+** Found 28 DRC violations **
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(50.0000 mm, 50.0000 mm): Segment on Edge.Cuts
+    @(133.3000 mm, 50.2000 mm): Reference field of X14
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(50.0000 mm, 50.0000 mm): Segment on Edge.Cuts
+    @(91.5500 mm, 50.2000 mm): Reference field of X11
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(50.0000 mm, 50.0000 mm): Segment on Edge.Cuts
+    @(197.8000 mm, 50.2000 mm): Reference field of X20
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(149.1000 mm, 83.5000 mm): Reference field of Q82
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(180.6000 mm, 68.3000 mm): Reference field of D81
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(157.3000 mm, 76.3000 mm): Reference field of D89
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(58.4000 mm, 71.3000 mm): Reference field of U4
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(97.8000 mm, 97.1000 mm): Reference field of U7
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; warning
+    @(94.2250 mm, 80.6000 mm): Reference field of U305
+    @(94.0250 mm, 82.6000 mm): Segment of U304 on F.Silkscreen
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; warning
+    @(76.1600 mm, 69.4400 mm): Segment of D300 on F.Silkscreen
+    @(76.7000 mm, 70.2000 mm): Reference field of D301
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; warning
+    @(81.2000 mm, 70.2000 mm): Reference field of D302
+    @(80.6600 mm, 69.4400 mm): Segment of D301 on F.Silkscreen
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; warning
+    @(78.8250 mm, 80.6000 mm): Reference field of U301
+    @(78.6250 mm, 82.6000 mm): Segment of U300 on F.Silkscreen
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; warning
+    @(124.8250 mm, 82.6000 mm): Segment of U312 on F.Silkscreen
+    @(125.0250 mm, 80.6000 mm): Reference field of U313
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; warning
+    @(109.4250 mm, 82.6000 mm): Segment of U308 on F.Silkscreen
+    @(109.6250 mm, 80.6000 mm): Reference field of U309
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; warning
+    @(169.7500 mm, 71.6100 mm): Segment of Q80 on F.Silkscreen
+    @(174.0000 mm, 71.3000 mm): Reference field of Q81
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; warning
+    @(174.0000 mm, 71.3000 mm): Reference field of Q81
+    @(173.5100 mm, 71.6100 mm): Segment of Q80 on F.Silkscreen
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; warning
+    @(208.8300 mm, 59.4600 mm): Segment of S3 on F.Silkscreen
+    @(209.2700 mm, 56.7000 mm): Reference field of S2
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; warning
+    @(180.3900 mm, 71.1613 mm): Segment of C41 on F.Silkscreen
+    @(180.6000 mm, 68.3000 mm): Reference field of D81
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; warning
+    @(154.2600 mm, 69.2600 mm): Segment of D86 on F.Silkscreen
+    @(154.9000 mm, 69.7000 mm): Reference field of D88
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; warning
+    @(154.2600 mm, 68.2600 mm): Segment of D86 on F.Silkscreen
+    @(154.9000 mm, 69.7000 mm): Reference field of D88
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; warning
+    @(165.0500 mm, 69.8100 mm): Segment of D84 on B.Silkscreen
+    @(165.2000 mm, 68.1000 mm): Reference field of D80
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; warning
+    @(176.6600 mm, 111.0500 mm): Segment of D36 on B.Silkscreen
+    @(176.3000 mm, 110.5000 mm): Reference field of U2
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; warning
+    @(176.3000 mm, 110.5000 mm): Reference field of U2
+    @(176.6600 mm, 111.0500 mm): Segment of D36 on B.Silkscreen
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; warning
+    @(94.9750 mm, 75.0000 mm): Segment of U307 on B.Silkscreen
+    @(94.7750 mm, 73.0000 mm): Reference field of U306
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; warning
+    @(125.5750 mm, 73.0000 mm): Reference field of U314
+    @(125.7750 mm, 75.0000 mm): Segment of U315 on B.Silkscreen
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; warning
+    @(110.3750 mm, 75.0000 mm): Segment of U311 on B.Silkscreen
+    @(110.1750 mm, 73.0000 mm): Reference field of U310
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; warning
+    @(79.3750 mm, 73.0000 mm): Reference field of U302
+    @(79.5750 mm, 75.0000 mm): Segment of U303 on B.Silkscreen
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; warning
+    @(58.2406 mm, 71.4100 mm): Segment of C6 on B.Silkscreen
+    @(58.4000 mm, 71.3000 mm): Reference field of U4
+
+** Found 0 unconnected pads **
+
+** Found 0 Footprint errors **
+
+** End of Report **

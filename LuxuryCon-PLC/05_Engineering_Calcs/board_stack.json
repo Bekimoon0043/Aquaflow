@@ -1,0 +1,194 @@
+[
+ [
+  "A-C24R",
+  "B-C24",
+  "J60 and J61 of both boards in line",
+  "0.00 / 0.00 mm off",
+  "0",
+  true
+ ],
+ [
+  "A-C24R",
+  "B-C24",
+  "Highest part of board A under board B",
+  "4.0 mm (L2)",
+  "8 mm or less",
+  true
+ ],
+ [
+  "A-C24R",
+  "B-C24",
+  "Smallest space between a part of A and a part or pin of B",
+  "6.5 mm (L1 / U10)",
+  "0.5 mm or more",
+  true
+ ],
+ [
+  "A-C24R",
+  "B-C24",
+  "Highest part on the front of board B",
+  "17.0 mm (X2)",
+  "17.4 mm to the housing front",
+  true
+ ],
+ [
+  "A-C24R",
+  "B-C24",
+  "Highest part on the front of board A beside board B",
+  "12.0 mm",
+  "28.5 mm",
+  true
+ ],
+ [
+  "A-C24R",
+  "B-C24",
+  "Deepest part on the rear of board A",
+  "25.0 mm (C11)",
+  "45 mm or less",
+  true
+ ],
+ [
+  "A-C24T",
+  "B-C24",
+  "J60 and J61 of both boards in line",
+  "0.00 / 0.00 mm off",
+  "0",
+  true
+ ],
+ [
+  "A-C24T",
+  "B-C24",
+  "Highest part of board A under board B",
+  "4.0 mm (L2)",
+  "8 mm or less",
+  true
+ ],
+ [
+  "A-C24T",
+  "B-C24",
+  "Smallest space between a part of A and a part or pin of B",
+  "6.0 mm (L2 / X2)",
+  "0.5 mm or more",
+  true
+ ],
+ [
+  "A-C24T",
+  "B-C24",
+  "Highest part on the front of board B",
+  "17.0 mm (X2)",
+  "17.4 mm to the housing front",
+  true
+ ],
+ [
+  "A-C24T",
+  "B-C24",
+  "Highest part on the front of board A beside board B",
+  "12.0 mm",
+  "28.5 mm",
+  true
+ ],
+ [
+  "A-C24T",
+  "B-C24",
+  "Deepest part on the rear of board A",
+  "25.0 mm (C11)",
+  "45 mm or less",
+  true
+ ],
+ [
+  "A-C60R",
+  "B60",
+  "J60 and J61 of both boards in line",
+  "0.00 / 0.00 mm off",
+  "0",
+  true
+ ],
+ [
+  "A-C60R",
+  "B60",
+  "Highest part of board A under board B",
+  "4.0 mm (L2)",
+  "8 mm or less",
+  true
+ ],
+ [
+  "A-C60R",
+  "B60",
+  "Smallest space between a part of A and a part or pin of B",
+  "6.8 mm (PS1 / X51)",
+  "0.5 mm or more",
+  true
+ ],
+ [
+  "A-C60R",
+  "B60",
+  "Highest part on the front of board B",
+  "17.0 mm (X2)",
+  "17.4 mm to the housing front",
+  true
+ ],
+ [
+  "A-C60R",
+  "B60",
+  "Highest part on the front of board A beside board B",
+  "12.0 mm",
+  "28.5 mm",
+  true
+ ],
+ [
+  "A-C60R",
+  "B60",
+  "Deepest part on the rear of board A",
+  "29.5 mm (PS1)",
+  "45 mm or less",
+  true
+ ],
+ [
+  "A-C60T",
+  "B60",
+  "J60 and J61 of both boards in line",
+  "0.00 / 0.00 mm off",
+  "0",
+  true
+ ],
+ [
+  "A-C60T",
+  "B60",
+  "Highest part of board A under board B",
+  "4.0 mm (L2)",
+  "8 mm or less",
+  true
+ ],
+ [
+  "A-C60T",
+  "B60",
+  "Smallest space between a part of A and a part or pin of B",
+  "6.2 mm (L2 / U13)",
+  "0.5 mm or more",
+  true
+ ],
+ [
+  "A-C60T",
+  "B60",
+  "Highest part on the front of board B",
+  "17.0 mm (X2)",
+  "17.4 mm to the housing front",
+  true
+ ],
+ [
+  "A-C60T",
+  "B60",
+  "Highest part on the front of board A beside board B",
+  "12.0 mm",
+  "28.5 mm",
+  true
+ ],
+ [
+  "A-C60T",
+  "B60",
+  "Deepest part on the rear of board A",
+  "25.0 mm (C11)",
+  "45 mm or less",
+  true
+ ]
+]

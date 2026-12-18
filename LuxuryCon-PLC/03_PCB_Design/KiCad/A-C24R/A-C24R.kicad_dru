@@ -1,0 +1,34 @@
+(version 1)
+(rule "iso_1_AC1_Default"
+  (constraint clearance (min 6.3mm))
+  (condition "(A.NetClass == 'AC1' || A.NetClass == 'AC2' || A.NetClass == 'AC3') && (B.NetClass == 'Default' || B.NetClass == 'P24' || B.NetClass == 'SW' || B.NetClass == 'SUP' || B.NetClass == 'COIL' || B.NetClass == 'DI1' || B.NetClass == 'DI2' || B.NetClass == 'P60' || B.NetClass == 'P61' || B.NetClass == 'RL1' || B.NetClass == 'RL2' || B.NetClass == 'RL3')"))
+(rule "iso_2_AC1_FE"
+  (constraint clearance (min 2.98mm))
+  (condition "(A.NetClass == 'AC1' || A.NetClass == 'AC2' || A.NetClass == 'AC3') && (B.NetClass == 'FE')"))
+(rule "iso_3_RL1_Default"
+  (constraint clearance (min 6.3mm))
+  (condition "(A.NetClass == 'RL1' || A.NetClass == 'RL2' || A.NetClass == 'RL3') && (B.NetClass == 'Default' || B.NetClass == 'P24' || B.NetClass == 'SW' || B.NetClass == 'SUP' || B.NetClass == 'COIL' || B.NetClass == 'P60' || B.NetClass == 'P61' || B.NetClass == 'DI1' || B.NetClass == 'DI2')"))
+(rule "iso_4_RL1_FE"
+  (constraint clearance (min 3.0mm))
+  (condition "(A.NetClass == 'RL1' || A.NetClass == 'RL2' || A.NetClass == 'RL3') && (B.NetClass == 'FE')"))
+(rule "iso_5_RL1_RL2"
+  (constraint clearance (min 2.95mm))
+  (condition "(A.NetClass == 'RL1') && (B.NetClass == 'RL2' || B.NetClass == 'RL3')"))
+(rule "iso_6_RL2_RL3"
+  (constraint clearance (min 2.95mm))
+  (condition "(A.NetClass == 'RL2') && (B.NetClass == 'RL3')"))
+(rule "iso_7_DI1_Default"
+  (constraint clearance (min 3.5mm))
+  (condition "(A.NetClass == 'DI1' || A.NetClass == 'DI2') && (B.NetClass == 'Default' || B.NetClass == 'P24' || B.NetClass == 'SW' || B.NetClass == 'SUP' || B.NetClass == 'COIL' || B.NetClass == 'P60' || B.NetClass == 'P61')"))
+(rule "iso_8_DI1_DI2"
+  (constraint clearance (min 1.3mm))
+  (condition "(A.NetClass == 'DI1') && (B.NetClass == 'DI2')"))
+(rule "iso_9_P60_Default"
+  (constraint clearance (min 4.0mm))
+  (condition "(A.NetClass == 'P60' || A.NetClass == 'P61') && (B.NetClass == 'Default' || B.NetClass == 'P24' || B.NetClass == 'SW' || B.NetClass == 'SUP' || B.NetClass == 'COIL')"))
+(rule "iso_10_P60_P61"
+  (constraint clearance (min 1.3mm))
+  (condition "(A.NetClass == 'P60') && (B.NetClass == 'P61')"))
+(rule "iso_11_FE_DI1"
+  (constraint clearance (min 0.8mm))
+  (condition "(A.NetClass == 'FE') && (B.NetClass == 'DI1' || B.NetClass == 'DI2' || B.NetClass == 'P60' || B.NetClass == 'P61')"))

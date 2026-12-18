@@ -23,6 +23,7 @@ P60 = C6.board_a("C60R"), C6.board_b60()
 # Finder 34.51, S34EN p.3 (READ): distances from the contact end of the 28 mm body, all pins in one line 1.3 mm from one long side
 PINS = {"14": 1.9, "11": 6.9, "12": 11.9, "A1": 23.15, "A2": 26.9}
 R_PAD = {"14": 1.25, "11": 1.25, "12": 1.25, "A1": 1.0, "A2": 1.0}      # pad radius, PROPOSED
+POLE = (1.04, 0.76)      # terminal pad 2.08 x 3.6 mm oval (KiCad library footprint of the MSTBVA header): radius, half length of the straight part
 OFF_X = 1.3
 MAINS = ("X10", "RV1", "F1", "PS1", "AC/N", "AC/L")
 
@@ -89,11 +90,16 @@ def case(name, plan, cpu, terms, heads, up, groups, areas, route=True):
         key = ("X13", "X15")[i]
         cs = [c for c in g if pin[c][0] == key]
         ks = [k for c in cs for k in g[c]]
-        pads = [(nm, "pole", x, y, 1.25) for nm, (kk, x, y) in pin.items() if kk == key]
+        grp = {**{c: c for c in cs}, **{q_of[k]: of[k] for k in ks}}
+        pole = {nm: (x, y) for nm, (kk, x, y) in pin.items() if kk == key}
+        pads = [(nm, grp.get(nm, "pole"), x, y + dy, POLE[0]) for nm, (x, y) in pole.items() for dy in (-POLE[1], -POLE[1] / 2, 0, POLE[1] / 2, POLE[1])]
         nets = []
         for c in cs:
             pads += [(c, c, *rl[k]["11"], 1.25) for k in g[c]] + [(q_of[k], c, *rl[k]["14"], 1.25) for k in g[c]] + [(f"NC{k}", c, *rl[k]["12"], 1.25) for k in g[c]]
-            nets.append((c, c, [rl[k]["11"] for k in g[c]] + [pin[c][1:]], RR.W_COM))
+            x, y = pole[c]         # the wide track of the common ends 0.25 mm off the pin middle, away from the pin of the next group
+            near = {s: next((grp.get(nm) for nm, (a, _) in pole.items() if abs(a - x - s * 5.08) < 0.1), None) for s in (-1, 1)}
+            x += 0.25 * ((near[-1] not in (c, None)) - (near[1] not in (c, None)))
+            nets.append((c, c, [rl[k]["11"] for k in g[c]] + [(x, y)], RR.W_COM))
         nets += [(q_of[k], of[k], [rl[k]["14"], pin[q_of[k]][1:]], RR.W_OUT) for k in ks]
         rt = RR.Router(part, pads, *rl[ks[0]]["11"], [(x, y, 3.0) for x, y in plan.holes])
         r["bad"] += rt.solve(nets)
@@ -160,7 +166,7 @@ if __name__ == "__main__":
 
 1. Contact copper only inside the contact areas of the plans. Low-voltage copper stays {need:.1f} mm or more away from these areas, on every layer.
 2. Outputs {RR.W_OUT:g} mm wide (2 A), commons {RR.W_COM:g} mm wide (8 A), 70 um copper. {RR.GAP_OWN:g} mm between tracks of one group: this is the gap between the relay's own pins. {RR.GAP_GRP:g} mm between groups (basic insulation).
-   At the terminal pins the pitch of 5.08 mm fixes the gap: about 2.6 mm, also between two groups. The certifier must accept this; it is a property of every 5.08 mm terminal.
+   At the terminal pins the pads are 2.08 mm wide at a pitch of 5.08 mm: 3.0 mm from pad to pad, also between two groups.
 3. Where a front track crosses a rear track, the whole board thickness lies between them. No inner-layer copper of any net in the contact areas.
 4. The contact pins reach through to the front, {12 - 2:.0f} mm below the CPU board (12 mm stack, 2 mm pin). Parts on the rear of the CPU board above them may be at most {10 - need:.1f} mm high.
 5. LC-C60R: 24 V, analog and port signals reach the bottom right corner only along the right edge (about 8 mm wide).

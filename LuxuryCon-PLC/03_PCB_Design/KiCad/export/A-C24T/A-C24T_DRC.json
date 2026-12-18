@@ -1,0 +1,794 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-18T13:29:22+0300",
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "9.0.9",
+    "schematic_parity": [],
+    "source": "A-C24T.kicad_pcb",
+    "unconnected_items": [],
+    "violations": [
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 50.0,
+                        "y": 50.0
+                    },
+                    "uuid": "cf52fd9d-b0fc-406e-b09d-c5f44ea99202"
+                },
+                {
+                    "description": "Reference field of X11",
+                    "pos": {
+                        "x": 95.8,
+                        "y": 50.2
+                    },
+                    "uuid": "0bd4f720-da09-4896-aaa4-8a5dbe407c04"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "PCB text 'LC-C24T-A  REV P2  PROTOTYPE' on B.Silkscreen",
+                    "pos": {
+                        "x": 138.0,
+                        "y": 175.0
+                    },
+                    "uuid": "543fff21-83ad-421e-bf23-c8b52d43f00b"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Reference field of D86",
+                    "pos": {
+                        "x": 124.1,
+                        "y": 63.9
+                    },
+                    "uuid": "9550d284-9b46-4177-8c34-1f19100db631"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Reference field of U7",
+                    "pos": {
+                        "x": 98.4,
+                        "y": 108.9
+                    },
+                    "uuid": "37862dc2-1bc1-4846-8619-e714824bc74f"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Reference field of D88",
+                    "pos": {
+                        "x": 125.7,
+                        "y": 68.1
+                    },
+                    "uuid": "65e56414-e246-4ba1-9e70-7a6b1571e389"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Reference field of D89",
+                    "pos": {
+                        "x": 123.7,
+                        "y": 77.9
+                    },
+                    "uuid": "9334be0e-2f80-445a-bbe5-a7abe74c0184"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Reference field of U56",
+                    "pos": {
+                        "x": 102.17,
+                        "y": 177.5
+                    },
+                    "uuid": "f7ca2eaa-4e3e-4934-813e-f49ab4714d54"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Reference field of D301",
+                    "pos": {
+                        "x": 79.9,
+                        "y": 71.7
+                    },
+                    "uuid": "91d771e9-3f2b-4ced-b85b-7cc8c0445102"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Reference field of U4",
+                    "pos": {
+                        "x": 58.4,
+                        "y": 71.3
+                    },
+                    "uuid": "a0648b1a-41e2-4faf-b551-11090acde969"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Reference field of Q82",
+                    "pos": {
+                        "x": 91.1,
+                        "y": 99.9
+                    },
+                    "uuid": "7d811e20-9e75-4196-8e87-79d61f2e65b1"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Reference field of Q83",
+                    "pos": {
+                        "x": 89.7,
+                        "y": 95.9
+                    },
+                    "uuid": "6072d870-aa6c-408f-be66-a7815eb51039"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Reference field of U81",
+                    "pos": {
+                        "x": 119.7,
+                        "y": 83.7
+                    },
+                    "uuid": "7fb56c39-f7ef-41ca-9f53-7158f673b7f1"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Reference field of D302",
+                    "pos": {
+                        "x": 85.7,
+                        "y": 71.7
+                    },
+                    "uuid": "6d1adfb2-f2a8-4abf-9c1c-69a4946ada95"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Segment of R46 on F.Silkscreen",
+                    "pos": {
+                        "x": 98.462742,
+                        "y": 108.7775
+                    },
+                    "uuid": "374a563a-73ae-4c4e-98bf-60b214b40766"
+                },
+                {
+                    "description": "Reference field of U7",
+                    "pos": {
+                        "x": 98.4,
+                        "y": 108.9
+                    },
+                    "uuid": "37862dc2-1bc1-4846-8619-e714824bc74f"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Segment of S2 on F.Silkscreen",
+                    "pos": {
+                        "x": 145.83,
+                        "y": 200.06
+                    },
+                    "uuid": "48ed08c4-baf7-45af-b8aa-22498b04d127"
+                },
+                {
+                    "description": "Reference field of S3",
+                    "pos": {
+                        "x": 146.27,
+                        "y": 197.3
+                    },
+                    "uuid": "cfc23c8b-3a8f-4c6b-b85a-3add5e66ce3b"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Segment of R531 on F.Silkscreen",
+                    "pos": {
+                        "x": 102.4225,
+                        "y": 177.062742
+                    },
+                    "uuid": "a562d3de-f00b-4d4e-a52f-1515cdf29145"
+                },
+                {
+                    "description": "Reference field of U56",
+                    "pos": {
+                        "x": 102.17,
+                        "y": 177.5
+                    },
+                    "uuid": "f7ca2eaa-4e3e-4934-813e-f49ab4714d54"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Segment of U33 on F.Silkscreen",
+                    "pos": {
+                        "x": 101.125,
+                        "y": 77.4
+                    },
+                    "uuid": "baa68040-0dfe-4f74-8039-5f9c87210a03"
+                },
+                {
+                    "description": "Reference field of U34",
+                    "pos": {
+                        "x": 100.725,
+                        "y": 75.4
+                    },
+                    "uuid": "e886d532-ebff-46e9-a2e3-e7c8c4184a00"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Segment of U33 on F.Silkscreen",
+                    "pos": {
+                        "x": 101.125,
+                        "y": 77.4
+                    },
+                    "uuid": "baa68040-0dfe-4f74-8039-5f9c87210a03"
+                },
+                {
+                    "description": "Polygon of U34 on F.Silkscreen",
+                    "pos": {
+                        "x": 101.525,
+                        "y": 77.75
+                    },
+                    "uuid": "c3aaf48c-0619-48e2-815b-fa42f15aef89"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Reference field of U32",
+                    "pos": {
+                        "x": 85.525,
+                        "y": 75.4
+                    },
+                    "uuid": "4eb9fdb3-f286-486e-a63a-d20f97c95ee0"
+                },
+                {
+                    "description": "Segment of U31 on F.Silkscreen",
+                    "pos": {
+                        "x": 85.925,
+                        "y": 77.4
+                    },
+                    "uuid": "fd64e1c9-da02-4775-8c86-092f0005b8d6"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Polygon of U32 on F.Silkscreen",
+                    "pos": {
+                        "x": 86.325,
+                        "y": 77.75
+                    },
+                    "uuid": "808dacc6-e0b1-4880-a980-9acd74d2a282"
+                },
+                {
+                    "description": "Segment of U31 on F.Silkscreen",
+                    "pos": {
+                        "x": 85.925,
+                        "y": 77.4
+                    },
+                    "uuid": "fd64e1c9-da02-4775-8c86-092f0005b8d6"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Segment of U35 on F.Silkscreen",
+                    "pos": {
+                        "x": 112.725,
+                        "y": 77.4
+                    },
+                    "uuid": "156cbcf9-4a04-495a-ad64-0b309688540c"
+                },
+                {
+                    "description": "Reference field of U36",
+                    "pos": {
+                        "x": 112.325,
+                        "y": 75.4
+                    },
+                    "uuid": "4a3b4ded-2818-49ba-8c17-e5c9e68a2579"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Segment of U35 on F.Silkscreen",
+                    "pos": {
+                        "x": 112.725,
+                        "y": 77.4
+                    },
+                    "uuid": "156cbcf9-4a04-495a-ad64-0b309688540c"
+                },
+                {
+                    "description": "Polygon of U36 on F.Silkscreen",
+                    "pos": {
+                        "x": 113.125,
+                        "y": 77.75
+                    },
+                    "uuid": "af0a187d-2cfb-4197-bf07-d1c4700bd628"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Reference field of D89",
+                    "pos": {
+                        "x": 123.7,
+                        "y": 77.9
+                    },
+                    "uuid": "9334be0e-2f80-445a-bbe5-a7abe74c0184"
+                },
+                {
+                    "description": "Segment of R830 on F.Silkscreen",
+                    "pos": {
+                        "x": 122.862742,
+                        "y": 77.7775
+                    },
+                    "uuid": "cf9f3a90-13df-4218-89fb-96fdd9be67e5"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Segment of U34 on F.Silkscreen",
+                    "pos": {
+                        "x": 106.925,
+                        "y": 77.4
+                    },
+                    "uuid": "24997c93-bcd3-44e2-9dd9-b3b6299604d4"
+                },
+                {
+                    "description": "Reference field of U35",
+                    "pos": {
+                        "x": 106.525,
+                        "y": 75.4
+                    },
+                    "uuid": "7655fa2c-36ab-47c1-a619-eba8dc82d1ae"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Segment of U34 on F.Silkscreen",
+                    "pos": {
+                        "x": 106.925,
+                        "y": 77.4
+                    },
+                    "uuid": "24997c93-bcd3-44e2-9dd9-b3b6299604d4"
+                },
+                {
+                    "description": "Polygon of U35 on F.Silkscreen",
+                    "pos": {
+                        "x": 107.325,
+                        "y": 77.75
+                    },
+                    "uuid": "31bc8f69-a390-4852-9810-d9be7560b1ca"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Reference field of U31",
+                    "pos": {
+                        "x": 79.725,
+                        "y": 75.4
+                    },
+                    "uuid": "053c7046-1f9d-43c0-9412-2b6c32fce344"
+                },
+                {
+                    "description": "Segment of U30 on F.Silkscreen",
+                    "pos": {
+                        "x": 80.125,
+                        "y": 77.4
+                    },
+                    "uuid": "1c1aeb44-f069-45b1-8d7a-7899d27ffb86"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Polygon of U31 on F.Silkscreen",
+                    "pos": {
+                        "x": 80.525,
+                        "y": 77.75
+                    },
+                    "uuid": "08730e7b-87fe-4ece-999c-79a5bfe666e3"
+                },
+                {
+                    "description": "Segment of U30 on F.Silkscreen",
+                    "pos": {
+                        "x": 80.125,
+                        "y": 77.4
+                    },
+                    "uuid": "1c1aeb44-f069-45b1-8d7a-7899d27ffb86"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Reference field of D88",
+                    "pos": {
+                        "x": 125.7,
+                        "y": 68.1
+                    },
+                    "uuid": "65e56414-e246-4ba1-9e70-7a6b1571e389"
+                },
+                {
+                    "description": "Segment of D86 on F.Silkscreen",
+                    "pos": {
+                        "x": 124.86,
+                        "y": 66.86
+                    },
+                    "uuid": "ab73e401-38c8-4b04-9a99-5ecbdd77b83b"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Segment of D86 on F.Silkscreen",
+                    "pos": {
+                        "x": 124.86,
+                        "y": 67.86
+                    },
+                    "uuid": "1b6c3adf-17d0-40a5-a636-6727b4986adc"
+                },
+                {
+                    "description": "Reference field of D88",
+                    "pos": {
+                        "x": 125.7,
+                        "y": 68.1
+                    },
+                    "uuid": "65e56414-e246-4ba1-9e70-7a6b1571e389"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "PCB text 'LC-C24T-A  REV P2  PROTOTYPE' on B.Silkscreen",
+                    "pos": {
+                        "x": 138.0,
+                        "y": 175.0
+                    },
+                    "uuid": "543fff21-83ad-421e-bf23-c8b52d43f00b"
+                },
+                {
+                    "description": "Circle of TP55 on B.Silkscreen",
+                    "pos": {
+                        "x": 143.201,
+                        "y": 175.8
+                    },
+                    "uuid": "79b8a48c-96ac-4a88-bb1c-f3703ac2d43c"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "PCB text 'LC-C24T-A  REV P2  PROTOTYPE' on B.Silkscreen",
+                    "pos": {
+                        "x": 138.0,
+                        "y": 175.0
+                    },
+                    "uuid": "543fff21-83ad-421e-bf23-c8b52d43f00b"
+                },
+                {
+                    "description": "Circle of TP52 on B.Silkscreen",
+                    "pos": {
+                        "x": 133.800999,
+                        "y": 175.2
+                    },
+                    "uuid": "ecc468dc-107b-408a-b69c-6d2c24cc45e9"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Segment of R823 on B.Silkscreen",
+                    "pos": {
+                        "x": 91.137258,
+                        "y": 99.7775
+                    },
+                    "uuid": "33e24b2a-ec54-4823-8e2e-68766677ada7"
+                },
+                {
+                    "description": "Reference field of Q82",
+                    "pos": {
+                        "x": 91.1,
+                        "y": 99.9
+                    },
+                    "uuid": "7d811e20-9e75-4196-8e87-79d61f2e65b1"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Segment of D96 on B.Silkscreen",
+                    "pos": {
+                        "x": 109.55,
+                        "y": 187.41
+                    },
+                    "uuid": "b063797c-c91e-4d2b-b397-37ed76085368"
+                },
+                {
+                    "description": "Reference field of U57",
+                    "pos": {
+                        "x": 109.4,
+                        "y": 185.0
+                    },
+                    "uuid": "f6bfc41c-97e3-4037-881e-1c0dedf551be"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Segment of R303 on B.Silkscreen",
+                    "pos": {
+                        "x": 79.8225,
+                        "y": 71.462742
+                    },
+                    "uuid": "202a1a73-900a-4323-bb4b-8ba6f7674da6"
+                },
+                {
+                    "description": "Reference field of D301",
+                    "pos": {
+                        "x": 79.9,
+                        "y": 71.7
+                    },
+                    "uuid": "91d771e9-3f2b-4ced-b85b-7cc8c0445102"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Segment of D81 on B.Silkscreen",
+                    "pos": {
+                        "x": 126.65,
+                        "y": 79.61
+                    },
+                    "uuid": "883615ec-cd85-4aa9-b9fb-a9a0964c18af"
+                },
+                {
+                    "description": "Reference field of D87",
+                    "pos": {
+                        "x": 126.9,
+                        "y": 74.5
+                    },
+                    "uuid": "8b30fe1d-af04-4b59-a995-b720e0bcb3a0"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Segment of C6 on B.Silkscreen",
+                    "pos": {
+                        "x": 58.24058,
+                        "y": 71.41
+                    },
+                    "uuid": "739d508d-8f3d-4e5f-b2fc-5064f56c3188"
+                },
+                {
+                    "description": "Reference field of U4",
+                    "pos": {
+                        "x": 58.4,
+                        "y": 71.3
+                    },
+                    "uuid": "a0648b1a-41e2-4faf-b551-11090acde969"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Reference field of D302",
+                    "pos": {
+                        "x": 85.7,
+                        "y": 71.7
+                    },
+                    "uuid": "6d1adfb2-f2a8-4abf-9c1c-69a4946ada95"
+                },
+                {
+                    "description": "Segment of R307 on B.Silkscreen",
+                    "pos": {
+                        "x": 85.6225,
+                        "y": 71.462742
+                    },
+                    "uuid": "ed048ebe-76db-488e-99f5-088119b01a58"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Reference field of Q83",
+                    "pos": {
+                        "x": 89.7,
+                        "y": 95.9
+                    },
+                    "uuid": "6072d870-aa6c-408f-be66-a7815eb51039"
+                },
+                {
+                    "description": "Segment of Q82 on B.Silkscreen",
+                    "pos": {
+                        "x": 91.86,
+                        "y": 95.94
+                    },
+                    "uuid": "ea10a0f1-7df6-445c-811a-04ef3594e4b5"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        }
+    ]
+}

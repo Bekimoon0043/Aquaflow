@@ -312,7 +312,7 @@ def board_b():
         "  to the rear against P1. Deeper terminal headers on board A (16 mm to the recess face).",
         "RJ45 termination (inside the jack) and shield path to FE via board A (J60 pins).",
         "U10 decoupling per ST AN; VDDA ferrite; crystals close, guard ring.",
-        "LED field matches the light-pipe grid of the front cover (3.5 mm pitch).",
+        "LED field matches the light-pipe grid of the front cover (4.0 mm pitch, as in the housing model; Stage 3).",
         "Only X1, X50, S1, LEDs, X30, X51 are user-accessible; J50 closed by the label.",
         "Option board envelope: 38 x 26 x 10 mm, keyed, no mains.",
     ]

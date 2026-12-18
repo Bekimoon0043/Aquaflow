@@ -1,7 +1,7 @@
 {
     "$schema": "https://schemas.kicad.org/drc.v1.json",
     "coordinate_units": "mm",
-    "date": "2026-12-17T21:05:46+0300",
+    "date": "2026-12-18T13:30:43+0300",
     "included_severities": [
         "error",
         "warning",
@@ -21,7 +21,7 @@
                         "x": 72.0,
                         "y": 50.0
                     },
-                    "uuid": "4c6a5474-ad2b-46dc-9db2-e1d042995e1f"
+                    "uuid": "da1938f1-4a73-4c8b-a08a-66faf5c058e0"
                 },
                 {
                     "description": "Segment of J40 on F.Silkscreen",
@@ -29,7 +29,7 @@
                         "x": 69.99,
                         "y": 62.76
                     },
-                    "uuid": "0d5c360b-6c25-4fea-9512-4696ca08d83f"
+                    "uuid": "b34896b5-6cfc-4aab-8609-08c304a324c0"
                 }
             ],
             "severity": "warning",
@@ -44,7 +44,7 @@
                         "x": 72.0,
                         "y": 50.0
                     },
-                    "uuid": "4c6a5474-ad2b-46dc-9db2-e1d042995e1f"
+                    "uuid": "da1938f1-4a73-4c8b-a08a-66faf5c058e0"
                 },
                 {
                     "description": "Segment of J40 on F.Silkscreen",
@@ -52,7 +52,7 @@
                         "x": 69.99,
                         "y": 65.3
                     },
-                    "uuid": "e7a1f56b-63a6-4028-a015-d4a4a0b62f3c"
+                    "uuid": "d61faf1a-39a8-4139-af7e-d76663d6675d"
                 }
             ],
             "severity": "warning",
@@ -67,7 +67,7 @@
                         "x": 72.0,
                         "y": 50.0
                     },
-                    "uuid": "4c6a5474-ad2b-46dc-9db2-e1d042995e1f"
+                    "uuid": "da1938f1-4a73-4c8b-a08a-66faf5c058e0"
                 },
                 {
                     "description": "Segment of J40 on F.Silkscreen",
@@ -75,7 +75,7 @@
                         "x": 69.99,
                         "y": 67.84
                     },
-                    "uuid": "14faf49d-b2e5-4c0e-8f93-1c8659ccd073"
+                    "uuid": "3ea3e6f0-74bb-4287-b59d-513959183c4b"
                 }
             ],
             "severity": "warning",
@@ -90,7 +90,7 @@
                         "x": 72.0,
                         "y": 50.0
                     },
-                    "uuid": "4c6a5474-ad2b-46dc-9db2-e1d042995e1f"
+                    "uuid": "da1938f1-4a73-4c8b-a08a-66faf5c058e0"
                 },
                 {
                     "description": "Segment of J40 on F.Silkscreen",
@@ -98,7 +98,7 @@
                         "x": 69.99,
                         "y": 70.38
                     },
-                    "uuid": "80bfa9b3-5d23-4a64-91d8-7cff63602078"
+                    "uuid": "00ffcb44-bffb-45af-9d4f-066365ff61ef"
                 }
             ],
             "severity": "warning",
@@ -113,7 +113,7 @@
                         "x": 72.0,
                         "y": 50.0
                     },
-                    "uuid": "4c6a5474-ad2b-46dc-9db2-e1d042995e1f"
+                    "uuid": "da1938f1-4a73-4c8b-a08a-66faf5c058e0"
                 },
                 {
                     "description": "Segment of J40 on F.Silkscreen",
@@ -121,7 +121,7 @@
                         "x": 69.99,
                         "y": 72.92
                     },
-                    "uuid": "5b981516-d1f9-47be-88e9-4d49ebb754e8"
+                    "uuid": "8b0c8d28-c025-4682-8364-8d54340011ea"
                 }
             ],
             "severity": "warning",
@@ -136,7 +136,7 @@
                         "x": 72.0,
                         "y": 50.0
                     },
-                    "uuid": "4c6a5474-ad2b-46dc-9db2-e1d042995e1f"
+                    "uuid": "da1938f1-4a73-4c8b-a08a-66faf5c058e0"
                 },
                 {
                     "description": "Segment of J40 on F.Silkscreen",
@@ -144,7 +144,7 @@
                         "x": 75.99,
                         "y": 63.62
                     },
-                    "uuid": "eaae5904-4ad8-4a43-b3d0-595689613da0"
+                    "uuid": "f83fe2da-0b65-4ca5-a019-1c5f29a08164"
                 }
             ],
             "severity": "warning",
@@ -159,7 +159,7 @@
                         "x": 72.0,
                         "y": 50.0
                     },
-                    "uuid": "4c6a5474-ad2b-46dc-9db2-e1d042995e1f"
+                    "uuid": "da1938f1-4a73-4c8b-a08a-66faf5c058e0"
                 },
                 {
                     "description": "Segment of J40 on F.Silkscreen",
@@ -167,7 +167,7 @@
                         "x": 75.99,
                         "y": 66.16
                     },
-                    "uuid": "dbe25762-e2ad-4e23-a4da-b29e5d49b6b2"
+                    "uuid": "b746b8d1-6a16-47c6-913d-d333d5e2e0a6"
                 }
             ],
             "severity": "warning",
@@ -182,7 +182,7 @@
                         "x": 72.0,
                         "y": 50.0
                     },
-                    "uuid": "4c6a5474-ad2b-46dc-9db2-e1d042995e1f"
+                    "uuid": "da1938f1-4a73-4c8b-a08a-66faf5c058e0"
                 },
                 {
                     "description": "Segment of J40 on F.Silkscreen",
@@ -190,7 +190,7 @@
                         "x": 75.99,
                         "y": 68.7
                     },
-                    "uuid": "2562261d-1541-4d9e-acb9-099833b17a68"
+                    "uuid": "2a75e277-5024-43a4-8f9d-a1450f5cd197"
                 }
             ],
             "severity": "warning",
@@ -205,7 +205,7 @@
                         "x": 72.0,
                         "y": 50.0
                     },
-                    "uuid": "4c6a5474-ad2b-46dc-9db2-e1d042995e1f"
+                    "uuid": "da1938f1-4a73-4c8b-a08a-66faf5c058e0"
                 },
                 {
                     "description": "Segment of J40 on F.Silkscreen",
@@ -213,7 +213,7 @@
                         "x": 75.99,
                         "y": 71.24
                     },
-                    "uuid": "265c2e9b-6f69-4e5e-bbcf-e60291f0caf7"
+                    "uuid": "8363d60f-cf0c-4335-b0a2-b1c2d73110b0"
                 }
             ],
             "severity": "warning",
@@ -228,7 +228,7 @@
                         "x": 72.0,
                         "y": 50.0
                     },
-                    "uuid": "4c6a5474-ad2b-46dc-9db2-e1d042995e1f"
+                    "uuid": "da1938f1-4a73-4c8b-a08a-66faf5c058e0"
                 },
                 {
                     "description": "Segment of J40 on F.Silkscreen",
@@ -236,7 +236,7 @@
                         "x": 75.99,
                         "y": 73.78
                     },
-                    "uuid": "3fda2e19-dee8-459b-93cf-c1ff14fe0e26"
+                    "uuid": "b25369dc-17c2-4fe1-8347-62baec717c56"
                 }
             ],
             "severity": "warning",
@@ -251,7 +251,7 @@
                         "x": 72.0,
                         "y": 50.0
                     },
-                    "uuid": "4c6a5474-ad2b-46dc-9db2-e1d042995e1f"
+                    "uuid": "da1938f1-4a73-4c8b-a08a-66faf5c058e0"
                 },
                 {
                     "description": "Rectangle of J40 on F.Silkscreen",
@@ -259,26 +259,11 @@
                         "x": 69.99,
                         "y": 60.22
                     },
-                    "uuid": "97a52c55-555b-4723-82b2-f50759b9c660"
+                    "uuid": "50b51cd5-f923-41a2-8eb8-e0b877320df0"
                 }
             ],
             "severity": "warning",
             "type": "silk_edge_clearance"
-        },
-        {
-            "description": "Silkscreen clipped by solder mask",
-            "items": [
-                {
-                    "description": "Reference field of D700",
-                    "pos": {
-                        "x": 55.9,
-                        "y": 59.3
-                    },
-                    "uuid": "6c83cc85-5dfa-414e-9484-20c43939a5be"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_over_copper"
         },
         {
             "description": "Silkscreen clipped by solder mask",
@@ -289,7 +274,22 @@
                         "x": 55.1,
                         "y": 65.3
                     },
-                    "uuid": "f78bc6de-50f7-401f-9486-85047d52a253"
+                    "uuid": "ca76cb8c-8373-4340-8635-37b04cbc0ca4"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Reference field of D700",
+                    "pos": {
+                        "x": 55.9,
+                        "y": 59.3
+                    },
+                    "uuid": "dc9f59d1-87d6-4da4-a56d-4a1d6e415900"
                 }
             ],
             "severity": "warning",
@@ -304,7 +304,7 @@
                         "x": 55.9,
                         "y": 73.01
                     },
-                    "uuid": "ecafca97-3052-42f8-8a5d-90109aadb670"
+                    "uuid": "9ef1923d-ac43-4b79-ad1a-8c0aa5b919a4"
                 }
             ],
             "severity": "warning",
@@ -319,7 +319,7 @@
                         "x": 55.21,
                         "y": 65.04058
                     },
-                    "uuid": "2bf2abf1-b7bf-466b-b0a7-67a2528abf25"
+                    "uuid": "679052ba-e920-4d17-81c8-db1404c76fdf"
                 },
                 {
                     "description": "Reference field of U70",
@@ -327,7 +327,7 @@
                         "x": 55.1,
                         "y": 65.3
                     },
-                    "uuid": "f78bc6de-50f7-401f-9486-85047d52a253"
+                    "uuid": "ca76cb8c-8373-4340-8635-37b04cbc0ca4"
                 }
             ],
             "severity": "warning",
@@ -342,7 +342,7 @@
                         "x": 66.5,
                         "y": 75.115
                     },
-                    "uuid": "618f39b7-5567-4c71-8dfc-0af706ceb391"
+                    "uuid": "1597a0e3-4b3b-41f3-87a2-d4d2c26e3fc9"
                 },
                 {
                     "description": "Rectangle of J40 on F.Silkscreen",
@@ -350,7 +350,7 @@
                         "x": 67.23,
                         "y": 59.27
                     },
-                    "uuid": "f2c663c6-1ff8-4bdc-a906-9015228601f3"
+                    "uuid": "381b217a-47e4-4a37-8abc-3555b5ae429c"
                 }
             ],
             "severity": "warning",

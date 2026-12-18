@@ -6,6 +6,7 @@
 4. draws zones, keep-outs, fixed tracks and writes the .kicad_pcb.
 Coordinates in mm from the top left corner of the board, seen from the front, as in the placement plans.
 """
+import hashlib
 import json
 import os
 import re
@@ -65,6 +66,11 @@ def posed(name, side, rot):
     return f
 
 
+def through(p, side):
+    """Pad that also needs room on the other side: through-hole pins and thermal pads with vias."""
+    return p.GetAttribute() in (P.PAD_ATTRIB_PTH, P.PAD_ATTRIB_NPTH) or p.IsOnLayer(P.B_Cu if side == F else P.F_Cu)
+
+
 class Geo:
     """Pads and courtyard of a footprint for every rotation and side, relative to the footprint origin."""
     cache = {}
@@ -75,7 +81,7 @@ class Geo:
             for rot in (0, 90, 180, 270):
                 f = posed(name, side, rot)
                 pads = [(p.GetNumber(), p.GetPosition().x / 1e6, p.GetPosition().y / 1e6) for p in f.Pads() if p.GetNumber()]
-                self.tht |= any(p.GetAttribute() in (P.PAD_ATTRIB_PTH, P.PAD_ATTRIB_NPTH) and p.GetDrillSizeX() > 400000 for p in f.Pads())
+                self.tht |= any(through(p, side) for p in f.Pads())
                 c = f.GetCourtyard(P.F_CrtYd if side == F else P.B_CrtYd)
                 if c.OutlineCount():
                     b = c.BBox()
@@ -113,6 +119,8 @@ class Layout:
         self.occ = {s: np.zeros((ny, nx), bool) for s in (F, B)}
         self.region, self.dom_of, self.zones, self.keep, self.cuts, self.tracks, self.texts, self.classes = {}, {}, [], [], [], [], [], {}
         self.planes, self.vias, self.pairs, self.route_layers, self.dru = [], [], [], {"F": (100, 0), "B": (100, 0)}, ""
+        self.edge = 0.45        # mm, router: copper to the board edge
+        self.sheet_dom = {}                # sheet: own area for its logic parts
         self.margin, self.sides, self.prefer, self.fast = 0.1, {}, {}, layers == 4
 
     def _netlist(self):
@@ -161,20 +169,20 @@ class Layout:
             if self.parts[ref].kind == "MH":
                 o[y0:y1, x0:x1] = val
             for p in self._tht(ref):
-                a = self._cells((p[0] - p[2], p[1] - p[2], p[0] + p[2], p[1] + p[2]))
+                a = self._cells((p[0] - p[2], p[1] - p[3], p[0] + p[2], p[1] + p[3]))
                 o[a[1]:a[3], a[0]:a[2]] = val
 
     def _tht(self, ref):
-        """(x, y, half size) of the through-hole pads."""
+        """(x, y, half width, half height) of the pads on the other side."""
         if not hasattr(self, "_thc"):
             self._thc = {}
         x, y, rot, side = self.pos[ref]
         k = (self.parts[ref].f["fp"], rot, side)
         if k not in self._thc:
             f = posed(k[0], side, rot)
-            self._thc[k] = [(p.GetPosition().x / 1e6, p.GetPosition().y / 1e6, max(p.GetBoundingBox().GetWidth(), p.GetBoundingBox().GetHeight()) / 2e6 + 0.25)
-                            for p in f.Pads() if p.GetAttribute() in (P.PAD_ATTRIB_PTH, P.PAD_ATTRIB_NPTH) and p.GetDrillSizeX() > 400000]
-        return [(x + a, y + b, r) for a, b, r in self._thc[k]]
+            self._thc[k] = [(p.GetPosition().x / 1e6, p.GetPosition().y / 1e6, p.GetBoundingBox().GetWidth() / 2e6 + 0.25, p.GetBoundingBox().GetHeight() / 2e6 + 0.25)
+                            for p in f.Pads() if through(p, side)]
+        return [(x + a, y + b, r, q) for a, b, r, q in self._thc[k]]
 
     # -------------------------------------------------------------- fixed places
     def at(self, ref, x, y, rot=0, side=F, by="box"):
@@ -187,6 +195,11 @@ class Layout:
             x, y = x - px, y - py
         self.pos[ref] = (round(x, 4), round(y, 4), rot, side)
         self.fixed.add(ref)
+        b = self.geo(ref).v[side, rot][1]
+        c = self._cells((x + b[0] + 0.3, y + b[1] + 0.3, x + b[2] - 0.3, y + b[3] - 0.3))
+        if self.occ[side][c[1]:c[3], c[0]:c[2]].any():
+            near = [r for r in self.pos if r != ref and self.pos[r][3] == side and (lambda q: q[0] < x + b[2] and x + b[0] < q[2] and q[1] < y + b[3] and y + b[1] < q[3])(self.box(r))]
+            print(f"   {self.name} {ref} stands on something", near)
         self._mark(ref)
 
     def turn(self, ref, x, y, side=F):
@@ -222,6 +235,8 @@ class Layout:
     # -------------------------------------------------------------- automatic places
     def domain(self, ref):
         d = {self.dom(n) for n in self.parts[ref].full.values() if n and not n.startswith("unconnected-")}
+        if d == {"L"}:
+            return self.sheet_dom.get(ref) or self.sheet_dom.get(self.sheet[ref]) or "L"
         return next(iter(d)) if len(d) == 1 else "+".join(sorted(d))
 
     def dom(self, net):
@@ -298,8 +313,26 @@ class Layout:
                     best = (float(cost[i]), (round(float(ox[i]), 3), round(float(oy[i]), 3), rot, side))
         return best
 
-    def auto(self, passes=3, order=None):
-        """Place every part that has no place yet, then improve."""
+    def auto(self, passes=3):
+        """Place every part that has no place yet, then improve. The same start gives the same result, so it is kept in _tmp."""
+        h = hashlib.sha256(repr((passes, self.margin, self.fast, self.sides, self.prefer, sorted(self.pos.items()), sorted(self.nets.items()), self.sheet_dom,
+                                 [(r, self.domain(r), self.parts[r].f["fp"], self.geo(r).v[F, 0]) for r in self.parts])).encode())
+        for m in [self.occ[F], self.occ[B]] + [self.region[k] for k in sorted(self.region)]:
+            h.update(m.tobytes())
+        f = os.path.join(HERE, "_tmp", f"place_{self.name}.json")
+        if os.path.exists(f):
+            d = json.load(open(f))
+            if d["key"] == h.hexdigest():
+                for r, p in d["pos"].items():
+                    if r not in self.pos:
+                        self.pos[r] = tuple(p)
+                        self._mark(r)
+                return d["missing"]
+        missing = self._auto(passes)
+        json.dump({"key": h.hexdigest(), "pos": self.pos, "missing": missing}, open(f, "w"))
+        return missing
+
+    def _auto(self, passes):
         todo = [r for r in self.parts if r not in self.pos]
         size = lambda r: (lambda b: (b[2] - b[0]) * (b[3] - b[1]))(self.geo(r).v[F, 0][1])
         missing = []
@@ -310,6 +343,10 @@ class Layout:
             todo.sort(key=pri)
             r = todo.pop(0)
             c, p = self.best(r, self.prefer.get(r))
+            if p is None:           # no room with the usual margin: courtyards may touch
+                m, self.margin = self.margin, 0.0
+                c, p = self.best(r, self.prefer.get(r))
+                self.margin = m
             if p is None:
                 missing.append(r)
                 continue
@@ -387,6 +424,7 @@ class Layout:
                 f.SetSheetname(path[ref][1])
                 f.SetSheetfile("../shared/" + path[ref][1].strip("/") + ".kicad_sch")
             f.SetDNP(bool(q.f.get("dnp")))
+            f.SetExcludedFromBOM(q.kind in ("TP", "FID", "MH"))
             for p in f.Pads():
                 n = q.full.get(p.GetNumber())
                 if n:
@@ -526,7 +564,7 @@ class Layout:
         lay = [P.F_Cu] + [P.In1_Cu, P.In2_Cu, P.In3_Cu, P.In4_Cu][:self.layers - 2] + [P.B_Cu]
         key = "F" + "1234"[:self.layers - 2] + "B"
         mask = lambda s: sum(1 << i for i, k in enumerate(key) if k in s)
-        o = [("board", self.w, self.h, self.layers, grid, 0.45)]
+        o = [("board", self.w, self.h, self.layers, grid, self.edge)]
         for i, k in enumerate(key):
             o.append(("layer", i, *self.route_layers.get(k, (0, 0))))
         o.append(("classes", len(cn)))
@@ -569,6 +607,8 @@ class Layout:
             if what == "pour":
                 continue
             o.append(("keep", mask(layers), 1, int(what != "track"), *pts, sum(1 << cn.index(c) for c in ok)))
+        for x0, y0, x1, y1 in self.cuts:
+            o.append(("keep", (1 << self.layers) - 1, 1, 1, x0 - 0.45, y0 - 0.45, x1 + 0.45, y1 + 0.45, 0))
         for x, y in self.holes():
             for i in range(12):
                 a, c = (np.pi / 2 * (2 * i / 12 - 1), np.pi / 2 * (2 * (i + 1) / 12 - 1))
@@ -584,11 +624,72 @@ class Layout:
             h.write("\n".join("\t".join(x if isinstance(x, str) else f"{x:.5g}" if isinstance(x, float) else str(x) for x in q) for q in o) + "\n")
         self._key = key
 
+    def _prune(self, rows):
+        """Without track ends that touch nothing (left over when a connection was taken up again)."""
+        by = {}
+        rows = [list(q) for q in dict.fromkeys(tuple(q[:4] + q[6:8] + q[4:6] if q[0] == "track" and q[4:6] > q[6:8] else q) for q in rows)]      # the same piece only once
+        for q in rows:
+            if q[0] in ("track", "via"):
+                by.setdefault(q[1], []).append(q)
+        fix = {}
+        for n, l, w, pts in self.tracks:
+            fix.setdefault(n, []).extend((self._key.index(l), *a, *c) for a, c in zip(pts, pts[1:]))
+        pads, drop = {}, set()
+        for fp in self.b.GetFootprints():
+            for p in fp.Pads():
+                b = p.GetBoundingBox()
+                pads.setdefault(p.GetNetname(), []).append((b.GetLeft() / 1e6 - OX, b.GetTop() / 1e6 - OY, b.GetRight() / 1e6 - OX, b.GetBottom() / 1e6 - OY))
+
+        def near(x, y, a, b, c, d):
+            t = max(0, min(1, ((x - a) * (c - a) + (y - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2 or 1)))
+            return abs(x - a - t * (c - a)) + abs(y - b - t * (d - b)) < 0.02
+        for n, qs in by.items():
+            again = True
+            while again:
+                again = False
+                for q in qs:
+                    if q[0] != "track" or id(q) in drop:
+                        continue
+                    v = [float(x) for x in q[4:]]
+                    for x, y in (v[:2], v[2:]):
+                        if not (any(b[0] <= x <= b[2] and b[1] <= y <= b[3] for b in pads.get(n, ())) or any(l == int(q[2]) and near(x, y, *r) for l, *r in fix.get(n, ())) or
+                                any(abs(x - a) + abs(y - b) < 0.02 for m, a, b, *_ in self.vias if m == n) or
+                                any(r is not q and id(r) not in drop and (abs(x - float(r[2])) + abs(y - float(r[3])) < 0.02 if r[0] == "via" else r[2] == q[2] and near(x, y, *map(float, r[4:]))) for r in qs)):
+                            drop.add(id(q))
+                            again = True
+                            break
+        return [q for q in rows if id(q) not in drop]
+
+    @staticmethod
+    def _split(rows):
+        """A track that ends on the middle of another track of its net and layer: split the other one there, so KiCad sees the joint."""
+        again = True
+        while again:
+            again = False
+            ends = {}
+            for q in rows:
+                if q[0] == "track":
+                    for i in (4, 6):
+                        ends.setdefault((q[1], q[2]), set()).add((round(float(q[i]), 4), round(float(q[i + 1]), 4)))
+            for k, q in enumerate(rows):
+                if q[0] != "track":
+                    continue
+                a, b, c, d = map(float, q[4:8])
+                for x, y in ends.get((q[1], q[2]), ()):
+                    t = ((x - a) * (c - a) + (y - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2 or 1)
+                    if 1e-6 < t < 1 - 1e-6 and abs(x - a - t * (c - a)) + abs(y - b - t * (d - b)) < 1e-4:
+                        m = [f"{x:.4f}", f"{y:.4f}"]
+                        rows[k:k + 1] = [q[:4] + q[4:6] + m, q[:4] + m + q[6:8]]
+                        again = True
+                        break
+                if again:
+                    break
+        return rows
+
     def router_output(self, f):
         """Add the found tracks to the board; returns the nets that are not finished."""
         left = []
-        for q in open(f, encoding="utf-8"):
-            q = q.rstrip("\n").rstrip("\r").split("\t")
+        for q in self._split(self._prune([q.rstrip("\n").rstrip("\r").split("\t") for q in open(f, encoding="utf-8")])):
             if q[0] == "track":
                 v = [float(x) for x in q[3:]]
                 self._track(q[1], self._key[int(q[2])], v[0], [(v[1], v[2]), (v[3], v[4])], lock=False)

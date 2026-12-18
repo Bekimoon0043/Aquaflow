@@ -1,6 +1,8 @@
 """Board descriptions: outline, fixed places, areas, zones, net classes, rules."""
 import re
 
+import numpy as np
+
 import engine as E
 from engine import B, F, Layout
 
@@ -22,7 +24,7 @@ def board_c():
     L.sides = {"TP": (B,)}
     L.zones = [("M", "FB", (0.5, 0.5, 21.5, 33.5), 0, 0.25, 0.25)]
     L.planes = [("M", "B", (0.5, 0.5, 21.5, 33.5))]
-    L.route_layers = {"F": (100, 0), "B": (220, 0)}
+    L.route_layers = {"F": (100, 0), "B": (500, 0)}        # the back is the earth plane: tracks there only where they must be
     L.classes = {"Default": dict(nets=[], track=0.25, clear=0.2), "PWR": dict(nets=["24V_SYS"], track=1.2, neck=0.6, clear=0.25, via=0.8, drill=0.4, prio=1),
                  "SUP": dict(nets=["+3V3", "+5V", "M", "FE"], track=0.4, neck=0.3, clear=0.2, prio=3), "CAN": dict(nets=["CANH", "CANL", "CAN_T"], track=0.25, clear=0.2, prio=2)}
     L.rules = dict(BASE)
@@ -36,6 +38,58 @@ def leds(L, rows, pitch, x0):
         for i, n in enumerate(names):
             ref = next(r for r, p in L.parts.items() if r.startswith("LED") and any(v and v.split("/")[-1] == "L_" + n for v in p.full.values()))
             L.at(ref, x0 + i * pitch, y, 90, F)
+
+
+def pair(L, p, n, layer, side, pts, p0, n0, p1, n1, w=0.14, gap=0.25):
+    """Differential pair as fixed tracks: pts = middle line; p runs on the right-hand side (seen in the direction of travel, board seen from the front)
+    when side = 1, on the left when -1. p0, n0, p1, n1: points before and after the coupled part. No part may stand on the pair."""
+    net = lambda a: next(k for k in L.nets if k.split("/")[-1] == a)
+    pts = np.array(pts, float)
+    u = np.diff(pts, axis=0)
+    u /= np.hypot(*u.T)[:, None]
+    nr = np.c_[-u[:, 1], u[:, 0]]           # right-hand side with y downwards
+    off = [nr[0]] + [(a + b) / (1 + a @ b) for a, b in zip(nr, nr[1:])] + [nr[-1]]
+    for name, s, a, b in ((p, side, p0, p1), (n, -side, n0, n1)):
+        q = [tuple(map(float, x)) for x in a] + [tuple(x + s * (w + gap) / 2 * o) for x, o in zip(pts, off)] + [tuple(map(float, x)) for x in b]
+        L.tracks.append((net(name), layer, w, q))
+        for c, d in zip(q, q[1:]):
+            m = int(np.hypot(d[0] - c[0], d[1] - c[1]) / 0.2) + 1
+            for i in range(m + 1):
+                x, y = c[0] + (d[0] - c[0]) * i / m, c[1] + (d[1] - c[1]) * i / m
+                L.block_off((x - 0.35, y - 0.35, x + 0.35, y + 0.35), side=F if layer == "F" else B)
+
+
+def ethernet(L):
+    """Four 100 ohm pairs (calc/impedance.py) from U20 to the two jacks, always over a ground plane: port 1 on the rear, port 2 on the front.
+    The 49.9 ohm resistors stand beside the pairs."""
+    pad = {n: (x, y) for n, x, y in L.pads("U20")}
+    j = {k: {n: (x, y) for n, x, y in L.pads(f"X{k}")} for k in (1, 2)}
+    y0 = 36.5
+    down = lambda k: [pad[k], (pad[k][0], y0)]
+    pair(L, "TXP1", "TXM1", "B", 1, [(25.5, y0 + 0.3), (25.5, 38.6), (23.5, 40.6), (17.4, 40.6), (15.75, 42.25), (15.75, 47.3)], down("4"), down("3"),
+         [(15.2, 48.06), j[1]["1"]], [(15.555, 50.235), j[1]["3"]])
+    pair(L, "RXP1", "RXM1", "B", 1, [(26.5, y0 + 0.3), (26.5, 40.1), (23.6, 43.0), (20.3, 43.0), (18.7, 44.6), (18.7, 50.8)], down("2"), down("1"),
+         [(17.14 + 0.2, 52.27), j[1]["4"]], [(18.505, 53.635), j[1]["6"]])
+    v = {"RXP2": (22.5, 37.0), "RXM2": (23.35, 37.0), "TXM2": (24.5, 37.6), "TXP2": (24.5, 38.35)}
+    net = lambda a: next(k for k in L.nets if k.split("/")[-1] == a)
+    for n, q in v.items():
+        L.vias.append((net(n), *q, 0.5, 0.25))
+        L.block_off((q[0] - 0.45, q[1] - 0.45, q[0] + 0.45, q[1] + 0.45))
+    for n, k in (("RXP2", "9"), ("RXM2", "8")):
+        x, y = pad[k]
+        L.tracks.append((net(n), "B", 0.14, [pad[k], (x, v[n][1] - abs(x - v[n][0])), v[n]]))
+    L.tracks.append((net("TXP2"), "B", 0.14, [pad["12"], (21.25, 37.7), (21.65, 38.1), (24.25, 38.1), v["TXP2"]]))
+    L.tracks.append((net("TXM2"), "B", 0.14, [pad["11"], (21.75, 37.46), (22.0, 37.71), (24.39, 37.71), v["TXM2"]]))
+    L.block_off((20.9, 36, 24.6, 38.5), side=B)
+    pair(L, "RXP2", "RXM2", "F", 1, [(22.9, 37.9), (22.9, 38.4), (19.9, 41.4), (19.9, 49.6)], [v["RXP2"], (22.705, 37.205)], [v["RXM2"], (23.095, 37.255)],
+         [(19.705, 52.125), j[2]["4"]], [(20.095, 49.975), j[2]["6"]])
+    pair(L, "TXP2", "TXM2", "F", -1, [(24.0, 39.2), (24.0, 46.3), (25.4, 47.7), (25.4, 53.5)], [v["TXP2"], (24.195, 38.655)], [v["TXM2"], (23.805, 38.295)],
+         [(25.595, 55.805), j[2]["1"]], [(25.205, 53.645), j[2]["3"]])
+    for r, pin, x, y, s, to in (("R230", "1", 19.0, 38.9, B, (19, 41)), ("R231", "2", 18.9, 41.8, B, (21, 41)), ("R232", "1", 22.0, 41.8, B, (24, 43)), ("R233", "2", 22.0, 44.5, B, (24, 43)),
+                                ("R240", "1", 25.9, 41.0, F, (24, 41)), ("R241", "2", 22.2, 46.3, B, (24, 46)), ("R242", "1", 18.2, 42.8, F, (20, 43)), ("R243", "2", 21.7, 42.9, F, (20, 43))):
+        rots = (0, 180) if r != "R230" else (90, 270)
+        d = lambda q: min((x + a - to[0]) ** 2 + (y + b - to[1]) ** 2 for n, a, b in L.geo(r).v[s, q][0] if n == pin)
+        L.at(r, x, y, min(rots, key=d), s)
 
 
 def board_b(name="B-C24", w=101):
@@ -63,6 +117,7 @@ def board_b(name="B-C24", w=101):
         leds(L, ((5, [f"I{i // 8}.{i % 8}" for i in range(14)]), (11, [f"Q{i // 8}.{i % 8}" for i in range(10)] + ["AI_FAULT"])), 4.0, 42)
     L.turn("U20", 24, 31, B)
     L.turn("U10", 51.5, 31, B)
+    ethernet(L)
     L.at("J50", 90, 33, 0, B)
     for i, (x, y, s) in enumerate(((1.8, 1.8, F), (w - 1.8, 1.8, F), (36, 64, F), (1.8, 1.8, B), (w - 1.8, 1.8, B), (40, 63, B))):
         L.at(f"FID{i + 1}", x, y, 0, s)
@@ -88,11 +143,12 @@ def board_b(name="B-C24", w=101):
     L.route_layers = {"F": (100, 0), "2": (110, 1), "B": (100, 0)}
     v = dict(via=0.5, drill=0.25)
     L.classes = {"Default": dict(nets=[], track=0.15, clear=0.14, neck=0.15, **v),
-                 "ETH": dict(nets=["TXP?", "TXM?", "RXP?", "RXM?"], track=0.17, neck=0.15, clear=0.15, prio=0, dw=0.17, dg=0.2, **v),
+                 "ETH": dict(nets=["TXP?", "TXM?", "RXP?", "RXM?"], track=0.14, neck=0.14, clear=0.15, prio=0, dw=0.14, dg=0.25, **v),
                  "CLK": dict(nets=["HSE_*", "LSE_*", "K_X1", "K_X2", "VCAP1", "VCAP2"], track=0.2, neck=0.15, clear=0.15, prio=1, **v),
-                 "PWR": dict(nets=["24V_SYS", "24V_SENSOR", "+24V_INT", "VBUS", "VDDA", "VREF+", "+3V3A", "+1V8", "K_1V8A", "VBAT", "OB_VBAT", "FE"], track=0.35, neck=0.2, clear=0.15, prio=2, via=0.6, drill=0.3),
+                 "PWR": dict(nets=["24V_SYS", "24V_SENSOR", "+24V_INT", "VBUS", "VDDA", "VREF+", "+3V3A", "+1V8", "K_1V8A", "VBAT", "OB_VBAT", "FE"], track=0.35, neck=0.2, clear=0.14, prio=2, via=0.6, drill=0.3),
                  "SUP": dict(nets=["+3V3", "+5V", "M"], track=0.3, neck=0.2, clear=0.14, prio=3, **v)}
-    L.rules = dict(BASE, min_clearance=0.13, min_via_diameter=0.45)
+    L.rules = dict(BASE, min_clearance=0.13, min_track_width=0.13, min_via_diameter=0.45)
+    L.dru = """(rule "pair_to_pour"\n  (constraint clearance (min 0.4mm))\n  (condition "A.NetClass == 'ETH' && B.Type == 'Zone'"))\n"""
     L.texts = [(w / 2, 64.4, L.copper, 0.9, B)]
     return L
 

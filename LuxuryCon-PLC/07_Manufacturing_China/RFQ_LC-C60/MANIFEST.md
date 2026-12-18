@@ -38,7 +38,7 @@ PCBA BOMs (one per board):
 
 - PCBA_BOM_LC-C60_board-A-R.csv: Board A, C60R (AC supply, 24 relays), 92 lines
 - PCBA_BOM_LC-C60_board-A-T.csv: Board A, C60T (24 V DC, transistor outputs), 96 lines
-- PCBA_BOM_LC-C60_board-B60.csv: Board B60, CPU board, 51 lines
+- PCBA_BOM_LC-C60_board-B60.csv: Board B60, CPU board, 50 lines
 - PCBA_BOM_LC-C60_board-C.csv: Board C, LC-BUS board (same part as LC-C24), 11 lines
 
 Before sending: set CONTACT and DUE at the top of tools/lcplc/rfq_package.py and run it again,

@@ -5,7 +5,6 @@ Y1 Y20,2,ECS-250-10-33B-CWN-TR,ECS,Processor clock; Ethernet switch clock,Quote,
 Y2,1,ABS07-32.768KHZ-7-T,Abracon,RTC clock,Quote,"EXTRACT: 7 pF, 70 k, 20 ppm, -40 to 85 C"
 J50,1,TC2030-IDC (pads only),Tag-Connect,"Debug pads, no part fitted",Quote,NOT VERIFIED
 D10 D11,2,BAT54HT1G,onsemi,VBAT: battery / supply change-over,Quote,EXTRACT (catalogue 2026-12-17); data sheet not opened
-C10,1,RTC backup 3.3V (part TBD),TBD,"RTC backup, >= 7 days wanted",Quote,TBD. Candidate Panasonic EECRG0V105V is discontinued and rated from -25 C (EXTRACT). Decision DP-15
 U11,1,W25Q128JVSIQ,Winbond,"16 MB QSPI flash: program slots, shows",Quote,"READ rev J p.6, RE-10"
 U12,1,FM25V02A-G,Infineon,"256 Kbit FRAM: retentive data, settings","9.80 (1) / 8.41 (100) USD, EXTRACT (Digi-Key, read 2026-12-16, RE-08)","READ 001-90865 rev E p.3, RE-10"
 U13,1,ATECC608C-SSHDA-T,Microchip,"Secure element: device identity, signed packages","0.75-1.04 USD (EXTRACT, RE-02); found for ATECC608C",EXTRACT (catalogue 2026-12-17); data sheet not opened
@@ -23,7 +22,7 @@ U16 U17 U86-U88,5,TLC5925IPWR,TI,"LED drivers, R-EXT 7.15 k 1 %",Quote,"READ SLV
 LED6,1,APHB1608CGKSEKC,Kingbright,"BUS lamp, two colours",Quote,"READ rev V.5A p.1-2 (second colour is orange, 605 nm), RE-10"
 C,70,Ceramic capacitors,various,"Board B60: 70 pieces, order codes in the PCBA BOM",Quote,
 FB,3,Ferrite beads,various,"Board B60: 3 pieces, order codes in the PCBA BOM",Quote,
-R,75,Resistors,various,"Board B60: 75 pieces, order codes in the PCBA BOM",Quote,
+R,74,Resistors,various,"Board B60: 74 pieces, order codes in the PCBA BOM",Quote,
 LED,66,LED 0603 (green / yellow / red / blue),various,"Board B60: 66 pieces, order codes in the PCBA BOM",Quote,
 J62,2,FTSH-105-01-L-DV-K,Samtec,"Board A <-> board C, signals only (with ribbon cable)",Quote,"EXTRACT (catalogue data); keyed. Cable: Samtec FFSD-05 class, length in Stage 3"
 J63,2,43045-0412,Molex,"Board A <-> board C: 2 x 24V_SYS, 2 x M (cable AWG 20)",Quote,EXTRACT (catalogue 2026-12-17); data sheet not opened
@@ -49,8 +48,8 @@ L2,1,SRN5040TA-150M,Bourns,Inductor of U6,Quote,"READ series table, RE-10"
 U7,1,TLV3011AIDBVR,TI,"Power-fail comparator, 18 V (divider 130 k / 9.53 k)",Quote,"READ, RE-10"
 Q1,1,DMP6110SSS-13,Diodes Inc.,"24V_RLY switch, P-MOSFET 60 V, SO-8","0.84 (1) / 0.199 (2500) USD, EXTRACT (Digi-Key, read 2026-12-17)",READ voltage limits (RE-10); pinout standard SO-8
 Q2,1,MMBTA06LT1G,onsemi,Level shifter from OUT_EN,Quote,"READ rev 10 p.1, RE-10"
-X11,1,"MCDNV 1,5/ 9-G1-3,5 P26THR",Phoenix Contact,Digital inputs,Quote,"EXTRACT: type family and one order number per family (RE-10); other pole counts by the type code of the maker, order number to confirm"
-X14,1,"MCDNV 1,5/12-G1-3,5 P26THR",Phoenix Contact,Digital inputs 3M-5M,Quote,"EXTRACT: type family and one order number per family (RE-10); other pole counts by the type code of the maker, order number to confirm"
+X11,1,"DMCV 1,5/ 9-G1-3,5 P20THR",Phoenix Contact,Digital inputs,Quote,"EXTRACT: type family and one order number per family (RE-10); other pole counts by the type code of the maker, order number to confirm"
+X14,1,"DMCV 1,5/12-G1-3,5 P20THR",Phoenix Contact,Digital inputs 3M-5M,Quote,"EXTRACT: type family and one order number per family (RE-10); other pole counts by the type code of the maker, order number to confirm"
 U300-U317,18,ISO1212DBQR,TI,2-ch isolated inputs I0.0-I4.3 (I0.0-I0.5 to timers); ISO1211 x36 fallback (other footprint),"about 0.77 (100) USD, EXTRACT (Digi-Key, RE-09); 0 in stock on 2026-12-16","READ SLLSEY7G, RE-10"
 R300 R301 R304 R305 R308 R309 R312 R313 R316 R317 R320 R321 R324 R325 R328 R329 R332 R333 R336 R337 R340 R341 R344 R345 R348 R349 R352 R353 R356 R357 R360 R361 R364 R365 R368 R369,36,MMA02040C1001FB300,Vishay,"RTHR 1 k 1 % MiniMELF 0204, surge-rated (calc/inputs.py)",Quote,READ pulse graph (RE-10); order code EXTRACT (catalogue 2026-12-17)
 D300-D302,3,VGSOT36C-G3-08,Vishay,"Two-line TVS after RTHR of the fast inputs I0.0-I0.5 (successor of GSOT36C, end of life)",Quote,"EXTRACT (catalogue data); pinout as GSOT36C, RE-10"
@@ -69,7 +68,7 @@ D80 D81,2,SMAJ33CA,Littelfuse,"AI surge clamp, both directions",Quote,EXTRACT (c
 D84 D85,2,SS16T3G,onsemi,AI reverse blocking,Quote,EXTRACT (catalogue 2026-12-17); data sheet not opened
 D82 D83,2,BZT52C9V1-7-F,Diodes Inc.,AI gate clamp 9.1 V,Quote,EXTRACT (catalogue 2026-12-17); data sheet not opened
 D86-D89,4,"BAV199,215",Nexperia,"ADC input clamp, low leakage",Quote,EXTRACT (catalogue 2026-12-17); data sheet not opened
-X20,1,"MCDNV 1,5/ 4-G1-3,5 P26THR",Phoenix Contact,X20 / X21: RS-485 + DMX (one 2-level connector),Quote,"EXTRACT: type family and one order number per family (RE-10); other pole counts by the type code of the maker, order number to confirm"
+X20,1,"DMCV 1,5/ 4-G1-3,5 P20THR",Phoenix Contact,X20 / X21: RS-485 + DMX (one 2-level connector),Quote,"EXTRACT: type family and one order number per family (RE-10); other pole counts by the type code of the maker, order number to confirm"
 U60 U61,2,ISOW1412DFMR,TI,"Isolated RS-485 and DMX512 ports, built-in DC-DC","10.61 (1) / 7.07 (100) USD, 26 wk, EXTRACT (Digi-Key, read 2026-12-16, RE-08); found for ISOW1412","READ p.5, 38, 41, RE-10"
 S2 S3,2,CHS-01TB,Nidec Copal,Port termination,Quote,"READ CHS series p.2-7, RE-10"
 TVS6 TVS7,2,SM712.TCT,Semtech,Port surge protection,Quote,"READ p.1, RE-10"

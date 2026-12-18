@@ -15,8 +15,6 @@ Board,Designator,Qty,MPN,Manufacturer,Description,Package,DNP,Second source (wri
 "Board B60, CPU board",R102 R103 R110 R111 R126 R130 R132 R133 R141-R143 R222,12,RC0603FR-0710KL,Yageo,Resistor 10k 1%,R_0603_1608Metric,No,"any 1 % thick film, same size",Quote,EXTRACT (catalogue 2026-12-17),PROPOSED
 "Board B60, CPU board",J50,1,TC2030-IDC (pads only),Tag-Connect,"Debug pads, no part fitted",Tag-Connect_TC2030-IDC-NL_2x03_P1.27mm_Vertical,No,none,Quote,NOT VERIFIED,PROPOSED
 "Board B60, CPU board",D10 D11,2,BAT54HT1G,onsemi,VBAT: battery / supply change-over,D_SOD-323,No,Nexperia BAT54J,Quote,EXTRACT (catalogue 2026-12-17); data sheet not opened,PROPOSED
-"Board B60, CPU board",R10 R127 R201 R214 R215,5,RC0603FR-071KL,Yageo,Resistor 1k 1%,R_0603_1608Metric,No,"any 1 % thick film, same size",Quote,EXTRACT (catalogue 2026-12-17),PROPOSED
-"Board B60, CPU board",C10,1,RTC backup 3.3V (part TBD),TBD,"RTC backup, >= 7 days wanted",RTC_Backup_Coin,No,ML-type coin cell or 85 C supercap,Quote,TBD. Candidate Panasonic EECRG0V105V is discontinued and rated from -25 C (EXTRACT). Decision DP-15,PROPOSED
 "Board B60, CPU board",C127,1,CC0603KRX7R9BB103,Yageo,Capacitor 10n 50V,C_0603_1608Metric,No,"Murata / Samsung, same value, size, voltage, dielectric",Quote,EXTRACT (catalogue 2026-12-17); data sheet not opened,PROPOSED
 "Board B60, CPU board",R104 R105 R107-R109 R117 R131,7,RC0603FR-07100KL,Yageo,Resistor 100k 1%,R_0603_1608Metric,No,"any 1 % thick film, same size",Quote,EXTRACT (catalogue 2026-12-17),PROPOSED
 "Board B60, CPU board",R106,1,RC0603FR-071ML,Yageo,Resistor 1M 1%,R_0603_1608Metric,No,"any 1 % thick film, same size",Quote,EXTRACT (catalogue 2026-12-17),PROPOSED
@@ -32,6 +30,7 @@ Board,Designator,Qty,MPN,Manufacturer,Description,Package,DNP,Second source (wri
 "Board B60, CPU board",R118 R202-R208 R212,9,RC0603FR-0722RL,Yageo,Resistor 22R 1%,R_0603_1608Metric,No,"any 1 % thick film, same size",Quote,EXTRACT (catalogue 2026-12-17),PROPOSED
 "Board B60, CPU board",R120-R125,6,RC0603FR-0747KL,Yageo,Resistor 47k 1%,R_0603_1608Metric,No,"any 1 % thick film, same size",Quote,EXTRACT (catalogue 2026-12-17),PROPOSED
 "Board B60, CPU board",S1,1,JS102011SCQN,C&K,RUN / STOP switch,SW_SPDT_CK_JS102011SCQN_Vertical,No,none,Quote,"READ drawing p.I-53, RE-10",PROPOSED
+"Board B60, CPU board",R127 R201 R214 R215,4,RC0603FR-071KL,Yageo,Resistor 1k 1%,R_0603_1608Metric,No,"any 1 % thick film, same size",Quote,EXTRACT (catalogue 2026-12-17),PROPOSED
 "Board B60, CPU board",U14,1,TPS3430WDRCR,TI,Window watchdog -> OUT_EN,VSON-10-1EP_3x3mm_P0.5mm_EP1.65x2.4mm,No,none,"0.75 USD @1k LCSC (EXTRACT, RE-02); found for TPS3430","READ p.3-16, RE-10",PROPOSED
 "Board B60, CPU board",U15,1,SN74LVC1G11DBVR,TI,OUT_EN = WDO AND RUN_OK AND PFAIL_N (3-input AND),SOT-23-6,No,"Nexperia 74LVC1G11GV,125",Quote,"READ, RE-10",PROPOSED
 "Board B60, CPU board",U20,1,KSZ8863RLLI,Microchip,"3-port 10/100 Ethernet switch, 2 PHY, RMII, -40-85 C",LQFP-48_7x7mm_P0.5mm,No,none,"6.57 (1) / 5.29 (100) USD, 33 wk lead time, EXTRACT (Digi-Key, read 2026-12-16, RE-08)","READ Micrel rev 1.5 and Microchip checklist DS00003048B, RE-10",PROPOSED

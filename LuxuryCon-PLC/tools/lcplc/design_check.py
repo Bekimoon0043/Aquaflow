@@ -1,4 +1,4 @@
-"""Release check (Stage 0 and 1): run every calculation, generator and check, and print the raw result.  Usage: python design_check.py   (about 1 min)
+"""Release check (Stages 0 to 3): run every calculation, generator and check, and print the raw result.  Usage: python design_check.py   (about 1 min)
 
 Checks at the end: refdes of the BOM against schematic sheets and placement plans, old P1 text in the current files,
 and places named in the change log.  Exit code 1 if a step fails.
@@ -13,12 +13,14 @@ H = os.path.dirname(os.path.abspath(__file__))
 R = os.path.abspath(os.path.join(H, "..", ".."))
 ENV = dict(os.environ, PYTHONIOENCODING="utf8")
 P = lambda *a: os.path.join(R, *a)
-STEPS = [(f"calc/{n}.py", []) for n in ("led", "power_thermal", "holdup", "analog", "pinplan", "timers", "inputs", "outputs", "fuses", "relay_fit", "insulation", "schematic_values", "cost")] + [
+KPY = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "KiCad", "9.0", "bin", "python.exe")    # KiCad's Python, for steps that use pcbnew
+STEPS = [(f"calc/{n}.py", []) for n in ("led", "power_thermal", "holdup", "analog", "pinplan", "timers", "inputs", "outputs", "fuses", "relay_fit", "insulation", "impedance", "schematic_values", "cost")] + [
     ("kicad/build.py", []),
     ("compact_schematics.py", [P("03_PCB_Design", "Schematics_LC-C24")]), ("c60_schematics.py", []),
     ("compact_layout.py", [P("03_PCB_Design", "Placement_LC-C24")]), ("c60_layout.py", []),
     ("compact_bom.py", [P("02_Hardware_Engineering", "BOM")]), ("c60_bom.py", []),
     ("compact_drawings.py", [P("04_Mechanical_Engineering", "Drawings_LC-C24")]), ("c60_drawings.py", []),
+    ("pcb/drc_all.py", []), ("pcb/mech.py", [], KPY),
     ("build_docs.py", []), ("build_pdf_compact.py", []), ("build_pdf_c60.py", []), ("rfq_package.py", [])]
 bad = 0
 
@@ -39,12 +41,12 @@ def read(*p):
 
 
 print("== steps")
-for s, a in STEPS:
-    r = subprocess.run([sys.executable, os.path.basename(s)] + a, cwd=os.path.join(H, os.path.dirname(s)), env=ENV, capture_output=True, text=True, encoding="utf-8")
+for s, a, *py in STEPS:
+    r = subprocess.run([py[0] if py else sys.executable, os.path.basename(s)] + a, cwd=os.path.join(H, os.path.dirname(s)), env=ENV, capture_output=True, text=True, encoding="utf-8")
     bad += r.returncode != 0
     print(f"{'ok  ' if r.returncode == 0 else 'FAIL'} exit {r.returncode}  {s}")
     for l in (r.stdout + r.stderr).splitlines():
-        if re.search(r"conflict|distance|terminal row|lines$|not found|boms|Error|Traceback|^FAIL|ERC errors|ALL CHECKS|all boards", l):
+        if re.search(r"conflict|distance|terminal row|lines$|not found|boms|Error|Traceback|^FAIL|ERC errors|ALL CHECKS|all boards|RESULT|checks failed|errors \d|NOT VERIFIED", l):
             print("       " + l)
 
 print("\n== active parts and connectors of the BOM: named in a schematic sheet / in a placement plan")
