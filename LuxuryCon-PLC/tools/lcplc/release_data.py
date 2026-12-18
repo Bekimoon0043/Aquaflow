@@ -139,7 +139,8 @@ DECISIONS = [
          done="A: acrylic coating to IPC-CC-830 with the keep-outs of the assembly notes. EVT lot: half coated, half uncoated."),
     dict(id="DP-18", title="IPC-A-610 Class 3 for any area", why="The assembly notes ask for IPC-A-610 Class 2 (dedicated service electronics) everywhere. Class 3 (high reliability) asks for more solder fill and stricter inspection and costs more.",
          options=[("A. Class 2 everywhere", "Standard price"), ("B. Class 3 for the mains and relay-contact solder joints of board A (R variants)", "Extra cost: quote. Inspection of these joints by the assembler"), ("C. Class 3 for all boards", "Extra cost: quote, highest")],
-         rec="A for the EVT lot; look at the joints in the EVT tests and decide again before the series."),
+         rec="A for the EVT lot; look at the joints in the EVT tests and decide again before the series.", day="2026-12-18",
+         done="A: IPC-A-610 Class 2 on all boards for the EVT lot. The solder joints are looked at in the EVT tests; decide again before the series."),
     dict(id="DP-19", title="Narrow tracks in the 70 um outer copper of board A", why="Board A has 70 um (2 oz) outer copper for the relay commons and the 24 V outputs. The PCB maker's copper-weight guide asks for tracks and gaps above 8 mil (0.203 mm) at 2 oz (EXTRACT: search-result text of the maker's page, 2026-12-18). "
          "All four boards A use 0.20 mm tracks and gaps; the input sections of A-C60R and A-C60T also have 0.15 mm necks between pads (120 and 90 short pieces). Routing these with 0.20 mm was tried and left 5 and 3 crossings: the input section is too tight.",
          options=[("A. Ask the PCB makers in the RFQ to confirm 0.20 mm everywhere and 0.15 mm in the C60 input sections in 70 um copper; choose a maker that confirms in writing", "No cost if accepted; a possible price adder: quote. No design change"),

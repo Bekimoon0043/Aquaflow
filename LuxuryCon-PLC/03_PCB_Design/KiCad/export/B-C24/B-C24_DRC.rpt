@@ -1,5 +1,5 @@
 ** Drc report for B-C24.kicad_pcb **
-** Created on 2026-12-18T16:20:33+0300 **
+** Created on 2026-12-18T18:25:56+0300 **
 ** Report includes: Errors, Warnings, Exclusions **
 
 ** Found 22 DRC violations **
@@ -8,16 +8,10 @@
     @(100.5000 mm, 114.4000 mm): PCB text 'LC-C24-B  REV P2  PROTOTYPE' on B.Silkscreen
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; warning
-    @(95.0000 mm, 94.2500 mm): Reference field of S1
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; warning
     @(92.9000 mm, 85.0000 mm): Reference field of Y2
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; warning
-    @(125.5000 mm, 86.7000 mm): Reference field of U13
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; warning
-    @(97.2000 mm, 62.5500 mm): Reference field of U16
+    @(95.0000 mm, 94.2500 mm): Reference field of S1
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; warning
     @(96.5500 mm, 105.4000 mm): Reference field of U18
@@ -26,56 +20,62 @@
     @(104.7000 mm, 92.3000 mm): Reference field of U12
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; warning
+    @(61.3950 mm, 68.2550 mm): Reference field of X51
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
     @(107.4500 mm, 59.0000 mm): Reference field of U17
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; warning
     @(79.8500 mm, 81.0000 mm): Reference field of U20
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; warning
-    @(140.0000 mm, 80.3000 mm): Reference field of J50
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; warning
-    @(119.3000 mm, 74.2000 mm): Reference field of U14
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; warning
     @(101.5000 mm, 93.3500 mm): Reference field of U10
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(97.2000 mm, 62.5500 mm): Reference field of U16
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; warning
     @(117.5000 mm, 77.0000 mm): Reference field of U15
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; warning
-    @(61.3950 mm, 68.2550 mm): Reference field of X51
+    @(119.3000 mm, 74.2000 mm): Reference field of U14
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(140.0000 mm, 80.3000 mm): Reference field of J50
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(125.5000 mm, 86.7000 mm): Reference field of U13
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; warning
     @(115.3000 mm, 84.7000 mm): Reference field of U19
 [silk_overlap]: Silkscreen overlap
     Rule: board setup constraints silk; warning
-    @(92.5900 mm, 84.6406 mm): Segment of C136 on F.Silkscreen
     @(92.9000 mm, 85.0000 mm): Reference field of Y2
+    @(92.5900 mm, 84.6406 mm): Segment of C136 on F.Silkscreen
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; warning
+    @(79.8500 mm, 81.0000 mm): Reference field of U20
+    @(79.5900 mm, 80.6406 mm): Segment of C209 on B.Silkscreen
 [silk_overlap]: Silkscreen overlap
     Rule: board setup constraints silk; warning
     @(119.3000 mm, 74.2000 mm): Reference field of U14
     @(119.2010 mm, 73.6000 mm): Circle of TP77 on B.Silkscreen
 [silk_overlap]: Silkscreen overlap
     Rule: board setup constraints silk; warning
+    @(115.0387 mm, 84.6650 mm): Segment of C114 on B.Silkscreen
+    @(115.3000 mm, 84.7000 mm): Reference field of U19
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; warning
     @(96.5500 mm, 105.4000 mm): Reference field of U18
     @(96.3775 mm, 105.7373 mm): Segment of R115 on B.Silkscreen
 [silk_overlap]: Silkscreen overlap
     Rule: board setup constraints silk; warning
-    @(95.8400 mm, 106.1200 mm): Polygon of U18 on B.Silkscreen
     @(96.5500 mm, 105.4000 mm): Reference field of U18
-[silk_overlap]: Silkscreen overlap
-    Rule: board setup constraints silk; warning
-    @(79.5900 mm, 80.6406 mm): Segment of C209 on B.Silkscreen
-    @(79.8500 mm, 81.0000 mm): Reference field of U20
+    @(95.8400 mm, 106.1200 mm): Polygon of U18 on B.Silkscreen
 [silk_overlap]: Silkscreen overlap
     Rule: board setup constraints silk; warning
     @(140.0000 mm, 80.3000 mm): Reference field of J50
     @(140.0010 mm, 79.6000 mm): Circle of TP66 on B.Silkscreen
-[silk_overlap]: Silkscreen overlap
-    Rule: board setup constraints silk; warning
-    @(115.0387 mm, 84.6650 mm): Segment of C114 on B.Silkscreen
-    @(115.3000 mm, 84.7000 mm): Reference field of U19
 
 ** Found 0 unconnected pads **
 

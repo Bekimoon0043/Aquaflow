@@ -1,0 +1,11 @@
+# Copies of files kept elsewhere in the repository and the ZIP (46 MB): made again by tools/lcplc/rfq_p2.py
+RFQ_LC-C24_C60_P2/boards/
+RFQ_LC-C24_C60_P2/design/
+RFQ_LC-C24_C60_P2/bom/
+RFQ_LC-C24_C60_P2/drawings/
+RFQ_LC-C24_C60_P2/calcs/
+RFQ_LC-C24_C60_P2/test/
+RFQ_LC-C24_C60_P2/compliance/
+RFQ_LC-C24_C60_P2/research/
+RFQ_LC-C24_C60_P2/SHA256SUMS.txt
+*.zip

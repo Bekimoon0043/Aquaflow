@@ -277,7 +277,7 @@ def notes(b, d, rows):
                     ["SMD parts", f"{len(smd)} (top {side(smd, 'top')}, bottom {side(smd, 'bottom')}): reflow on both sides"],
                     ["Through-hole parts", f"{len(tht)} (top {side(tht, 'top')}, bottom {side(tht, 'bottom')}): " + ", ".join(sorted(q['ref'] for q in tht)) if tht else "none"],
                     ["Fiducials on the board", ", ".join(fid) if fid else "none on the board: the assembler puts fiducials on the panel rails"]]),
-         ("Workmanship and process", [["Acceptance", "IPC-A-610 Class 2 for the whole board. Class 3 for any area is an open owner decision (DP-18)"],
+         ("Workmanship and process", [["Acceptance", "IPC-A-610 Class 2 for the whole board (owner decision DP-18, 2026-12-18; to be decided again before the series)"],
                                       ["Soldering", "Lead-free (RoHS), J-STD-001 Class 2 process. No-clean flux. No washing: the relays, switches and terminal headers are not stated as wash-proof (NOT VERIFIED)"],
                                       ["Through-hole", "Selective soldering preferred; hand soldering allowed to J-STD-001 Class 2. Pins of parts on the top side with a part on the bottom side nearby: selective nozzle or hand. Pin length after soldering 2.0 mm or less (board stack, pcb/mech.py)"],
                                       ["Moisture-sensitive parts", "Handling and baking to IPC/JEDEC J-STD-033, by the level printed on each reel or tray (the levels are NOT VERIFIED in this package)"],

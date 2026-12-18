@@ -173,7 +173,7 @@ def check_ratings():
 
 
 # ------------------------------------------------------------------ 4. evidence labels
-DOCS = (["05_Engineering_Calcs/*.md", "09_Testing_Validation/*.md", "10_Compliance/*.md", "05_Firmware/LCP-FW-PT-01*.md", "DECISIONS_PENDING.md", "12_Documentation/P2_change_log.md"]
+DOCS = (["05_Engineering_Calcs/*.md", "09_Testing_Validation/*.md", "10_Compliance/*.md", "05_Firmware/LCP-FW-PT-01*.md", "DECISIONS_PENDING.md", "12_Documentation/P2_change_log.md", "13_Manufacturing_RFQ/RFQ_LC-C24_C60_P2/*.md"]
         + [f"release/{b}_P2/**/*.md" for b in ALLB] + [f"release/{b}_P2/*.md" for b in ALLB])
 
 

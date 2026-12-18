@@ -1,136 +1,112 @@
 ** Drc report for A-C60R.kicad_pcb **
-** Created on 2026-12-18T16:19:44+0300 **
+** Created on 2026-12-18T18:25:10+0300 **
 ** Report includes: Errors, Warnings, Exclusions **
 
 ** Found 66 DRC violations **
 [silk_edge_clearance]: Silkscreen clipped by board edge
     Rule: board setup constraints silk; warning
     @(50.0000 mm, 50.0000 mm): Segment on Edge.Cuts
-    @(91.5500 mm, 50.2000 mm): Reference field of X11
-[silk_edge_clearance]: Silkscreen clipped by board edge
-    Rule: board setup constraints silk; warning
-    @(50.0000 mm, 50.0000 mm): Segment on Edge.Cuts
     @(133.3000 mm, 50.2000 mm): Reference field of X14
 [silk_edge_clearance]: Silkscreen clipped by board edge
     Rule: board setup constraints silk; warning
-    @(186.8000 mm, 91.1250 mm): Segment on Edge.Cuts
-    @(190.2000 mm, 102.3000 mm): Segment of K21 on B.Silkscreen
-[silk_edge_clearance]: Silkscreen clipped by board edge
-    Rule: board setup constraints silk; warning
-    @(176.8000 mm, 91.1250 mm): Segment on Edge.Cuts
-    @(180.2000 mm, 102.3000 mm): Segment of K20 on B.Silkscreen
-[silk_edge_clearance]: Silkscreen clipped by board edge
-    Rule: board setup constraints silk; warning
-    @(92.3000 mm, 141.0750 mm): Segment on Edge.Cuts
-    @(92.9000 mm, 131.1000 mm): Segment of K5 on B.Silkscreen
-[silk_edge_clearance]: Silkscreen clipped by board edge
-    Rule: board setup constraints silk; warning
-    @(182.3000 mm, 141.0750 mm): Segment on Edge.Cuts
-    @(182.9000 mm, 131.1000 mm): Segment of K14 on B.Silkscreen
-[silk_edge_clearance]: Silkscreen clipped by board edge
-    Rule: board setup constraints silk; warning
-    @(196.8000 mm, 91.1250 mm): Segment on Edge.Cuts
-    @(200.2000 mm, 102.3000 mm): Segment of K22 on B.Silkscreen
-[silk_edge_clearance]: Silkscreen clipped by board edge
-    Rule: board setup constraints silk; warning
-    @(82.3000 mm, 141.0750 mm): Segment on Edge.Cuts
-    @(82.9000 mm, 131.1000 mm): Segment of K4 on B.Silkscreen
-[silk_edge_clearance]: Silkscreen clipped by board edge
-    Rule: board setup constraints silk; warning
-    @(152.3000 mm, 141.0750 mm): Segment on Edge.Cuts
-    @(152.9000 mm, 131.1000 mm): Segment of K11 on B.Silkscreen
-[silk_edge_clearance]: Silkscreen clipped by board edge
-    Rule: board setup constraints silk; warning
-    @(66.3000 mm, 142.2750 mm): Segment on Edge.Cuts
-    @(62.9000 mm, 131.1000 mm): Segment of K2 on B.Silkscreen
-[silk_edge_clearance]: Silkscreen clipped by board edge
-    Rule: board setup constraints silk; warning
-    @(206.8000 mm, 91.1250 mm): Segment on Edge.Cuts
-    @(210.2000 mm, 102.3000 mm): Segment of K23 on B.Silkscreen
-[silk_edge_clearance]: Silkscreen clipped by board edge
-    Rule: board setup constraints silk; warning
-    @(122.3000 mm, 141.0750 mm): Segment on Edge.Cuts
-    @(122.9000 mm, 131.1000 mm): Segment of K8 on B.Silkscreen
-[silk_edge_clearance]: Silkscreen clipped by board edge
-    Rule: board setup constraints silk; warning
-    @(106.3000 mm, 142.2750 mm): Segment on Edge.Cuts
-    @(102.9000 mm, 131.1000 mm): Segment of K6 on B.Silkscreen
-[silk_edge_clearance]: Silkscreen clipped by board edge
-    Rule: board setup constraints silk; warning
-    @(146.8000 mm, 91.1250 mm): Segment on Edge.Cuts
-    @(150.2000 mm, 102.3000 mm): Segment of K17 on B.Silkscreen
-[silk_edge_clearance]: Silkscreen clipped by board edge
-    Rule: board setup constraints silk; warning
-    @(112.3000 mm, 141.0750 mm): Segment on Edge.Cuts
-    @(112.9000 mm, 131.1000 mm): Segment of K7 on B.Silkscreen
-[silk_edge_clearance]: Silkscreen clipped by board edge
-    Rule: board setup constraints silk; warning
-    @(156.8000 mm, 91.1250 mm): Segment on Edge.Cuts
-    @(160.2000 mm, 102.3000 mm): Segment of K18 on B.Silkscreen
-[silk_edge_clearance]: Silkscreen clipped by board edge
-    Rule: board setup constraints silk; warning
-    @(142.3000 mm, 141.0750 mm): Segment on Edge.Cuts
-    @(142.9000 mm, 131.1000 mm): Segment of K10 on B.Silkscreen
-[silk_edge_clearance]: Silkscreen clipped by board edge
-    Rule: board setup constraints silk; warning
-    @(172.3000 mm, 141.0750 mm): Segment on Edge.Cuts
-    @(172.9000 mm, 131.1000 mm): Segment of K13 on B.Silkscreen
-[silk_edge_clearance]: Silkscreen clipped by board edge
-    Rule: board setup constraints silk; warning
-    @(132.3000 mm, 141.0750 mm): Segment on Edge.Cuts
-    @(132.9000 mm, 131.1000 mm): Segment of K9 on B.Silkscreen
-[silk_edge_clearance]: Silkscreen clipped by board edge
-    Rule: board setup constraints silk; warning
-    @(202.3000 mm, 141.0750 mm): Segment on Edge.Cuts
-    @(202.9000 mm, 131.1000 mm): Segment of K16 on B.Silkscreen
+    @(50.0000 mm, 50.0000 mm): Segment on Edge.Cuts
+    @(91.5500 mm, 50.2000 mm): Reference field of X11
 [silk_edge_clearance]: Silkscreen clipped by board edge
     Rule: board setup constraints silk; warning
     @(162.3000 mm, 141.0750 mm): Segment on Edge.Cuts
     @(162.9000 mm, 131.1000 mm): Segment of K12 on B.Silkscreen
 [silk_edge_clearance]: Silkscreen clipped by board edge
     Rule: board setup constraints silk; warning
+    @(146.8000 mm, 91.1250 mm): Segment on Edge.Cuts
+    @(150.2000 mm, 102.3000 mm): Segment of K17 on B.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(82.3000 mm, 141.0750 mm): Segment on Edge.Cuts
+    @(82.9000 mm, 131.1000 mm): Segment of K4 on B.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(122.3000 mm, 141.0750 mm): Segment on Edge.Cuts
+    @(122.9000 mm, 131.1000 mm): Segment of K8 on B.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
     @(56.3000 mm, 142.2750 mm): Segment on Edge.Cuts
     @(52.9000 mm, 131.1000 mm): Segment of K1 on B.Silkscreen
 [silk_edge_clearance]: Silkscreen clipped by board edge
     Rule: board setup constraints silk; warning
-    @(192.3000 mm, 141.0750 mm): Segment on Edge.Cuts
-    @(192.9000 mm, 131.1000 mm): Segment of K15 on B.Silkscreen
+    @(182.3000 mm, 141.0750 mm): Segment on Edge.Cuts
+    @(182.9000 mm, 131.1000 mm): Segment of K14 on B.Silkscreen
 [silk_edge_clearance]: Silkscreen clipped by board edge
     Rule: board setup constraints silk; warning
     @(72.3000 mm, 141.0750 mm): Segment on Edge.Cuts
     @(72.9000 mm, 131.1000 mm): Segment of K3 on B.Silkscreen
 [silk_edge_clearance]: Silkscreen clipped by board edge
     Rule: board setup constraints silk; warning
-    @(166.8000 mm, 91.1250 mm): Segment on Edge.Cuts
-    @(170.2000 mm, 102.3000 mm): Segment of K19 on B.Silkscreen
+    @(132.3000 mm, 141.0750 mm): Segment on Edge.Cuts
+    @(132.9000 mm, 131.1000 mm): Segment of K9 on B.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(112.3000 mm, 141.0750 mm): Segment on Edge.Cuts
+    @(112.9000 mm, 131.1000 mm): Segment of K7 on B.Silkscreen
 [silk_edge_clearance]: Silkscreen clipped by board edge
     Rule: board setup constraints silk; warning
     @(221.0000 mm, 50.0000 mm): Segment on Edge.Cuts
     @(221.0000 mm, 87.1000 mm): Reference field of K24
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; warning
-    @(142.7000 mm, 123.9000 mm): Reference field of U96
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; warning
-    @(94.7000 mm, 127.1000 mm): Reference field of U91
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; warning
-    @(105.8100 mm, 96.5000 mm): Reference field of J60
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; warning
-    @(152.9000 mm, 126.9000 mm): Reference field of Q1
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; warning
-    @(175.1000 mm, 134.5000 mm): Reference field of U81
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; warning
-    @(152.7000 mm, 116.1000 mm): Reference field of Q2
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; warning
-    @(125.0250 mm, 79.9000 mm): Reference field of U313
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; warning
-    @(97.3000 mm, 122.1000 mm): Reference field of U95
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(206.8000 mm, 91.1250 mm): Segment on Edge.Cuts
+    @(210.2000 mm, 102.3000 mm): Segment of K23 on B.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(196.8000 mm, 91.1250 mm): Segment on Edge.Cuts
+    @(200.2000 mm, 102.3000 mm): Segment of K22 on B.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(186.8000 mm, 91.1250 mm): Segment on Edge.Cuts
+    @(190.2000 mm, 102.3000 mm): Segment of K21 on B.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(172.3000 mm, 141.0750 mm): Segment on Edge.Cuts
+    @(172.9000 mm, 131.1000 mm): Segment of K13 on B.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(152.3000 mm, 141.0750 mm): Segment on Edge.Cuts
+    @(152.9000 mm, 131.1000 mm): Segment of K11 on B.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(176.8000 mm, 91.1250 mm): Segment on Edge.Cuts
+    @(180.2000 mm, 102.3000 mm): Segment of K20 on B.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(142.3000 mm, 141.0750 mm): Segment on Edge.Cuts
+    @(142.9000 mm, 131.1000 mm): Segment of K10 on B.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(92.3000 mm, 141.0750 mm): Segment on Edge.Cuts
+    @(92.9000 mm, 131.1000 mm): Segment of K5 on B.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(202.3000 mm, 141.0750 mm): Segment on Edge.Cuts
+    @(202.9000 mm, 131.1000 mm): Segment of K16 on B.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(106.3000 mm, 142.2750 mm): Segment on Edge.Cuts
+    @(102.9000 mm, 131.1000 mm): Segment of K6 on B.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(66.3000 mm, 142.2750 mm): Segment on Edge.Cuts
+    @(62.9000 mm, 131.1000 mm): Segment of K2 on B.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(156.8000 mm, 91.1250 mm): Segment on Edge.Cuts
+    @(160.2000 mm, 102.3000 mm): Segment of K18 on B.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(166.8000 mm, 91.1250 mm): Segment on Edge.Cuts
+    @(170.2000 mm, 102.3000 mm): Segment of K19 on B.Silkscreen
+[silk_edge_clearance]: Silkscreen clipped by board edge
+    Rule: board setup constraints silk; warning
+    @(192.3000 mm, 141.0750 mm): Segment on Edge.Cuts
+    @(192.9000 mm, 131.1000 mm): Segment of K15 on B.Silkscreen
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; warning
     @(107.4500 mm, 96.8000 mm): Reference field of U99
@@ -139,85 +115,89 @@
     @(109.4000 mm, 93.3500 mm): Reference field of U98
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; warning
+    @(152.9000 mm, 126.9000 mm): Reference field of Q1
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(94.7000 mm, 127.1000 mm): Reference field of U91
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(97.3000 mm, 122.1000 mm): Reference field of U95
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(125.0250 mm, 79.9000 mm): Reference field of U313
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(152.7000 mm, 116.1000 mm): Reference field of Q2
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(142.7000 mm, 123.9000 mm): Reference field of U96
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(175.1000 mm, 134.5000 mm): Reference field of U81
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(105.8100 mm, 96.5000 mm): Reference field of J60
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
     @(169.1000 mm, 181.9000 mm): Reference field of D86
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(199.6000 mm, 183.7000 mm): Reference field of U61
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(177.5000 mm, 184.1000 mm): Reference field of D87
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(175.8000 mm, 189.5000 mm): Reference field of D80
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(177.4000 mm, 112.5000 mm): Reference field of U7
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; warning
     @(212.3000 mm, 117.7000 mm): Reference field of U1
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; warning
     @(156.7000 mm, 108.9000 mm): Reference field of U97
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; warning
-    @(177.5000 mm, 184.1000 mm): Reference field of D87
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; warning
-    @(199.6000 mm, 183.7000 mm): Reference field of U61
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; warning
-    @(177.4000 mm, 112.5000 mm): Reference field of U7
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; warning
-    @(175.8000 mm, 189.5000 mm): Reference field of D80
-[silk_overlap]: Silkscreen overlap
-    Rule: board setup constraints silk; warning
-    @(174.3000 mm, 181.9000 mm): Reference field of D88
-    @(174.0500 mm, 179.9900 mm): Segment of D84 on F.Silkscreen
-[silk_overlap]: Silkscreen overlap
-    Rule: board setup constraints silk; warning
-    @(208.8300 mm, 200.0600 mm): Segment of S2 on F.Silkscreen
-    @(209.2700 mm, 197.3000 mm): Reference field of S3
-[silk_overlap]: Silkscreen overlap
-    Rule: board setup constraints silk; warning
-    @(109.6250 mm, 80.6000 mm): Reference field of U309
-    @(109.4250 mm, 82.6000 mm): Segment of U308 on F.Silkscreen
-[silk_overlap]: Silkscreen overlap
-    Rule: board setup constraints silk; warning
-    @(125.0250 mm, 79.9000 mm): Reference field of U313
-    @(124.8250 mm, 82.6000 mm): Segment of U312 on F.Silkscreen
-[silk_overlap]: Silkscreen overlap
-    Rule: board setup constraints silk; warning
-    @(94.2250 mm, 80.6000 mm): Reference field of U305
-    @(94.0250 mm, 82.6000 mm): Segment of U304 on F.Silkscreen
-[silk_overlap]: Silkscreen overlap
-    Rule: board setup constraints silk; warning
-    @(152.7900 mm, 128.6113 mm): Segment of C90 on F.Silkscreen
-    @(152.9000 mm, 126.9000 mm): Reference field of Q1
 [silk_overlap]: Silkscreen overlap
     Rule: board setup constraints silk; warning
     @(142.2627 mm, 123.9775 mm): Segment of R407 on F.Silkscreen
     @(142.7000 mm, 123.9000 mm): Reference field of U96
 [silk_overlap]: Silkscreen overlap
     Rule: board setup constraints silk; warning
-    @(81.2000 mm, 70.2000 mm): Reference field of D302
-    @(80.6600 mm, 69.4400 mm): Segment of D301 on F.Silkscreen
+    @(109.4250 mm, 82.6000 mm): Segment of U308 on F.Silkscreen
+    @(109.6250 mm, 80.6000 mm): Reference field of U309
 [silk_overlap]: Silkscreen overlap
     Rule: board setup constraints silk; warning
-    @(76.1600 mm, 69.4400 mm): Segment of D300 on F.Silkscreen
-    @(76.7000 mm, 70.2000 mm): Reference field of D301
+    @(125.0250 mm, 79.9000 mm): Reference field of U313
+    @(124.8250 mm, 82.6000 mm): Segment of U312 on F.Silkscreen
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; warning
+    @(94.0250 mm, 82.6000 mm): Segment of U304 on F.Silkscreen
+    @(94.2250 mm, 80.6000 mm): Reference field of U305
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; warning
+    @(208.8300 mm, 200.0600 mm): Segment of S2 on F.Silkscreen
+    @(209.2700 mm, 197.3000 mm): Reference field of S3
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; warning
+    @(174.3000 mm, 181.9000 mm): Reference field of D88
+    @(174.0500 mm, 179.9900 mm): Segment of D84 on F.Silkscreen
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; warning
+    @(152.7900 mm, 128.6113 mm): Segment of C90 on F.Silkscreen
+    @(152.9000 mm, 126.9000 mm): Reference field of Q1
 [silk_overlap]: Silkscreen overlap
     Rule: board setup constraints silk; warning
     @(78.8250 mm, 80.6000 mm): Reference field of U301
     @(78.6250 mm, 82.6000 mm): Segment of U300 on F.Silkscreen
 [silk_overlap]: Silkscreen overlap
     Rule: board setup constraints silk; warning
-    @(210.8010 mm, 105.0000 mm): Circle of TP5 on B.Silkscreen
-    @(211.5000 mm, 106.3000 mm): Reference field of U2
+    @(76.1600 mm, 69.4400 mm): Segment of D300 on F.Silkscreen
+    @(76.7000 mm, 70.2000 mm): Reference field of D301
 [silk_overlap]: Silkscreen overlap
     Rule: board setup constraints silk; warning
-    @(177.4000 mm, 112.5000 mm): Reference field of U7
-    @(177.3373 mm, 112.3775 mm): Segment of R46 on B.Silkscreen
-[silk_overlap]: Silkscreen overlap
-    Rule: board setup constraints silk; warning
-    @(178.1000 mm, 159.3000 mm): Segment of K13 on B.Silkscreen
-    @(177.4000 mm, 131.5000 mm): Reference field of Q80
-[silk_overlap]: Silkscreen overlap
-    Rule: board setup constraints silk; warning
-    @(178.3000 mm, 132.2000 mm): Segment of K13 on B.Silkscreen
-    @(177.4000 mm, 131.5000 mm): Reference field of Q80
-[silk_overlap]: Silkscreen overlap
-    Rule: board setup constraints silk; warning
-    @(178.1000 mm, 131.1000 mm): Segment of K13 on B.Silkscreen
-    @(177.4000 mm, 131.5000 mm): Reference field of Q80
+    @(80.6600 mm, 69.4400 mm): Segment of D301 on F.Silkscreen
+    @(81.2000 mm, 70.2000 mm): Reference field of D302
 [silk_overlap]: Silkscreen overlap
     Rule: board setup constraints silk; warning
     @(169.1000 mm, 181.9000 mm): Reference field of D86
@@ -228,28 +208,48 @@
     @(168.2600 mm, 182.6600 mm): Segment of Q82 on B.Silkscreen
 [silk_overlap]: Silkscreen overlap
     Rule: board setup constraints silk; warning
-    @(175.8000 mm, 189.5000 mm): Reference field of D80
-    @(175.4500 mm, 183.7900 mm): Segment of D85 on B.Silkscreen
-[silk_overlap]: Silkscreen overlap
-    Rule: board setup constraints silk; warning
     @(177.5000 mm, 184.1000 mm): Reference field of D87
     @(175.4500 mm, 183.7900 mm): Segment of D85 on B.Silkscreen
 [silk_overlap]: Silkscreen overlap
     Rule: board setup constraints silk; warning
-    @(94.7750 mm, 73.0000 mm): Reference field of U306
+    @(175.4500 mm, 183.7900 mm): Segment of D85 on B.Silkscreen
+    @(175.8000 mm, 189.5000 mm): Reference field of D80
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; warning
+    @(178.3000 mm, 132.2000 mm): Segment of K13 on B.Silkscreen
+    @(177.4000 mm, 131.5000 mm): Reference field of Q80
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; warning
+    @(177.4000 mm, 131.5000 mm): Reference field of Q80
+    @(178.1000 mm, 131.1000 mm): Segment of K13 on B.Silkscreen
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; warning
+    @(178.1000 mm, 159.3000 mm): Segment of K13 on B.Silkscreen
+    @(177.4000 mm, 131.5000 mm): Reference field of Q80
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; warning
     @(94.9750 mm, 75.0000 mm): Segment of U307 on B.Silkscreen
+    @(94.7750 mm, 73.0000 mm): Reference field of U306
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; warning
+    @(110.1750 mm, 73.0000 mm): Reference field of U310
+    @(110.3750 mm, 75.0000 mm): Segment of U311 on B.Silkscreen
+[silk_overlap]: Silkscreen overlap
+    Rule: board setup constraints silk; warning
+    @(125.7750 mm, 75.0000 mm): Segment of U315 on B.Silkscreen
+    @(125.5750 mm, 73.0000 mm): Reference field of U314
 [silk_overlap]: Silkscreen overlap
     Rule: board setup constraints silk; warning
     @(79.5750 mm, 75.0000 mm): Segment of U303 on B.Silkscreen
     @(79.3750 mm, 73.0000 mm): Reference field of U302
 [silk_overlap]: Silkscreen overlap
     Rule: board setup constraints silk; warning
-    @(110.3750 mm, 75.0000 mm): Segment of U311 on B.Silkscreen
-    @(110.1750 mm, 73.0000 mm): Reference field of U310
+    @(211.5000 mm, 106.3000 mm): Reference field of U2
+    @(210.8010 mm, 105.0000 mm): Circle of TP5 on B.Silkscreen
 [silk_overlap]: Silkscreen overlap
     Rule: board setup constraints silk; warning
-    @(125.7750 mm, 75.0000 mm): Segment of U315 on B.Silkscreen
-    @(125.5750 mm, 73.0000 mm): Reference field of U314
+    @(177.4000 mm, 112.5000 mm): Reference field of U7
+    @(177.3373 mm, 112.3775 mm): Segment of R46 on B.Silkscreen
 
 ** Found 0 unconnected pads **
 

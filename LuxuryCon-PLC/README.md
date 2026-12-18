@@ -38,7 +38,7 @@ Also: [decision log](00_Project_Management/Decision_Log.md), [site survey form](
 
 ## Release work for LC-C24 and LC-C60: revision P2 (2026-12-17)
 
-Stages 0 to 4 of the release plan are done and approved: corrected design, calculations, pin-level schematics, PCB layout in KiCad and fabrication and assembly files in `release/<board>_P2/`. Stage 5 (production test, EVT plan, compliance plan, release check) waits for approval. The files are for EVT prototypes: the layout still needs a layout engineer's review, and one owner decision is open (DP-18). **Nothing is tested.**
+Stages 0 to 5 of the release plan are done and approved: corrected design, calculations, pin-level schematics, PCB layout in KiCad, fabrication and assembly files in `release/<board>_P2/`, production test, EVT plan and compliance plan. Stage 6 made the RFQ package for the PCB / PCBA company in `13_Manufacturing_RFQ/RFQ_LC-C24_C60_P2/`. All 19 owner decisions are taken. The files are for quoting and building EVT prototypes: the layout still needs an independent engineer's review, and the product is **not released for production. Nothing is tested.**
 
 | Document | Content |
 |---|---|
@@ -47,15 +47,17 @@ Stages 0 to 4 of the release plan are done and approved: corrected design, calcu
 | [release/STAGE_2_REPORT.md](release/STAGE_2_REPORT.md) | Stage 2: schematics, ERC output. Approved |
 | [release/STAGE_3_REPORT.md](release/STAGE_3_REPORT.md) | Stage 3: PCB layout, DRC output, layer pictures, human review list. Approved |
 | [release/STAGE_4_REPORT.md](release/STAGE_4_REPORT.md) | Stage 4: Gerber, drill, BOM, pick-and-place, drawings, programming notes, STEP; check output. Approved |
-| [release/STAGE_5_REPORT.md](release/STAGE_5_REPORT.md) | Stage 5: production test specs, test firmware spec, EVT plan, compliance plan with draft DoC, `check_release.py` output. Waits for approval |
+| [release/STAGE_5_REPORT.md](release/STAGE_5_REPORT.md) | Stage 5: production test specs, test firmware spec, EVT plan, compliance plan with draft DoC, `check_release.py` output. Approved |
+| [release/STAGE_6_REPORT.md](release/STAGE_6_REPORT.md) | Stage 6 and final report: done, checks (build_all.py proof, ERC, DRC, check_release.py), not verified, human gates |
+| [13_Manufacturing_RFQ/RFQ_LC-C24_C60_P2](13_Manufacturing_RFQ/RFQ_LC-C24_C60_P2/README.md) | Stage 6: RFQ package (cover letter, scope by phase, response form, rules, questions, all board files); ZIP made by `rfq_p2.py`. Not sent: needs contact data, an NDA and the owner's approval |
 | [09_Testing_Validation](09_Testing_Validation/) and [10_Compliance](10_Compliance/) | PT-SPEC, EVT plan, LCP-CMP-001 compliance plan, DoC drafts (not signed) |
-| [DECISIONS_PENDING.md](DECISIONS_PENDING.md) | 19 decisions of the owner, with options and cost. Open: DP-18 |
+| [DECISIONS_PENDING.md](DECISIONS_PENDING.md) | 19 decisions of the owner, with options and cost. All decided (DP-16 to DP-19 on 2026-12-18) |
 | [P2_change_log.md](12_Documentation/P2_change_log.md) | Every finding, the change, the file and line, the evidence |
 | [05_Engineering_Calcs](05_Engineering_Calcs/) | Calculations, made by the scripts in [tools/lcplc/calc](tools/lcplc/calc/) |
 | [RE-10](99_Research_Evidence/RE-10_release_parts.md) | Data-sheet check of every part, and what is NOT VERIFIED |
 | [LCP-FW-REQ-01](05_Firmware/LCP-FW-REQ-01_Firmware_Requirements.md) | Firmware requirements that the hardware depends on |
 
-To rebuild: run the scripts in `tools/lcplc/calc/` (each writes its own Markdown file), then the generators listed below, then `python build_docs.py`, then the PDF builders and `python rfq_package.py`. Stage 5: `python test_docs.py`, `python compliance_docs.py`, then `python check_release.py` (must end with 0 failed).
+To rebuild: run the scripts in `tools/lcplc/calc/` (each writes its own Markdown file), then the generators listed below, then `python build_docs.py`, then the PDF builders and `python rfq_package.py`. Stage 5: `python test_docs.py`, `python compliance_docs.py`, then `python check_release.py` (must end with 0 failed). **Everything in one command:** `python build_all.py` in `tools/lcplc` (about 10 min; `--no-pcb` keeps the saved boards).
 
 ## Design package LCP-DP-001 (2026-12-16)
 

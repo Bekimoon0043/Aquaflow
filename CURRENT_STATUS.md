@@ -1,6 +1,15 @@
 # AquaFlow Studio — Current Status
 
-**2026-12-18 (PLC project): LC-C24 / LC-C60 release Stage 5 (production test, EVT plan, compliance plan, release check) done, waiting for the owner's approval**
+**2026-12-18 (PLC project): LC-C24 / LC-C60 release Stage 6 (RFQ package) done: all stages of the release plan finished; not released for production**
+
+- **Asked:** Stage 6: RFQ package for the PCB / PCBA company and one command that makes every output again.
+- **Decided:** Stage 5 approved; DP-18 A (IPC-A-610 Class 2 everywhere for the EVT lot). All 19 owner decisions are now taken.
+- **Made:** `LuxuryCon-PLC/13_Manufacturing_RFQ/RFQ_LC-C24_C60_P2/` (cover letter, scope by phase A-E, response form XLSX with empty price fields, rules, 27 factory questions, PDF, all board files, design PDFs, calcs without our cost estimate, test and compliance documents, manifest, hashes) and its ZIP (46 MB, not in git). Generators `tools/lcplc/rfq_p2.py` and `tools/lcplc/build_all.py`. Final report `LuxuryCon-PLC/release/STAGE_6_REPORT.md`.
+- **Checked:** `release/` deleted, `build_all.py` rebuilt everything in 10.4 min with every step passing (ERC 0, DRC 0 errors / 0 unconnected on all seven boards, release folders consistent), then check_release 71 passed, 0 failed. Rebuilt boards equal the committed ones; A-C24T only has some tracks cut into more pieces, with the same copper.
+- **Not done / gates:** package not sent (needs contact data, NDA, owner approval). Before production: independent engineer review, maker DFM, EVT tests, certifier safety review, EMC and LVD lab tests, signed CE file, written release. Nothing tested.
+- `session-report.json` not written: the session was not a LUXHUB-AUTO task (rule 3).
+
+**2026-12-18 (PLC project): LC-C24 / LC-C60 release Stage 5 (production test, EVT plan, compliance plan, release check) done, approved 2026-12-18**
 
 - **Asked:** Stage 5 of the release plan: production test specification and fixture, production-test firmware spec, EVT plan, CE compliance plan with draft DoC, and `check_release.py`.
 - **Decided before the stage (2026-12-18):** Stage 4 approved; DP-16 A (buy an IEEE MA-S block), DP-17 A (acrylic coating, EVT lot half coated), DP-19 A (makers confirm 0.20 / 0.15 mm in 70 um copper in the RFQ).

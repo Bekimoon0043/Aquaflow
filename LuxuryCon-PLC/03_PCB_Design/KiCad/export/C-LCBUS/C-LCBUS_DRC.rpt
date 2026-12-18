@@ -1,5 +1,5 @@
 ** Drc report for C-LCBUS.kicad_pcb **
-** Created on 2026-12-18T16:20:47+0300 **
+** Created on 2026-12-18T18:26:11+0300 **
 ** Report includes: Errors, Warnings, Exclusions **
 
 ** Found 16 DRC violations **
@@ -49,21 +49,21 @@
     @(69.9900 mm, 60.2200 mm): Rectangle of J40 on F.Silkscreen
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; warning
-    @(55.1000 mm, 65.3000 mm): Reference field of U70
-[silk_over_copper]: Silkscreen clipped by solder mask
-    Local override; warning
     @(55.9000 mm, 59.3000 mm): Reference field of D700
 [silk_over_copper]: Silkscreen clipped by solder mask
     Local override; warning
     @(55.9000 mm, 73.0100 mm): Reference field of J63
+[silk_over_copper]: Silkscreen clipped by solder mask
+    Local override; warning
+    @(55.1000 mm, 65.3000 mm): Reference field of U70
 [silk_overlap]: Silkscreen overlap
     Rule: board setup constraints silk; warning
     @(55.2100 mm, 65.0406 mm): Segment of C701 on F.Silkscreen
     @(55.1000 mm, 65.3000 mm): Reference field of U70
 [silk_overlap]: Silkscreen overlap
     Rule: board setup constraints silk; warning
-    @(66.5000 mm, 75.1150 mm): Reference field of J62
     @(67.2300 mm, 59.2700 mm): Rectangle of J40 on F.Silkscreen
+    @(66.5000 mm, 75.1150 mm): Reference field of J62
 
 ** Found 0 unconnected pads **
 
