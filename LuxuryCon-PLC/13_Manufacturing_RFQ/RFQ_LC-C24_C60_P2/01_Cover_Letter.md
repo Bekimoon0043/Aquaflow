@@ -41,7 +41,7 @@ For each board: Gerber X2, Excellon drill, IPC-D-356, ODB++, fabrication drawing
 
 **Status.** The design is a proposal for EVT prototypes. Nothing has been built or tested yet. No board goes into series production before LuxuryCon has released it in writing after EVT tests, your DFM review and the certification tests.
 
-Contact: [name, e-mail and phone of the LuxuryCon buyer: fill in before sending]. Quotation due: [date: fill in before sending].
+Contact: LuxuryCon purchasing, bereketamare0043@gmail.com. Quotation due: 2027-01-02.
 
 Kind regards,
 LuxuryCon, manufacturing and supply chain

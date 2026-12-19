@@ -32,8 +32,8 @@ OUT = os.path.join(ROOT, "13_Manufacturing_RFQ", NAME)
 ZIP = os.path.join(ROOT, "13_Manufacturing_RFQ", NAME + ".zip")
 DOC = "RFQ-LC-C24_C60-P2"
 # Fill in before sending, then run this script again:
-CONTACT = "[name, e-mail and phone of the LuxuryCon buyer: fill in before sending]"
-DUE = "[date: fill in before sending]"
+CONTACT = "LuxuryCon purchasing, bereketamare0043@gmail.com"
+DUE = "2027-01-02"
 STATUS = "PROPOSED. Issued for quotation of EVT prototypes and series prices; NOT released for production. Nothing is TESTED"
 
 VARIANTS = {"LC-C24R": ("A-C24R", "B-C24", "C-LCBUS"), "LC-C24T": ("A-C24T", "B-C24", "C-LCBUS"),
@@ -470,6 +470,13 @@ def main():
     with zipfile.ZipFile(ZIP, "w", zipfile.ZIP_DEFLATED) as z:
         for x in files:
             z.write(os.path.join(OUT, x), f"{NAME}/{x}")
+    # PCB-only package for a bare-board maker: fabrication folders of the seven boards and the texts
+    pcbzip = ZIP.replace(".zip", "_PCB_only.zip")
+    pcbfiles = [x for x in files if x.startswith("boards/") and "/fab/" in x] + ["01_Cover_Letter.md", "04_Rules.md", "05_Questions.md", DOC + ".pdf", "README.md"]
+    with zipfile.ZipFile(pcbzip, "w", zipfile.ZIP_DEFLATED) as z:
+        for x in pcbfiles:
+            z.write(os.path.join(OUT, x), f"{NAME}_PCB_only/{x}")
+    print(f"PCB-only ZIP: {len(pcbfiles)} files, {os.path.getsize(pcbzip) / 1e6:.1f} MB")
     # checks
     bad = 0
     for ok, text in [
