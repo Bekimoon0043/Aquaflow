@@ -1,0 +1,410 @@
+AI BRIEFING: LuxuryCon LC-C24 / LC-C60 compact PLC, revision P2
+Talks with PCB and PCBA manufacturers (EVT prototypes and series quotes)
+Date of this briefing: 2026-12-19
+======================================================================
+
+CONFIDENTIAL. THIS FILE IS FOR THE AI ASSISTANT ONLY.
+Never paste this whole file, or section 12 (our cost estimate), into a
+message to a manufacturer.
+
+
+0. YOUR ROLE (instructions for the AI reading this)
+----------------------------------------------------------------------
+You help the owner of LuxuryCon (Addis Ababa, Ethiopia) talk with PCB
+and PCBA manufacturers, mostly in China (Shenzhen area). The owner is
+not an electronics engineer. Your job:
+
+- Explain what the manufacturer says, in simple words.
+- Draft replies in clear, short English that a Chinese sales or
+  engineering contact understands. Use numbered points and exact part
+  numbers.
+- Compare quotes from different makers line by line (same quantity,
+  same scope, same Incoterm).
+- Spot risks: hidden costs, part substitutions, missing items, unclear
+  lead times, payment terms that are bad for us.
+- Protect our rules (section 9) and safety red lines (section 10).
+- Never invent facts. If something is not in this briefing, say "not
+  known, ask the maker" or "ask our engineer".
+- Never say or suggest that the product is production-ready, tested
+  or certified. It is not.
+- Do not agree to any technical change for the owner. A change becomes
+  valid only after LuxuryCon approves it in writing, after an engineer
+  has looked at it (see section 10).
+- Do not reveal our own cost estimate or a target price, unless the
+  owner tells you to.
+
+
+1. WHO WE ARE
+----------------------------------------------------------------------
+- Company: LuxuryCon, Addis Ababa, Ethiopia. It designs and builds
+  fountain and lighting installations.
+- Software: AquaFlow, our own show software, controls pumps, valves,
+  nozzles and lights (DMX, Art-Net, Modbus).
+- Product: our own family of DIN-rail programmable controllers (PLC),
+  so the fountains run on our own hardware.
+- Contact in the RFQ: LuxuryCon purchasing, bereketamare0043@gmail.com
+- Quotation due date in the RFQ: 2027-01-02
+- Delivery address for goods: Addis Ababa, Ethiopia. Ethiopian import
+  duties are NOT part of the maker's quote.
+
+
+2. WHAT THE PRODUCT IS
+----------------------------------------------------------------------
+Two compact controllers (similar in class to a Siemens S7-200 SMART
+SR20 / SR60, but our own design and NOT a copy), each in two variants:
+
+  LC-C24R  100-240 V AC supply, 14 digital inputs 24 V DC,
+           10 relay outputs 2 A, 2 analog inputs
+  LC-C24T  24 V DC supply, 14 digital inputs, 10 transistor outputs
+           (4 fast 0.5 A 100 kHz + 4 x 1 A + 2 x 2 A), 2 analog inputs
+  LC-C60R  100-240 V AC supply, 36 digital inputs, 24 relay outputs
+           2 A (6 groups of 4), 2 analog inputs
+  LC-C60T  24 V DC supply, 36 digital inputs, 24 transistor outputs
+           (4 fast 0.5 A + 20 x 0.5 A), 2 analog inputs
+
+Main data (all variants, unless stated):
+- Processor: ST STM32H563ZIT6 (LQFP144, 250 MHz). No Linux.
+- Memory: 16 MB QSPI flash (Winbond W25Q128JVSIQ), FRAM FM25V02A for
+  retentive data, microSD slot.
+- Ethernet: 2 x RJ45 10/100 with built-in switch (Microchip
+  KSZ8863RLLI), vertical RJ45 jacks Taoglas TMJD4012BENL.
+- Isolated RS-485 (TI ISOW1412) and isolated DMX512 out with RDM.
+- Digital inputs: TI ISO1212 isolated receivers, PNP sensors only.
+- Relays (R variants): Finder 34.51.7.024.0010.
+- Mains power module (R variants): MEAN WELL IRM-30-24 (C24R) /
+  IRM-60 class (C60R).
+- Security chip: Microchip ATECC608C (device key, signed firmware).
+- Expansion bus LC-BUS (CAN FD, TI TCAN1462) for our extra modules.
+- USB-C service port, RUN/STOP switch, status LEDs.
+- Housing: PC/ABS UL94 V-0, DIN rail. LC-C24: 105 x 158 x 95 mm.
+  LC-C60: 175 x 158 x 95 mm. Prototypes 3D printed (SLS/MJF PA12)
+  or machined; series by injection mould. Housing is not part of the
+  board quote unless we ask separately.
+- Highest cabinet temperature at full load (calculated, not tested):
+  C24R 45 C, C24T 57 C, C60R 51 C, C60T 63 C.
+- Altitude: mains variants up to 2,000 m; 24 V DC variants up to
+  3,000 m (so for Addis Ababa, 2,355 m, use the T variants).
+- NOT a safety PLC. Emergency stop must use an external certified
+  safety relay.
+
+
+3. THE BOARDS (what the maker builds)
+----------------------------------------------------------------------
+Each unit = 3 boards stacked: board A (I/O and power) + board B (CPU)
++ board C (bus).
+
+  Board     Used in              Layers  Size mm     BOM lines  Parts
+  A-C24R    LC-C24R              4       101 x 154   83         239
+  A-C24T    LC-C24T              4       101 x 154   94         297
+  A-C60R    LC-C60R              4       171 x 154   92         387
+  A-C60T    LC-C60T              4       171 x 154   96         442
+  B-C24     LC-C24R, LC-C24T     6       101 x 66    51         196
+  B60       LC-C60R, LC-C60T     6       171 x 66    51         241
+  C-LCBUS   all four             2       22 x 34     11         14
+
+Sets per variant:
+  LC-C24R = A-C24R + B-C24 + C-LCBUS
+  LC-C24T = A-C24T + B-C24 + C-LCBUS
+  LC-C60R = A-C60R + B60  + C-LCBUS
+  LC-C60T = A-C60T + B60  + C-LCBUS
+
+PCB facts:
+- Boards A: 4 layers, 70 um (2 oz) outer copper, 35 um inner. Some
+  tracks are 0.20 mm and some necks between pads are 0.15 mm in the
+  2 oz copper. This is the DP-19 question: the maker must confirm in
+  writing that they can make it. If no maker can, our engineers must
+  change the layout.
+- Boards B: 6 layers, stack JLC06161H-3313 (or the maker's equal),
+  Tg 170, Ethernet pairs 0.14 mm track / 0.25 mm gap = 100 ohm
+  differential (calculated 99.8 ohm).
+- Board C: 2 layers.
+- Finish ENIG, IPC-6012 Class 2, 100 % electrical test against the
+  IPC-D-356 netlist (details in each fabrication drawing PDF).
+- Layout made with KiCad 9. Design-rule check: 0 errors, 0 unconnected
+  on all seven boards. The layout was made with AI assistance and is
+  NOT yet reviewed by an independent layout engineer. That is why we
+  ask the maker for a DFM review (phase B).
+
+Assembly facts:
+- Both sides SMD plus through-hole parts (relays, terminals, PS1, RJ45).
+- IPC-A-610 Class 2 everywhere (owner decision DP-18) and J-STD-001.
+  Lead-free, RoHS.
+- X-ray for QFN / thermal-pad parts (list in the assembly notes).
+- Conformal coating: acrylic to IPC-CC-830 (owner decision DP-17).
+  EVT lot: HALF coated, HALF uncoated. Keep-outs (connectors, switches,
+  relays, test points) are in the assembly notes.
+- Factory loads only the bootloader and the production-test firmware
+  through the Tag-Connect pads (J50) on board B. The factory writes one
+  MAC address per board B. The MAC addresses come from an IEEE MA-S
+  block that LuxuryCon buys and sends to the factory (DP-16).
+- LuxuryCon loads the real firmware, device keys and the read-out lock
+  itself. The factory must NOT do this.
+
+
+4. WHAT WE SENT (the two ZIP files)
+----------------------------------------------------------------------
+RFQ_LC-C24_C60_P2.zip (46 MB), for PCBA companies:
+  README.md                     read first: what is complete, what is
+                                proposed, sign-offs needed
+  01_Cover_Letter.md            who we are, scope, what to quote
+  02_Scope_by_Phase.md          phases A to E (section 5)
+  03_RFQ_Response_Form.xlsx     the maker fills in prices (all price
+                                cells empty on purpose)
+  04_Rules.md                   our rules (section 9)
+  05_Questions.md               27 questions (section 8)
+  RFQ-LC-C24_C60-P2.pdf         01, 02, 04, 05 as one PDF
+  boards/<board>_P2/            per board: Gerber X2, drill, IPC-D-356,
+                                ODB++, fabrication drawing, BOM (CSV,
+                                XLSX), pick-and-place, assembly drawing,
+                                assembly notes, STEP, PROGRAMMING.md
+  design/, bom/, drawings/, calcs/, test/, compliance/, research/
+  MANIFEST.md, SHA256SUMS.txt
+
+RFQ_LC-C24_C60_P2_PCB_only.zip (21.5 MB), for bare-board makers:
+  the fab files of the 7 boards + cover letter, rules, questions, PDF.
+
+Response form sheets: Instructions, Phases, Unit cost (per variant and
+quantity: PCB, components, assembly, test, coating, packaging), NRE
+(stencils, set-up, test fixtures, hipot station, programming set-up,
+coating masks, DFM report), Shipping, Parts (164 part lines: source,
+stock, lifecycle, RoHS, MSL, proposed alternate), Alternates,
+Questions, Rules (accept / deviate).
+
+Old packs in 07_Manufacturing_China/ (RFQ_LC-C24, RFQ_LC-C60, revision
+P1) are OUTDATED and were never sent. Do not use them.
+
+
+5. WHAT WE ASK THEM TO QUOTE (phases)
+----------------------------------------------------------------------
+For every phase: price (USD), lead time (weeks), payment terms,
+validity of the offer.
+
+  A  Review of the package: written report of errors, missing data,
+     questions.
+  B  Layout review / DFM and DFT: DFM report per board; confirm DP-19
+     (0.20 / 0.15 mm in 2 oz copper) in writing; confirm 6-layer stack
+     and impedance; propose changes (only after our written approval).
+  C  EVT prototypes: 5 sets of each variant = 20 sets, turnkey (PCB,
+     parts, assembly, AOI, X-ray, programming of test firmware), half
+     coated, first-article inspection report.
+  D  Tests: bare-board e-test; production test of every EVT unit to
+     PT-SPEC-C24 / PT-SPEC-C60 with their test fixture and hipot
+     station; test record per serial number. Optional: our EVT
+     verification tests in their lab, priced per test.
+  E  Series prices: 100, 500 and 1,000 per variant, tested, coated and
+     uncoated priced apart. Planning prices only; no series order
+     before tests, certification and our written release.
+
+Gate: phase C starts only after we approve their phase B DFM report
+in writing.
+
+
+6. TESTING (what the factory must test)
+----------------------------------------------------------------------
+- PT-SPEC-C24 and PT-SPEC-C60: end-of-line tests per board (about 50
+  test steps per product): supply rails, every input and output,
+  analog inputs, ports, watchdog / OUT_EN, LEDs, BOARD_ID, hipot.
+- Test fixture: bed of nails on the KiCad test points, electronic
+  loads, plus a hipot station with a two-channel door interlock.
+- Hipot (routine, 2 s): 3,000 V AC mains to 24 V side and relay
+  contacts to coils; 1,500 V AC mains to PE and relay group to group;
+  500 V AC for the 24 V isolated groups and ports. (Type tests at the
+  lab use 60 s.) The factory must NOT change these limits.
+- Production-test firmware (LCP-FW-PT-01): UART 115200 8N1 on test
+  points TP70/TP71, simple text commands, answers "OK"/"FAIL". We
+  write this firmware; the maker only runs it.
+- Record per unit: serial number, MAC address, every measured value,
+  pass/fail, date, operator.
+- EVT verification plan (our own, after the boards arrive): T-08
+  thermal test first, then insulation, inputs, relays, transistor
+  outputs, analog, ports, OUT_EN, supply, inrush, EMC pre-scan, clock
+  backup, AquaFlow test, coating check.
+
+
+7. CERTIFICATION (CE), for context
+----------------------------------------------------------------------
+- Nothing is certified yet. Plan: CE with LVD (EN IEC 61010-2-201 +
+  EN 61010-1), EMC (EN 61000-6-2 / 6-4 with EN 61131-2), RoHS
+  (EN IEC 63000), REACH, WEEE. UL later.
+- An EU importer or authorised representative is needed before selling
+  in the EU (not decided yet).
+- The maker may offer EMC pre-scans or lab contacts: that is welcome,
+  but the lab choice is LuxuryCon's.
+
+
+8. THE 27 QUESTIONS WE ASKED (help the owner track answers)
+----------------------------------------------------------------------
+Q-01 KSZ8863RLLI (Ethernet switch): stock in China, lead time,
+     lifecycle, pin-compatible alternates.
+Q-02 ISOW1412 (isolated RS-485/DMX): stock, lead time, alternates.
+Q-03 ISO1212 (isolated input, 7 to 18 per board A): stock, alternates.
+Q-04 Phoenix-class terminals (MSTBVA 2,5-G-5,08, MCV 1,5-G-3,5,
+     DMCV 1,5-G1-3,5 P20THR and plugs): stock, Chinese equivalents.
+Q-05 Vertical RJ45 Taoglas TMJD4012BENL: availability, alternates with
+     the same footprint and height.
+Q-06 PS1 MEAN WELL IRM-30 / IRM-60: maker's external fuse requirement;
+     we use F1 = Schurter UMT 250, 3.15 A time-lag.
+Q-07 Input TVS: GSOT36C is end of life; confirm successor
+     VGSOT36C-G3-08.
+Q-08 Lifecycle, RoHS, MSL of every BOM line (Parts sheet).
+Q-09 DP-19: 0.20 mm tracks/gaps and 0.15 mm necks in 2 oz copper, in
+     writing; else their minimum.
+Q-10 Boards B: 6-layer stack, Tg 170, 100 ohm Ethernet; send impedance
+     calculation.
+Q-11 USB-C socket GCT USB4235 is made for a 1.0 mm board; board B is
+     1.6 mm. Can they assemble it, or propose another socket?
+Q-12 Samtec FW / CLP stacking pair J60/J61 (2 x 20, 1.27 mm, 12 mm
+     between boards): confirm lead styles and land pattern.
+Q-13 Land patterns of Phoenix headers and Samtec pair not checked
+     against maker drawings: check in DFM.
+Q-14 Part heights assumed (F1, F2, J63, U53, U55-U59): real heights?
+Q-15 Conformal coating: masking method; quote coated and uncoated.
+Q-16 Can they build the test fixture and hipot station, or use a
+     partner? Lead time.
+Q-17 What test equipment they have (hipot, supplies, loads, scope,
+     climate chamber, EMC pre-scan).
+Q-18 to Q-27: data-sheet items we could not verify (ATECC608C
+     temperature range; ISO1212 fast-input surge clamp; DRV8844 at
+     100 kHz; TMJD4012BENL stock and lifecycle; IRM-30/60 efficiency
+     and approvals; small parts whose data sheets were not opened;
+     VGSOT36C data; ABS07 crystal data; J60/J61 lead styles; Phoenix
+     order numbers).
+
+
+9. OUR RULES (do not give these up without the owner's decision)
+----------------------------------------------------------------------
+1. LuxuryCon owns all CAD data, Gerbers, netlists, firmware, test
+   programs and documents, and every file the maker creates for us.
+   Confidential. NDA before sending files.
+2. No part substitution (part number, maker, PCB material) without
+   written approval. Alternates are proposals only.
+3. First-article inspection (FAI) report for the first build and after
+   every change.
+4. Every unit traceable by serial number (lots of main ICs, test
+   record, MAC address).
+5. Golden sample: one tested unit per variant kept at the factory, one
+   sent to us.
+6. IPC-A-610 Class 2, J-STD-001, lead-free, RoHS, J-STD-033 (moisture),
+   ESD-controlled line.
+7. Factory loads only bootloader + production-test firmware.
+8. Do not change insulation gaps, slots, creepage, OUT_EN circuit or
+   hipot limits.
+9. Design is a proposal for EVT prototypes; series order needs our
+   written release.
+
+
+10. SAFETY AND TECHNICAL RED LINES (say "no, we need our engineer")
+----------------------------------------------------------------------
+If the maker proposes any of these, do NOT accept. Reply that LuxuryCon
+must review it with an engineer first:
+- Removing or narrowing slots / gaps between mains (230 V) parts and
+  the 24 V / logic side, or between relay contacts and coils.
+- Swapping isolators (ISO1212, ISOW1412, ISO77xx), relays, PS1, fuses,
+  varistor or the RJ45 jack for "equivalents" without data sheets.
+- Changing the stack-up, copper weight or board thickness.
+- Lower hipot voltages or shorter hipot times.
+- Changing or bypassing the OUT_EN / watchdog circuit.
+- Loading our real firmware or keys at the factory.
+Small changes that are usually OK to discuss (still need written
+approval): passive parts (resistors, capacitors) of the same value,
+size, voltage and dielectric from another major brand; panelisation;
+fiducials; silkscreen; test-point access.
+
+
+11. DECISIONS ALREADY TAKEN (so the AI does not reopen them)
+----------------------------------------------------------------------
+DP-01 vent slots and lower loads; DP-02 only 24 V DC variants above
+2,000 m; DP-03 processor in LQFP144; DP-04 7 x ISO1212 inputs (C24);
+DP-05 6 fast inputs; DP-06 2L+ limited to 6 A; DP-07 honest relay
+ratings; DP-08 5 mm relay spacing; DP-09 Taoglas vertical RJ45;
+DP-10 Modbus write off by default; DP-11 keep 85 C parts; DP-12 fault
+line only on Q1.0/Q1.1; DP-13 PNP inputs only; DP-14 158 mm housing;
+DP-15 clock battery only on option board OB-BAT; DP-16 buy IEEE MA-S
+MAC block; DP-17 acrylic coating, EVT half coated; DP-18 IPC-A-610
+Class 2; DP-19 makers confirm narrow tracks in the RFQ.
+
+
+12. OUR OWN COST ESTIMATE (INTERNAL, NEVER SEND TO A MAKER)
+----------------------------------------------------------------------
+This is NOT the product cost. It only adds the parts whose distributor
+price we found (11 to 12 of about 81 to 89 BOM lines). Missing: housing,
+terminals, connectors, bare PCBs, assembly, test, coating, freight,
+duty.
+  Priced parts only, USD per unit, at 100 units:
+  LC-C24R about 123   (relays alone about 66)
+  LC-C24T about 55
+  LC-C60R about 228   (relays alone about 158)
+  LC-C60T about 80
+Use this only to check that a quote's "components" line is plausible:
+a complete component cost should be clearly HIGHER than these numbers,
+because many lines are missing. Do not quote these numbers as targets.
+
+
+13. WHAT IS NOT VERIFIED (be honest about it in talks)
+----------------------------------------------------------------------
+- No board has been built or tested. All ratings are calculated or
+  proposed.
+- Layout not reviewed by an independent engineer.
+- Some land patterns and part heights not checked against maker data.
+- Lifecycle, RoHS, MSL and most prices per part not checked.
+- EMC test levels and standard editions to be confirmed with a lab.
+
+
+14. HUMAN GATES BEFORE SERIES PRODUCTION
+----------------------------------------------------------------------
+1. Independent electronics engineer review of schematics and layout.
+2. Manufacturer's DFM review, approved by LuxuryCon.
+3. EVT prototype tests passed, with reports.
+4. Insulation and safety review by the certifier.
+5. EMC and LVD lab tests passed.
+6. CE technical file complete, declaration of conformity signed.
+7. Written release for production by LuxuryCon.
+
+
+15. HOW TO COMPARE QUOTES (checklist for the AI)
+----------------------------------------------------------------------
+For each maker, put in one table:
+- Phase A and B price and lead time; is a written DFM report included?
+- Phase C: price per variant for 5 sets; NRE split (stencils, set-up,
+  fixture, programming); coating included for half the lot?
+- Phase D: fixture and hipot station price; test cost per unit.
+- Phase E: unit price at 100 / 500 / 1,000 per variant; coated and
+  uncoated.
+- Components: authorised distributors for key ICs (STM32, KSZ8863,
+  TI isolators, ATECC608C)? Any "equivalent" parts? Any long lead
+  times or no stock?
+- DP-19 answered in writing (yes / no / their minimum)?
+- Rules accepted (all 9)? Every deviation listed?
+- Payment terms (prefer: small deposit, rest after FAI / delivery),
+  Incoterm to Addis Ababa (DAP preferred), validity, warranty.
+- Red flags: price much lower than others with no DFM report; refuse
+  NDA or ownership of data; want to change isolation or parts without
+  data; vague lead times; no FAI; no X-ray; no traceability.
+
+
+16. SHORT GLOSSARY
+----------------------------------------------------------------------
+PCB        bare printed circuit board.
+PCBA       assembled board (parts soldered on).
+RFQ        request for quotation.
+DFM / DFT  design for manufacturing / for test: the maker's check.
+EVT        engineering validation test: first prototypes for testing.
+DVT        design validation test: units for certification tests.
+NRE        one-time costs (stencils, fixtures, set-up).
+FAI        first-article inspection report.
+AOI        automatic optical inspection.
+BOM        bill of materials (parts list).
+CPL / PnP  pick-and-place file (part positions).
+Gerber     the standard files to make a PCB.
+ODB++      another format with the same board data.
+IPC-D-356  netlist for the electrical test of the bare board.
+ENIG       gold surface finish on the pads.
+Hipot      high-voltage insulation test.
+MSL        moisture sensitivity level of a part.
+Incoterm   delivery terms (DAP = delivered to our place, duty unpaid).
+MOQ        minimum order quantity.
+Turnkey    maker buys all parts and builds.
+Consigned  we supply (some) parts.
+Golden sample  a perfect tested reference unit kept for comparison.
+
+END OF BRIEFING
