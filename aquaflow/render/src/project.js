@@ -122,8 +122,12 @@ export async function loadRenderProject(bytes, name = "project.aquapkg") {
   const warnings = skipped ? [`${skipped} clips use a channel the 3D view cannot show and are left out.`] : []; const warn = console.warn; console.warn = (...a) => { if (String(a[0]).includes("ModelLayer")) warnings.push(`Model not loaded: ${a[1]?.message || a[1]}`); warn(...a); };
   try { importSiteModels(graph, eng.siteModels || []); await layer.syncGraph(graph); } finally { console.warn = warn; }
   layer.root.updateMatrixWorld(true);
-  const studio = raw?.renderStudio || {};       // optional block written by design scripts: look, street lamps, water-screen pictures
-  const scene = buildRenderScene({ fixtures: eng.fixtures, geometry: eng.geometry, params: eng.params, poolType: eng.poolType, basins: eng.basins, source: history, hasModels: layer.instances.size > 0, waterFeatures: eng.waterFeatures || raw?.engineering?.water_features || [], options: { streetLamps: studio.streetLamps, glows: studio.glows } });
+  // Optional block written by design scripts: look, street lamps, glows, views, water-screen pictures. A Studio that does not know
+  // it (or water features) drops it when it saves the project, so design scripts also keep a copy in a site model's props,
+  // which every Studio keeps: props.renderStudio and props.waterFeatures.
+  const kept = (key) => (eng.siteModels || []).map((m) => m?.props?.[key]).find((v) => v && (!Array.isArray(v) || v.length));
+  const studio = raw?.renderStudio || kept("renderStudio") || {};
+  const scene = buildRenderScene({ fixtures: eng.fixtures, geometry: eng.geometry, params: eng.params, poolType: eng.poolType, basins: eng.basins, source: history, hasModels: layer.instances.size > 0, waterFeatures: [eng.waterFeatures, raw?.engineering?.water_features, kept("waterFeatures")].find((v) => Array.isArray(v) && v.length) || [], options: { streetLamps: studio.streetLamps, glows: studio.glows } });
   // Water running over a model (sculpture, rocks, a wall): its surfaces get a flowing water film.
   for (const [id, entry] of layer.instances) { const m = (eng.siteModels || []).find((x) => x.id === id), wf = m?.props?.waterFlow; if (!wf || !(num(wf.amount, 1) > 0)) continue; const lv = wf.fixtureId ? (t) => history.level(wf.fixtureId, t) : () => 1; entry.object.traverse((o) => { if (o.isMesh && (!wf.materials || [].concat(o.material).some((mt) => wf.materials.includes(mt.name)))) o.userData.waterFlow = { amount: num(wf.amount, 1), speed: num(wf.speed, 1), level: lv, materials: wf.materials || null, pools: Array.isArray(wf.pools) ? wf.pools : null, radial: wf.radial && Number.isFinite(wf.radial.x) && Number.isFinite(wf.radial.z) ? { x: wf.radial.x, z: wf.radial.z } : null }; }); }
   scene.models = layer.instances.size ? layer.root : null;
@@ -131,7 +135,7 @@ export async function loadRenderProject(bytes, name = "project.aquapkg") {
   const track = normalizeCameraTrack(doc.render?.cameraTrack), song = await takeAttachedAudio(raw, files);
   const swing = swingGroups(scene.jets, [...(raw?.programmer?.studio?.groups || []), ...(eng.groups || []), ...(raw?.engineering?.groups || [])]);
   return { name: raw?.show?.name || name, scene, history, swing, duration: Math.max(duration, song ? Math.min(song.duration || 0, duration + 5) : 0), track, song, studio, layer, warnings,
-    views: raw?.renderStudio?.views || [], cameraAt: (t) => (track.enabled && track.keys.length ? sampleCameraTrack(track, t) : null), counts: { jets: scene.jets.length, lamps: scene.lamps.length, clips: clips.length, models: layer.instances.size } };
+    views: studio.views || [], cameraAt: (t) => (track.enabled && track.keys.length ? sampleCameraTrack(track, t) : null), counts: { jets: scene.jets.length, lamps: scene.lamps.length, clips: clips.length, models: layer.instances.size } };
 }
 
 async function attachPictures(scene, studio, files, warnings) {

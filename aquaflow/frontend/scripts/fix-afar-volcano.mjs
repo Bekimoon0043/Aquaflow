@@ -5,9 +5,10 @@
 //            that follows its water in lava and Dallol colours; warm up-lights on the monument; street lamps.
 //   volcano  a lava lake in the caldera (drifting crust, glowing cracks), lava in the fissures, steam and low
 //            spatter jets lit orange, light from the lava on the rock.
-//   water    the ring channel is a real pool; springs (foam jets) come up in the spring pools, the pools hold
-//            rippling water, a sheet of water runs outward over the salt terraces and falls from their edge
-//            into the channel all the way round.
+//   water    the ring channel is a real pool; the spring pools hold rippling water, a sheet of water runs outward
+//            over the salt terraces and falls from their edge into the channel all the way round. The Studio's
+//            3D view shows it as a see-through film model (Terrace-water.glb); nothing stands on the salt.
+//   jets     9 m at full level (was 8.5) and the low patterns lifted to 71 %: every pattern peaks between 6.4 and 9 m.
 //   camera   the four close-ups are one circling shot each, framed from above like the reference view.
 import fs from "node:fs"; import crypto from "node:crypto";
 import { readZip, zipText, createZip } from "/src/project/zipStore.js";
@@ -40,7 +41,7 @@ const glbAsset = (file, name, usedBy) => {
   return { assetId, low: lowest(glb) };
 };
 const model = (id) => e.site_models.find((m) => m.id === id);
-const dallol = glbAsset("Dallol.glb", "Afar Semera Dallol", "site-Dallol"), round = glbAsset("Roundabout.glb", "Afar Semera Roundabout", "site-Roundabout"), lake = glbAsset("Lava-lake.glb", "Erta Ale lava lake", "lava-lake");
+const dallol = glbAsset("Dallol.glb", "Afar Semera Dallol", "site-Dallol"), round = glbAsset("Roundabout.glb", "Afar Semera Roundabout", "site-Roundabout"), lake = glbAsset("Lava-lake.glb", "Erta Ale lava lake", "lava-lake"), film = glbAsset("Terrace-water.glb", "Terrace water film", "terrace-water");
 // Water wells up in the spring pools and round the cone, and runs outward over the salt: standing, rippling water in
 // the pools, a thin sheet in travelling fronts over the terraces, white where it drops over a lip.
 Object.assign(model("site-Dallol").props, { assetId: dallol.assetId, waterFlow: { amount: 1, speed: 0.8, materials: info.wetMaterials, pools: info.poolMaterials, radial: { x: 0, z: 0 } } });
@@ -48,6 +49,11 @@ Object.assign(model("site-Roundabout").props, { assetId: round.assetId });
 e.site_models = e.site_models.filter((m) => m.id !== "erta-runoff");
 e.site_models.push({ ...structuredClone(model("site-Dallol")), id: "lava-lake", name: "Erta Ale lava lake", props: { assetId: lake.assetId, assetName: "Erta Ale lava lake" },
   transform: { position: { x: 0, y: r3(lake.low + 0.12), z: 0 }, rotation: { x: 0, y: 0, z: 0 }, scale: 1 } });
+
+// The same water for the Studio's 3D view: a see-through film with foam streaks that travels outward over the salt and down
+// the terrace edge (the Studio scrolls it; AquaFlow Render leaves it out and draws the water above itself).
+e.site_models.push({ ...structuredClone(model("site-Dallol")), id: "terrace-water", name: "Terrace water film", props: { assetId: film.assetId, assetName: "Terrace water film" },
+  transform: { position: { x: 0, y: r3(film.low + 0.12), z: 0 }, rotation: { x: 0, y: 0, z: 0 }, scale: 1 } });
 
 // ── water: the channel is a pool with the monument island in it; a veil falls from the terrace edge ──
 e.basins = [{ id: "basin-channel", name: "Fountain channel", type: "polygon", closed: true, outer: ring(CHANNEL.outer, 96), holes: [ring(CHANNEL.inner, 96)], depthZones: [], waterLevel: WATER }];
@@ -57,6 +63,10 @@ e.water_features = [{ type: "fall", id: "terrace-veil", name: "Terrace overflow"
 const groups = new Map(), put = (g, id) => (groups.get(g) || groups.set(g, []).get(g)).push(id);
 const add = (g, f) => { e.fixtures.push({ z: 0, rotation: 0, visible: true, ...f, x: r3(f.x), y: r3(f.y), engineering: { ...getDefaultEngineering(f.type), ...(f.engineering || {}) } }); put(g, f.id); };
 const jets = e.fixtures.filter((f) => /^nozzle_/.test(f.type));
+// A little taller: 9 m at full level (was 8.5), and the low patterns are lifted to 71 % (see the show below),
+// so every pattern rises above 6 m and none above 9 m.
+const JET_H = 9, LEAST_PEAK = 71;
+for (const j of jets) { const g = j.engineering, bar = JET_H / (10.2 * (g.heightEfficiency || 0.752)); Object.assign(g, { jetHeightM: JET_H, pressureBar: r3(bar), flowLpm: Math.round((g.kFactor || 39.673) * Math.sqrt(bar) * 100) / 100 }); }
 for (const j of jets) add("Ring lights", { id: `${j.id}-light`, type: "light_uw_rgb_36w", label: `Light ${j.id.replace("afar-", "")}`, x: j.x, y: j.y, z: 0.2, zone: "ring", engineering: { pairedNozzleId: j.id, defaultColor: "#ffb060" } });
 // In the lava lake: low spatter jets where the lava wells up, steam, each with its own orange lamp.
 const HOT = { x: -0.38 * LAKE.r, y: 0.22 * LAKE.r }, lakeZ = r3(LAKE.y + 0.04);
@@ -66,22 +76,19 @@ const paired = (g, id, type, at, H, colour, lamp = "light_uw_rgb_54w") => {
 };
 [[0, 0, 1.1], [0.2, 0.17, 0.8], [-0.14, -0.2, 0.9], [0.1, -0.16, 0.7], [-0.2, 0.12, 0.75]].forEach(([dx, dy, H], i) => paired("Lava spatter", `spatter-${i + 1}`, "nozzle_straight_dn15", { x: HOT.x + dx, y: HOT.y + dy }, H, "#ff3a0a", "light_uw_rgb_18w"));
 [[0.3, -0.25], [-0.05, -0.5]].forEach(([x, y], i) => paired("Crater steam", `steam-${i + 1}`, "nozzle_fog_highpressure", { x, y }, 2.2, "#ff5a14", "light_uw_rgb_36w"));
-// Springs: where the water that runs over the salt comes up, one foam jet in the middle of each larger spring pool.
-info.springs.forEach((sp, i) => {
-  const z = r3(sp.modelY + 0.12 + 0.01), id = `spring-${i + 1}`;
-  add("Terrace springs", { id, type: "nozzle_foam_dn40", label: `Terrace spring ${i + 1}`, x: sp.x, y: sp.y, z, zone: "terraces", engineering: { jetHeightM: 0.45, mountHeightM: z, support: "none" } });
-  add("Terrace springs lights", { id: `${id}-light`, type: "light_uw_rgb_18w", label: `Light · ${id}`, x: sp.x, y: sp.y, z, zone: "terraces", engineering: { pairedNozzleId: id, defaultColor: "#c8f4ea" } });
-});
 // The monument: two pylons stand at 45° and 225°. Warm light up their faces from the terrace, and four wide washes.
-const spot = (g, id, az, r, x) => add(g, { id, type: "light_spot_100w", label: `${g} · ${id}`, x: r * Math.cos(az * DEG), y: r * Math.sin(az * DEG), z: 0.86, zone: "monument", engineering: { aimAzimuthDeg: az + 180, defaultColor: "#ffd9a8", ...x } });
-[20, 70, 200, 250].forEach((az, i) => spot("Monument lights", `leg-${i + 1}`, az, 7.4, { aimTiltDeg: 17, beamAngleDeg: 34, throwM: 30 }));
-[45, 112, 158, 225, 292, 338].forEach((az, i) => spot("Monument lights", `wash-${i + 1}`, az, 7.7, { aimTiltDeg: 30, beamAngleDeg: 56, throwM: 32 }));
+// Nothing stands on the salt: the spots are on the paving just outside the channel coping.
+const SPOT_R = 11.6;
+const spot = (g, id, az, r, x) => add(g, { id, type: "light_spot_100w", label: `${g} · ${id}`, x: r * Math.cos(az * DEG), y: r * Math.sin(az * DEG), z: 0.78, zone: "monument", engineering: { aimAzimuthDeg: az + 180, defaultColor: "#ffd9a8", ...x } });
+[20, 70, 200, 250].forEach((az, i) => spot("Monument lights", `leg-${i + 1}`, az, SPOT_R, { aimTiltDeg: 31, beamAngleDeg: 30, throwM: 34 }));
+[45, 112, 158, 225, 292, 338].forEach((az, i) => spot("Monument lights", `wash-${i + 1}`, az, SPOT_R, { aimTiltDeg: 42, beamAngleDeg: 50, throwM: 36 }));
 
 // ── the show: lights ─────────────────────────────────────────────────────────────────────────
 const studio = readStudio(p.programmer), slug = (s) => `group-${s.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, WATER_GROUP = studio.groups[0].id;
 for (const [name, ids] of groups) studio.groups.push({ id: slug(name), name, memberFixtureIds: ids, orderMode: studio.groups[0].orderMode, color: /light/i.test(name) ? "#ffb060" : "#ff6a1e" });
 e.groups = [...(e.groups || []), ...[...groups].map(([name, ids]) => ({ id: slug(name), uuid: slug(name), owner: "model", name, members: ids }))];
 const water = studio.recipes.filter((r) => r.groupId === WATER_GROUP), recipes = [...water];
+for (const w of water) if (w.field) { w.field.high = Math.max(w.field.high ?? 0, LEAST_PEAK); w.field.highFar = Math.max(w.field.highFar ?? 0, LEAST_PEAK); }      // every pattern tops 6 m
 // Lava (red, orange, gold), Dallol's springs (acid green, turquoise) and the night (blue): one palette per eight beats.
 const PALETTES = [["#ff5a12", "#ffb23a"], ["#ffc24a", "#fff0c8"], ["#ff3b1d", "#ff9a2e"], ["#19d3c5", "#b8ff5a"], ["#ffe08a", "#ff7a1e"], ["#2a8cff", "#19d3c5"]];
 const colours = (c) => ({ colorMode: "run", colors: c, rainbowPeriod: 1e6 });
@@ -99,9 +106,6 @@ for (let b = 0; b < LAST; b += 6) {
   // While the ring rests its lights stay on low in the channel, so the pool and the overflow stay visible.
   if (q && !water.some((w) => w.start < t1 - 0.01 && w.start + w.duration > t0 + 0.01)) steady("Ring lights", "Channel glow", t0, t1, { low: 26, high: 40, period: r3(6 * BEAT), crests: 2 }, ["#0b7f9c", "#0c4fa0"]);
   steady("Monument lights", q ? "Monument, low" : "Monument", t0, t1, q ? { low: 30, high: 34 } : { low: 78, high: 86 }, "#ffd9a8");
-  // The springs never stop: they are where the terrace water comes from. They swell and sink on the beat.
-  steady("Terrace springs", "Springs", t0, t1, { low: 55, high: 90, period: r3(2 * BEAT) });
-  steady("Terrace springs lights", "Spring light", t0, t1, { low: 45, high: 60 }, ["#c8f4ea", "#8fe6d2"]);
   steady("Lava spatter lights", "Lava light", t0, t1, { low: 26, high: 36 }, ["#ff3a0a", "#ff7a14"]);
   steady("Crater steam lights", "Steam light", t0, t1, { low: 24, high: 32 }, "#ff5a14");
   steady("Crater steam", q ? "Steam, rising" : "Steam", t0, t1, q ? { low: 80, high: 100 } : { low: 45, high: 65, period: r3(4 * BEAT) });
@@ -146,6 +150,9 @@ p.renderStudio = { version: 1, views, pictures: [],
   // … and small lights low over the terraces, so the running water catches light.
   streetLamps: [...lampsAt(17.6, 12, 1.0, 9, [3.2, 2.5, 1.7], 15 * DEG), ...lampsAt(6.9, 10, 1.15, 3.6, [1.5, 1.3, 0.95], 9 * DEG)],
   glows: [{ x: 0, y: r3(LAKE.y + 0.55), z: 0, range: 10, rgb: [6.2, 1.8, 0.3], flicker: 0.22 }, ...ring(3.1, 4, 45 * DEG).map((q) => ({ x: q.x, y: 2.15, z: q.y, range: 5.5, rgb: [2.4, 0.55, 0.07], flicker: 0.3, shadow: false }))] };
+// A Studio that does not know the render block or water features drops them when it saves the project. Site model props
+// are kept by every Studio, so AquaFlow Render also reads a copy from there.
+Object.assign(model("site-Dallol").props, { renderStudio: p.renderStudio, waterFeatures: e.water_features });
 Object.assign(p.render, { environment: "night", cameraMode: "animated", activeCameraView: null, cameraViews: views, cameraTrack: { enabled: true, keys }, studioLook: true });
 
 // ── package ──────────────────────────────────────────────────────────────────────────────────

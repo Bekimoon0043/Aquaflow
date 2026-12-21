@@ -154,6 +154,8 @@ export class RenderEngine {
 
   _siteMaterial(o) {
     if (o.userData.afr) return; o.userData.afr = true; o.frustumCulled = false; o.castShadow = o.receiveShadow = false;
+    // A see-through water film a model carries for the Studio's 3D view (material extras.aquaflowFilm): left out here, this engine draws that water itself (props.waterFlow).
+    if ([].concat(o.material).some((m) => m?.userData?.aquaflowFilm)) { o.visible = false; return; }
     const conv = (m) => {
       const kind = o.userData.kind ?? (/grass|lawn/i.test(m.name) ? 2 : /paving|pavement/i.test(m.name) && !m.map ? 1 : /concrete|render|stone|plaster/i.test(m.name) && !m.map ? 3 : 0);
       const b = new THREE.Vector3(m.color?.r ?? 1, m.color?.g ?? 1, m.color?.b ?? 1), e = m.emissive ? v3([m.emissive.r, m.emissive.g, m.emissive.b]).multiplyScalar(m.emissiveIntensity ?? 1) : v3();

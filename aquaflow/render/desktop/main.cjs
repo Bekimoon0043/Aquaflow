@@ -28,8 +28,9 @@ else {
       return net.fetch(pathToFileURL(file).toString());
     });
     Menu.setApplicationMenu(null);
-    win = new BrowserWindow({ width: 1480, height: 900, minWidth: 980, minHeight: 620, show: false, backgroundColor: "#101214", title: "AquaFlow Render", icon: path.join(__dirname, "icon.ico"),
+    win = new BrowserWindow({ width: 1480, height: 900, minWidth: 980, minHeight: 620, show: false, backgroundColor: "#101214", title: `AquaFlow Render ${app.getVersion()}`, icon: path.join(__dirname, "icon.ico"),
       webPreferences: { preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false } });
+    win.on("page-title-updated", (e) => e.preventDefault());   // keep the version in the title bar
     win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:/.test(url)) shell.openExternal(url); return { action: "deny" }; });
     win.webContents.on("will-navigate", (e) => e.preventDefault());
     let busy = false; ipcMain.on("busy", (_e, b) => { busy = !!b; });

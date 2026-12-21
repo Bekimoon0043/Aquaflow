@@ -1,5 +1,32 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-21 (Afar volcano show, option one): why the water did not show on the other PC, water film for the Studio, AquaFlow Render 1.1.0**
+
+- **Asked:** flowing water that shows; jets above 6 m but not much taller; no nozzles or lights on the salt; why the water flow is missing when rendering on another PC.
+- **Cause found:** the Desktop project had been saved from the installed Studio at 18:14. That Studio does not know the `renderStudio` block or `engineering.water_features` and drops both on save, so the render lost the edge fall, the night look, the lamps and the lava glows. Site model props (and so `waterFlow`) survive a save.
+- **Fix, AquaFlow Render 1.1.0** (`render/src/project.js`, `engine.js`, `desktop/main.cjs`, `desktop/package.json`):
+  - Reads a copy of the render block and the water features from a site model's props (`props.renderStudio`, `props.waterFeatures`) when the project's own are missing.
+  - The window title shows the version, so the copy on another PC can be checked. A title without a number is 1.0.0.
+  - Leaves out model materials marked `extras.aquaflowFilm` (the Studio water film) and draws that water itself.
+- **Water that shows in the Studio:** new `frontend/scripts/afar_water_film.py` makes a see-through film model with foam streaks on polar UVs that lies on the salt, runs outward and down the terrace edge; the Studio scrolls it (`aquaflowFlow`). Option one carries it as `Terrace-water.glb`.
+- **Option one project** (`afar-volcano-models.py`, `fix-afar-volcano.mjs`):
+  - Springs and their lights removed; the monument spots moved from the salt to the paving outside the channel (r 11.6 m). Nothing stands on the salt.
+  - Jets: 9 m at full level (was 8.47) and low patterns lifted to 71 %, so every pattern peaks between 6.4 and 9 m. A first build at 13 m was dropped when the user said not that tall.
+  - Render block and water features copied into the terraces model's props.
+  - 250 fixtures, 406 patterns, none longer than 4 s.
+- **Checked:**
+  - Render tests: 23 passed.
+  - Studio 3D view (dev build, headless GPU), close view of the salt at 12 and 13 s: white streaks on the salt and down the edge, salt still visible, film texture moved 0.14 per second; show camera at 12 and 30 s.
+  - A copy of the project with the render block and water features stripped, as the Studio save does, loads with 1 fall, 5 glows, 22 lamps and 5 views, and renders correctly from the installed 1.1.0.
+  - Installed 1.1.0: two stills 0.6 s apart differ on 9 % of the pixels (the water moves); the film is not drawn there.
+- **Files on the Desktop:** `Afar_Walallay_Volcano_Show.aquapkg` (145 MB, 19:04); the user's Studio save kept as `Afar_Walallay_Volcano_Show_studio_save_18h14.aquapkg`; `AquaFlow Render Setup\` now holds 1.1.0 only.
+- **Not done / limits:**
+  - Not checked in the installed Studio (1.2.x from 17 Dec), only in the dev build. Flowing model materials exist since 1.2.111, so the film should move there too.
+  - A project with the film opened in AquaFlow Render 1.0.0 would show the film as a pale opaque sheet; 1.1.0 is required.
+  - No video rendered.
+  - Option two is still in work (film, springs removed, jets, nozzle channel, geometry audit).
+- **Bridge report:** not written (manual session, CLAUDE.md rule 3).
+
 **2026-12-21 (Afar volcano show, option two): the same show built on the second site model from `OP2.rar`**
 
 - **Asked:** extract `Desktop\OP2.rar` (option two of the model) with a second agent, understand it, use the same patterns and effects, and work out where the flowing water belongs; real water on the salt for both projects.

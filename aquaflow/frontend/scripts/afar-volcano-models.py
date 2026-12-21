@@ -8,6 +8,7 @@
 #    plates and glowing cracks); for the Studio it carries a crust picture that drifts (aquaflowFlow).
 import io, json, struct, sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np
 from PIL import Image
 
@@ -98,6 +99,15 @@ def spring_pools(doc, binary, words=("Deep spring", "Jade spring"), least=0.6, a
 
 
 springs = spring_pools(doc, binary)
+
+# ── running water for the Studio's 3D view: a see-through film over the salt, out over the terrace edge ──
+# (AquaFlow Render leaves this model out and draws the water itself.)
+from afar_water_film import film_glb
+salt = np.concatenate([accessor(doc, binary, prim["attributes"]["POSITION"]) for node in doc["nodes"] if "mesh" in node
+                       for prim in doc["meshes"][node["mesh"]]["primitives"] if doc["materials"][prim["material"]]["name"] in wet])
+reach = np.hypot(salt[:, 0], salt[:, 2])
+FILM = {"rIn": round(float(reach.min()), 2), "rOut": round(float(reach.max()), 2), "fallTo": 0.28}      # 0.28: the channel water (0.40) in model height
+(out / "Terrace-water.glb").write_bytes(film_glb(salt, (0, 0), FILM["rIn"], FILM["rOut"], falls=[{"side": "out", "to": FILM["fallTo"]}]))
 print("Dallol: lava materials", sorted(lava), "| wet materials", len(wet))
 
 # ── site: the roundabout and the monument ────────────────────────────────────────────────────
@@ -171,5 +181,5 @@ lake = {
     "accessors": acc, "bufferViews": views, "buffers": [{"byteLength": len(buf)}],
 }
 write_glb(out / "Lava-lake.glb", lake, buf)
-(out / "models.json").write_text(json.dumps({"wetMaterials": wet, "poolMaterials": pools, "springs": springs, "lake": {"radius": R, "modelY": Y}}))
+(out / "models.json").write_text(json.dumps({"wetMaterials": wet, "poolMaterials": pools, "springs": springs, "film": FILM, "lake": {"radius": R, "modelY": Y}}))
 print("models ->", out)
