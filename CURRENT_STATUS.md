@@ -1,5 +1,21 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-21 (render, swing nozzles): AquaFlow Render now has its own Falling water control for swing nozzles**
+
+- **Asked:** add the swing-nozzle Falling water Show / Hide option to AquaFlow Render itself.
+- **Window:** a new *Swing nozzles* section in the side panel appears when the project has 1D/2D/3D swing nozzles. *Falling water* can be:
+  - *As in the project:* each nozzle's own Studio setting;
+  - *Show on all*;
+  - *Hide on all*;
+  - *Choose by group:* the project's show groups, then engineering groups, then zones, each set to As in the project / Show / Hide.
+  A line under it gives how many are hidden. It applies to the live view, stills and videos (`render/src/swing.js`).
+- **Batch:** `--job` takes `"fallingWater": "project" | "show" | "hide"` or `{ "<group>": "hide", "<nozzle id>": "show" }` (a nozzle wins over its group). An unknown name stops the job with a clear error. The job result reports `fallingWaterHidden`.
+- **Checked:**
+  - Render tests: 22 passed (4 new).
+  - Headless check of the window with River Park: the section shows *Dancers (9)*, and setting it to Hide hides all 9 in the frame.
+  - Installed exe rebuilt and silently reinstalled. A `--job` still with `{ Dancers: hide, dance-5: show }` hid 8, and a job with an unknown group failed with the right message.
+- **Bridge report:** not written (manual session, CLAUDE.md rule 3).
+
 **2026-12-21 (swing nozzles): new per-nozzle option "Falling water: Show / Hide" for 1D, 2D and 3D swing nozzles**
 
 - **Asked:** when swing nozzles move, the water falling back from the top of the arc clutters the look; add an option to make it disappear.

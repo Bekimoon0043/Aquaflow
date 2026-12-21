@@ -9,6 +9,9 @@ water does what the Studio and the PLC do. It cannot edit a show.
 1. Open a project (button, drop, or the file as a program argument).
 2. Choose the view: the show's camera track, a saved view, or a free view (drag, right-drag, wheel).
 3. Set light and water with the sliders. 100 % is the look tuned against the reference films.
+   *Swing nozzles → Falling water* (shown when the project has 1D/2D/3D swing nozzles): keep what the
+   project sets per nozzle, show or hide it on all of them, or choose group by group. Hidden water
+   vanishes just past the top of its arc, so nothing rains back through the moving jets.
 4. *Save still…* or *Render video…* (MP4, 24 / 30 / 60 frames per second, with the project's song).
 
 | Quality | Samples per frame | 1280x720 | 1920x1080 |
@@ -28,7 +31,8 @@ Without a window, for batches: `"AquaFlow Render.exe" --job job.json`
 ```
 
 `kind` can also be `still` with `t` (seconds). `view` names a saved view; `look` overrides the values
-of `LOOK` in `src/engine/engine.js`.
+of `LOOK` in `src/engine/engine.js`. `fallingWater` is `"project"` (default), `"show"`, `"hide"`, or per
+group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over its group).
 
 ## How it works
 

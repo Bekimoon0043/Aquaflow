@@ -2,6 +2,7 @@
 import { RenderEngine, LOOK } from "./engine/engine.js";
 import { loadRenderProject, defaultView } from "./project.js";
 import { audioFile } from "./audio.js";
+import { applyFallingWater, applyJobFallingWater } from "./swing.js";
 
 const $ = (h) => { const t = document.createElement("template"); t.innerHTML = h.trim(); return t.content.firstChild; };
 const desk = window.afrDesktop || null, SIZES = { "1280x720": "HD 720", "1920x1080": "Full HD", "2560x1440": "QHD", "3840x2160": "4K" };
@@ -14,6 +15,9 @@ app.append($(`<header><b>AquaFlow Render</b><span class="name"></span><button da
     <h2>Light and water</h2>
     ${[["exposure", "Exposure", .3, 2.5, .05], ["site", "Site light", 0, 3, .05], ["lampGain", "Show lights", .2, 2.5, .05], ["bloom", "Glow", 0, 3, .05], ["air", "Damp air", 0, 4, .05], ["mist", "Spray mist", 0, 2.5, .05], ["chop", "Waves", .1, 2.5, .05], ["reflect", "Reflections", 0, 2, .05], ["windK", "Wind", 0, 4, .1]].map(([k, l, a, b, s]) => `<label>${l}<input type="range" name="${k}" min="${a}" max="${b}" step="${s}" value="1"><output></output></label>`).join("")}
     <div class="row"><button data-a="reset">Reset</button><button data-a="logo">Logo…</button></div>
+    <div class="swing" hidden><h2>Swing nozzles</h2>
+    <label>Falling water<select name="fall"><option value="project">As in the project</option><option value="show">Show on all</option><option value="hide">Hide on all</option><option value="groups">Choose by group</option></select></label>
+    <div class="fallgroups" hidden></div><p class="note" id="fallnote"></p></div>
     <h2>Output</h2><label>Size<select name="size">${Object.entries(SIZES).map(([k, v]) => `<option value="${k}"${k === "1920x1080" ? " selected" : ""}>${v}</option>`).join("")}</select></label>
     <label>Quality<select name="quality">${Object.entries(FILMS).filter(([k]) => k !== "live").map(([k, v]) => `<option value="${k}"${k === "good" ? " selected" : ""}>${v}</option>`).join("")}</select></label>
     <label>Frames / s<select name="fps"><option>24</option><option selected>30</option><option>60</option></select></label>
@@ -41,6 +45,23 @@ async function loop() {
   if (still) { dirty = 0; drawing = true; busy("Refining…"); await new Promise((r) => setTimeout(r, 20)); await draw(t, { width: 960, height: 540, quality: "draft", pause: async () => { settle(); await new Promise((r) => setTimeout(r, 0)); } }); busy(); }
   else { await draw(t, { width: 640, height: 360, quality: "live" }); settle(); }
 }
+// Swing nozzles: show or hide the water that falls back from the top of their arcs.
+const FALL = { project: "As in the project", show: "Show", hide: "Hide" };
+function setupSwing() {
+  const gs = prj?.swing || [], box = q(".fallgroups"); q(".swing").hidden = !gs.length; q("[name=fall]").value = "project"; box.innerHTML = ""; box.hidden = true;
+  gs.forEach((g, i) => {
+    const l = $(`<label><span></span><select data-g="${i}">${Object.entries(FALL).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label>`);
+    l.querySelector("span").textContent = `${g.name} (${g.ids.length})`; l.title = g.name;
+    l.querySelector("option").textContent = `As in the project (${g.hidden === 0 ? "show" : g.hidden === g.ids.length ? "hide" : `${g.hidden} hidden`})`; box.append(l);
+  });
+  applyFall();
+}
+function applyFall() {
+  if (!prj?.swing?.length) return; const mode = q("[name=fall]").value, byGroup = {}; q(".fallgroups").hidden = mode !== "groups";
+  for (const s of app.querySelectorAll("[data-g]")) byGroup[prj.swing[Number(s.dataset.g)].key] = s.value;
+  const n = applyFallingWater(prj.scene.jets, mode, byGroup, prj.swing), all = prj.swing.reduce((m, g) => m + g.ids.length, 0);
+  q("#fallnote").textContent = `${n} of ${all} hidden. Hidden water vanishes just past the top of its arc; none falls back or lands.`; touch();
+}
 const touch = () => { dirty = performance.now(); }, showTime = () => { q("[name=time]").value = t; const f = (s) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`; q("time").textContent = `${f(t)} / ${f(prj?.duration || 0)}`; };
 function stop() { playing = null; prj?.song?.el.pause(); q("[data-a=play]").textContent = "Play"; touch(); }
 function play() { if (!prj) return; if (playing) return stop(); if (t >= prj.duration - 0.05) t = 0; playing = { t0: t, at: performance.now() }; if (prj.song) { prj.song.el.currentTime = t; prj.song.el.play().catch(() => {}); } q("[data-a=play]").textContent = "Pause"; }
@@ -48,7 +69,7 @@ function play() { if (!prj) return; if (playing) return stop(); if (t >= prj.dur
 async function load(bytes, name) {
   if (playing) stop(); busy("Opening project…"); msg("");
   try {
-    engine ||= new RenderEngine({ canvas }); const next = await loadRenderProject(bytes, name); prj?.layer.dispose(); prj = next; engine.setScene(prj.scene); applyLook();
+    engine ||= new RenderEngine({ canvas }); const next = await loadRenderProject(bytes, name); prj?.layer.dispose(); prj = next; engine.setScene(prj.scene); applyLook(); setupSwing();
     cam = defaultView(prj.scene); const views = [...(prj.track.enabled && prj.track.keys.length ? [["track", "Camera track of the show"]] : []), ["free", "Free view"], ...prj.views.map((v, i) => [`v${i}`, v.name])];
     q("[name=view]").innerHTML = views.map(([k, l]) => `<option value="${k}"></option>`).join(""); views.forEach(([, l], i) => { q("[name=view]").options[i].textContent = l; });
     q(".name").textContent = `${prj.name}: ${prj.counts.jets} jets, ${prj.counts.lamps} lights${prj.song ? `, ${prj.song.name}` : ""}`; q("[name=time]").max = prj.duration; q("[name=to]").value = prj.duration.toFixed(1); t = 0; canvas.hidden = false; q(".empty").hidden = true; showTime(); touch();
@@ -90,6 +111,7 @@ async function logo() { const i = $(`<input type="file" accept="image/png,image/
 const acts = { open, play, still, video, logo, cancel: () => { if (job) job.stop = true; }, reset: () => { for (const i of app.querySelectorAll("aside input[type=range]")) i.value = i.name === "fov" ? 45 : 1; applyLook(); touch(); } };
 app.addEventListener("click", (e) => { const a = e.target.closest("[data-a]"); if (a && !a.disabled) acts[a.dataset.a]?.(); });
 app.addEventListener("input", (e) => { const n = e.target.name; if (n === "time") { t = Number(e.target.value); if (playing) { playing = { t0: t, at: performance.now() }; if (prj.song) prj.song.el.currentTime = t; } showTime(); touch(); } else if (e.target.type === "range") { applyLook(); touch(); } });
+app.addEventListener("change", (e) => { if (e.target.name === "fall" || e.target.dataset.g !== undefined) applyFall(); });
 q("[name=view]").addEventListener("change", (e) => { const v = /^v(\d+)/.exec(e.target.value); if (v) { const w = prj.views[Number(v[1])]; cam = { position: { ...w.position }, target: { ...w.target }, fov: w.fov || 45 }; } if (e.target.value === "free") cam = { ...cam, roll: 0 }; q("[name=fov]").value = cam.fov || 45; applyLook(); touch(); });
 let drag = null; canvas.addEventListener("pointerdown", (e) => { if (!prj || job) return; drag = { x: e.clientX, y: e.clientY, pan: e.button === 2 || e.shiftKey }; canvas.setPointerCapture(e.pointerId); }); canvas.addEventListener("contextmenu", (e) => e.preventDefault()); canvas.addEventListener("pointerup", () => { drag = null; });
 const free = () => { if (q("[name=view]").value === "track") { q("[name=fov]").value = Math.round(cam.fov || 45); q("[name=view]").value = "free"; applyLook(); } };
@@ -104,10 +126,11 @@ desk?.onJob(async (j) => {
     job = {}; await load(new Uint8Array(j.bytes), j.name); if (!prj) throw new Error(q("#msg").textContent || "The project could not be opened."); job = {}; while (drawing) await new Promise((r) => setTimeout(r, 10));
     const { kind = "still", t: at = 0, from = 0, to = prj.duration, fps = 30, width = 1920, height = 1080, quality = "good", sound = true, view, look } = j.opt; const v = prj.views.find((x) => x.id === view || x.name === view);
     if (kind === "video" && ![24, 30, 60].includes(fps)) throw new Error("fps must be 24, 30 or 60."); if (view && !v) throw new Error(`There is no view "${view}".`); if (v) { const i = prj.views.indexOf(v); q("[name=view]").value = `v${i}`; cam = { position: { ...v.position }, target: { ...v.target }, fov: v.fov || 45 }; q("[name=fov]").value = cam.fov; } applyLook(); if (look) Object.assign(engine.look, look);
+    const hiddenFalls = applyJobFallingWater(prj.scene.jets, prj.swing, j.opt.fallingWater);
     const s0 = performance.now(); let blob, info = {};
     if (kind === "still") { await draw(at, { width, height, quality, pause }); blob = await new Promise((r) => canvas.toBlob(r, "image/png")); }
     else { const o = await renderVideo({ width, height, fps, from, to: Math.min(to, prj.duration), quality, sound, onFrame: (i, n) => desk.jobProgress(i, n) }); blob = o.blob; info = { frames: o.frames, hasAudio: o.hasAudio, audioNote: o.audioNote }; }
-    desk.jobDone({ bytes: new Uint8Array(await blob.arrayBuffer()), info: { ...info, warnings: prj.warnings, seconds: Math.round((performance.now() - s0) / 100) / 10 } });
+    desk.jobDone({ bytes: new Uint8Array(await blob.arrayBuffer()), info: { ...info, fallingWaterHidden: hiddenFalls, warnings: prj.warnings, seconds: Math.round((performance.now() - s0) / 100) / 10 } });
   } catch (e) { desk.jobDone({ error: e.message }); }
 });
 desk?.onOpen((f) => load(new Uint8Array(f.bytes), f.name)); desk?.ready();

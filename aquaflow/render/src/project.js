@@ -1,5 +1,6 @@
 // AquaFlow project → render scene. Uses AquaFlow Studio's own loaders and show code (imported from
 // ../../frontend/src), so what is rendered is exactly what the Studio and the PLC would play.
+import { swingGroups } from "./swing.js";
 import * as THREE from "three";
 import { openProjectBytes, parsePackage } from "@af/project/projectPersistence.js";
 import { takeAttachedAudio } from "./audio.js";
@@ -69,7 +70,7 @@ export function buildRenderScene({ fixtures, geometry, params, poolType, basins,
   const baseY = (f, p) => (num(f.z) !== 0 ? num(f.z) : levelAt(p.x, p.z));
   const jets = showJets(visible.filter((f) => !isScreen(f) && !isWeir(f))).map((j) => {
     const f = byId.get(j.id), p = at(f), e = f.engineering || {};
-    return { ...j, x: p.x, z: p.z, water: levelAt(p.x, p.z, num(f.z) !== 0 ? num(f.z) + 0.3 : Infinity), y: baseY(f, p) + (j.swing ? 0.1 : 0.06), H: Math.max(0.15, j.nominalHeightM), rot: num(f.rotation) * RAD, lamp: -1, foam: j.kind === "geyser" || /foam|bubbl/i.test(f.type), outletCount: j.kind === "ring" ? 30 : 1, stemM: num(e.streamDiameterM, 0) };
+    return { ...j, label: f.label || f.id, uuid: f.uuid || null, zone: f.zone || null, x: p.x, z: p.z, water: levelAt(p.x, p.z, num(f.z) !== 0 ? num(f.z) + 0.3 : Infinity), y: baseY(f, p) + (j.swing ? 0.1 : 0.06), H: Math.max(0.15, j.nominalHeightM), rot: num(f.rotation) * RAD, lamp: -1, foam: j.kind === "geyser" || /foam|bubbl/i.test(f.type), outletCount: j.kind === "ring" ? 30 : 1, stemM: num(e.streamDiameterM, 0) };
   });
   const jetOfLight = new Map(); jets.forEach((j, i) => { if (j.lightId && !jetOfLight.has(j.lightId)) jetOfLight.set(j.lightId, i); });
   const outlines = ring.length ? ring.map((b) => ({ outer: b.outer.map((p) => ({ x: p.x, z: p.y })), holes: (b.holes || []).map((h) => h.map((p) => ({ x: p.x, z: p.y }))), level: b.level })) : [{ outer: basinPolygon(pool).map(([x, z]) => ({ x, z })), holes: [], level: 0 }];
@@ -128,7 +129,8 @@ export async function loadRenderProject(bytes, name = "project.aquapkg") {
   scene.models = layer.instances.size ? layer.root : null;
   await attachPictures(scene, studio, files, warnings);
   const track = normalizeCameraTrack(doc.render?.cameraTrack), song = await takeAttachedAudio(raw, files);
-  return { name: raw?.show?.name || name, scene, history, duration: Math.max(duration, song ? Math.min(song.duration || 0, duration + 5) : 0), track, song, studio, layer, warnings,
+  const swing = swingGroups(scene.jets, [...(raw?.programmer?.studio?.groups || []), ...(eng.groups || []), ...(raw?.engineering?.groups || [])]);
+  return { name: raw?.show?.name || name, scene, history, swing, duration: Math.max(duration, song ? Math.min(song.duration || 0, duration + 5) : 0), track, song, studio, layer, warnings,
     views: raw?.renderStudio?.views || [], cameraAt: (t) => (track.enabled && track.keys.length ? sampleCameraTrack(track, t) : null), counts: { jets: scene.jets.length, lamps: scene.lamps.length, clips: clips.length, models: layer.instances.size } };
 }
 
