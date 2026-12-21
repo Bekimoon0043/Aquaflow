@@ -47,11 +47,13 @@ export function buildWaterFeatures(features, { weirs = [], source = null } = {})
     if (lip.length < 2 || !(drop > 0.05)) return;
     const q = num(f.flow, 60) / 1000, { hc, v } = lipFlow(q), pts = resample(lip, 0.2);
     const T = Math.sqrt((2 * drop) / G), reach = v * T;
+    // A thin veil (under 20 L/s per metre) barely stirs the pool; above that it churns it fully.
+    const thin = Math.min(1, 0.25 + (0.75 * q) / 0.02);
     sheets.push({ id: f.id, kind: 0, style: style === "rain" ? 1 : 0, lip: pts.map((p) => ({ x: p.x, z: p.z })), level, drop, v, thick: hc, side: sideSign, level01: levelOf(fid) });
     // Where it lands: stirred, foaming water; on tall falls a cloud of spray.
     for (const [k, p] of resample(lip, 1.0).entries()) {
       const n = normalOf(lip, p, sideSign), x = p.x + n.x * reach, z = p.z + n.z * reach;
-      stirs.push({ x, z, r: 0.9 + 0.25 * drop, k: Math.min(1.6, 0.6 + 0.35 * drop), level01: levelOf(fid) });
+      stirs.push({ x, z, r: (0.9 + 0.25 * drop) * thin, k: Math.min(1.6, 0.6 + 0.35 * drop) * thin, level01: levelOf(fid) });
       if (drop > 2 && k % 2 === 0) splashes.push({ id: `${f.id}~splash${splashes.length}`, x, z, y: level - drop, H: Math.min(0.4, 0.08 + 0.1 * drop), level01: levelOf(fid) });   // white water where it lands
       if (drop > 1.4 && k % 4 === 1) mists.push({ id: `${f.id}~mist${mists.length}`, x, z, y: level - drop, H: Math.min(4, 0.25 * drop + 0.3), level01: levelOf(fid) });   // spray: a little, every 3 m
     }

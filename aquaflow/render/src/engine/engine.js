@@ -101,7 +101,7 @@ export class RenderEngine {
     this.sc = sc; this.histK.fill(-1);
     this.tHist.dispose(); this.tHist = dataTexture(HIST_W, Math.max(1, sc.rows.length));
     this.tLamp?.dispose(); this.tLamp = dataTexture(3, Math.max(1, sc.lamps.length + (sc.stirs || []).length));
-    this.lights.dispose(); this.maxLights = Math.max(8, sc.lamps.length + sc.jets.length + sc.spots.length + sc.streetLamps.length + sc.flames.length); this.lights = dataTexture(4, this.maxLights);
+    this.lights.dispose(); this.maxLights = Math.max(8, sc.lamps.length + sc.jets.length + sc.spots.length + sc.streetLamps.length + sc.flames.length + (sc.glows || []).length); this.lights = dataTexture(4, this.maxLights);
     this.models.clear(); if (sc.models) this.models.add(sc.models); this.models.traverse((o) => { if (o.isMesh) this._siteMaterial(o); });
     for (const o of [...(this.env || [])]) this.geoScene.remove(o); this.env = [];
     for (const m of sc.envMeshes || []) { this._siteMaterial(m); this.geoScene.add(m); this.env.push(m); }
@@ -159,7 +159,11 @@ export class RenderEngine {
       const b = new THREE.Vector3(m.color?.r ?? 1, m.color?.g ?? 1, m.color?.b ?? 1), e = m.emissive ? v3([m.emissive.r, m.emissive.g, m.emissive.b]).multiplyScalar(m.emissiveIntensity ?? 1) : v3();
       // AquaFlow's loader adds a "night fill" (the model's own map as a faint emission). Here real light does that.
       const fill = (m.emissiveMap && m.emissiveMap === m.map) || (!m.map && !m.emissiveMap && (m.emissiveIntensity ?? 1) < 1 && m.emissive?.equals(m.color)); const uvM = new THREE.Matrix3(); if (m.map) { m.map.updateMatrix(); uvM.copy(m.map.matrix); }
-      const wf0 = o.userData.waterFlow, wf = wf0 && (!wf0.materials || wf0.materials.includes(m.name)) ? wf0 : null, mat = this._mat(S.GEO_VERT, S.GEO_FRAG, { uVP: new THREE.Matrix4(), uCam: v3(), uMirror: 0, uMH: 0, uClip: 0, uWet: 0, uFlowSpeed: wf ? wf.speed : 0, uTime: 0, uUvM: uvM, uColor: b, uEmis: fill ? v3() : e, uRough: m.roughness ?? 0.8, uKind: kind, uHasMap: m.map ? 1 : 0, uHasEm: !fill && m.emissiveMap ? 1 : 0, uHasN: m.normalMap ? 1 : 0, uNScale: m.normalScale?.x ?? 1, uCut: m.alphaTest || (m.transparent && m.map ? 0.4 : 0.02), map: m.map || this.black, emap: m.emissiveMap || this.black, nmap: m.normalMap || this.black, tNoise: this.noise }, { depthTest: true, depthWrite: true, defines: o.geometry.attributes.color ? { VCOL: 1 } : {}, vertexColors: !!o.geometry.attributes.color });
+      const wf0 = o.userData.waterFlow, wf = wf0 && (!wf0.materials || wf0.materials.includes(m.name)) ? wf0 : null;
+      // Molten rock: "lake" (a lava lake, sized from the mesh) or "flow" (lava running down a slope).
+      const lavaKind = m.userData?.aquaflowLava || (/lava lake/i.test(m.name) ? "lake" : /lava (flow|fissure|stream)/i.test(m.name) ? "flow" : null), lavaC = v3();
+      if (lavaKind === "lake") { const bb = new THREE.Box3().setFromObject(o); lavaC.set((bb.min.x + bb.max.x) / 2, (bb.min.z + bb.max.z) / 2, Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2); }
+      const mat = this._mat(S.GEO_VERT, S.GEO_FRAG, { uVP: new THREE.Matrix4(), uCam: v3(), uMirror: 0, uMH: 0, uClip: 0, uWet: 0, uFlowSpeed: wf ? wf.speed : 0, uFlowC: wf?.radial ? v3([wf.radial.x, wf.radial.z, 1]) : v3(), uLava: lavaKind === "lake" ? 1 : lavaKind === "flow" ? 2 : 0, uLavaC: lavaC, uTime: 0, uUvM: uvM, uColor: b, uEmis: fill ? v3() : e, uRough: m.roughness ?? 0.8, uKind: kind, uHasMap: m.map ? 1 : 0, uHasEm: !fill && m.emissiveMap ? 1 : 0, uHasN: m.normalMap ? 1 : 0, uNScale: m.normalScale?.x ?? 1, uCut: m.alphaTest || (m.transparent && m.map ? 0.4 : 0.02), map: m.map || this.black, emap: m.emissiveMap || this.black, nmap: m.normalMap || this.black, tNoise: this.noise }, { depthTest: true, depthWrite: true, defines: o.geometry.attributes.color ? { VCOL: 1 } : {}, vertexColors: !!o.geometry.attributes.color });
       (this.geoMats || (this.geoMats = new Set())).add(mat); if (wf) mat.userData.wet = wf; return mat;
     };
     if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
@@ -196,6 +200,8 @@ export class RenderEngine {
       put(j.x, j.y + Math.min(0.25 + h * 0.3, 5), j.z, Math.min(42, 3.5 + 3.1 * h), lp.now[0] * e, lp.now[1] * e, lp.now[2] * e, 0, [0, 1, 0], 0, 0, Math.min(8, h * 0.55), h > 1.2 ? 1 : 0, 0.35);
     });
     for (const s of spots) { const k = source.level(s.id, t) * L.lampGain; if (k < 0.003) continue; lin(source.color(s.id, t) || s.color); let dir = s.dir; if (s.moving) { const a = (source.pan(s.id, t) * Math.PI) / 180, b = (source.tilt(s.id, t) * Math.PI) / 180; dir = [Math.sin(b) * Math.cos(a + s.rot), Math.cos(b), Math.sin(b) * Math.sin(a + s.rot)]; } const e = k * s.power; put(s.x, s.y, s.z, s.range, hex.r * e, hex.g * e, hex.b * e, 1, dir, Math.cos(s.half * 0.82), Math.cos(s.half), 0, 1, 0.15); }
+    // Glows: light from something that burns or glows by itself (lava, embers), flickering.
+    for (const g of this.sc.glows || []) { const f = 1 + (g.flicker ?? 0.2) * (0.55 * Math.sin(t * 6.1 + g.x * 3) * Math.sin(t * 2.3 + g.z) + 0.45 * Math.sin(t * 13.7 + g.x + g.z * 2)); put(g.x, g.y, g.z, g.range || 8, g.rgb[0] * f, g.rgb[1] * f, g.rgb[2] * f, 0, [0, 1, 0], 0, 0, 0, g.shadow === false ? 0 : 1, g.size ?? 0.5); }
     for (const s of streetLamps) put(s.x, s.y, s.z, s.range || 14, ...s.rgb, s.dir ? 1 : 0, s.dir || [0, -1, 0], 0.75, 0.2, 0, 1, 0.2);
     for (const f of flames) { const k = source.level(f.id, t); if (k < 0.01) continue; const fl = 0.8 + 0.2 * Math.sin(t * 23 + f.x * 7) * Math.sin(t * 37.1 + f.z); const e = 5 * f.H * k * fl; put(f.x, f.y + 0.5 * f.H * k, f.z, 5 + 5 * f.H, e, e * 0.38, e * 0.08, 0, [0, 1, 0], 0, 0, f.H * k * 0.6, 1, 0.4); }
     (this.sc.stirs || []).forEach((s, k) => d.set([s.x, 0, s.z, 1, 0, 0, 0, 1, s.r, s.k * Math.max(0, Math.min(1, s.level01(t))), 0, 0], (lamps.length + k) * 12));

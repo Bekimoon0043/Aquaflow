@@ -1,5 +1,35 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-21 (Afar volcano show): volcano effect, close-up camera, flowing water and the white light fixed; AquaFlow Render learned lava, glows and outward-running water**
+
+- **Asked:** open `Desktop\Afar_Walallay_Volcano_Show.aquapkg` and fix the volcano effect, the camera shot of the volcano, the flowing water (make it look real) and the white light of the environment. Then: frame the close-ups like the user's reference picture (from above, about 40°, whole terrace ring in view) and circle.
+- **Causes found:**
+  - White light: every site material glowed at about 0.72 of its own colour, the ground and channel were unlit white and blue, and the project had no lamps at all.
+  - Volcano: the lava was a spiral texture with grey runoff meshes.
+  - Camera: the close-up looked straight down from inside the monument.
+- **Fix, in the project** (`frontend/scripts/afar-volcano-models.py` patches the models, `frontend/scripts/fix-afar-volcano.mjs` rebuilds the package):
+  - Models: glow removed from all site materials; dark night ground and a tiled channel floor; the caldera and fissures become lava flow materials; a new lava lake disc sits in the caldera.
+  - Water: the channel is now a real pool (ring, water level 0.40 m) with the cone as an island; water runs outward over the terraces and falls from the terrace edge into the channel as a thin veil.
+  - Light: night look, 12 bollard lights and 10 small terrace lights, a flickering crater glow and 4 flank glows.
+  - Fixtures added to the design: 113 ring lights (one per nozzle), 5 small spatter jets and 2 fog nozzles in the crater each with a light, 10 monument spots. Total 250 fixtures (113 nozzles as before).
+  - Show: the 62 water patterns are unchanged; each got a matching ring-light pattern, and steady patterns were added for the monument, lava light, steam and spatter. 406 patterns, none longer than 4 s.
+  - Camera: the four close-ups are now orbits of 19 keys, 29.5 to 26.5 m away, 40° above, on the two sides where the pylons do not block the view. Wide shots are kept.
+- **Render engine:**
+  - Lava: a material named "Lava lake" / "Lava flow" (or `extras.aquaflowLava`) glows as drifting crust plates with bright cracks, or as a flow creeping downhill (`siteShaders.js`, `engine.js`).
+  - `renderStudio.glows`: lights with no fitting, for fire and lava.
+  - `waterFlow.radial`: water running outward from a point, with white lines where it breaks.
+  - A pool's holes are islands (`levelAt`), and a fall under 20 L/s per metre only lightly stirs the pool.
+- **Checked:**
+  - Render tests: 23 passed (1 new). Studio tests over preview, easy designer and project: 773 passed.
+  - AquaFlow Render rebuilt and silently reinstalled; stills at 12 s and 56 s from the installed program show the night scene, the lava cone and lake, the wet terraces, the lit channel and the framing of the reference picture.
+  - The fixed project opens in the Studio (headless, on the GPU) with no errors other than the missing backend: Easy Fountain Design lists 120 nozzles and 130 lights, and the full 3D preview shows the dark site, the lit ring, the monument and the lava on the cone.
+  - No video was rendered: a preview clip was started and stopped at the user's request; they render on another PC.
+- **Files on the Desktop:** `Afar_Walallay_Volcano_Show.aquapkg` is the fixed project (143 MB); the untouched original is `Afar_Walallay_Volcano_Show_original.aquapkg`. `AquaFlow Render Setup\` has the new installer and portable program; the fixed project needs this version.
+- **Limits:**
+  - The Studio's own 3D view does not draw the veil fall or the moving lava; it shows the lake's crust picture. The full look is in AquaFlow Render.
+  - The file grew from 114 MB to 143 MB (42,452 clips).
+- **Bridge report:** not written (manual session, CLAUDE.md rule 3).
+
 **2026-12-21 (render, swing nozzles): AquaFlow Render now has its own Falling water control for swing nozzles**
 
 - **Asked:** add the swing-nozzle Falling water Show / Hide option to AquaFlow Render itself.

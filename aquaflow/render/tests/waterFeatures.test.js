@@ -41,4 +41,14 @@ describe("water features", () => {
     expect(sc.basins.map((b) => b.level)).toEqual([3, 0]);
     const [a, b] = [...sc.jets].sort((p, q) => p.x - q.x); expect(a.water).toBeCloseTo(3); expect(a.y).toBeGreaterThan(3); expect(b.water).toBeCloseTo(0);
   });
+  it("an island in a pool is not water, and a thin veil barely stirs the pool", () => {
+    const sq = (s) => [{ x: -s, y: -s }, { x: s, y: -s }, { x: s, y: s }, { x: -s, y: s }];
+    const basins = [{ id: "moat", outer: sq(10), holes: [sq(6)], waterLevel: 0.4 }];
+    const sc = buildRenderScene({ fixtures: [], geometry: { type: "polygon", closed: true, points: sq(12) }, params: {}, poolType: "polygon", basins, source, options: { glows: [{ x: 0, y: 3, z: 0, range: 8, rgb: [6, 2, 0.3] }] } });
+    expect(sc.levelAt(8, 0)).toBeCloseTo(0.4); expect(sc.levelAt(0, 0)).not.toBeCloseTo(0.4);
+    expect(sc.glows.length).toBe(1);
+    const fall = (flow) => buildWaterFeatures([{ id: "f", type: "fall", lip: [{ x: -3, z: 0 }, { x: 3, z: 0 }], level: 1, drop: 1, flow }], { source });
+    const veil = fall(7).stirs[0], full = fall(40).stirs[0];
+    expect(veil.r).toBeLessThan(full.r * 0.6); expect(veil.k).toBeLessThan(full.k * 0.6);
+  });
 });

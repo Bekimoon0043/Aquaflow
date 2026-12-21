@@ -25,11 +25,26 @@ void main(){
 }`;
 export const GEO_FRAG = /* glsl */ `
 precision highp float; precision highp sampler2D;
-uniform vec3 uColor, uEmis, uCam; uniform float uRough, uMirror, uMH, uClip, uKind, uHasMap, uHasEm, uHasN, uNScale, uCut, uWet, uFlowSpeed, uTime;
+uniform vec3 uColor, uEmis, uCam, uFlowC, uLavaC; uniform float uRough, uMirror, uMH, uClip, uKind, uHasMap, uHasEm, uHasN, uNScale, uCut, uWet, uFlowSpeed, uTime, uLava;
 uniform sampler2D map, emap, nmap, tNoise;
 in vec3 vP, vN; in vec2 vT; in float vW; in vec3 vC;
 layout(location=0) out vec4 oP; layout(location=1) out vec4 oN; layout(location=2) out vec4 oA; layout(location=3) out vec4 oE;
 float nz(vec2 p){ return texture(tNoise,p).r; }
+// ── lava ──
+// Glow of molten rock by heat 0..1.3: dull red, orange, yellow, near white. Linear light, far above 1 when hot.
+vec3 heat(float t){
+  t=clamp(t,0.0,1.3);
+  vec3 c=vec3(smoothstep(0.0,0.30,t), 0.82*pow(smoothstep(0.18,0.95,t),1.7), 0.50*pow(smoothstep(0.62,1.2,t),2.2));
+  return c*(0.25+11.0*t*t);
+}
+vec2 lh2(vec2 p){ return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453); }
+// Crust plates: x = distance to the nearest crack (0 on it), yz = the plate.
+vec3 plates(vec2 p){
+  vec2 n=floor(p), f=fract(p), id=vec2(0.0); float d1=8.0, d2=8.0;
+  for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 g=vec2(float(i),float(j)), r=g+lh2(n+g)-f; float d=dot(r,r);
+    if(d<d1){ d2=d1; d1=d; id=n+g; } else if(d<d2) d2=d; }
+  return vec3(sqrt(d2)-sqrt(d1), id);
+}
 void main(){
   if(uMirror>0.5&&vP.y<uClip) discard;
   vec3 N=normalize(vN); vec3 cam=uCam; if(uMirror>0.5) cam.y=2.0*uMH-cam.y;
@@ -59,13 +74,51 @@ void main(){
   if(uWet>0.0){
     // Water runs down the surface: darker, glossy, with streaks moving downhill and ripples on steep faces.
     float steep=1.0-abs(N.y); vec2 side=normalize(vec2(-N.z,N.x)+vec2(1e-4)); float h=dot(vP.xz,side)+0.3*vP.y*float(abs(N.y)>0.7);
-    float run=vP.y*0.9+uTime*uFlowSpeed*0.9;
-    float st=nz(vec2(h*0.9,run*0.22))*0.6+nz(vec2(h*2.7,run*0.55))*0.4, film=uWet*mix(0.65,1.0,steep);
+    float run=vP.y*0.9+uTime*uFlowSpeed*0.9, film=uWet*mix(0.65,1.0,steep), st, rip, lace=0.0;
+    if(uFlowC.z>0.5){
+      // Water spreading outward from a centre over nearly level ground (terraces round a spring).
+      vec2 dv=vP.xz-uFlowC.xy; float rr=max(length(dv),1e-3), a=atan(dv.y,dv.x)/6.28318; run=-rr*0.9+vP.y*2.2+uTime*uFlowSpeed*0.9;
+      float wob=0.35*nz(vec2(a*14.0,rr*0.11));
+      st=nz(vec2(a*36.0,run*0.20+wob))*0.6+nz(vec2(a*108.0,run*0.5+wob))*0.4;
+      rip=nz(vec2(a*220.0,run*1.5+wob))-0.5; film=uWet*mix(0.8,1.0,steep);
+      N=normalize(N+film*rip*0.22*vec3(dv.x/rr,0.0,dv.y/rr)+film*(st-0.5)*0.10*vec3(-dv.y/rr,0.0,dv.x/rr));
+      // Thin lines of white water where the film runs fastest, moving outward with it.
+      lace=film*smoothstep(0.66,0.86,nz(vec2(a*70.0+0.6*nz(vec2(a*23.0,rr*0.6)),run*0.85+wob*2.3)))*smoothstep(0.35,0.6,nz(vec2(a*9.0+0.4,rr*0.23)));
+    } else {
+      st=nz(vec2(h*0.9,run*0.22))*0.6+nz(vec2(h*2.7,run*0.55))*0.4;
+      rip=nz(vec2(h*5.0,run*1.6))-0.5; N=normalize(N+film*steep*rip*0.55*vec3(side.x,0.0,side.y)+film*steep*rip*0.3*vec3(0,1,0));
+    }
     c.rgb*=mix(1.0,0.42+0.18*st,film);
     ro=mix(ro,0.035+0.10*(1.0-st),film);
-    float rip=nz(vec2(h*5.0,run*1.6))-0.5; N=normalize(N+film*steep*rip*0.55*vec3(side.x,0.0,side.y)+film*steep*rip*0.3*vec3(0,1,0));
+    c.rgb=mix(c.rgb,vec3(0.78,0.82,0.84),0.30*lace); ro=mix(ro,0.45,lace);
   }
   vec3 e=uEmis; if(uHasEm>0.5) e*=texture(emap,vT).rgb;
+  if(uLava>0.5&&uLava<1.5){
+    // Lava lake: dark crust plates drifting across, split by incandescent cracks; thin young crust glows dull
+    // red; where lava wells up and at the shore it is open and yellow-hot.
+    vec2 w=vP.xz-uLavaC.xy; float R=max(uLavaC.z,0.05), k=3.4/R;
+    vec2 wrp=vec2(nz(vP.xz*0.31/R+uTime*0.003),nz(vP.zx*0.31/R+0.37-uTime*0.003))-0.5;
+    vec2 p=(w-vec2(0.83,0.55)*uTime*0.022*R)*k+wrp*1.1;
+    vec3 pl=plates(p); float edge=max(0.0,pl.x+(nz(p*0.23)-0.5)*0.16);
+    float age=fract(sin(dot(pl.yz,vec2(12.9898,78.233)))*43758.5);
+    float breath=0.75+0.25*sin(uTime*0.9+age*31.0);
+    float crack=exp(-edge*34.0)*breath+0.15*exp(-edge*9.0);
+    float thin=smoothstep(0.62,1.0,age+0.22*sin(uTime*0.21+age*47.0));
+    vec2 hs=w-vec2(-0.38,0.22)*R; float well=exp(-dot(hs,hs)/(0.075*R*R))*(0.75+0.25*sin(uTime*2.3)+0.35*(nz(p*0.6+uTime*0.05)-0.5));
+    float shore=smoothstep(0.80,1.0,length(w)/R)*(0.35+0.3*nz(vec2(atan(w.y,w.x)*0.8,uTime*0.04)));
+    float t=crack*0.86+0.15*thin+0.05*nz(p*0.55)+well*0.95+shore*0.8;
+    e=heat(t);
+    float skin=1.0-smoothstep(0.25,0.6,t);
+    c.rgb=mix(vec3(0.012),vec3(0.055,0.05,0.047),nz(p*0.9))*skin; ro=mix(0.5,0.32,nz(p*1.7));
+    N=normalize(N+0.35*skin*vec3(nz(p*0.8)-0.5,0.0,nz(p*0.8+0.5)-0.5));
+  } else if(uLava>1.5){
+    // Lava running down the slope in channels and fissures: the material's colour says how hot it is;
+    // a skin forms and tears as it moves.
+    float t0=clamp(0.42*uColor.r+1.0*uColor.g,0.0,1.0);
+    vec2 sd=normalize(vec2(-N.z,N.x)+vec2(1e-4)); float h=dot(vP.xz,sd), run=vP.y*1.3+uTime*0.07;
+    float n=nz(vec2(h*0.9,run*0.9))*0.6+nz(vec2(h*2.6,run*2.1))*0.4, pulse=0.85+0.15*sin(uTime*0.7+vP.y*2.0+h);
+    e=heat(t0*(0.40+0.72*n)*pulse); c.rgb=vec3(0.03,0.026,0.024); ro=0.5;
+  }
   oP=vec4(vP,vW); oN=vec4(N,ro); oA=vec4(c.rgb,uKind); oE=vec4(e,1.0);
 }`;
 

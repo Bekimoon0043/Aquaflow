@@ -51,10 +51,19 @@ group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over 
   carries its waves and foam with the current; falls are sheets thrown from the lip at the speed the flow
   gives them, smooth at the lip and white with air lower down; they stir the water where they land.
 - **Water over a model**: a site model with `props.waterFlow` (`amount` 0–1, `speed`, optional `materials`
-  names, optional `fixtureId` that switches it) looks wet and carries running streaks.
+  names, optional `fixtureId` that switches it) looks wet and carries running streaks. With
+  `radial: { x, z }` the water runs outward from that point (a cone, a dome, a terraced mound) with
+  fine white lines where it breaks.
+- **Lava**: a model material glows as lava when its name contains "Lava lake" or "Lava flow", or its
+  glTF `extras.aquaflowLava` is `"lake"` or `"flow"`. A lake is dark crust plates that drift, with
+  glowing cracks between them and a bright spot where lava wells up. A flow glows by its own colour
+  (red dim, yellow hot) and creeps downhill.
 - **Film**: each frame is the average of many jittered samples in linear light, then glare and a curve
   that keeps the colour and lets only the hottest light go white.
-- A project may carry a `renderStudio` block: `views`, `streetLamps`, water-screen `pictures`, `look`.
+- A project may carry a `renderStudio` block: `views`, `streetLamps`, water-screen `pictures`, `look`,
+  and `glows`: lights with no fitting, for fire and lava (`{ x, y, z, range, rgb, flicker }`).
+- A pool's `holes` are islands: fixtures there stand on the ground, not on the water level.
+- A fall under 20 L/s per metre is a thin veil and only lightly stirs the water where it lands.
 
 ## Water features
 
