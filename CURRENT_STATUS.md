@@ -1,5 +1,14 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-21 (research only): Erta Ale lava lake and Dallol brine springs as a fountain look; no code changed**
+
+- **Asked:** find videos and photos of Erta Ale (Afar), understand the textures and the movement of the lava and the salt water, and think how to create that effect in AquaFlow.
+- **Looked at:** 21 Wikimedia Commons photos (lava lake by day and night, spattering, Dallol vents and pools, Gaet'ale pond) and one 98 s night video of the lava lake (`Erta Ale Volcano, Ethiopia.webm`), measured frame by frame. No video of the brine springs was found (Commons search was down); the brine movement is taken from photos and published descriptions.
+- **Measured on the lava video (close shots):** about 60 % black crust, 26 % dull red, 10 % orange, 3 % yellow, 1 % white-hot. The crack pattern is half changed after 2 s and fully new after about 8 s. Crust drifts 0.5-0.8 % of the frame width per second, faster toward the fountain, which swallows it. Fountain surges every 0.6-2.6 s; almost all flicker is below 1 Hz. Small flare-ups along the cracks live about 0.45 s.
+- **Proposed (not built):** a "seethe" field kind in `frontend/src/show/patterns/waveLibrary.js` (moving cell seams + sink point + short burst events), lamps carrying the cracks and low frothy jets carrying only the bursts; a Dallol look with terraced pools, pulsing bubblers and lit fog; renderer work for pool colour per zone and a show-driven crust glow.
+- **Limits:** on/off valves need 1 s on and 1 s off, so the fast spatter needs per-jet level control or pop-jet valves. The lava lake's present state is unclear in the sources (2025 dike intrusion, Hayli Gubbi eruption in November 2025).
+- `session-report.json` not written: the session was not a LUXHUB-AUTO task (rule 3).
+
 **2026-12-18 (PLC project): LC-C24 / LC-C60 release Stage 6 (RFQ package) done: all stages of the release plan finished; not released for production**
 
 - **Asked:** Stage 6: RFQ package for the PCB / PCBA company and one command that makes every output again.
