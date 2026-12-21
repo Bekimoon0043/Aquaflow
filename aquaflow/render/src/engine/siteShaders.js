@@ -25,7 +25,7 @@ void main(){
 }`;
 export const GEO_FRAG = /* glsl */ `
 precision highp float; precision highp sampler2D;
-uniform vec3 uColor, uEmis, uCam, uFlowC, uLavaC; uniform float uRough, uMirror, uMH, uClip, uKind, uHasMap, uHasEm, uHasN, uNScale, uCut, uWet, uFlowSpeed, uTime, uLava;
+uniform vec3 uColor, uEmis, uCam, uFlowC, uLavaC; uniform float uRough, uMirror, uMH, uClip, uKind, uHasMap, uHasEm, uHasN, uNScale, uCut, uWet, uFlowSpeed, uTime, uLava, uPool;
 uniform sampler2D map, emap, nmap, tNoise;
 in vec3 vP, vN; in vec2 vT; in float vW; in vec3 vC;
 layout(location=0) out vec4 oP; layout(location=1) out vec4 oN; layout(location=2) out vec4 oA; layout(location=3) out vec4 oE;
@@ -77,20 +77,37 @@ void main(){
     float run=vP.y*0.9+uTime*uFlowSpeed*0.9, film=uWet*mix(0.65,1.0,steep), st, rip, lace=0.0;
     if(uFlowC.z>0.5){
       // Water spreading outward from a centre over nearly level ground (terraces round a spring).
-      vec2 dv=vP.xz-uFlowC.xy; float rr=max(length(dv),1e-3), a=atan(dv.y,dv.x)/6.28318; run=-rr*0.9+vP.y*2.2+uTime*uFlowSpeed*0.9;
+      vec2 dv=vP.xz-uFlowC.xy; float rr=max(length(dv),1e-3), a=atan(dv.y,dv.x)/6.28318, tt=uTime*uFlowSpeed; vec2 o=dv/rr; run=-rr*0.9+vP.y*2.2+tt*0.9;
       float wob=0.35*nz(vec2(a*14.0,rr*0.11));
       st=nz(vec2(a*36.0,run*0.20+wob))*0.6+nz(vec2(a*108.0,run*0.5+wob))*0.4;
       rip=nz(vec2(a*220.0,run*1.5+wob))-0.5; film=uWet*mix(0.8,1.0,steep);
-      N=normalize(N+film*rip*0.22*vec3(dv.x/rr,0.0,dv.y/rr)+film*(st-0.5)*0.10*vec3(-dv.y/rr,0.0,dv.x/rr));
+      // Roll waves: a thin sheet does not run smooth, it travels in scalloped fronts, thicker and brighter at the crest.
+      float ph=rr*2.3-tt*2.0+1.7*nz(vec2(a*12.0,rr*0.045))+0.35*nz(vec2(a*60.0,rr*0.13-tt*0.03)), w=fract(ph);
+      float swell=smoothstep(0.35,0.95,w)*(1.0-smoothstep(0.95,1.0,w)), gate=smoothstep(0.22,0.70,nz(vec2(a*9.0+0.3,rr*0.03-tt*0.010)))*(1.0-smoothstep(0.22,0.5,steep));
+      float crest=smoothstep(0.80,0.955,w)*(1.0-smoothstep(0.955,1.0,w))*(0.35+0.65*smoothstep(0.30,0.60,nz(vec2(a*260.0,rr*0.9-tt*0.6))))*gate;
+      // White water where the sheet drops over a lip, streaking down the face.
+      float foam=smoothstep(0.16,0.46,steep)*(0.40+0.60*nz(vec2(a*420.0,vP.y*3.8+tt*4.0)));
       // Thin lines of white water where the film runs fastest, moving outward with it.
-      lace=film*smoothstep(0.66,0.86,nz(vec2(a*70.0+0.6*nz(vec2(a*23.0,rr*0.6)),run*0.85+wob*2.3)))*smoothstep(0.35,0.6,nz(vec2(a*9.0+0.4,rr*0.23)));
+      lace=smoothstep(0.66,0.86,nz(vec2(a*70.0+0.6*nz(vec2(a*23.0,rr*0.6)),run*0.85+wob*2.3)))*smoothstep(0.35,0.6,nz(vec2(a*9.0+0.4,rr*0.23)));
+      if(uPool>0.5){
+        // Standing water in a spring pool: deep, glassy, crossed by slow ripples and the wash of what runs in.
+        vec2 q=vP.xz*0.21; float r1=nz(q+vec2(tt*0.031,tt*0.017))-0.5, r2=nz(q*2.3-vec2(tt*0.023,-tt*0.036))-0.5, r3=nz(q*5.1+vec2(-tt*0.05,tt*0.04))-0.5;
+        N=normalize(vec3(0.0,1.0,0.0)+film*vec3(r1*0.30+r3*0.12,0.0,r2*0.30-r3*0.12));
+        float glint=pow(clamp(nz(q*3.3+vec2(tt*0.06,-tt*0.045))*nz(q*4.7-vec2(tt*0.05,tt*0.07))*2.3,0.0,1.0),9.0);
+        c.rgb=mix(c.rgb,c.rgb*vec3(0.30,0.46,0.44)+vec3(0.0,0.012,0.014),film); ro=mix(ro,0.02,film);
+        lace=film*clamp(0.16*crest+0.38*glint,0.0,1.0); st=1.0; film=0.0;
+      } else {
+        N=normalize(N+film*(rip*0.22+(swell-0.45)*gate*0.40)*vec3(o.x,0.0,o.y)+film*(st-0.5)*0.10*vec3(-o.y,0.0,o.x));
+        c.rgb*=1.0-0.22*film*swell*gate;   // the thicker water behind a front is darker and glassier
+        lace=film*clamp(0.30*lace+0.62*crest+0.80*foam,0.0,1.0);
+      }
     } else {
       st=nz(vec2(h*0.9,run*0.22))*0.6+nz(vec2(h*2.7,run*0.55))*0.4;
       rip=nz(vec2(h*5.0,run*1.6))-0.5; N=normalize(N+film*steep*rip*0.55*vec3(side.x,0.0,side.y)+film*steep*rip*0.3*vec3(0,1,0));
     }
     c.rgb*=mix(1.0,0.42+0.18*st,film);
     ro=mix(ro,0.035+0.10*(1.0-st),film);
-    c.rgb=mix(c.rgb,vec3(0.78,0.82,0.84),0.30*lace); ro=mix(ro,0.45,lace);
+    c.rgb=mix(c.rgb,vec3(0.78,0.82,0.84),uFlowC.z>0.5?lace:0.30*lace); ro=mix(ro,0.45,lace);
   }
   vec3 e=uEmis; if(uHasEm>0.5) e*=texture(emap,vT).rgb;
   if(uLava>0.5&&uLava<1.5){

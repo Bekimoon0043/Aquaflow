@@ -1,5 +1,28 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-21 (Afar volcano show, water on the salt): real water now runs over the salt terraces; springs added**
+
+- **Asked:** "there isn't flow water on the salt ... I need real water flowing on the salt", for both Afar projects (option one and option two).
+- **Before:** the salt only had a faint gloss; the spring pools looked like flat paint.
+- **Render engine** (`render/src/engine/siteShaders.js`, `engine.js`, `project.js`):
+  - Water running outward (`waterFlow.radial`) is now a thin sheet in travelling wave fronts with white crests, a net of fine white lines, and white water where it drops over a lip.
+  - New `waterFlow.pools`: the materials named there are standing water, glassy and deep in colour, crossed by slow ripples and glints.
+- **Option one project** (`frontend/scripts/afar-volcano-models.py`, `fix-afar-volcano.mjs`):
+  - The five mineral-pool materials are pools; all salt materials carry the running sheet (amount 1, speed 0.8).
+  - 7 springs: one foam jet (0.45 m) with a small light in the middle of each larger spring pool, found from the model's geometry. They run all through the show and swell on the beat. Groups *Terrace springs* and *Terrace springs lights*.
+  - The fall from the terrace edge into the channel carries 10 L/s per metre (was 7).
+  - Now 264 fixtures (113 ring nozzles as before), 514 patterns, none longer than 4 s.
+- **Checked:**
+  - Render tests: 23 passed.
+  - Close-up stills of the salt before and after: wet salt, white wave lines, springs, rippling pools, the edge fall.
+  - AquaFlow Render rebuilt and silently reinstalled; a still at 12 s from the installed program shows the springs and the water lines from the circling camera.
+- **Files on the Desktop:** `Afar_Walallay_Volcano_Show.aquapkg` replaced with this build (145 MB); `AquaFlow Render Setup\` has the new installer and portable program, which this project needs.
+- **Not done / limits:**
+  - No video was rendered here (the user renders on another PC), so the motion of the water was judged from stills only.
+  - The Studio's 3D view shows the springs but not the sheet of water on the salt; that is drawn by AquaFlow Render.
+  - Option two (from `OP2.rar`) is being built by a second agent and is not in this commit.
+- **Bridge report:** not written (manual session, CLAUDE.md rule 3).
+
 **2026-12-21 (Afar volcano show): volcano effect, close-up camera, flowing water and the white light fixed; AquaFlow Render learned lava, glows and outward-running water**
 
 - **Asked:** open `Desktop\Afar_Walallay_Volcano_Show.aquapkg` and fix the volcano effect, the camera shot of the volcano, the flowing water (make it look real) and the white light of the environment. Then: frame the close-ups like the user's reference picture (from above, about 40°, whole terrace ring in view) and circle.

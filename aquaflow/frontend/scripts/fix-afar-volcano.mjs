@@ -5,8 +5,9 @@
 //            that follows its water in lava and Dallol colours; warm up-lights on the monument; street lamps.
 //   volcano  a lava lake in the caldera (drifting crust, glowing cracks), lava in the fissures, steam and low
 //            spatter jets lit orange, light from the lava on the rock.
-//   water    the ring channel is a real pool; water runs outward over the salt terraces and falls from their
-//            edge into the channel all the way round.
+//   water    the ring channel is a real pool; springs (foam jets) come up in the spring pools, the pools hold
+//            rippling water, a sheet of water runs outward over the salt terraces and falls from their edge
+//            into the channel all the way round.
 //   camera   the four close-ups are one circling shot each, framed from above like the reference view.
 import fs from "node:fs"; import crypto from "node:crypto";
 import { readZip, zipText, createZip } from "/src/project/zipStore.js";
@@ -40,8 +41,9 @@ const glbAsset = (file, name, usedBy) => {
 };
 const model = (id) => e.site_models.find((m) => m.id === id);
 const dallol = glbAsset("Dallol.glb", "Afar Semera Dallol", "site-Dallol"), round = glbAsset("Roundabout.glb", "Afar Semera Roundabout", "site-Roundabout"), lake = glbAsset("Lava-lake.glb", "Erta Ale lava lake", "lava-lake");
-// Water wells up round the cone and spreads outward over the terraces and pools.
-Object.assign(model("site-Dallol").props, { assetId: dallol.assetId, waterFlow: { amount: 0.85, speed: 0.5, materials: info.wetMaterials, radial: { x: 0, z: 0 } } });
+// Water wells up in the spring pools and round the cone, and runs outward over the salt: standing, rippling water in
+// the pools, a thin sheet in travelling fronts over the terraces, white where it drops over a lip.
+Object.assign(model("site-Dallol").props, { assetId: dallol.assetId, waterFlow: { amount: 1, speed: 0.8, materials: info.wetMaterials, pools: info.poolMaterials, radial: { x: 0, z: 0 } } });
 Object.assign(model("site-Roundabout").props, { assetId: round.assetId });
 e.site_models = e.site_models.filter((m) => m.id !== "erta-runoff");
 e.site_models.push({ ...structuredClone(model("site-Dallol")), id: "lava-lake", name: "Erta Ale lava lake", props: { assetId: lake.assetId, assetName: "Erta Ale lava lake" },
@@ -49,7 +51,7 @@ e.site_models.push({ ...structuredClone(model("site-Dallol")), id: "lava-lake", 
 
 // ── water: the channel is a pool with the monument island in it; a veil falls from the terrace edge ──
 e.basins = [{ id: "basin-channel", name: "Fountain channel", type: "polygon", closed: true, outer: ring(CHANNEL.outer, 96), holes: [ring(CHANNEL.inner, 96)], depthZones: [], waterLevel: WATER }];
-e.water_features = [{ type: "fall", id: "terrace-veil", name: "Terrace overflow", lip: [...ring(TERRACE.edge, 120), ring(TERRACE.edge, 1)[0]], level: TERRACE.level, drop: r3(TERRACE.level - WATER), flow: 7, side: "left", style: "sheet" }];
+e.water_features = [{ type: "fall", id: "terrace-veil", name: "Terrace overflow", lip: [...ring(TERRACE.edge, 120), ring(TERRACE.edge, 1)[0]], level: TERRACE.level, drop: r3(TERRACE.level - WATER), flow: 10, side: "left", style: "sheet" }];
 
 // ── fixtures ─────────────────────────────────────────────────────────────────────────────────
 const groups = new Map(), put = (g, id) => (groups.get(g) || groups.set(g, []).get(g)).push(id);
@@ -64,6 +66,12 @@ const paired = (g, id, type, at, H, colour, lamp = "light_uw_rgb_54w") => {
 };
 [[0, 0, 1.1], [0.2, 0.17, 0.8], [-0.14, -0.2, 0.9], [0.1, -0.16, 0.7], [-0.2, 0.12, 0.75]].forEach(([dx, dy, H], i) => paired("Lava spatter", `spatter-${i + 1}`, "nozzle_straight_dn15", { x: HOT.x + dx, y: HOT.y + dy }, H, "#ff3a0a", "light_uw_rgb_18w"));
 [[0.3, -0.25], [-0.05, -0.5]].forEach(([x, y], i) => paired("Crater steam", `steam-${i + 1}`, "nozzle_fog_highpressure", { x, y }, 2.2, "#ff5a14", "light_uw_rgb_36w"));
+// Springs: where the water that runs over the salt comes up, one foam jet in the middle of each larger spring pool.
+info.springs.forEach((sp, i) => {
+  const z = r3(sp.modelY + 0.12 + 0.01), id = `spring-${i + 1}`;
+  add("Terrace springs", { id, type: "nozzle_foam_dn40", label: `Terrace spring ${i + 1}`, x: sp.x, y: sp.y, z, zone: "terraces", engineering: { jetHeightM: 0.45, mountHeightM: z, support: "none" } });
+  add("Terrace springs lights", { id: `${id}-light`, type: "light_uw_rgb_18w", label: `Light · ${id}`, x: sp.x, y: sp.y, z, zone: "terraces", engineering: { pairedNozzleId: id, defaultColor: "#c8f4ea" } });
+});
 // The monument: two pylons stand at 45° and 225°. Warm light up their faces from the terrace, and four wide washes.
 const spot = (g, id, az, r, x) => add(g, { id, type: "light_spot_100w", label: `${g} · ${id}`, x: r * Math.cos(az * DEG), y: r * Math.sin(az * DEG), z: 0.86, zone: "monument", engineering: { aimAzimuthDeg: az + 180, defaultColor: "#ffd9a8", ...x } });
 [20, 70, 200, 250].forEach((az, i) => spot("Monument lights", `leg-${i + 1}`, az, 7.4, { aimTiltDeg: 17, beamAngleDeg: 34, throwM: 30 }));
@@ -91,6 +99,9 @@ for (let b = 0; b < LAST; b += 6) {
   // While the ring rests its lights stay on low in the channel, so the pool and the overflow stay visible.
   if (q && !water.some((w) => w.start < t1 - 0.01 && w.start + w.duration > t0 + 0.01)) steady("Ring lights", "Channel glow", t0, t1, { low: 26, high: 40, period: r3(6 * BEAT), crests: 2 }, ["#0b7f9c", "#0c4fa0"]);
   steady("Monument lights", q ? "Monument, low" : "Monument", t0, t1, q ? { low: 30, high: 34 } : { low: 78, high: 86 }, "#ffd9a8");
+  // The springs never stop: they are where the terrace water comes from. They swell and sink on the beat.
+  steady("Terrace springs", "Springs", t0, t1, { low: 55, high: 90, period: r3(2 * BEAT) });
+  steady("Terrace springs lights", "Spring light", t0, t1, { low: 45, high: 60 }, ["#c8f4ea", "#8fe6d2"]);
   steady("Lava spatter lights", "Lava light", t0, t1, { low: 26, high: 36 }, ["#ff3a0a", "#ff7a14"]);
   steady("Crater steam lights", "Steam light", t0, t1, { low: 24, high: 32 }, "#ff5a14");
   steady("Crater steam", q ? "Steam, rising" : "Steam", t0, t1, q ? { low: 80, high: 100 } : { low: 45, high: 65, period: r3(4 * BEAT) });

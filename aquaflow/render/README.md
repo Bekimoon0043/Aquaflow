@@ -52,8 +52,9 @@ group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over 
   gives them, smooth at the lip and white with air lower down; they stir the water where they land.
 - **Water over a model**: a site model with `props.waterFlow` (`amount` 0–1, `speed`, optional `materials`
   names, optional `fixtureId` that switches it) looks wet and carries running streaks. With
-  `radial: { x, z }` the water runs outward from that point (a cone, a dome, a terraced mound) with
-  fine white lines where it breaks.
+  `radial: { x, z }` the water runs outward from that point (a cone, a dome, a terraced mound) as a thin
+  sheet in travelling wave fronts, with a net of fine white lines and white water where it drops over
+  a lip. Materials named in `pools` are standing water: glassy, deep in colour, crossed by slow ripples.
 - **Lava**: a model material glows as lava when its name contains "Lava lake" or "Lava flow", or its
   glTF `extras.aquaflowLava` is `"lake"` or `"flow"`. A lake is dark crust plates that drift, with
   glowing cracks between them and a bright spot where lava wells up. A flow glows by its own colour

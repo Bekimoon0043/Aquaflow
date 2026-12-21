@@ -60,6 +60,44 @@ for i, m in enumerate(doc["materials"]):
         if not m.get("name"): m["name"] = f"Afar | Rock {i:02d}"
 write_glb(out / "Dallol.glb", doc, binary)
 wet = sorted(doc["materials"][i]["name"] for i in materials_of(doc, ["Salt terraces", "Mineral pools", "Crystal outcrops"]))
+# The mineral pools hold standing water; the larger spring pools each get a spring (a foam jet) in the middle.
+pools = sorted(doc["materials"][i]["name"] for i in materials_of(doc, ["Mineral pools"]))
+
+
+def accessor(doc, binary, i):
+    a = doc["accessors"][i]; v = doc["bufferViews"][a["bufferView"]]
+    n = {"SCALAR": 1, "VEC3": 3}[a["type"]]; t = {5126: "<f4", 5125: "<u4", 5123: "<u2", 5121: "u1"}[a["componentType"]]
+    off = v.get("byteOffset", 0) + a.get("byteOffset", 0)
+    assert not v.get("byteStride") or v["byteStride"] == np.dtype(t).itemsize * n
+    return np.frombuffer(binary, dtype=t, count=a["count"] * n, offset=off).reshape(a["count"], n)
+
+
+def spring_pools(doc, binary, words=("Deep spring", "Jade spring"), least=0.6, apart=1.2, most=8):
+    """Middle (x, z), level (model y) and area of each connected patch of spring-pool surface."""
+    found = []
+    for node in doc["nodes"]:
+        if "mesh" not in node: continue
+        for prim in doc["meshes"][node["mesh"]]["primitives"]:
+            if not any(w in doc["materials"][prim["material"]]["name"] for w in words): continue
+            v = accessor(doc, binary, prim["attributes"]["POSITION"]).astype(float); tri = accessor(doc, binary, prim["indices"]).reshape(-1, 3).astype(int)
+            _, same = np.unique(np.round(v * 500).astype(np.int64), axis=0, return_inverse=True); tri_v = same.ravel()[tri]
+            parent = np.arange(tri_v.max() + 1)
+            def root(x):
+                while parent[x] != x: parent[x] = parent[parent[x]]; x = parent[x]
+                return x
+            for a0, b0, c0 in tri_v: r = root(a0); parent[root(b0)] = r; parent[root(c0)] = r
+            patch = np.array([root(x) for x in tri_v[:, 0]]); t = v[tri]
+            area = np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1) / 2; mid = t.mean(1)
+            for r in np.unique(patch):
+                m = patch == r; A = area[m].sum()
+                if A >= least: c = (mid[m] * area[m, None]).sum(0) / A; found.append((A, c[0], c[2], c[1]))
+    kept = []
+    for A, x, z, y in sorted(found, reverse=True):
+        if len(kept) < most and all(np.hypot(x - k["x"], z - k["y"]) > apart for k in kept): kept.append({"x": round(x, 3), "y": round(z, 3), "modelY": round(y, 3), "area": round(A, 2)})
+    return sorted(kept, key=lambda k: np.arctan2(k["y"], k["x"]))
+
+
+springs = spring_pools(doc, binary)
 print("Dallol: lava materials", sorted(lava), "| wet materials", len(wet))
 
 # ── site: the roundabout and the monument ────────────────────────────────────────────────────
@@ -133,5 +171,5 @@ lake = {
     "accessors": acc, "bufferViews": views, "buffers": [{"byteLength": len(buf)}],
 }
 write_glb(out / "Lava-lake.glb", lake, buf)
-(out / "models.json").write_text(json.dumps({"wetMaterials": wet, "lake": {"radius": R, "modelY": Y}}))
+(out / "models.json").write_text(json.dumps({"wetMaterials": wet, "poolMaterials": pools, "springs": springs, "lake": {"radius": R, "modelY": Y}}))
 print("models ->", out)
