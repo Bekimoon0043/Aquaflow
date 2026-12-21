@@ -1,5 +1,37 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-21 (render): AquaFlow can now make rivers, falls, water walls and water running over sculptures, and import 3D models from other programs with their textures; "River Park" demo built and filmed**
+
+- **Asked:** before a big project with buildings, rivers, pools, fountains, sculptures with water running over them, and water running down walls and over land, make sure AquaFlow can make all of it, can import 3D models from any program with their textures, and build a very realistic scene showing everything.
+- **Import:** the Studio's *Import 3D model…* now takes GLB/glTF, FBX, OBJ+MTL, DAE, 3DS, STL, PLY, 3MF, USDZ or a ZIP (`frontend/src/project/modelImport.js`). Pictures can come in the ZIP or be picked with the model. Units are read from the file or guessed from the size, and Z-up models are stood upright. The result is one GLB with its pictures inside. Tested headless with FBX (with and without its picture), OBJ+MTL, a deflated ZIP, DAE, STL in mm, PLY and separate glTF. SKP (SketchUp) and Revit cannot be read: export them to FBX/OBJ/DAE first.
+- **Render:**
+  - Every pool now has its own water level (`basins[i].waterLevel`).
+  - New `engineering.water_features` (`render/src/waterFeatures.js`):
+    - **river:** sloped water whose waves and foam move with the current, rapids where it is steep, steps that become falls, stone banks;
+    - **fall:** a sheet thrown from the lip at the speed the flow gives it, aerated lower down, with spray and stirred water where it lands;
+    - **wall:** a water film down a face.
+  - Weir and curtain fixtures are now drawn as falls instead of bubblers.
+  - Site models with `props.waterFlow` look wet, with running streaks.
+  - Water away from the main mirror level gets screen-space reflections.
+  - Fixed blocky foam noise.
+  - The Studio store, autosave and designer export now keep `water_features`.
+- **Demo:** `frontend/scripts/make-riverpark.sh` builds the River Park (146 fixtures, 8 water features, 104 models, 20 bars at 120 BPM, 8 camera shots):
+  - a building with a 9 m water wall on its facade;
+  - a terrace pool falling 3 m into a plunge pool;
+  - a river with a step weir and rapids;
+  - a stepped rill down a grass slope;
+  - an FBX sculpture (travertine colour + normal map) brought in through the importer, with water over its three bowls;
+  - a plaza water wall;
+  - a lake with fountains.
+  The project is on the Desktop as `River_Park_Demo.aquapkg`; the film is `River_Park_Demo_720p.mp4` (40 s, 1280x720, Good quality, 960 frames, 47 min on the GT 730; the 6–10 s rapids shot was re-rendered with a better camera and spliced in).
+- **Installed:** AquaFlow Render rebuilt and reinstalled with these changes; a still was checked through `--job`.
+- **Checked:** render tests 18 passed (5 new), model-import tests 3 new, Studio store/project/designer/preview tests passed. Stills of every shot were looked at during tuning, and the film was checked on a contact sheet.
+- **Not done / limits:**
+  - The Studio has no tool yet to draw rivers, falls and water walls, and its 3D preview does not show them; for now they come from the project file.
+  - Reflections in water away from the mirror level show only what the camera itself sees (no jets).
+  - Terrain edges in the demo are on a 0.5 m grid.
+- `session-report.json` not written: the session was not a LUXHUB-AUTO task (rule 3).
+
 **2026-12-21 (research only): Erta Ale lava lake and Dallol brine springs as a fountain look; no code changed**
 
 - **Asked:** find videos and photos of Erta Ale (Afar), understand the textures and the movement of the lava and the salt water, and think how to create that effect in AquaFlow.

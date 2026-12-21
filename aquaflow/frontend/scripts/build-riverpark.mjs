@@ -101,7 +101,7 @@ if (issues.length) { console.log("ISSUES", issues); process.exitCode = 1; }
 // ── camera: one shot per water feature ───────────────────────────────────────────────────────
 const V = (x, h, y) => ({ x, y: h, z: y }), shots = [
   [0, 3, V(52, 27, 44), V(0, 2, -9), V(40, 22, 48), V(-1, 2, -10), 42],            // the whole park
-  [3, 5, V(32.4, 1.25, 10.5), V(28.8, 1.0, -8.5), V(31.2, 1.15, 7.0), V(28.8, 1.1, -9.5), 52],   // rapids, up the river to the step
+  [3, 5, V(31.4, 3.4, 7.5), V(28.3, 0.3, -5.5), V(30.6, 2.9, 4.5), V(28.5, 0.4, -7), 52],      // rapids, up the river to the step
   [5, 7, V(4, 2.4, -9.5), V(0, 3.0, -24), V(-3.5, 2.2, -10.5), V(0, 3.1, -24), 50],          // the terrace fall
   [7, 9, V(1.5, 1.6, 14.5), V(-6, 2.2, 7), V(-2.5, 1.5, 16.5), V(-6, 2.2, 7), 44],            // the sculpture
   [9, 11, V(-31.5, 1.7, -1), V(-38.6, 1.7, 6), V(-31.5, 1.7, 10), V(-38.6, 1.7, 6), 46],      // plaza water wall
@@ -145,7 +145,7 @@ Object.assign(proj.engineering, { name: NAME, id: "aquaflow-river-park", project
 proj.programmer = { ...proj.programmer, studio, timelineClips: clips, cues: [], patternDefinitions: [], stems: null, musicCache: null, audioFile: null, audioBuffer: null, audioDuration: END, audioFileReference: null, playback: { ready: true, startTime: 0, duration: END, loop: false } };
 proj.show = { ...proj.show, id: "aquaflow-river-park-show", name: NAME, bpm: r3(60 / BEAT), duration: END, loop: false }; proj.project = { ...proj.project, id: "aquaflow-river-park", name: NAME, revision: 1, createdAt: now, modifiedAt: now };
 const view = (id, name, p, t, fov) => ({ id, name, position: shift(p), target: shift(t), fov });
-const views = [view("park", "The whole park", V(52, 27, 44), V(0, 2, -9), 42), view("rapids", "Rapids", V(32.4, 1.25, 10.5), V(28.8, 1.0, -8.5), 52), view("fall", "Terrace fall", V(4, 2.4, -9.5), V(0, 3.0, -24), 50),
+const views = [view("park", "The whole park", V(52, 27, 44), V(0, 2, -9), 42), view("rapids", "Rapids", V(31.4, 3.4, 7.5), V(28.3, 0.3, -5.5), 52), view("fall", "Terrace fall", V(4, 2.4, -9.5), V(0, 3.0, -24), 50),
   view("sculpture", "Sculpture", V(1.5, 1.6, 14.5), V(-6, 2.2, 7), 44), view("wall", "Plaza water wall", V(-31.5, 1.7, 3), V(-38.6, 1.7, 6), 46), view("rill", "Rill", V(-13.5, 2.4, -3), V(-20.6, 2.6, -17), 46), view("facade", "Facade water wall", V(8, 6, -25.5), V(0, 8.5, -34.5), 48)];
 proj.render = { ...proj.render, studioLook: true, cameraMode: "animated", activeCameraView: "park", cameraViews: views, cameraTrack: { enabled: true, keys }, bakeStart: 0, bakeDuration: END, bakeAudio: false };
 proj.automation = { ...(proj.automation || {}), audioData: null };
