@@ -1,5 +1,28 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-21 (Afar volcano show, option two): the same show built on the second site model from `OP2.rar`**
+
+- **Asked:** extract `Desktop\OP2.rar` (option two of the model) with a second agent, understand it, use the same patterns and effects, and work out where the flowing water belongs; real water on the salt for both projects.
+- **The model:** one Rhino OBJ (518 MB, 3.2 million triangles, Y up, metres). Laid out the other way round from option one:
+  - centre: a small cone (lake at 2.55 m) on a flat lava field out to 7.7 m;
+  - 7.6–8.6 m: an 11-sided channel about 1 m wide; the 113 nozzles moved to a ring of 8.10 m;
+  - 8.6–10.75 m: the salt terraces, outside the nozzles, highest at the inner edge;
+  - outside the coping: a ring ditch leading to four covered pump rooms.
+- **Water path:** 8 springs come up in the larger spring pools, the water runs outward over the salt, falls over the coping into the ditch (10 L/s per metre), and a thinner veil falls from the inner shelf back into the nozzle channel (7 L/s per metre). Channel and ditch are pools at one level (0.40 m).
+- **Rest as option one:** lava lake (the model's own lake surface) and lava flows, spatter and steam, night look, ring and monument lights, glows, circling close-ups on the two open sides, same song and the same 62 water patterns. 266 fixtures, 514 patterns, none longer than 4 s.
+- **Scripts:** `frontend/scripts/afar-op2-models.py` cuts the OBJ into five GLB files (the Studio refuses a model over 60 MB); `frontend/scripts/build-afar-op2.mjs` builds the package from the original project.
+- **Changed from the model:** the ditch material came out pure white and was made dark concrete; a dark ground ring was added beyond the road, as option one has.
+- **Checked:**
+  - Loads in the render with no warnings (128 jets, 5 models, 18 wet materials, 2 falls).
+  - Twelve stills looked at: salt with white wave fronts, glassy pools and springs; both falls; lava lake; four circling frames; three wide shots.
+  - A still at 56 s from the installed AquaFlow Render shows the volcano between the pylons with the terrace ring in frame.
+- **File on the Desktop:** `Afar_Walallay_Volcano_Show_OP2.aquapkg` (195 MB).
+- **Not done / limits:**
+  - Not opened in the Studio's own 3D view.
+  - No video rendered (the user renders on another PC).
+  - The 10 cm step from the crust down to the inner shelf has no fall of its own; the shelf fall covers it.
+- **Bridge report:** not written (manual session, CLAUDE.md rule 3).
+
 **2026-12-21 (Afar volcano show, water on the salt): real water now runs over the salt terraces; springs added**
 
 - **Asked:** "there isn't flow water on the salt ... I need real water flowing on the salt", for both Afar projects (option one and option two).
