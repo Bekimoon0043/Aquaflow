@@ -70,7 +70,7 @@ export function showJets(fixtures) {
     const H = Number(e.jetHeightM) > 0 ? Number(e.jetHeightM) : moving ? 6 : 2;
     const motion = motionOf(f);
     return { id: f.id, kind: nozzleKind(f).id, nominalHeightM: H, swing: !!motion || moving,
-      axes: motion?.axes || 0, splayDeg: motion?.splayDeg || 0, aimTiltDeg: Number(e.aimTiltDeg) || Number(e.aimDeg) || 0,
+      axes: motion?.axes || 0, hideFall: !!motion?.hideFall, splayDeg: motion?.splayDeg || 0, aimTiltDeg: Number(e.aimTiltDeg) || Number(e.aimDeg) || 0,
       // Plan direction of the lean (degrees from +x toward +y), as the classic view reads it; else the rotation.
       aimAzimuthDeg: Number.isFinite(Number(e.aimAzimuthDeg)) && e.aimAzimuthDeg !== null && e.aimAzimuthDeg !== "" ? Number(e.aimAzimuthDeg) : null,
       vario: /vario_jet/i.test(String(f.type || "")), varioSpanDeg: Number(e.varioSpanDeg) > 0 ? Number(e.varioSpanDeg) : 40,

@@ -49,6 +49,16 @@ describe("show jets for the Studio renderer", () => {
     expect(jets.find((j) => j.id === "a20").blast).toBe(true);
     expect(jets.find((j) => j.id === "jet").blast).toBe(false);
   });
+  it("carries a swing nozzle's Falling water: Hide to the renderers", () => {
+    const jets = showJets([
+      { id: "hide", type: "motion_nozzle_2d_pan_tilt_motor", x: 0, y: 0, engineering: { fallingWater: "hide" } },
+      { id: "show", type: "motion_nozzle_1d_tilt_motor", x: 3, y: 0, engineering: {} },
+      { id: "fixed", type: "nozzle_straight_dn15", x: 6, y: 0, engineering: { jetHeightM: 4, fallingWater: "hide" } },
+    ]);
+    expect(jets.find((j) => j.id === "hide").hideFall).toBe(true);
+    expect(jets.find((j) => j.id === "show").hideFall).toBe(false);
+    expect(jets.find((j) => j.id === "fixed").hideFall).toBe(false);
+  });
 });
 
 describe("the Studio renderer follows the project's site", () => {

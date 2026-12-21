@@ -50,6 +50,7 @@ void main(){
   int row=int(ch.x), k=int(ch.y)+sub, kind=int(ch.w); float n=ch.z;
   vKind=kind;
   vec4 o0=O(row,0), o1=O(row,1), o2=O(row,2), o3=O(row,3), o4=O(row,4), o5=O(row,5); float wl=O(row,6).x;   // the water it falls back into
+  bool hideFall=O(row,6).y>0.5;   // "Falling water: Hide": the water vanishes just past its apex
   // o0 origin xyz, jet row | o1 theta, phi, spread, rotation | o2 H, lamp row, stem radius, flags
   // o3 outlet k, outlets n, splay, head length | o4 gain, foam, mist share, swing | o5 near lamps
   int jet=int(o0.w); float H=o2.x; bool swing=o4.w>0.5; bool foam=o4.y>0.5; bool sheet=o2.w>0.5&&o2.w<1.5; bool fog=o2.w>1.5&&o2.w<2.5; bool blast=o2.w>2.5;
@@ -113,8 +114,9 @@ void main(){
       float vert=clamp((d.y-0.75)/0.2,0.0,1.0);
       if(!foam&&!blast&&r2.x>0.34) fade*=1.0-vert*clamp((age-tTop)/0.45,0.0,1.0);
       if(kind==1) fade*=1.0-0.35*vert*step(tTop,age);
+      if(hideFall){ float x=clamp((age-tTop)/(0.35*(0.6+0.8*r2.z)),0.0,1.0); fade*=1.0-x*x*(3.0-2.0*x); if(fade<0.004){ die(); return; } }
     } else {
-      float s=age-tLand; if(kind==0||s>0.42){ die(); return; }
+      float s=age-tLand; if(kind==0||s>0.42||hideFall){ die(); return; }
       vec3 at=FLY(tLand,dd,vv)+off; float imp=min(1.4,(abs(vy-G*tLand))/9.0);
       float an=6.2832*r2.y, rr=(0.25+1.0*r2.z)*imp, up=(1.1+2.0*r2.w)*imp;
       p=at+vec3(cos(an)*rr*s,max(0.0,up*s-0.5*G*s*s),sin(an)*rr*s); float s2=max(0.0,s-back);
@@ -134,6 +136,7 @@ void main(){
     if(kind==1) opt*=0.5+1.5*r2.y*r2.y;
   } else if(kind==2){
     float s=life, a=min(det,tLand*0.93);
+    if(hideFall) a=min(a,tTop*(0.8+0.2*r2.z));   // no spray tears off water that is no longer there
     br=1.0; vec3 dd=d+spread*1.3*vec3(g.x,0.0,g.y)+spread*0.9*rope;
     p=FLY(a,dd,v0); vec3 v=vec3(dd.x*v0*exp(-DRAG*a),vy-G*a,dd.z*v0*exp(-DRAG*a));
     float tr=fog?0.9:0.30+0.02*H, e=tr*(1.0-exp(-s/tr));

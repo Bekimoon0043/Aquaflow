@@ -196,6 +196,9 @@ class GPUParticleSystem {
     this.bounced    = new Uint8Array(maxCount);
     this.stretches  = new Float32Array(maxCount);
     this.seeds      = new Float32Array(maxCount);
+    // "Falling water: Hide" (swing nozzles): these drops dissolve once they start to fall.
+    this.vanish     = new Uint8Array(maxCount);
+    this.vanishNext = false;
     // Lit band per particle (jetLook.js). Uploaded only while banded particles live.
     this.bands      = neutralBands(maxCount);
     this._bandHold  = 0;
@@ -250,6 +253,7 @@ class GPUParticleSystem {
     this.scales[i]=scale;
     this.lives[i]=life; this.maxLives[i]=life;
     this.bounced[i]=0;
+    this.vanish[i]=this.vanishNext ? 1 : 0;
     this.stretches[i]=stretch;
     this.seeds[i]=(i * 2654435761 % 1000) / 1000;
     const bo = i * 4;
@@ -269,6 +273,12 @@ class GPUParticleSystem {
       this.lives[i] -= delta;
       if (this.lives[i] <= 0) continue;
 
+      if (this.vanish[i] && this.velocities[i*3+1] < 0) {
+        // Past its apex: fade out in ~0.3 s and never land (no splash, no wet deck).
+        this.bounced[i] = 1;
+        this.colors[i*4+3] *= Math.exp(-delta / 0.1);
+        if (this.colors[i*4+3] < 0.01) continue;
+      }
       const lifeRatio = this.lives[i] / this.maxLives[i];
       const vx = this.velocities[i*3];
       const vy = this.velocities[i*3+1];
@@ -353,6 +363,7 @@ class GPUParticleSystem {
         this.bounced[alive]   = this.bounced[i];
         this.stretches[alive] = this.stretches[i];
         this.seeds[alive]     = this.seeds[i];
+        this.vanish[alive]    = this.vanish[i];
         if (this._bandHold > 0) this.bands.copyWithin(alive*4, i*4, i*4+4);
       }
       alive++;
@@ -519,6 +530,15 @@ export class NozzleV2 {
    * @param tintColor THREE.Color — current effective RGB tint for spray
    */
   update(delta, elapsed, wind, tintColor) {
+    // Drops of a swing nozzle set to "Falling water: Hide" vanish past their apex.
+    const hide = this.config?.engineering?.fallingWater === "hide";
+    this._hideFall = hide;
+    this.waterSys.vanishNext = hide; this.spraySys.vanishNext = hide;
+    try { return this._updateEmit(delta, elapsed, wind, tintColor); }
+    finally { this.waterSys.vanishNext = false; this.spraySys.vanishNext = false; }
+  }
+
+  _updateEmit(delta, elapsed, wind, tintColor) {
     const ix = this.intensity;
     const cfg = this.config;
     if (cfg.advancedNozzleModel && filmKindFor(cfg)) {
@@ -1138,6 +1158,7 @@ case 'screen': {
 
   // `y`: where the water lands, the basin (default) or an elevated catch tray.
   _spawnImpactFoam(ox, oz, ix, y = 0.06) {
+    if (this._hideFall) return;
     const n = Math.floor(ix*6);
     for (let i=0; i<n; i++) {
       const angle = Math.random()*Math.PI*2;

@@ -537,6 +537,9 @@ export function motionOf(item) {
     splayDeg: axes >= 3 ? num(e.outletSplayDeg, 12) : 0,
     liftM: axes >= 3 ? num(e.liftStrokeMm, 0) / 1000 : 0,
     phase: num(item.x, 0) * 0.35,
+    // "hide": the water vanishes just past the top of its arc, so a swinging head's falling
+    // water does not rain back through the moving jets.
+    hideFall: e.fallingWater === "hide",
   };
 }
 
@@ -693,6 +696,8 @@ export function fieldsFor(item) {
       { key: "motionSpeedHz", label: "Motion speed", unit: "Hz", min: 0.02, max: 2, step: 0.02, slider: true, fallback: motion.wantedHz },
       { key: rangeKey, label: motion.axes === 1 ? "Swing range" : "Tilt range", unit: "°", min: 0, max: 180, step: 5, slider: true, fallback: motion.range },
       { key: "speedDegSec", label: "Drive top speed", unit: "°/s", min: 10, max: 360, step: 5, fallback: motion.driveDegS },
+      { key: "fallingWater", label: "Falling water", select: true, fallback: "show",
+        options: [{ value: "show", label: "Show" }, { value: "hide", label: "Hide (vanishes after the top)" }] },
     );
     if (motion.axes >= 2) out.push({ key: "panRangeDeg", label: "Rotation range", unit: "°", min: 0, max: 360, step: 5, slider: true, fallback: motion.pan });
     if (motion.axes >= 3) out.push(

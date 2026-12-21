@@ -74,6 +74,21 @@ export function crownFade(age, vy, dy, faller = false) {
   return Math.max(0, 1 - vertical * Math.min(1, (age - tTop) / CROWN_FADE_S));
 }
 
+const FALL_VANISH_S = 0.35;         // "Falling water: Hide": the water dissolves this long after its apex
+
+/**
+ * How visible water still is when its nozzle's falling water is hidden (`hide`): whole up to the
+ * apex, then gone over FALL_VANISH_S (× `stretch`, so drops do not all vanish on one line).
+ * 1 = fully visible, 0 = gone. Without `hide` always 1.
+ */
+export function fallVanish(age, vy, hide = false, stretch = 1) {
+  if (!hide) return 1;
+  const x = (age - Math.max(0, vy / G)) / (FALL_VANISH_S * Math.max(0.2, stretch));
+  if (!(x > 0)) return 1;
+  if (x >= 1) return 0;
+  return 1 - x * x * (3 - 2 * x);
+}
+
 /** Visible lamp output with or without water: lens bloom + light pool on the basin surface. */
 export function showLampLevels(lampLevel, waterLevel = 0, heightM = 4) {
   const k = Math.max(0, Math.min(1, Number(lampLevel) || 0));
@@ -1106,6 +1121,8 @@ export class EasyScene {
         const age = (((t / Tm + u) % 1) + 1) % 1 * Tm;
         const tb = t - age;
         const crown = i % 3 !== 2;
+        // Hidden falling water makes no spray where it would have landed.
+        if (!crown && jet.hideFall) continue;
         const te = tb - (crown ? aNom * (0.9 + 0.5 * Math.abs(jit[j + 1])) : 2 * aNom);
         const L = src.level(jet.id, te);
         if (L < 0.05) continue;
@@ -1118,7 +1135,7 @@ export class EasyScene {
         }
         const v0 = Math.sqrt(2 * G * H * L), vy = v0 * dy;
         const tL = (vy + Math.sqrt(vy * vy + 2 * G * y0)) / G;
-        const a = crown ? Math.min(tL * 0.95, (vy / G) * (0.85 + 0.4 * Math.abs(jit[j + 2]))) : tL;
+        const a = crown ? Math.min(tL * 0.95, (vy / G) * (jet.hideFall ? 0.8 + 0.2 * Math.abs(jit[j + 2]) : 0.85 + 0.4 * Math.abs(jit[j + 2]))) : tL;
         const fx = (1 - Math.exp(-DRAG * a)) / DRAG;
         const spread = (crown ? 0.05 * H * L : 0.8 + 0.02 * H * L) * (1 + 0.5 * age);
         const px = ox + v0 * dx * fx + jit[j] * spread + WIND.x * age;
@@ -1346,6 +1363,9 @@ export class EasyScene {
             launch(t - age);
             const v0 = Math.sqrt(2 * G * H * L), vy = v0 * dy;
             const tLand = (vy + Math.sqrt(Math.max(0, vy * vy + 2 * G * y0))) / G;
+            // Falling water hidden: the stream ends where its water has dissolved past the apex.
+            const vanish = fallVanish(Math.min(age, tLand), vy, jet.hideFall);
+            if (vanish < 0.01) { streams.cut(); landedBefore = false; return; }
             const landed = age >= tLand;
             // Water already in the lake: end the stream at its landing point, once.
             if (landed && landedBefore) { streams.cut(); return; }
@@ -1362,17 +1382,17 @@ export class EasyScene {
             // The crown dissolves into spray instead of ending in a flat cut: soften the last fifth of the rise.
             const tTop = vy / G;
             const crown = tTop > 0 && age < tTop ? 0.55 + 0.45 * Math.min(1, (tTop - age) / (0.2 * tTop)) : 1;
-            const e = lk * (guide + 1.6 * Math.exp(-dB / hotR)) * stGain * (1 - 0.55 * breakup) * Math.sqrt(L) * back * crown * (out.sheet ? SHEET_GAIN : 1);
+            const e = lk * (guide + 1.6 * Math.exp(-dB / hotR)) * stGain * (1 - 0.55 * breakup) * Math.sqrt(L) * back * crown * vanish * (out.sheet ? SHEET_GAIN : 1);
             // White-hot where the water leaves the lit nozzle (the lamp overexposes the aerated base),
             // turning into the lamp's colour higher up — as every Depence jet does.
-            const hot = out.sheet ? 0 : lk * stGain * HOT_WHITE * Math.exp((-3 * dB) / hotR) * Math.sqrt(L);
+            const hot = out.sheet ? 0 : lk * stGain * HOT_WHITE * Math.exp((-3 * dB) / hotR) * Math.sqrt(L) * vanish;
             const w = streamWidth(H * L, breakup, out.spread, jet.blast) * (out.sheet ? SHEET_WIDTH : 1);
             // A wider body spreads the same light: dimmer per pixel, so a dense row of tall jets does not
             // burn into a white wall (a 0.3 m stream is the reference).
             const spreadK = Math.min(1, Math.sqrt(0.3 / Math.max(0.05, w / (out.sheet ? SHEET_WIDTH : 1))));
             // The night's faint ambient on the water scales with the sheet too, or 54 overlapping sheets
             // would add it up into a grey-white haze.
-            const amb = out.sheet ? SHEET_GAIN : 1;
+            const amb = (out.sheet ? SHEET_GAIN : 1) * vanish;
             streams.point(px, py, pz, w, (lc.r * e + hot) * spreadK + ar * amb, (lc.g * e + hot) * spreadK + ag * amb, (lc.b * e + hot) * spreadK + ab * amb);
             if (landed) streams.cut();
           };
@@ -1416,7 +1436,8 @@ export class EasyScene {
           const k = n * 3;
           // Past its apex a crown drop either falls back (a few) or fades away as spray (most).
           const faller = Math.abs(jit[(j + 5) % jit.length]) < FALL_KEEP;
-          const fade = crownFade(Math.min(age, tLand), vy, dy, faller);
+          const fade = crownFade(Math.min(age, tLand), vy, dy, faller)
+            * fallVanish(Math.min(age, tLand), vy, jet.hideFall, 0.6 + 0.8 * Math.abs(jit[(j + 4) % jit.length]));
           if (fade < 0.01) continue;
           if (age < tLand) {
             const fx = (1 - Math.exp(-DRAG * age)) / DRAG;
@@ -1450,7 +1471,7 @@ export class EasyScene {
             }
           } else {
             const sp = age - tLand;
-            if (sp > SPLASH_S) continue;
+            if (sp > SPLASH_S || jet.hideFall) continue;
             const fx = (1 - Math.exp(-DRAG * tLand)) / DRAG;
             const impact = Math.min(1.5, Math.abs(vy - G * tLand) / 8);
             const r = (0.05 + 1.1 * sp) * (0.3 + 0.7 * Math.abs(jit[j + 2])) * impact;
@@ -1636,18 +1657,21 @@ export class EasyScene {
           const vx = v0 * (dx + s * jit[j]);
           const vz = v0 * (dz + s * jit[j + 1]);
           const k = n * 3;
+          const hide = !!out.motion?.hideFall;
+          const vanish = fallVanish(Math.min(age, tLand), vy, hide, 0.6 + 0.8 * Math.abs(jit[(j + 4) % jit.length]));
+          if (vanish < 0.01) continue;
           if (age < tLand) {
             // Air drag on the drops shortens the horizontal reach: x = v (1 - e^(-c t)) / c.
             const fx = (1 - Math.exp(-DRAG * age)) / DRAG;
             pos[k] = ox + vx * fx;
             pos[k + 1] = Math.max(0.01, y0 + vy * age - 0.5 * G * age * age);
             pos[k + 2] = oz + vz * fx;
-            const fade = bright * (1 - 0.5 * breakup) * (out.mist ? 0.45 : 1) * (breakup < 0.15 ? 1.25 : 1);
+            const fade = bright * (1 - 0.5 * breakup) * (out.mist ? 0.45 : 1) * (breakup < 0.15 ? 1.25 : 1) * vanish;
             col[k] = tmp.r * fade; col[k + 1] = tmp.g * fade; col[k + 2] = tmp.b * fade;
           } else {
             // Splash: drops hitting the water throw up a short crown of white spray.
             const sp = age - tLand;
-            if (sp > SPLASH_S || out.mist) continue;
+            if (sp > SPLASH_S || out.mist || hide) continue;
             const fx = (1 - Math.exp(-DRAG * tLand)) / DRAG;
             const impact = Math.min(1.5, Math.abs(vy - G * tLand) / 8);
             const r = (0.05 + 1.1 * sp) * (0.3 + 0.7 * Math.abs(jit[j + 2])) * impact;

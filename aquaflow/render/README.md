@@ -35,7 +35,9 @@ of `LOOK` in `src/engine/engine.js`.
 - **Water** (`src/engine/waterShader.js`): 100,000 to 400,000 particles per sample. Each one finds out
   when it left its nozzle, reads how open the nozzle was and where it pointed at that moment, and flies
   from there. Classes: stem, loose drops, mist, flame. Nothing is stored between frames, so any frame
-  can be rendered alone.
+  can be rendered alone. A swing nozzle (1D, 2D, 3D) with `engineering.fallingWater: "hide"` (Studio:
+  *Falling water: Hide*) loses its water within about 0.35 s past the top of the arc: no water falls
+  back through the moving jets, and none lands.
 - **Light** (`siteShaders.js`): every lamp and every lit jet lights the site, with screen-space shadows
   and glow in the damp air. Lamps under water light the pool from below.
 - **Pool**: wind waves by FFT, a mirrored scene, and slope statistics for waves finer than a pixel.

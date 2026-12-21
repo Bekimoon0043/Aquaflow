@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { crownFade, showLampLevels, showLightExposure } from '../../components/panels/designer/easy/EasyScene';
+import { crownFade, fallVanish, showLampLevels, showLightExposure } from '../../components/panels/designer/easy/EasyScene';
 
 describe('crown spray after the apex', () => {
   const vy = 9.81 * 2;                       // apex 2 s after leaving the nozzle
@@ -18,6 +18,25 @@ describe('crown spray after the apex', () => {
     expect(crownFade(3.5, vy, Math.cos(Math.PI / 4))).toBeGreaterThan(0.95);   // 45° rainbow jet
     expect(crownFade(3.5, vy, Math.cos(Math.PI / 3))).toBe(1);                 // 60° arc
     expect(crownFade(2.6, vy, Math.cos(0.4))).toBeGreaterThan(0); // slightly tilted: partly fades
+  });
+});
+
+describe('swing nozzle with its falling water hidden', () => {
+  const vy = 9.81 * 2;                       // apex 2 s after leaving the nozzle
+  it('is whole on the way up', () => {
+    expect(fallVanish(1.99, vy, true)).toBe(1);
+  });
+  it('dissolves within 0.35 s of the apex', () => {
+    expect(fallVanish(2.175, vy, true)).toBeCloseTo(0.5, 6);
+    expect(fallVanish(2.35, vy, true)).toBe(0);
+    expect(fallVanish(4, vy, true)).toBe(0);
+  });
+  it('a spread drop vanishes a little earlier or later', () => {
+    expect(fallVanish(2.3, vy, true, 0.6)).toBe(0);
+    expect(fallVanish(2.3, vy, true, 1.4)).toBeGreaterThan(0);
+  });
+  it('leaves the water alone when not hidden', () => {
+    expect(fallVanish(4, vy, false)).toBe(1);
   });
 });
 

@@ -210,7 +210,7 @@ export class RenderEngine {
       const foam = ou.foam || j.foam ? 1 : 0, spread = j.blast ? Math.max(0.07, ou.spread) : ou.spread;
       const rad = j.stemM ? j.stemM / 2 : j.blast ? 0.14 + 0.004 * H : foam ? 0.028 + 0.016 * Math.min(H, 4) : (0.009 + 0.0018 * Math.min(H, 30)) * (n > 6 && !ou.sheet ? 0.8 : 1);
       const near = [0, 1, 2, 3].map((i) => j.near?.[i] ?? -1), row = rows.length; const g = this.look.waterGain * (ou.sheet ? 0.30 : 1);
-      rows.push([j.x, j.y, j.z, ji, ou.th || 0, ou.ph || 0, spread, j.rot, H, lamp, rad, flag, k, n, ou.splay || 0, j.swing ? 0.22 : 0, g, foam, (ou.mist ? 1.6 / n : 1 / n) * (H > 1.6 || j.kind === "mist" ? 1 : 0.0) * (n > 6 ? 0.6 : 1) * (j.mistK ?? 1), j.swing ? 1 : 0, ...near, j.water ?? 0, 0, 0, 0]);
+      rows.push([j.x, j.y, j.z, ji, ou.th || 0, ou.ph || 0, spread, j.rot, H, lamp, rad, flag, k, n, ou.splay || 0, j.swing ? 0.22 : 0, g, foam, (ou.mist ? 1.6 / n : 1 / n) * (H > 1.6 || j.kind === "mist" ? 1 : 0.0) * (n > 6 ? 0.6 : 1) * (j.mistK ?? 1), j.swing ? 1 : 0, ...near, j.water ?? 0, j.hideFall ? 1 : 0, 0, 0]);
       const w = Math.min(5, Math.max(0.55, H / 5)) * (ou.sheet ? 0.5 : 1) * (foam ? 1.9 : 1) * (j.weight ?? 1);
       if (j.kind !== "mist") { cls[0].push([row, w]); cls[1].push([row, w * (foam ? 0.5 : 1)]); }
       if (H > 1.6 || j.kind === "mist") cls[2].push([row, ((j.kind === "mist" ? 6 : Math.min(8, 0.6 + H / 5)) / n ** 0.75) * (j.weight ?? 1)]);

@@ -1,5 +1,21 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-21 (swing nozzles): new per-nozzle option "Falling water: Show / Hide" for 1D, 2D and 3D swing nozzles**
+
+- **Asked:** when swing nozzles move, the water falling back from the top of the arc clutters the look; add an option to make it disappear.
+- **Setting:** every swing nozzle (1D, 2D, 3D) now has *Falling water* in its properties: *Show* (default, as before) or *Hide (vanishes after the top)*. Stored as `engineering.fallingWater: "hide"`; `motionOf()` gives `hideFall`, `showJets()` passes it on.
+- **Where it applies:** with *Hide* the water rises as before and then dissolves within about 0.35 s past the top of its arc (drops vary a little so there is no hard edge). No water comes back down, there is no landing splash, and no spray is left where it would have landed. This works in:
+  - the Studio 3D view (show and design modes, `EasyScene.js`, `fallVanish()`);
+  - the full preview (`FountainScene_v6.js`);
+  - AquaFlow Render (`waterShader.js`, outlet row texel 6 .y).
+- **Checked:**
+  - Studio tests: 77 files, 830 passed, including new tests for the field, the flag and the fade.
+  - Render tests: 18 passed.
+  - River Park render stills of the 9 swinging Dancers side by side, Show against Hide: the falling curtains under the arcs are gone with Hide.
+  - AquaFlow Render rebuilt and silently reinstalled.
+- **Not done / limits:** the setting only hides water in the picture; hydraulics, pumps and the show timing are unchanged. The Studio 3D view was checked by tests only, not in a screenshot.
+- **Bridge report:** not written; this was a manual session, not a `LUXHUB-AUTO-2026:` task (CLAUDE.md rule 3).
+
 **2026-12-21 (render): AquaFlow can now make rivers, falls, water walls and water running over sculptures, and import 3D models from other programs with their textures; "River Park" demo built and filmed**
 
 - **Asked:** before a big project with buildings, rivers, pools, fountains, sculptures with water running over them, and water running down walls and over land, make sure AquaFlow can make all of it, can import 3D models from any program with their textures, and build a very realistic scene showing everything.

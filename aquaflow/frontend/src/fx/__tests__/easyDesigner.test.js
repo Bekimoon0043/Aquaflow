@@ -224,4 +224,15 @@ describe("easy fountain designer", () => {
     expect(keys1).not.toContain("panRangeDeg");
     expect(keys1).not.toContain("headSpinRpm");
   });
+
+  it("offers Falling water: Show / Hide on 1D, 2D and 3D swing nozzles only", () => {
+    for (const type of ["motion_nozzle_1d_tilt_motor", "motion_nozzle_2d_pan_tilt_motor", "motion_nozzle_3d_robotic_module"]) {
+      const field = fieldsFor({ type, engineering: {} }).find((d) => d.key === "fallingWater");
+      expect(field).toMatchObject({ select: true, fallback: "show" });
+      expect(field.options.map((o) => o.value)).toEqual(["show", "hide"]);
+      expect(motionOf({ type, engineering: {} }).hideFall).toBe(false);
+      expect(motionOf({ type, engineering: { fallingWater: "hide" } }).hideFall).toBe(true);
+    }
+    expect(fieldsFor({ type: "nozzle_straight_dn15", engineering: {} }).map((d) => d.key)).not.toContain("fallingWater");
+  });
 });
