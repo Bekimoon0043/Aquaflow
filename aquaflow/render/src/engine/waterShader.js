@@ -16,13 +16,13 @@
 
 export const CHUNK = 64;           // particles per table entry
 export const CHUNK_TEX_W = 256;
-export const OUTLET_TEXELS = 6;
+export const OUTLET_TEXELS = 7;
 
 export const WATER_VERT = /* glsl */ `
 precision highp float; precision highp int; precision highp sampler2D;
 uniform sampler2D tChunk, tOutlet, tHist, tLamp;
 uniform mat4 uVP; uniform vec3 uCam; uniform vec2 uRes;
-uniform float uTime, uShutter, uHistRate, uMirror, uSub, uSubN, uMistGain, uWorkLight;
+uniform float uTime, uShutter, uHistRate, uMirror, uMH, uSub, uSubN, uMistGain, uWorkLight;
 uniform int uHistW, uBase;
 uniform vec3 uWind, uAmbient;
 out vec3 vCol; out float vA; out vec2 vQ; out float vDist; out float vSoft; out float vSeed; flat out int vKind;
@@ -49,7 +49,7 @@ void main(){
   vec4 ch=texelFetch(tChunk, ivec2(cid%${CHUNK_TEX_W},cid/${CHUNK_TEX_W}),0);
   int row=int(ch.x), k=int(ch.y)+sub, kind=int(ch.w); float n=ch.z;
   vKind=kind;
-  vec4 o0=O(row,0), o1=O(row,1), o2=O(row,2), o3=O(row,3), o4=O(row,4), o5=O(row,5);
+  vec4 o0=O(row,0), o1=O(row,1), o2=O(row,2), o3=O(row,3), o4=O(row,4), o5=O(row,5); float wl=O(row,6).x;   // the water it falls back into
   // o0 origin xyz, jet row | o1 theta, phi, spread, rotation | o2 H, lamp row, stem radius, flags
   // o3 outlet k, outlets n, splay, head length | o4 gain, foam, mist share, swing | o5 near lamps
   int jet=int(o0.w); float H=o2.x; bool swing=o4.w>0.5; bool foam=o4.y>0.5; bool sheet=o2.w>0.5&&o2.w<1.5; bool fog=o2.w>1.5&&o2.w<2.5; bool blast=o2.w>2.5;
@@ -85,7 +85,7 @@ void main(){
   } else { float s=sin(o1.x); d=vec3(s*cos(o1.y),cos(o1.x),s*sin(o1.y)); }
 
   float v0=sqrt(2.0*G*H*L)*(1.0+0.012*vn(tau*9.0,o0.w));
-  float vy=v0*d.y, y0=org.y;
+  float vy=v0*d.y, y0=org.y-wl;
   float tLand=(vy+sqrt(max(0.0,vy*vy+2.0*G*max(0.0,y0))))/G, tTop=max(0.0,vy/G);
   float spread=o1.z;
 
@@ -140,7 +140,7 @@ void main(){
     p+=v*e+uWind*(s-e)*(fog?0.6:1.0)-vec3(0.0,(fog?-0.15:0.32)*s*(1.0-0.3*r2.w),0.0);
     float sw=0.06+0.014*H;   // rolling of the cloud
     p+=sw*sqrt(s)*vec3(vn(s*1.1+r2.x*9.0,r2.y*50.0),0.6*vn(s*1.3+r2.y*9.0,r2.z*50.0),vn(s*1.2+r2.z*9.0,r2.x*50.0));
-    p.y=max(p.y,0.05); q=p;
+    p.y=max(p.y,wl+0.05); q=p;
     wid=(0.08+0.009*H+spread*H*0.2)+(0.07+0.024*H)*sqrt(s); if(fog) wid=0.35+0.16*H*sqrt(s);
     float k2=s/T; fade=smoothstep(0.0,0.12,s)*pow(1.0-k2,1.6)*sqrt(L);
     // Same amount of water per second whatever the number of sprites.
@@ -156,11 +156,11 @@ void main(){
     vec3 hot=mix(vec3(1.0,0.27,0.03),vec3(1.0,0.055,0.004),smoothstep(0.1,0.85,k2+0.25*(r2.x-0.5)));
     vCol=hot*mix(1.5,0.55,k2);
   }
-  if(p.y<-0.02&&kind!=3){ die(); return; }
+  if(p.y<wl-0.02&&kind!=3){ die(); return; }
 
   // ── light ──
   if(kind!=3){
-    vec4 lp=vec4(org.x,-0.25,org.z,1.0), lc=vec4(0.86,0.92,1.0,1.0)*uWorkLight;
+    vec4 lp=vec4(org.x,wl-0.25,org.z,1.0), lc=vec4(0.86,0.92,1.0,1.0)*uWorkLight;
     if(o2.y>=0.0){ lp=texelFetch(tLamp,ivec2(0,int(o2.y)),0); lc=texelFetch(tLamp,ivec2(1,int(o2.y)),0); }
     vec3 ld=p-lp.xyz; float dB=length(ld); float hotR=0.55+0.045*H;
     vec3 toCam=normalize(uCam-p);
@@ -168,7 +168,7 @@ void main(){
     float ct=dot(ld/max(dB,1e-3),-(-toCam)); float ph=mix(0.75,1.0,0.5+0.5*ct)+0.55*pow(max(0.0,ct),4.0);
     vec3 col;
     if(kind==2){
-      float h=p.y+0.25, r=length(ld.xz), cone=exp(-pow(r/(0.9+0.45*h),2.0));
+      float h=p.y-lp.y, r=length(ld.xz), cone=exp(-pow(r/(0.9+0.45*h),2.0));
       float beam=cone/(1.0+pow(h/(0.55*H+5.0),2.0));
       // The lamp's light also travels inside the stream and is set free where the spray tears off.
       float guide=0.9*exp(-2.0*H*L*clamp(det/max(0.05,tLand),0.0,1.0)/38.0)*exp(-life*0.35);
@@ -185,7 +185,7 @@ void main(){
     vCol=(col+uAmbient)*o4.x;
   }
   // ── onto the screen ──
-  if(uMirror>0.5){ p.y=-p.y; q.y=-q.y; }
+  if(uMirror>0.5){ p.y=2.0*uMH-p.y; q.y=2.0*uMH-q.y; }
   vec4 c0=uVP*vec4(p,1.0), c1=uVP*vec4(q,1.0);
   if(c0.w<0.15||c1.w<0.15){ die(); return; }
   vec2 cor=position.xy; float pxm=uRes.y*0.5/c0.w*length(vec3(uVP[0][1],uVP[1][1],uVP[2][1]));

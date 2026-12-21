@@ -88,6 +88,28 @@ export async function importGlb(file) {
   return { id, name: record.name, category: record.category };
 }
 
+/** File types the import button offers (kept here so the button does not load the converters). */
+export const IMPORT_ACCEPT = ".glb,.gltf,.fbx,.obj,.dae,.3ds,.stl,.ply,.3mf,.usdz,.zip,.mtl,.bin,.png,.jpg,.jpeg,.tga,.bmp,.webp,.gif";
+
+/**
+ * Any common 3D file (FBX, OBJ + MTL, DAE, 3DS, STL, PLY, 3MF, USDZ, glTF, GLB) with its pictures,
+ * or a .zip of them: converted to one GLB with the textures inside, then kept like an imported GLB.
+ */
+export async function importModelFiles(files, options) {
+  const list = [...(files || [])];
+  if (list.length === 1 && list[0]?.name?.toLowerCase().endsWith(".glb")) {
+    try { return { ...(await importGlb(list[0])), report: { format: "glb", converted: false } }; }
+    catch (error) { if (!/compressed|self-contained|embedded/i.test(error.message)) throw error; }   // a GLB with outside pictures or compression goes through the converter
+  }
+  const { convertModelFiles } = await import("../../project/modelImport.js");
+  const { glb, name, report } = await convertModelFiles(list, options);
+  if (glb.byteLength > MAX_BYTES) throw new Error(`${name} is ${(glb.byteLength / 1048576).toFixed(0)} MB with its pictures. AquaFlow keeps models up to 60 MB: make the pictures smaller or split the model.`);
+  validateGlb(glb);
+  const id = `custom:${globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`}`;
+  await transaction("readwrite", store => store.put({ id, name, category: "Imported", blob: new Blob([glb], { type: "model/gltf-binary" }) }));
+  return { id, name, category: "Imported", report: { ...report, converted: true } };
+}
+
 export async function listImportedModels() {
   const records = await transaction("readonly", store => store.getAll());
   return records.map(({ id, name, category }) => ({ id, name, category }));

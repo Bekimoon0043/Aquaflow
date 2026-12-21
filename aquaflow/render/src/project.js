@@ -15,6 +15,7 @@ import { createShowHistory } from "@af/components/preview/studio/showHistory.js"
 import { createFullShowPreview, previewPlanProject } from "@af/show/fullShowPreview.js";
 import { normalizeCameraTrack, sampleCameraTrack } from "@af/components/preview/camera/cameraTrack.js";
 import { ModelLayer } from "@af/components/preview/modelLibrary.js";
+import { buildWaterFeatures, weirsOf } from "./waterFeatures.js";
 import { SceneGraph } from "@af/components/preview/editor/sceneGraph.js";
 import { importSiteModels } from "@af/components/preview/editor/fixtureBridge.js";
 
@@ -28,6 +29,7 @@ export function clipsOf(tracks) {
 const ringDirs = new Map();
 /** Outlets of a jet now. Ring heads get their separate fine arcs; everything else as in the Studio. */
 export function outletsFor(j, t, source) {
+  if (j.virtual) return [{ th: 0, ph: 0, spread: 0.35, k: 0 }];
   if (j.swing) { const n = j.axes >= 3 ? Math.max(1, j.outlets || 1) : 1; return Array.from({ length: n }, (_, k) => ({ th: 0, ph: 0, spread: 0.02, splay: (j.splayDeg || 0) * RAD, k })); }
   if (j.kind === "ring" && !j.bell) {
     const n = j.outlets > 1 ? j.outlets : 30, th = j.aimTiltDeg > 0 ? j.aimTiltDeg * RAD : 0.42, key = `${n}|${th}`;
@@ -47,29 +49,46 @@ function siteLight(f, p) {
 }
 
 /** Pure part: engineering data + show source → what the engine draws. */
-export function buildRenderScene({ fixtures, geometry, params, poolType, basins, source, hasModels = false, options = {} }) {
+export function buildRenderScene({ fixtures, geometry, params, poolType, basins, source, hasModels = false, waterFeatures = [], options = {} }) {
   const center = poolCenter(geometry, params, poolType), pool = poolShape(geometry, params, poolType, center);
   const at = (f) => engineeringToWorld(f, center), byId = new Map(fixtures.map((f) => [f.id, f]));
-  const visible = fixtures.filter((f) => f.visible !== false), isScreen = (f) => /water_?screen/i.test(f.type);
-  const jets = showJets(visible.filter((f) => !isScreen(f))).map((j) => {
+  const visible = fixtures.filter((f) => f.visible !== false), isScreen = (f) => /water_?screen/i.test(f.type), isWeir = (f) => /cascade_weir|cascade_curtain|weir|spillway/i.test(f.type);
+  // Pools stand at their own water level; rivers slope. A fixture without a height sits at the water it stands in.
+  const levels = new Map((basins || []).map((b) => [b.id, num(b.waterLevel)]));
+  const ring = basinsInWorld(basins || [], center).map((b) => ({ ...b, level: levels.get(b.id) || 0 }));
+  const world = (pts) => (pts || []).map((q) => ({ ...q, x: q.x - center.cx, z: (q.y ?? q.z) - center.cy }));
+  const feats = (waterFeatures || []).map((f) => ({ ...f, path: world(f.path), lip: world(f.lip), top: world(f.top) }));
+  const rivers0 = buildWaterFeatures(feats.filter((f) => f.type === "river"), {}).surfaces;
+  // Pools may lie inside pools (the bowls of a sculpture in a lake): the highest water not above `below` wins.
+  const levelAt = (x, z, below = Infinity) => {
+    let best = -Infinity; for (const b of ring) if (b.level <= below && b.level > best && inside(b.outer.map((q) => ({ x: q.x, z: q.y })), x, z)) best = b.level;
+    for (const r of rivers0) if (inside(r.outline, x, z)) { const lv = r.levelAt(x, z); if (lv <= below && lv > best) best = lv; }
+    return best > -Infinity ? best : 0;
+  };
+  const water = buildWaterFeatures(feats, { weirs: weirsOf(visible, at, levelAt), source });
+  const baseY = (f, p) => (num(f.z) !== 0 ? num(f.z) : levelAt(p.x, p.z));
+  const jets = showJets(visible.filter((f) => !isScreen(f) && !isWeir(f))).map((j) => {
     const f = byId.get(j.id), p = at(f), e = f.engineering || {};
-    return { ...j, x: p.x, z: p.z, y: num(f.z) + (j.swing ? 0.1 : 0.06), H: Math.max(0.15, j.nominalHeightM), rot: num(f.rotation) * RAD, lamp: -1, foam: j.kind === "geyser" || /foam|bubbl/i.test(f.type), outletCount: j.kind === "ring" ? 30 : 1, stemM: num(e.streamDiameterM, 0) };
+    return { ...j, x: p.x, z: p.z, water: levelAt(p.x, p.z, num(f.z) !== 0 ? num(f.z) + 0.3 : Infinity), y: baseY(f, p) + (j.swing ? 0.1 : 0.06), H: Math.max(0.15, j.nominalHeightM), rot: num(f.rotation) * RAD, lamp: -1, foam: j.kind === "geyser" || /foam|bubbl/i.test(f.type), outletCount: j.kind === "ring" ? 30 : 1, stemM: num(e.streamDiameterM, 0) };
   });
   const jetOfLight = new Map(); jets.forEach((j, i) => { if (j.lightId && !jetOfLight.has(j.lightId)) jetOfLight.set(j.lightId, i); });
-  const ring = basinsInWorld(basins || [], center), outlines = ring.length ? ring.map((b) => ({ outer: b.outer.map((p) => ({ x: p.x, z: p.y })), holes: (b.holes || []).map((h) => h.map((p) => ({ x: p.x, z: p.y }))) })) : [{ outer: basinPolygon(pool).map(([x, z]) => ({ x, z })), holes: [] }];
-  const inWater = (p) => outlines.some((b) => inside(b.outer, p.x, p.z) && !b.holes.some((h) => inside(h, p.x, p.z)));
+  const outlines = ring.length ? ring.map((b) => ({ outer: b.outer.map((p) => ({ x: p.x, z: p.y })), holes: (b.holes || []).map((h) => h.map((p) => ({ x: p.x, z: p.y }))), level: b.level })) : [{ outer: basinPolygon(pool).map(([x, z]) => ({ x, z })), holes: [], level: 0 }];
+  const inWater = (p) => outlines.some((b) => inside(b.outer, p.x, p.z) && !b.holes.some((h) => inside(h, p.x, p.z))) || water.surfaces.some((r) => inside(r.outline, p.x, p.z));
   const lamps = [], spots = [];
   for (const f of visible) {
     if (roleOf(f) !== "light") continue; const p = at(f), ji = jetOfLight.has(f.id) ? jetOfLight.get(f.id) : -1;
     if (ji < 0 && (/spot|moving|linear|wash|flood|par/i.test(f.type) || !inWater(p))) { spots.push(siteLight(f, p)); continue; }
-    const top = num(f.z); lamps.push({ id: f.id, x: p.x, z: p.z, y: top > 0.1 ? top : -0.25, H: ji >= 0 ? jets[ji].H : 1, jet: ji, color: lightColorOf(f) });
+    const top = num(f.z); lamps.push({ id: f.id, x: p.x, z: p.z, y: top > 0.1 ? top : levelAt(p.x, p.z) - 0.25, H: ji >= 0 ? jets[ji].H : 1, jet: ji, color: lightColorOf(f) });
   }
   const lampRow = new Map(lamps.map((l, i) => [l.id, i])); jets.forEach((j) => { if (j.lightId && lampRow.has(j.lightId)) j.lamp = lampRow.get(j.lightId); });
-  const flames = []; for (const f of visible) if (effectOf(f) === "flame") { const p = at(f); flames.push({ id: f.id, x: p.x, z: p.z, y: num(f.z) + 0.1, H: flameOf(f).heightM, row: jets.length + flames.length, kind: "flame" }); }
+  // Spray of tall falls: mist that is not a nozzle, coloured by the nearest pool lamp.
+  for (const m of water.mists) { let li = -1, bd = 6; lamps.forEach((l, i) => { const d = Math.hypot(l.x - m.x, l.z - m.z); if (d < bd) { bd = d; li = i; } }); jets.push({ id: m.id, kind: "mist", x: m.x, z: m.z, water: m.y, y: m.y + 0.1, H: m.H, rot: 0, lamp: li, foam: false, outletCount: 1, stemM: 0, virtual: true, mistK: 0.45, levelOf: m.level01 }); }
+  for (const s of water.splashes) { let li = -1, bd = 1.2; lamps.forEach((l, i) => { const d = Math.hypot(l.x - s.x, l.z - s.z); if (d < bd) { bd = d; li = i; } }); jets.push({ id: s.id, kind: "mist", x: s.x, z: s.z, water: s.y, y: s.y + 0.03, H: s.H * 1.6, rot: 0, lamp: li, foam: false, outletCount: 1, stemM: 0, virtual: true, weight: 0.35, mistK: 0.3, levelOf: s.level01 }); }
+  const flames = []; for (const f of visible) if (effectOf(f) === "flame") { const p = at(f); flames.push({ id: f.id, x: p.x, z: p.z, water: levelAt(p.x, p.z), y: baseY(f, p) + 0.1, H: flameOf(f).heightM, row: jets.length + flames.length, kind: "flame" }); }
   const rows = [...jets, ...flames];           // history rows: jets, then flames
-  const screens = visible.filter(isScreen).map((f) => { const p = at(f), e = f.engineering || {}, h = num(e.jetHeightM, num(e.screenHeightM, 8)), w = num(e.screenWidthM, h * 2); return { id: f.id, x: p.x, z: p.z, y: num(f.z), rotation: -num(f.rotation) * RAD, width: w, height: h, level: (t) => source.level(f.id, t), tint: [1, 0.6, 0.14] }; });
-  const env = options.environment === false || hasModels ? [] : defaultSite(outlines);
-  return { center, pool, jets: Object.assign(jets, {}), rows, lamps, spots, flames, screens, basins: outlines, streetLamps: options.streetLamps || [], envMeshes: env, models: null, source, outletsFor: (j, t) => outletsFor(j, t, source) };
+  const screens = visible.filter(isScreen).map((f) => { const p = at(f), e = f.engineering || {}, h = num(e.jetHeightM, num(e.screenHeightM, 8)), w = num(e.screenWidthM, h * 2); return { id: f.id, x: p.x, z: p.z, y: baseY(f, p), rotation: -num(f.rotation) * RAD, width: w, height: h, level: (t) => source.level(f.id, t), tint: [1, 0.6, 0.14] }; });
+  const env = [...(options.environment === false || hasModels ? [] : defaultSite(outlines)), ...water.banks];
+  return { center, pool, jets: Object.assign(jets, {}), rows, lamps, spots, flames, screens, basins: outlines, rivers: water.surfaces, sheets: water.sheets, stirs: water.stirs, levelAt, streetLamps: options.streetLamps || [], envMeshes: env, models: null, source, outletsFor: (j, t) => outletsFor(j, t, source) };
 }
 
 export function inside(poly, x, z) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a.z > z) !== (b.z > z) && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x) c = !c; } return c; }
@@ -103,7 +122,9 @@ export async function loadRenderProject(bytes, name = "project.aquapkg") {
   try { importSiteModels(graph, eng.siteModels || []); await layer.syncGraph(graph); } finally { console.warn = warn; }
   layer.root.updateMatrixWorld(true);
   const studio = raw?.renderStudio || {};       // optional block written by design scripts: look, street lamps, water-screen pictures
-  const scene = buildRenderScene({ fixtures: eng.fixtures, geometry: eng.geometry, params: eng.params, poolType: eng.poolType, basins: eng.basins, source: history, hasModels: layer.instances.size > 0, options: { streetLamps: studio.streetLamps } });
+  const scene = buildRenderScene({ fixtures: eng.fixtures, geometry: eng.geometry, params: eng.params, poolType: eng.poolType, basins: eng.basins, source: history, hasModels: layer.instances.size > 0, waterFeatures: eng.waterFeatures || raw?.engineering?.water_features || [], options: { streetLamps: studio.streetLamps } });
+  // Water running over a model (sculpture, rocks, a wall): its surfaces get a flowing water film.
+  for (const [id, entry] of layer.instances) { const m = (eng.siteModels || []).find((x) => x.id === id), wf = m?.props?.waterFlow; if (!wf || !(num(wf.amount, 1) > 0)) continue; const lv = wf.fixtureId ? (t) => history.level(wf.fixtureId, t) : () => 1; entry.object.traverse((o) => { if (o.isMesh && (!wf.materials || [].concat(o.material).some((mt) => wf.materials.includes(mt.name)))) o.userData.waterFlow = { amount: num(wf.amount, 1), speed: num(wf.speed, 1), level: lv, materials: wf.materials || null }; }); }
   scene.models = layer.instances.size ? layer.root : null;
   await attachPictures(scene, studio, files, warnings);
   const track = normalizeCameraTrack(doc.render?.cameraTrack), song = await takeAttachedAudio(raw, files);

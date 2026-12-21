@@ -16,7 +16,7 @@ import { NODE_TYPES } from "../sceneGraph";
 import { FIXTURE_PALETTE, changeNozzleKind, paletteSpec } from "../fixtureBridge";
 import { TOOLS, SHORTCUTS } from "../editorSnapping";
 import JetAimSection from "../../../panels/designer/JetAimSection";
-import { BUILTIN_MODELS, importGlb, listImportedModels } from "../../modelLibrary";
+import { BUILTIN_MODELS, IMPORT_ACCEPT, importModelFiles, listImportedModels } from "../../modelLibrary";
 
 const MONO = "monospace";
 const C = {
@@ -138,13 +138,16 @@ export function LibraryPalette({ editor, compact = false }) {
   const models = [...BUILTIN_MODELS, ...imported];
   const categories = ["Nozzles", "Lighting", "Hydraulics", "People", "Landscaping", "Buildings", "Imported"];
   const addFile = async (event) => {
-    const file = event.target.files?.[0];
+    const files = [...(event.target.files || [])];
     event.target.value = "";
-    if (!file) return;
+    if (!files.length) return;
+    setImportMessage("Reading the model…");
     try {
-      const asset = await importGlb(file);
+      const asset = await importModelFiles(files);
       setImported(list => [...list, asset]);
-      setImportMessage(`${asset.name} is ready. Drag it into the 3D view.`);
+      const r = asset.report || {}, size = r.size ? ` ${r.size.x} × ${r.size.z} m, ${r.size.y} m high` : "";
+      const lost = r.missingTextures?.length ? ` Missing pictures: ${r.missingTextures.slice(0, 4).join(", ")}${r.missingTextures.length > 4 ? "…" : ""}; select them together with the model.` : "";
+      setImportMessage(`${asset.name} is ready${r.converted ? ` (from .${r.format}, units ${r.unit}${r.unitFrom === "size" ? " by size" : ""}, ${r.textures} pictures)` : ""}.${size} Drag it into the 3D view.${lost}`);
     } catch (error) { setImportMessage(error?.message || "Could not import model."); }
   };
 
@@ -203,9 +206,9 @@ export function LibraryPalette({ editor, compact = false }) {
             </div>
           </div>;
         })}
-        <input ref={fileRef} type="file" accept=".glb,model/gltf-binary" onChange={addFile} style={{ display: "none" }} />
-        <button onClick={() => fileRef.current?.click()} style={btn(false)} title="Import a self-contained glTF Binary file exported from Blender">
-          Import Blender GLB…
+        <input ref={fileRef} type="file" multiple accept={IMPORT_ACCEPT} onChange={addFile} style={{ display: "none" }} />
+        <button onClick={() => fileRef.current?.click()} style={btn(false)} title="FBX, OBJ + MTL, DAE, 3DS, STL, PLY, 3MF, USDZ, glTF or GLB. Select the model together with its texture pictures, or one .zip.">
+          Import 3D model…
         </button>
         {importMessage && <div role="status" style={{ color: C.text, fontSize: 9, marginTop: 5 }}>{importMessage}</div>}
       </div>}

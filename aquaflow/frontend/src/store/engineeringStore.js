@@ -109,6 +109,9 @@ pipes: [],
   // Guide lines drawn only as paths for fixture arrays.
   guidePaths: [],
 
+  // Rivers, falls and water films over walls (engineering.water_features).
+  waterFeatures: [],
+
   // ─── Actions ─────────────────────────────────────────────────────────────────
 
   /**
@@ -153,6 +156,7 @@ pipes: [],
       layers:            mergeEngineeringLayers(normalized.layers),
       measurements:      normalized.measurements,
       guidePaths:        normalized.guide_paths || [],
+      waterFeatures:     normalized.water_features || [],
       depthZones:        normalized.depth_zones,
       hydraulicSummary:  normalized.hydraulics || get().hydraulicSummary,
       solvedHydraulics:   normalized.solved_hydraulics,
@@ -193,6 +197,7 @@ pipes: [],
       layers:      s.layers,
       measurements:s.measurements,
       guide_paths: s.guidePaths || [],
+      water_features: s.waterFeatures || [],
       depth_zones: s.depthZones,
       hydraulics:  s.hydraulicSummary,
       solved_hydraulics: s.solvedHydraulics,

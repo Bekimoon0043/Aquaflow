@@ -1563,7 +1563,7 @@ export default function PoolGeometryDesigner() {
   const clearMeasurements = () => setMeasurements([]);
 
   const buildProjectPayload = () => composeProjectPayload({
-    projectId, projectName, primaryBasin, basins, fixtures, siteModels: useEngineeringStore.getState().siteModels, siteSurfaces,
+    projectId, projectName, primaryBasin, basins, fixtures, siteModels: useEngineeringStore.getState().siteModels, waterFeatures: useEngineeringStore.getState().waterFeatures, siteSurfaces,
     cadUnderlay, manualPipes, measurements, layers, depthZones, solvedHydraulics, poolMetrics, groups, guidePaths,
     arraySettings: { arrayMode, arrayCount, arrayRows, arrayCols, arrayInset }, hydraulicSummary, pipework, baseBomItems,
   });

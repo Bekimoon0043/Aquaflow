@@ -30,6 +30,8 @@ export function createDefaultEngineeringProject() {
     layers: [],
     measurements: [],
     guide_paths: [],
+    // Rivers, falls and water films (render/src/waterFeatures.js).
+    water_features: [],
     depth_zones: DEFAULT_DEPTH_ZONES.map((zone) => ({ ...zone, points: [] })),
     manualPipes: [],
     pipes: [],
@@ -79,6 +81,7 @@ export function normalizeEngineeringProject(project = {}) {
     layers: Array.isArray(project.layers) ? project.layers : [],
     measurements: Array.isArray(project.measurements) ? project.measurements : [],
     guide_paths: Array.isArray(project.guide_paths || project.guidePaths) ? (project.guide_paths || project.guidePaths) : [],
+    water_features: Array.isArray(project.water_features || project.waterFeatures) ? (project.water_features || project.waterFeatures) : [],
     depth_zones: scoped.depthZones,
     manualPipes: pipes,
     pipes,

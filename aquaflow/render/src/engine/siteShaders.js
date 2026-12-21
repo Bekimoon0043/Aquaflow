@@ -5,7 +5,7 @@ export const FULL_VERT = /* glsl */ `precision highp float; out vec2 vUv; void m
 /** Models and ground → position + distance, normal + roughness, albedo + kind, emission. */
 export const GEO_VERT = /* glsl */ `
 precision highp float;
-uniform mat4 uVP; uniform float uMirror; uniform mat3 uUvM;
+uniform mat4 uVP; uniform float uMirror, uMH; uniform mat3 uUvM;
 out vec3 vP, vN; out vec2 vT; out float vW; out vec3 vC;
 #ifdef VCOL
 #endif
@@ -20,19 +20,19 @@ void main(){
   #else
   vC=vec3(1.0);
   #endif
-  if(uMirror>0.5) w.y=-w.y;
+  if(uMirror>0.5) w.y=2.0*uMH-w.y;
   gl_Position=uVP*w; vW=gl_Position.w;
 }`;
 export const GEO_FRAG = /* glsl */ `
 precision highp float; precision highp sampler2D;
-uniform vec3 uColor, uEmis, uCam; uniform float uRough, uMirror, uKind, uHasMap, uHasEm, uHasN, uNScale, uCut;
+uniform vec3 uColor, uEmis, uCam; uniform float uRough, uMirror, uMH, uClip, uKind, uHasMap, uHasEm, uHasN, uNScale, uCut, uWet, uFlowSpeed, uTime;
 uniform sampler2D map, emap, nmap, tNoise;
 in vec3 vP, vN; in vec2 vT; in float vW; in vec3 vC;
 layout(location=0) out vec4 oP; layout(location=1) out vec4 oN; layout(location=2) out vec4 oA; layout(location=3) out vec4 oE;
 float nz(vec2 p){ return texture(tNoise,p).r; }
 void main(){
-  if(uMirror>0.5&&vP.y<0.0) discard;
-  vec3 N=normalize(vN); vec3 cam=uCam; if(uMirror>0.5) cam.y=-cam.y;
+  if(uMirror>0.5&&vP.y<uClip) discard;
+  vec3 N=normalize(vN); vec3 cam=uCam; if(uMirror>0.5) cam.y=2.0*uMH-cam.y;
   if(dot(N,cam-vP)<0.0) N=-N;
   vec4 c=vec4(uColor*vC,1.0); float ro=uRough;
   if(uHasMap>0.5){ vec4 t=texture(map,vT); if(t.a<uCut) discard; c.rgb*=t.rgb; }
@@ -55,6 +55,15 @@ void main(){
   } else if(uKind>2.5&&uKind<3.5){   // plain concrete / render: weathering so it is never a flat colour
     float up=abs(N.y); vec2 q=up>0.5?vP.xz:vec2(vP.x+vP.z,vP.y);
     c.rgb*=0.80+0.28*nz(q*0.11)+0.14*(nz(q*vec2(1.3,0.35))-0.5)+0.10*(nz(q*3.1)-0.5);
+  }
+  if(uWet>0.0){
+    // Water runs down the surface: darker, glossy, with streaks moving downhill and ripples on steep faces.
+    float steep=1.0-abs(N.y); vec2 side=normalize(vec2(-N.z,N.x)+vec2(1e-4)); float h=dot(vP.xz,side)+0.3*vP.y*float(abs(N.y)>0.7);
+    float run=vP.y*0.9+uTime*uFlowSpeed*0.9;
+    float st=nz(vec2(h*0.9,run*0.22))*0.6+nz(vec2(h*2.7,run*0.55))*0.4, film=uWet*mix(0.65,1.0,steep);
+    c.rgb*=mix(1.0,0.42+0.18*st,film);
+    ro=mix(ro,0.035+0.10*(1.0-st),film);
+    float rip=nz(vec2(h*5.0,run*1.6))-0.5; N=normalize(N+film*steep*rip*0.55*vec3(side.x,0.0,side.y)+film*steep*rip*0.3*vec3(0,1,0));
   }
   vec3 e=uEmis; if(uHasEm>0.5) e*=texture(emap,vT).rgb;
   oP=vec4(vP,vW); oN=vec4(N,ro); oA=vec4(c.rgb,uKind); oE=vec4(e,1.0);
@@ -105,11 +114,11 @@ void main(){
 /** One lamp or glowing jet: light on the site, and light scattered by the damp air round it. */
 export const LIGHT_VERT = /* glsl */ `
 precision highp float; precision highp sampler2D;
-uniform sampler2D tLights; uniform mat4 uVP; uniform vec3 uCam, uRight, uUp; uniform float uMirror; uniform int uStride, uPhase;
+uniform sampler2D tLights; uniform mat4 uVP; uniform vec3 uCam, uRight, uUp; uniform float uMirror, uMH; uniform int uStride, uPhase;
 flat out vec4 vA, vB, vC, vD;
 void main(){
   int i=gl_InstanceID*uStride+uPhase; vA=texelFetch(tLights,ivec2(0,i),0); vB=texelFetch(tLights,ivec2(1,i),0); vB.rgb*=float(uStride); vC=texelFetch(tLights,ivec2(2,i),0); vD=texelFetch(tLights,ivec2(3,i),0);
-  vec3 c=vA.xyz; if(uMirror>0.5) c.y=-c.y; float R=vA.w;
+  vec3 c=vA.xyz; if(uMirror>0.5) c.y=2.0*uMH-c.y; float R=vA.w;
   vec4 k=uVP*vec4(c,1.0);
   if(k.w<R*1.05){ gl_Position = k.w<-R?vec4(2,2,2,1):vec4(position.xy,0.0,1.0); return; }
   float grow=1.0/sqrt(max(0.05,1.0-(R*R)/(k.w*k.w)));
@@ -117,7 +126,7 @@ void main(){
 }`;
 export const LIGHT_FRAG = /* glsl */ `
 precision highp float; precision highp sampler2D;
-uniform sampler2D tPos, tNor, tAlb; uniform mat4 uVP, uInvVP; uniform vec3 uCam; uniform vec2 uRes; uniform float uMirror, uAir, uSeed, uShadow;
+uniform sampler2D tPos, tNor, tAlb; uniform mat4 uVP, uInvVP; uniform vec3 uCam; uniform vec2 uRes; uniform float uMirror, uMH, uAir, uSeed, uShadow;
 flat in vec4 vA, vB, vC, vD;   // pos,range | colour,type | dir,cosInner | cosOuter,height,shadow,size
 out vec4 outC;
 float hh(vec2 p){ vec3 q=fract(vec3(p.xyx)*0.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
@@ -125,7 +134,7 @@ void main(){
   // Surfaces are lit at full size (uAir = 0); the smooth glow of the air in a small pass of its own.
   ivec2 px=ivec2(gl_FragCoord.xy*vec2(textureSize(tPos,0))/uRes); vec4 P=texelFetch(tPos,px,0); vec4 A=texelFetch(tAlb,px,0);
   if(uAir<=0.0&&(P.w>9000.0||A.a>8.5)) discard;
-  vec3 cam=uCam; if(uMirror>0.5) cam.y=-cam.y;
+  vec3 cam=uCam; if(uMirror>0.5) cam.y=2.0*uMH-cam.y;
   vec2 u=gl_FragCoord.xy/uRes*2.0-1.0; vec4 f=uInvVP*vec4(u,1.0,1.0); vec3 V=normalize(f.xyz/f.w-uCam); if(uMirror>0.5) V.y=-V.y;
   bool bg=P.w>9000.0; float dist=bg?400.0:length(P.xyz-cam);
   vec3 c=vec3(0.0); float jit=hh(gl_FragCoord.xy+uSeed*23.7); bool spot=vB.w>0.5;
@@ -140,7 +149,7 @@ void main(){
       float sh=1.0;
       if(uShadow>0.5&&vD.z>0.5){
         vec3 o=P.xyz+N*0.05; float ml=min(d*0.96,9.0);
-        for(int i=0;i<8;i++){ vec3 q=o+l*ml*(float(i)+jit)/8.0; vec3 qq=q; if(uMirror>0.5) qq.y=-qq.y; vec4 k=uVP*vec4(qq,1.0); vec2 s=k.xy/k.w*0.5+0.5;
+        for(int i=0;i<8;i++){ vec3 q=o+l*ml*(float(i)+jit)/8.0; vec3 qq=q; if(uMirror>0.5) qq.y=2.0*uMH-qq.y; vec4 k=uVP*vec4(qq,1.0); vec2 s=k.xy/k.w*0.5+0.5;
           if(k.w<0.1||s.x<0.0||s.x>1.0||s.y<0.0||s.y>1.0) break; float sd=texture(tPos,s).w; if(sd<k.w-0.06&&sd>k.w-1.3){ sh=0.0; break; } }
       }
       vec3 h=normalize(l-V); float a=ro*ro, nh=max(0.0,dot(N,h)); float dn=nh*nh*(a*a-1.0)+1.0; float D=a*a/(3.1416*dn*dn);
@@ -177,16 +186,25 @@ void main(){ float d2=dot(vQ,vQ), r=sqrt(d2)/vR.x; if(r>1.0) discard; float w=(1
 
 export const POOL_FRAG = /* glsl */ `
 precision highp float; precision highp sampler2D;
-in vec3 vP; out vec4 outC;
-uniform sampler2D tMir, tMirPos, tWaveA, tWaveB, tGlow, tNoise; uniform mat4 uVP, uVPM; uniform vec3 uCam, uWater, uFloor; uniform vec4 uBox; uniform vec2 uPatch; uniform float uTime, uSeed, uReflect, uChop, uDepth;
+in vec3 vP; in vec3 vFlow; in float vFoam; out vec4 outC;
+uniform sampler2D tMir, tMirPos, tWaveA, tWaveB, tGlow, tNoise, tScene, tPos; uniform mat4 uVP, uVPM; uniform vec3 uCam, uWater, uFloor, uSiteK; uniform vec4 uBox; uniform vec2 uPatch; uniform float uMH, uTime, uSeed, uReflect, uChop, uDepth;
 ${SKY}
 float hh(vec2 p){ vec3 q=fract(vec3(p.xyx)*0.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
-vec2 muv(vec3 X){ vec4 k=uVPM*vec4(X.x,-X.y,X.z,1.0); return k.w>0.05?k.xy/k.w*0.5+0.5:vec2(-1.0); }
+vec2 muv(vec3 X){ vec4 k=uVPM*vec4(X.x,2.0*uMH-X.y,X.z,1.0); return k.w>0.05?k.xy/k.w*0.5+0.5:vec2(-1.0); }
 void main(){
   vec2 g=(vP.xz-uBox.xy)/uBox.zw; vec4 gl=texture(tGlow,g);
-  vec4 a=texture(tWaveA,vP.xz/uPatch.x), b=texture(tWaveB,vP.zx/uPatch.y+0.37);
-  float stir=min(1.6,gl.a); float gust=0.55+0.9*texture(tNoise,vP.xz*0.011+uTime*0.002).r;
-  float kA=uChop*gust, kB=uChop*gust*(1.0+1.2*stir);
+  // Running water carries its waves along: two copies of the wave field, each dragged with the
+  // current for 2 s and then started again, faded into each other (flow mapping).
+  vec2 fv=vFlow.xy; float spd=vFlow.z; vec4 a, b;
+  if(spd>0.01){
+    float ph0=fract(uTime*0.5), ph1=fract(uTime*0.5+0.5), w0=1.0-abs(2.0*ph0-1.0);
+    vec2 o0=fv*(ph0*2.0), o1=fv*(ph1*2.0);
+    a=mix(texture(tWaveA,(vP.xz-o1)/uPatch.x+0.31),texture(tWaveA,(vP.xz-o0)/uPatch.x),w0);
+    b=mix(texture(tWaveB,(vP.zx-o1.yx)/uPatch.y+0.77),texture(tWaveB,(vP.zx-o0.yx)/uPatch.y+0.37),w0);
+  } else { a=texture(tWaveA,vP.xz/uPatch.x); b=texture(tWaveB,vP.zx/uPatch.y+0.37); }
+  float stir=min(1.6,gl.a+vFoam*1.2); float gust=0.55+0.9*texture(tNoise,vP.xz*0.011+uTime*0.002).r;
+  float rough=1.0+1.6*min(spd,2.0);   // a fast current is choppy
+  float kA=uChop*gust*rough, kB=uChop*gust*(1.0+1.2*stir)*rough;
   vec2 sl=a.xy*kA+b.yx*kB;
   vec2 va=max(vec2(0.0),a.zw-a.xy*a.xy)*kA*kA+max(vec2(0.0),b.wz-b.yx*b.yx)*kB*kB+1.2e-4;
   float u1=hh(gl_FragCoord.xy+uSeed*13.7), u2=hh(gl_FragCoord.yx+uSeed*41.1+9.0);
@@ -197,24 +215,52 @@ void main(){
   float F=0.02+0.98*pow(1.0-nv,5.0);
   vec3 R=reflect(-V,N); R.y=abs(R.y)+0.002;
   // How far does the mirrored ray travel? Start with a guess, then read the mirrored scene's depth.
-  float D=clamp(dist*0.45,1.5,14.0); vec2 q=muv(vP+R*D); vec4 mp=texture(tMirPos,q);
-  if(mp.w<9000.0){ float d=length(mp.xyz-vP); D=mix(D,clamp(d,0.3,60.0),0.8); q=muv(vP+R*D); }
+  float D=clamp(dist*0.45,1.5,14.0); vec2 q=muv(vP+R*D);
+  // Depth of the mirrored scene there, blended between its four nearest texels (no blocks where it jumps).
+  { vec2 sz=vec2(textureSize(tMirPos,0)), f=q*sz-0.5, w=fract(f); ivec2 b=ivec2(floor(f)); float dd[4];
+    for(int k=0;k<4;k++){ ivec2 o=clamp(b+ivec2(k&1,k>>1),ivec2(0),ivec2(sz)-1); vec4 m=texelFetch(tMirPos,o,0); dd[k]=m.w<9000.0?clamp(length(m.xyz-vP),0.3,60.0):D; }
+    float dm=mix(mix(dd[0],dd[1],w.x),mix(dd[2],dd[3],w.x),w.y); D=mix(D,dm,0.8); q=muv(vP+R*D); }
   vec3 sk=sky(R), refl; vec2 e=smoothstep(vec2(0.0),vec2(0.02),q)*smoothstep(vec2(0.0),vec2(0.02),1.0-q);
   refl=mix(sk,texture(tMir,clamp(q,0.0,1.0)).rgb,e.x*e.y);
+  // Water off the main mirror plane (a terrace pool, a bowl, a river on its way down): follow the reflected
+  // ray through the main view's own depth and take the colour of what it meets there.
+  if(abs(vP.y-uMH)>0.12){
+    float t=0.12, t0=0.0, hit=0.0; vec2 hs=vec2(0.0);
+    for(int k=0;k<30;k++){
+      vec4 c=uVP*vec4(vP+R*t,1.0); if(c.w<0.05) break; vec2 s=c.xy/c.w*0.5+0.5; if(s.x<0.0||s.y<0.0||s.x>1.0||s.y>1.0) break;
+      float sw=texture(tPos,s).w; if(c.w>sw+0.03&&c.w<sw+0.35+t*0.12){ hit=1.0; hs=s; break; }
+      t0=t; t=t*1.17+0.06;
+    }
+    if(hit>0.5){ for(int k=0;k<5;k++){ float tm=0.5*(t0+t); vec4 c=uVP*vec4(vP+R*tm,1.0); vec2 s=c.xy/c.w*0.5+0.5; if(c.w>texture(tPos,s).w+0.03){ t=tm; hs=s; } else t0=tm; } }
+    vec2 ee=smoothstep(vec2(0.0),vec2(0.06),hs)*smoothstep(vec2(0.0),vec2(0.06),1.0-hs);
+    refl=mix(sk,texture(tScene,hs).rgb,hit*ee.x*ee.y);
+  }
   // Under the surface: the floor and the water itself, lit by the lamps, seen through the same waves.
   vec3 T=refract(-V,N,0.75); vec2 fp=vP.xz+T.xz/max(0.25,-T.y)*uDepth; vec3 gf=texture(tGlow,(fp-uBox.xy)/uBox.zw).rgb, gs=gl.rgb;
-  vec2 tl=abs(fract(fp/0.3)-0.5); float tile=mix(0.75,1.0,smoothstep(0.49,0.46,max(tl.x,tl.y)));
+  vec2 tl=abs(fract(fp/0.3)-0.5); float tile=spd>0.01?0.55+0.6*texture(tNoise,fp*0.7).r:mix(0.75,1.0,smoothstep(0.49,0.46,max(tl.x,tl.y)));   // pools are tiled, river beds are stones
   vec3 under=gf*uFloor*tile*exp(-uDepth*vec3(0.5,0.12,0.09))+gs*uWater+uWater*0.02;
   // White water where the surface is stirred.
-  float fn=texture(tNoise,vP.xz*0.55+vec2(uTime*0.11,-uTime*0.07)).r*0.6+texture(tNoise,vP.xz*1.9-uTime*0.13).r*0.4;
+  vec2 drift=fv*uTime;   // foam rides on the current
+  // two turned copies of the noise, so no edge of foam lines up with the texture's grid
+  vec2 fq=vP.xz-drift; float fn=texture(tNoise,mat2(0.8,-0.6,0.6,0.8)*fq*0.55+vec2(uTime*0.11,-uTime*0.07)).r*0.6+texture(tNoise,mat2(0.28,0.96,-0.96,0.28)*fq*1.9-uTime*0.13).r*0.4;
   float foam=smoothstep(0.62,0.95,fn+0.34*stir-0.12)*clamp(stir*1.4,0.0,1.0);
+  foam=max(foam,smoothstep(0.55-0.35*vFoam,0.95,fn+0.3*vFoam)*vFoam);
+  // Running water: foam drawn out into streaks along the current, thicker where it runs fast or steep.
+  if(spd>0.01){
+    vec2 dir=fv/spd, per=vec2(-dir.y,dir.x); float al=dot(vP.xz,dir)-uTime*spd, ac=dot(vP.xz,per);
+    float st=texture(tNoise,vec2(ac*0.45,al*0.06)).r*0.6+texture(tNoise,vec2(ac*1.7+3.1,al*0.2+0.5)).r*0.4;
+    float rap=clamp(vFoam*1.5+(spd-0.7)*0.6,0.0,1.0);
+    foam=max(foam,smoothstep(0.70-0.28*rap,0.97,st)*(0.3+0.7*rap));
+  }
+  // Foam is lit by the site and by the lamps under it, not by its own colour.
+  gs+=(uSiteK*1.1+0.008)*foam;
   vec3 c=mix(under*(1.0-F),gs*0.5,foam*0.55)+refl*F*uReflect*(1.0-0.5*foam);
   outC=vec4(c,0.0);
 }`;
-export const POOL_VERT = /* glsl */ `precision highp float; uniform mat4 uVP; out vec3 vP; void main(){ vec4 w=modelMatrix*vec4(position,1.0); vP=w.xyz; gl_Position=uVP*w; }`;
+export const POOL_VERT = /* glsl */ `precision highp float; uniform mat4 uVP; in vec3 aFlow; in float aFoam; out vec3 vP; out vec3 vFlow; out float vFoam; void main(){ vec4 w=modelMatrix*vec4(position,1.0); vP=w.xyz; vFlow=aFlow; vFoam=aFoam; gl_Position=uVP*w; }`;
 
 /** Water screen: a thin fan of spray that scatters the projector's picture. */
-export const SCREEN_VERT = /* glsl */ `precision highp float; uniform mat4 uVP; uniform float uMirror; out vec2 vT; out float vW; void main(){ vT=uv; vec4 w=modelMatrix*vec4(position,1.0); if(uMirror>0.5) w.y=-w.y; gl_Position=uVP*w; vW=gl_Position.w; }`;
+export const SCREEN_VERT = /* glsl */ `precision highp float; uniform mat4 uVP; uniform float uMirror, uMH; out vec2 vT; out float vW; void main(){ vT=uv; vec4 w=modelMatrix*vec4(position,1.0); if(uMirror>0.5) w.y=2.0*uMH-w.y; gl_Position=uVP*w; vW=gl_Position.w; }`;
 export const SCREEN_FRAG = /* glsl */ `
 precision highp float; precision highp sampler2D; in vec2 vT; in float vW; out vec4 outC;
 uniform sampler2D tPic, tNoise, tPos; uniform float uTime, uLevel, uGain, uAspect; uniform vec3 uTint;
@@ -258,4 +304,65 @@ void main(){
   o+=(hh(gl_FragCoord.xy+uFrame*7.77)-0.5)*uGrain;
   if(uLogo>0.0){ vec2 q=(vUv-uLogoBox.xy)/uLogoBox.zw; if(q.x>=0.0&&q.x<=1.0&&q.y>=0.0&&q.y<=1.0){ vec4 l=texture(tLogo,q); o=mix(o,l.rgb,l.a*uLogo); } }
   outC=vec4(o,1.0);
+}`;
+
+/**
+ * Water over an edge (kind 0: a fall from a lip, thrown out at the lip speed) or down a wall face
+ * (kind 1: a film a few millimetres thick). One mesh per feature: lip points × rows down the drop.
+ */
+export const SHEET_VERT = /* glsl */ `
+precision highp float;
+uniform mat4 uVP; uniform float uMirror, uMH, uKind, uDrop, uV0, uLevel, uTime;
+in vec2 aN; in vec2 aUS;
+out vec3 vP; out vec2 vUS; out float vW; out vec3 vNrm;
+void main(){
+  vec3 p=position; float s=aUS.y, T=sqrt(2.0*uDrop/9.81);
+  if(uKind<0.5){
+    float v=uV0*mix(0.55,1.0,uLevel), t=s*T;
+    p.xz+=aN*(v*t+0.04*s*s*sin(aUS.x*1.7+uTime*2.6)); p.y-=0.5*9.81*t*t;
+    vec3 tang=normalize(vec3(aN.x*v,-9.81*t,aN.y*v)); vNrm=normalize(cross(tang,vec3(-aN.y,0.0,aN.x)));
+  } else { p.xz+=aN*(0.012+0.006*sin(aUS.x*3.1+s*9.0)); p.y-=s*uDrop; vNrm=vec3(aN.x,0.0,aN.y); }
+  vP=p; vUS=aUS; if(uMirror>0.5) p.y=2.0*uMH-p.y;
+  gl_Position=uVP*vec4(p,1.0); vW=gl_Position.w;
+}`;
+export const SHEET_FRAG = /* glsl */ `
+precision highp float; precision highp sampler2D;
+uniform sampler2D tPos, tNoise, tLamp; uniform vec3 uCam, uSite; uniform float uKind, uStyle, uDrop, uV0, uLevel, uTime, uLen, uMirror;
+uniform int uLampIdx[8];
+in vec3 vP; in vec2 vUS; in float vW; in vec3 vNrm; out vec4 outC;
+float nz(vec2 p){ return texture(tNoise,p).r; }
+void main(){
+  float u=vUS.x, s=vUS.y, T=sqrt(2.0*uDrop/9.81);
+  // The pattern belongs to the water: a parcel that left the lip at time tau keeps its streaks.
+  float t=uKind<0.5?s*T:s*uDrop/1.6, tau=uTime-t;
+  float k=uKind<0.5?1.0:3.0;
+  // falls: sheets that break into tongues; wall films: thin vertical rivulets
+  float streak=uKind<0.5?nz(vec2(u*0.55,tau*0.9))*0.55+nz(vec2(u*2.1,tau*2.6))*0.30+nz(vec2(u*6.3,tau*6.0))*0.15
+                        :nz(vec2(u*1.6,tau*0.35))*0.5+nz(vec2(u*5.3,tau*0.9))*0.3+nz(vec2(u*13.0,tau*2.0))*0.2;
+  float tear=uKind<0.5?(uStyle>0.5?0.75:smoothstep(clamp(1.3/uDrop,0.12,0.9),1.0,s)):0.0;
+  // a low overflow stays glassy; a tall fall takes in air
+  float aer=uKind<0.5?smoothstep(0.04,0.45,s)*clamp(uDrop/2.5,0.55,1.0):0.6, stc=smoothstep(0.25,0.8,streak);
+  float a=uKind<0.5?mix(0.24,0.72,aer)*(0.45+0.85*stc):0.12+0.26*stc;
+  float thr=0.30+0.42*tear;
+  a*=mix(1.0,smoothstep(thr,thr+0.10,streak),max(tear,uStyle>0.5?0.85:0.0));
+  a*=smoothstep(0.0,0.12,min(u,uLen-u))*smoothstep(0.0,0.02,s);
+  if(uKind<0.5) a*=1.0-smoothstep(0.88,1.0,s)*0.6;
+  a*=smoothstep(0.0,0.25,uLevel);
+  // Occluded by what stands in front (soft, the sheet has no depth of its own).
+  a*=clamp((texelFetch(tPos,ivec2(gl_FragCoord.xy),0).w-vW)/0.12,0.0,1.0);
+  if(a<0.002) discard;
+  vec3 V=normalize(uCam-vP), N=vNrm; if(dot(N,V)<0.0) N=-N;
+  vec3 col=uSite*(0.35+0.25*N.y+0.2*s);
+  for(int i=0;i<8;i++){ int ix=uLampIdx[i]; if(ix<0) continue;
+    vec3 lp=texelFetch(tLamp,ivec2(0,ix),0).xyz, lc=texelFetch(tLamp,ivec2(1,ix),0).rgb; vec3 L=lp-vP; float d2=dot(L,L); L*=inversesqrt(d2);
+    // Air-filled water scatters every way; clear water passes light on (behind the sheet → bright).
+    float through=max(0.0,dot(-L,V)), front=max(0.0,dot(L,N));
+    col+=lc*(0.55*front+1.4*pow(through,3.0)+0.25)*(1.3/(1.0+0.45*d2));
+  }
+  float white=mix(0.3,1.0,aer)*(0.45+1.0*stc);
+  white+=uKind<0.5?pow(nz(vec2(u*3.7+0.3,tau*5.0)),7.0)*2.5:pow(nz(vec2(u*9.0+0.3,tau*3.0)),9.0)*7.0;   // ripples that catch the light
+  col*=white;
+  // A smooth sheet near the lip mirrors the sky and the lights a little: a glassy edge.
+  float F=0.03+0.97*pow(1.0-abs(dot(N,V)),5.0); col+=uSite*F*0.8*(1.0-s);
+  outC=vec4(col*a,a);
 }`;

@@ -39,9 +39,37 @@ of `LOOK` in `src/engine/engine.js`.
 - **Light** (`siteShaders.js`): every lamp and every lit jet lights the site, with screen-space shadows
   and glow in the damp air. Lamps under water light the pool from below.
 - **Pool**: wind waves by FFT, a mirrored scene, and slope statistics for waves finer than a pixel.
+  Every pool stands at its own water level (`basins[i].waterLevel`). The largest is the mirror; water at
+  other levels finds its reflections in the picture itself (screen-space).
+- **Rivers, falls, water walls** (`src/waterFeatures.js`): see *Water features* below. Running water
+  carries its waves and foam with the current; falls are sheets thrown from the lip at the speed the flow
+  gives them, smooth at the lip and white with air lower down; they stir the water where they land.
+- **Water over a model**: a site model with `props.waterFlow` (`amount` 0–1, `speed`, optional `materials`
+  names, optional `fixtureId` that switches it) looks wet and carries running streaks.
 - **Film**: each frame is the average of many jittered samples in linear light, then glare and a curve
   that keeps the colour and lets only the hottest light go white.
 - A project may carry a `renderStudio` block: `views`, `streetLamps`, water-screen `pictures`, `look`.
+
+## Water features
+
+`engineering.water_features` (Studio store: `waterFeatures`), plan metres like fixtures; levels in metres:
+
+| type | fields |
+| --- | --- |
+| `river` | `path: [{x, y, level, width, drop?}]` (a `drop` makes a step: a fall across the river), `depth`, `speed` (m/s), `flow` (L/s), `banks` (stone banks and bed when the site model has none), `fixtureId?` |
+| `fall` | `lip: [{x, y}]`, `level` (water at the lip), `drop`, `flow` (L/s per metre of lip), `side` (`left`/`right` of the lip's direction), `style` (`sheet`/`rain`), `fixtureId?` |
+| `wall` | `top: [{x, y}]` (the line the film starts from), `level` (its height), `height`, `side`, `fixtureId?` |
+
+Weir and curtain fixtures (`nozzle_cascade_weir`, `nozzle_cascade_curtain`) are drawn as falls over their
+width. With a `fixtureId` the feature follows that fixture's level in the show; without, it always runs.
+
+## 3D models from other programs
+
+The Studio's **Import 3D model…** (site models) takes GLB/glTF, FBX, OBJ + MTL, DAE, 3DS, STL, PLY, 3MF, USDZ,
+or a ZIP with the model and its pictures; pictures can also be picked with the model. Units come from the
+file (FBX, DAE, glTF) or are guessed from the size; Z-up formats are turned upright. Materials become
+physically based ones and the model is stored as one GLB with its pictures inside (largest side 2048 px).
+`frontend/scripts/import-model.mjs` does the same without a window.
 
 ## Build and test
 
@@ -60,9 +88,19 @@ It uses the packages installed for the Studio (`frontend/node_modules`, `desktop
 `frontend/scripts/make-lagoon.sh` builds the fountain of the client's second reference film as a normal
 AquaFlow project: plan, Blender model, water-screen picture, 24 patterns on the beat, camera track.
 
+## Example: River Park
+
+`frontend/scripts/make-riverpark.sh` builds a park with every kind of water: a building with a water wall
+on its facade, a terrace pool spilling 3 m into a plunge pool, a river with a step weir and rapids, a
+stepped rill down a slope, a sculpture (made as FBX with textures, brought in through the importer) with
+water over its bowls, a water wall in the plaza, and a lake with fountains; 20 bars at 120 BPM.
+
 ## Limits
 
 - Waves do not react to single jets; stirred water and foam round a jet are drawn from the jet's power.
 - Shadows only come from what the camera sees.
-- Reflections show on the pool only, not on wet paving or glass.
+- Reflections show on water only, not on wet paving or glass. Water off the mirror plane reflects only
+  what the camera itself sees (no jets in those reflections).
+- The Studio's own 3D preview does not draw rivers, falls and water walls yet, and has no tool to draw
+  them; they come from the project file (`water_features`).
 - The video is kept in memory until it is finished; stopping a render loses it.
