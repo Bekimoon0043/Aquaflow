@@ -8,7 +8,8 @@
 //   water    the ring channel is a real pool; the spring pools hold rippling water, a sheet of water runs outward
 //            over the salt terraces and falls from their edge into the channel all the way round. The Studio's
 //            3D view shows it as a see-through film model (Terrace-water.glb); nothing stands on the salt.
-//   jets     9 m at full level (was 8.5) and the low patterns lifted to 71 %: every pattern peaks between 6.4 and 9 m.
+//   jets     up to the shoulder of the pylons: 12.1 m at full level (was 8.5 m); low patterns lifted to 85 %,
+//            so every pattern peaks above 10 m.
 //   camera   the four close-ups are one circling shot each, framed from above like the reference view.
 import fs from "node:fs"; import crypto from "node:crypto";
 import { readZip, zipText, createZip } from "/src/project/zipStore.js";
@@ -63,9 +64,10 @@ e.water_features = [{ type: "fall", id: "terrace-veil", name: "Terrace overflow"
 const groups = new Map(), put = (g, id) => (groups.get(g) || groups.set(g, []).get(g)).push(id);
 const add = (g, f) => { e.fixtures.push({ z: 0, rotation: 0, visible: true, ...f, x: r3(f.x), y: r3(f.y), engineering: { ...getDefaultEngineering(f.type), ...(f.engineering || {}) } }); put(g, f.id); };
 const jets = e.fixtures.filter((f) => /^nozzle_/.test(f.type));
-// A little taller: 9 m at full level (was 8.5), and the low patterns are lifted to 71 % (see the show below),
-// so every pattern rises above 6 m and none above 9 m.
-const JET_H = 9, LEAST_PEAK = 71;
+// Up to the shoulder of the pylons (the place the user marked): at full level the water tops 1 m above the shoulder,
+// 12.1 m over the nozzles (was 8.5 m). The low patterns are lifted to 85 % (see the show below), so every pattern
+// peaks above 10 m.
+const JET_H = r3(info.shoulderY + 0.12 + 1.0 - jets[0].z), LEAST_PEAK = 85;
 for (const j of jets) { const g = j.engineering, bar = JET_H / (10.2 * (g.heightEfficiency || 0.752)); Object.assign(g, { jetHeightM: JET_H, pressureBar: r3(bar), flowLpm: Math.round((g.kFactor || 39.673) * Math.sqrt(bar) * 100) / 100 }); }
 for (const j of jets) add("Ring lights", { id: `${j.id}-light`, type: "light_uw_rgb_36w", label: `Light ${j.id.replace("afar-", "")}`, x: j.x, y: j.y, z: 0.2, zone: "ring", engineering: { pairedNozzleId: j.id, defaultColor: "#ffb060" } });
 // In the lava lake: low spatter jets where the lava wells up, steam, each with its own orange lamp.
@@ -88,7 +90,7 @@ const studio = readStudio(p.programmer), slug = (s) => `group-${s.toLowerCase().
 for (const [name, ids] of groups) studio.groups.push({ id: slug(name), name, memberFixtureIds: ids, orderMode: studio.groups[0].orderMode, color: /light/i.test(name) ? "#ffb060" : "#ff6a1e" });
 e.groups = [...(e.groups || []), ...[...groups].map(([name, ids]) => ({ id: slug(name), uuid: slug(name), owner: "model", name, members: ids }))];
 const water = studio.recipes.filter((r) => r.groupId === WATER_GROUP), recipes = [...water];
-for (const w of water) if (w.field) { w.field.high = Math.max(w.field.high ?? 0, LEAST_PEAK); w.field.highFar = Math.max(w.field.highFar ?? 0, LEAST_PEAK); }      // every pattern tops 6 m
+for (const w of water) if (w.field) { w.field.high = Math.max(w.field.high ?? 0, LEAST_PEAK); w.field.highFar = Math.max(w.field.highFar ?? 0, LEAST_PEAK); }      // every pattern tops 10 m
 // Lava (red, orange, gold), Dallol's springs (acid green, turquoise) and the night (blue): one palette per eight beats.
 const PALETTES = [["#ff5a12", "#ffb23a"], ["#ffc24a", "#fff0c8"], ["#ff3b1d", "#ff9a2e"], ["#19d3c5", "#b8ff5a"], ["#ffe08a", "#ff7a1e"], ["#2a8cff", "#19d3c5"]];
 const colours = (c) => ({ colorMode: "run", colors: c, rainbowPeriod: 1e6 });
@@ -161,4 +163,4 @@ for (const a of audio) files.push({ name: a.packaged, data: zip.get(a.packaged) 
 Object.assign(e, { exported_at: now }); Object.assign(p.project, { modifiedAt: now, revision: (p.project.revision || 1) + 1 }); p.savedAt = now;
 p.assetManifest = { ...p.assetManifest, generatedAt: now, projectPath: out, assets: [...assets, ...audio] };
 fs.writeFileSync(out, createZip([{ name: "project.aqua", data: JSON.stringify(p) }, { name: "manifest.json", data: JSON.stringify(p.assetManifest) }, ...files]));
-console.log(`${e.fixtures.length} fixtures (${jets.length} nozzles), ${recipes.length} patterns (${water.length} water), ${clips.length} clips, ${keys.length} camera keys, ${(fs.statSync(out).size / 1048576).toFixed(1)} MB -> ${out}`);
+console.log(`jets ${JET_H} m, ${e.fixtures.length} fixtures (${jets.length} nozzles), ${recipes.length} patterns (${water.length} water), ${clips.length} clips, ${keys.length} camera keys, ${(fs.statSync(out).size / 1048576).toFixed(1)} MB -> ${out}`);

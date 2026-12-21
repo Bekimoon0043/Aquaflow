@@ -124,6 +124,12 @@ if "extensionsUsed" in doc:
     doc["extensionsUsed"] = [e for e in doc["extensionsUsed"] if e != "KHR_materials_unlit"]
     if not doc["extensionsUsed"]: del doc["extensionsUsed"]
 write_glb(out / "Roundabout.glb", doc, binary)
+# The shoulder of the pylons (model height): where their outer face stops being vertical and bends inward.
+# The jets are made to reach just above it. Of the monument's points above 4 m: the highest one near the largest radius.
+tall = np.concatenate([accessor(doc, binary, prim["attributes"]["POSITION"]) for mesh in doc["meshes"] for prim in mesh["primitives"]
+                       if doc["accessors"][prim["attributes"]["POSITION"]]["max"][1] > 4])
+tall = tall[tall[:, 1] > 4]; reach_m = np.hypot(tall[:, 0], tall[:, 2])
+SHOULDER = round(float(tall[reach_m > reach_m.max() - 0.3, 1].max()), 3)
 
 # ── the lava lake ────────────────────────────────────────────────────────────────────────────
 # The caldera floor is level at 2.545 (model height) out to 0.8 m; its wall rises from there. The lake lies
@@ -181,5 +187,5 @@ lake = {
     "accessors": acc, "bufferViews": views, "buffers": [{"byteLength": len(buf)}],
 }
 write_glb(out / "Lava-lake.glb", lake, buf)
-(out / "models.json").write_text(json.dumps({"wetMaterials": wet, "poolMaterials": pools, "springs": springs, "film": FILM, "lake": {"radius": R, "modelY": Y}}))
+(out / "models.json").write_text(json.dumps({"wetMaterials": wet, "poolMaterials": pools, "springs": springs, "film": FILM, "shoulderY": SHOULDER, "lake": {"radius": R, "modelY": Y}}))
 print("models ->", out)
