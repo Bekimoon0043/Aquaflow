@@ -1,5 +1,28 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-21 (Afar volcano show, both options): jets to the pylon shoulder; option two rebuilt with water in the nozzle channel and the geometry audit's fixes**
+
+- **Asked:** jets as high as the place the user marked on a picture (the shoulder of the pylons, "more than 10 m"), for both options; in option two water where the nozzles stand, nozzles that show fully, and a check of the model's geometry; several agents to finish fast.
+- **Jets, both options:** the shoulder is measured from the monument model (11.41 m). At full level the water tops 1 m above it: 12.07 m over the nozzles (was 8.47 m), 1.57 bar, 49.8 L/min per nozzle. Low patterns lifted to 85 %, so every pattern peaks between 10.3 and 12.1 m. Earlier tries today (13 m, 9 m, 20.7 m to the finials) were dropped as the user corrected them.
+- **Option two** (`afar-op2-models.py`, `build-afar-op2.mjs`):
+  - Cause of the dry channel: the Studio draws one water plane at world height 0, a disc of `params.radius`; basins and water levels are not used there, and the models stood 0.12 m up. The site is now lowered so the channel water is that plane; pool radius 8.75 m; the ditch has its own level (0.13).
+  - Cause of the half-shown nozzles: the fixtures stood at the model nozzles' tip height, so the Studio's nozzle stood on top of the model's. Now the Studio nozzle's outlet lands on the model's tip (z 0.012), ring lights under water.
+  - Water film over the salt as its own model, with falls into the ditch and into the channel; springs removed; nothing stands on the salt (the build throws if a fixture lands there).
+  - Audit fixes: 10,223 terrace triangles (11.5 m²) were wound backwards and the Studio hid them (brown patches): terrace materials are now double-sided. Monument spots lifted out of the rock. Close-up orbit narrowed from 84° to 56° so a pylon no longer covers the cone. Coping level corrected to 0.600.
+  - Render block and water features copied into the terraces model's props, so a Studio save no longer loses them.
+- **Audit found correct:** the five GLB files hold all 3,199,859 triangles of the OBJ; centre, metres and Y-up are right (113 nozzles on r 8.100 ± 1.5 mm); both falls start on the real lips and land in water.
+- **Checked:**
+  - Option one: side views at 30, 70, 110 and 125 s show the water at the pylon shoulder.
+  - Option two, dev servers: loads with no warnings (120 jets, 6 models, 2 falls); the stripped-copy test gives the same counts; side views 1.5 and 2.2 s after a 100 % pattern show the water at the shoulder in Render and in the Studio view; the Studio view shows water in the channel with the nozzles standing in it and the film on the salt.
+  - Option two, installed AquaFlow Render 1.1.0: a still at 30 s renders correctly.
+- **Files on the Desktop:** `Afar_Walallay_Volcano_Show.aquapkg` (19:23) and `Afar_Walallay_Volcano_Show_OP2.aquapkg` (19:29, 197 MB). Both need AquaFlow Render 1.1.0 (`AquaFlow Render Setup\`).
+- **Not done / limits:**
+  - Neither file was opened in the installed Studio (17 Dec build); only the dev build.
+  - Option one still has the Studio's water plane under its channel floor (same cause as option two); the user asked for that fix in option two only.
+  - Option two: slabs bridge about 20 % of the ditch ring and hide the rim fall there; the Studio shows the ditch dry; a few ragged shards show along the terrace crest in the Studio top view.
+  - No video rendered.
+- **Bridge report:** not written (manual session, CLAUDE.md rule 3).
+
 **2026-12-21 (Afar volcano show, option one): why the water did not show on the other PC, water film for the Studio, AquaFlow Render 1.1.0**
 
 - **Asked:** flowing water that shows; jets above 6 m but not much taller; no nozzles or lights on the salt; why the water flow is missing when rendering on another PC.

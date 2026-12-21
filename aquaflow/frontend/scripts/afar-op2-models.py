@@ -15,6 +15,9 @@
 #   Terraces.glb    salt crusts, chimneys, the inner shelf and the coping (water runs over them) and the level
 #                   mineral and spring pools between them (standing water)
 #   Lava-lake.glb   the lake in the caldera, cut from the model's own lake surface, marked aquaflowLava: "lake"
+#   Terrace-water.glb  running water for the Studio's 3D view: a see-through film over the salt that travels
+#                   outward, over the coping into the ditch and over the inner shelf into the channel
+#                   (afar_water_film.py). AquaFlow Render leaves it out and draws that water itself.
 #   models.json     the measured geometry the show script places things by
 # Nothing glows by itself except molten rock. Colours are the model's (Kd, sRGB) converted to linear.
 import io, json, struct, sys
@@ -225,7 +228,13 @@ def lava(n, m):
 
 
 build("Volcano.glb", 1, rename=lambda n: n.replace("Afar | ", "Lava flow | ") if n in LAVA else n, tweak=lava)
-wet_names = build("Terraces.glb", 2, rename=lambda n: n + " coping" if n in COPING else n)
+def two_sided(n, m):
+    # About 10,000 terrace triangles (11.5 m²) are wound against their normals; one-sided, the Studio shows them as holes in the crust.
+    if n.startswith("Afar |"): m["doubleSided"] = True
+    return m
+
+
+wet_names = build("Terraces.glb", 2, rename=lambda n: n + " coping" if n in COPING else n, tweak=two_sided)
 
 # ── the lava lake: the model's own lake surface as one sheet ─────────────────────────────────
 sel = np.where(model_of == 4)[0]
@@ -306,12 +315,62 @@ info = {
     "lavaField": {"edgeRadius": r3(np.percentile(radii(np.where(field)[0]), 99.9)), "edgeY": r3(band(7.0, 7.5, field)), "topY": r3(T[field][:, :, 1].max())},
     "terraces": {"shelfY": r3(np.median(cen[fill[up[fill] & (cen[fill, 1] > 0.3)], 1])), "crestRadius": 8.8, "crestY": r3(band(8.7, 8.9, crusts)), "midY": r3(band(9.5, 9.8, crusts)),
                  "rimRadius": r3(rim_out), "rimY": r3(band(rim_out - 0.2, rim_out, crusts))},
-    "coping": {"outerRadius": r3(radii(cop).max()), "topY": r3(np.median(cen[cop, 1]))},
+    "coping": {"outerRadius": r3(radii(cop).max()), "topY": r3(T[cop][:, :, 1].max())},
     "ditch": {"innerRadius": r3(ring_r.min()), "outerRadius": r3(ring_r.max()), "floorY": r3(floor_y), "pavingY": r3(band(12.5, 14, tri_mat >= 0))},
     "lake": {"x": r3(lake_c[0]), "z": r3(lake_c[1]), "radius": r3(lake_r), "y": r3(np.median(T[sel][:, :, 1])), "lowY": r3(T[sel][:, :, 1].min())},
     "hotAzimuths": [int(a) * 10 + 5 for a in np.argsort(hot_az)[::-1][:8]], "pylonAzimuths": [int(a) * 10 + 5 for a in np.argsort(pyl_az)[::-1][:6]],
     "wetMaterials": wet_names, "poolMaterials": POOLS, "springs": spring_pools(),
 }
+# Water levels (model heights). The Studio draws one water plane at world zero and stands its own nozzle (0.22 m from
+# inlet to outlet) on each fixture, so the channel water is set 1.2 cm above that inlet: the show script lowers the
+# site until this level is world zero, and the Studio's nozzle then ends exactly at the model nozzle's tip.
+# The ditch floor lies above that level, so the ditch holds its own water, 8 cm deep.
+# The monument: its highest point, and its shoulder (where the pylons' outer faces stop being vertical and bend
+# inward): of the vertices above 4 m, the highest one within 0.3 m of the largest radius.
+mon = T[model_of == 5].reshape(-1, 3); mon_hi = mon[mon[:, 1] > 4]; mon_r = np.hypot(mon_hi[:, 0], mon_hi[:, 2])
+info["monument"] = {"topY": r3(mon[:, 1].max()), "shoulderY": r3(mon_hi[mon_r > mon_r.max() - 0.3, 1].max()), "shoulderRadius": r3(mon_r.max())}
+info["water"] = {"channelY": r3(tips[:, 2].max() - 0.22 - 0.012), "ditchY": r3(floor_y + 0.08), "studioNozzleM": 0.22}
+# Monument spots: on the dry edge of the lava field, each on the rock under it (the highest point within 15 cm).
+rock = T[model_of == 1].reshape(-1, 3)
+def ground(x, z, reach=0.15):
+    d = np.hypot(rock[:, 0] - x, rock[:, 2] - z); near = d < reach
+    if not near.any(): near = d < 2 * reach
+    if not near.any(): raise SystemExit(f"no rock under a monument spot at {x:.2f}, {z:.2f}")
+    return float(rock[near, 1].max())
+edge = info["lavaField"]["edgeRadius"]
+info["monumentSpots"] = [{"kind": kind, "azimuthDeg": a, "radius": r3(rr), "groundY": r3(ground(rr * np.cos(np.radians(a)), rr * np.sin(np.radians(a))))}
+                         for kind, rr, bearings in (("leg", edge - 0.6, (20, 70, 200, 250)), ("wash", edge - 0.4, (45, 112, 158, 225, 292, 338))) for a in bearings]
+
+# ── running water for the Studio: a film over the salt, from the inner wall to the coping ────
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from afar_water_film import film_glb
+
+FILM = {"cell": 0.05, "turns": 24, "length": 2.5, "speed": 0.35, "alpha": 0.28, "glow": 2.2}      # 24 turns: a tile as wide as it is long at 9.8 m radius
+wall11 = shelf[np.argsort(az(shelf[:, 0], shelf[:, 1]))]                # the terraces' inner wall, corners counter-clockwise
+
+
+def beyond_wall(X, Z, by=0.035):
+    """True on the terrace side of the 11-sided inner wall, with `by` m of overhang toward the channel."""
+    inner = np.ones(np.shape(X), bool)
+    for a, b in zip(wall11, np.roll(wall11, -1, 0)):
+        e = b - a; n = np.array([-e[1], e[0]]) / np.hypot(*e)           # points to the centre
+        if -(a @ n) < 0: raise SystemExit("inner wall corners are not counter-clockwise")
+        inner &= (X - a[0]) * n[0] + (Z - a[1]) * n[1] > by
+    return ~inner
+
+
+# The inner shelf is one flat face (corner vertices only): lay points on it so the film reaches the wall.
+ga, gr = np.meshgrid(np.linspace(0, 2 * np.pi, 3000, endpoint=False), np.arange(np.hypot(wall11[:, 0], wall11[:, 1]).min() * np.cos(np.pi / len(wall11)) - 0.1, info["terraces"]["crestRadius"], 0.02))
+sx, sz = gr * np.cos(ga), gr * np.sin(ga); on = beyond_wall(sx, sz)
+shelf_pts = np.stack([sx[on], np.full(on.sum(), info["terraces"]["shelfY"]), sz[on]], 1)
+# The film lies on the salt, not over its spikes: the few points that stand more than 5 cm above the crest poke through it.
+salt_pts = T[model_of == 2].reshape(-1, 3); salt_pts = salt_pts[salt_pts[:, 1] < info["terraces"]["crestY"] + 0.05]
+# Over the coping down to the ditch water; over the inner shelf down to the channel water.
+FALLS = [{"side": "out", "to": info["water"]["ditchY"]}, {"side": "in", "to": info["water"]["channelY"]}]
+film = film_glb(np.concatenate([salt_pts, shelf_pts]), (0.0, 0.0), float(gr.min()), info["coping"]["outerRadius"], inside=beyond_wall,
+                falls=FALLS, name="Terrace water film", **FILM)
+(out / "Terrace-water.glb").write_bytes(film); print(f"Terrace-water.glb: {len(film) / 1048576:.1f} MB")
+info["film"] = {**FILM, "falls": FALLS}
 (out / "models.json").write_text(json.dumps(info, indent=1))
 print(json.dumps({k: v for k, v in info.items() if k not in ("wetMaterials", "poolMaterials")})[:3200])
 print("models ->", out)
