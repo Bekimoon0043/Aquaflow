@@ -401,19 +401,21 @@ void main(){
 
 /** Light of the underwater lamps on the pool surface seen from above (rgb) and stirred water (a). */
 export const GLOW_VERT = /* glsl */ `
-precision highp float; precision highp sampler2D; uniform sampler2D tLamp; uniform vec4 uBox; out vec2 vQ; flat out vec4 vC; flat out vec2 vR;
+precision highp float; precision highp sampler2D; uniform sampler2D tLamp; uniform vec4 uBox; out vec2 vQ; flat out vec4 vC; flat out vec3 vR;
 void main(){ vec4 a=texelFetch(tLamp,ivec2(0,gl_InstanceID),0); vC=texelFetch(tLamp,ivec2(1,gl_InstanceID),0); vec4 b=texelFetch(tLamp,ivec2(2,gl_InstanceID),0);
-  float R=b.x; vR=vec2(R,b.y); vQ=position.xy*R; vec2 p=a.xz+vQ; gl_Position=vec4((p-uBox.xy)/uBox.zw*2.0-1.0,0.0,1.0); if(R<=0.0) gl_Position=vec4(2,2,2,1); }`;
+  float R=b.x; vR=vec3(R,b.y,b.w); vQ=position.xy*R; vec2 p=a.xz+vQ; gl_Position=vec4((p-uBox.xy)/uBox.zw*2.0-1.0,0.0,1.0); if(R<=0.0) gl_Position=vec4(2,2,2,1); }`;
 export const GLOW_FRAG = /* glsl */ `
-precision highp float; in vec2 vQ; flat in vec4 vC; flat in vec2 vR; out vec4 outC;
+precision highp float; in vec2 vQ; flat in vec4 vC; flat in vec3 vR; layout(location=0) out vec4 outC; layout(location=1) out vec4 outF;
 void main(){ float d2=dot(vQ,vQ), r=sqrt(d2)/vR.x; if(r>1.0) discard; float w=(1.0-r*r); w*=w;
+  // Waves run far from where water lands (outC.a, wide); white water stays where it lands (outF.r, radius vR.z).
+  outF=vec4(vR.z>0.0?vR.y*exp(-d2/(vR.z*vR.z))*w:0.0,0.0,0.0,0.0);
   // lamp 0.25 m down: irradiance at the surface falls with the slant distance, plus multiple scattering
   float e=w*(0.55*pow(0.0625/(d2+0.0625),1.5)+0.16/(1.0+3.5*d2)); outC=vec4(vC.rgb*e, vR.y*w); }`;
 
 export const POOL_FRAG = /* glsl */ `
 precision highp float; precision highp sampler2D;
 in vec3 vP; in vec3 vFlow; in float vFoam; out vec4 outC;
-uniform sampler2D tMir, tMirPos, tWaveA, tWaveB, tGlow, tNoise, tScene, tPos; uniform mat4 uVP, uVPM; uniform vec3 uCam, uWater, uFloor, uSiteK; uniform vec4 uBox; uniform vec2 uPatch; uniform float uMH, uTime, uSeed, uReflect, uChop, uDepth;
+uniform sampler2D tMir, tMirPos, tWaveA, tWaveB, tGlow, tChurn, tNoise, tScene, tPos; uniform mat4 uVP, uVPM; uniform vec3 uCam, uWater, uFloor, uSiteK; uniform vec4 uBox; uniform vec2 uPatch; uniform float uMH, uTime, uSeed, uReflect, uChop, uDepth;
 ${SKY}
 float hh(vec2 p){ vec3 q=fract(vec3(p.xyx)*0.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 vec2 muv(vec3 X){ vec4 k=uVPM*vec4(X.x,2.0*uMH-X.y,X.z,1.0); return k.w>0.05?k.xy/k.w*0.5+0.5:vec2(-1.0); }
@@ -429,10 +431,16 @@ void main(){
     b=mix(texture(tWaveB,(vP.zx-o1.yx)/uPatch.y+0.77),texture(tWaveB,(vP.zx-o0.yx)/uPatch.y+0.37),w0);
   } else { a=texture(tWaveA,vP.xz/uPatch.x); b=texture(tWaveB,vP.zx/uPatch.y+0.37); }
   float stir=min(1.6,gl.a+vFoam*1.2); float gust=0.55+0.9*texture(tNoise,vP.xz*0.011+uTime*0.002).r;
+  // Where water lands (jets falling back, the foot of a waterfall): 0 = none, 1 = one full jet, many add up.
+  float churn=texture(tChurn,g).r;
   float rough=1.0+1.6*min(spd,2.0);   // a fast current is choppy
   float kA=uChop*gust*rough, kB=uChop*gust*(1.0+1.2*stir)*rough;
   vec2 sl=a.xy*kA+b.yx*kB;
   vec2 va=max(vec2(0.0),a.zw-a.xy*a.xy)*kA*kA+max(vec2(0.0),b.wz-b.yx*b.yx)*kB*kB+1.2e-4;
+  // Falling drops break the surface into short, crossing ripples: the small wave field again at a third
+  // of its size, strong where the water lands and fading with the stir round it.
+  { float kC=uChop*(0.30*min(stir,1.6)+0.85*min(churn,1.2)); vec4 c3=texture(tWaveB,vP.xz/(uPatch.y*0.29)+vec2(0.13,0.71));
+    sl+=c3.xy*kC; va+=max(vec2(0.0),c3.zw-c3.xy*c3.xy)*kC*kC; }
   float u1=hh(gl_FragCoord.xy+uSeed*13.7), u2=hh(gl_FragCoord.yx+uSeed*41.1+9.0);
   // Waves finer than a pixel: one random facet per sub-frame; the average is the true glitter.
   sl+=sqrt(va)*sqrt(-2.0*log(max(1e-4,u1)))*vec2(cos(6.2832*u2),sin(6.2832*u2));
@@ -469,7 +477,13 @@ void main(){
   vec2 drift=fv*uTime;   // foam rides on the current
   // two turned copies of the noise, so no edge of foam lines up with the texture's grid
   vec2 fq=vP.xz-drift; float fn=texture(tNoise,mat2(0.8,-0.6,0.6,0.8)*fq*0.55+vec2(uTime*0.11,-uTime*0.07)).r*0.6+texture(tNoise,mat2(0.28,0.96,-0.96,0.28)*fq*1.9-uTime*0.13).r*0.4;
-  float foam=smoothstep(0.62,0.95,fn+0.34*stir-0.12)*clamp(stir*1.4,0.0,1.0);
+  // Froth, not a sheet: white water is patches of bubbles with dark water between them, even where every jet
+  // of a ring lands (at most about half the surface), and each patch is grainy with its bubbles.
+  float cov=1.0-exp(-0.8*churn), th=mix(1.05,0.44,cov);
+  float bub=texture(tNoise,fq*4.7+vec2(-uTime*0.23,uTime*0.19)).r;
+  float foam=smoothstep(th,th+0.20,fn)*(0.40+0.60*smoothstep(0.30,0.75,bub));
+  // a river's own white water (rapids, a weir): as before
+  { float sr=min(1.6,vFoam*1.2); foam=max(foam,smoothstep(0.62,0.95,fn+0.34*sr-0.12)*clamp(sr*1.4,0.0,1.0)); }
   foam=max(foam,smoothstep(0.55-0.35*vFoam,0.95,fn+0.3*vFoam)*vFoam);
   // Running water: foam drawn out into streaks along the current, thicker where it runs fast or steep.
   if(spd>0.01){

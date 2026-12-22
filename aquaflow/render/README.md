@@ -180,7 +180,7 @@ group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over 
   `props.waterFeatures` is read when the project's own are missing. Design scripts should write both.
 - A model material with glTF `extras.aquaflowFilm` (a see-through running-water film made for the Studio's 3D
   view, see `frontend/scripts/afar_water_film.py`) is left out here: this engine draws that water itself.
-- The window title shows the version ("AquaFlow Render 1.5.0"), so the copy on another PC can be checked.
+- The window title shows the version ("AquaFlow Render 1.5.1"), so the copy on another PC can be checked.
 - A pool's `holes` are islands: fixtures there stand on the ground, not on the water level.
 - A fall under 20 L/s per metre is a thin veil and only lightly stirs the water where it lands.
 
@@ -233,6 +233,11 @@ water over its bowls, a water wall in the plaza, and a lake with fountains; 20 b
 ## Limits
 
 - Waves do not react to single jets; stirred water and foam round a jet are drawn from the jet's power.
+  The waves are stirred metres round a jet, but white water lies only where the jet's water lands (a patch
+  of 0.3 m + 0.075 m per metre of height) and at the foot of a fall. It is froth: patches of bubbles with dark
+  water between them, at most about half the surface even under a ring of jets (before 1.5.1 the whole pool
+  of a big show turned into one pale sheet that looked like ice). Landing water also breaks the surface into
+  short ripples.
 - Shadows of lamps, old spots and jets only come from what the camera sees. Design lights have shadow maps,
   but only within 75° of their aim: light a measured light sends further out (an uplight share, light behind a
   street light) is not shadowed. Lights past the 64th design light fall back to the screen-space march. The

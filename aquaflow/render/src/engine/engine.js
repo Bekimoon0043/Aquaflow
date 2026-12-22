@@ -112,12 +112,12 @@ export class RenderEngine {
     this.glowPass = this._inst(S.GLOW_VERT, S.GLOW_FRAG, { tLamp: null, uBox: new THREE.Vector4() }, add);
     this.water = this._inst(WATER_VERT, WATER_FRAG, { tChunk: null, tOutlet: null, tHist: null, tLamp: null, tPos: null, tNoise: no, uVP: M(), uCam: v3(), uRes: v2(), uTime: 0, uShutter: 0.02, uHistRate: HIST_RATE, uHistW: HIST_W, uMirror: 0, uMH: 0, uSub: 0, uSubN: 1, uMistGain: 1, uWorkLight: 0.25, uWind: v3(), uAmbient: v3(), uBase: 0 }, over);
     this.lens = this._inst(LENS_VERT, LENS_FRAG, { tLamp: null, tPos: null, tWaveB: this.tWaveB, uVP: M(), uRes: v2(), uSeed: 0, uGain: 1 }, add);
-    this.poolMat = this._mat(S.POOL_VERT, S.POOL_FRAG, { tMir: null, tMirPos: null, tWaveA: this.tWaveA, tWaveB: this.tWaveB, tGlow: null, tNoise: no, tScene: null, tPos: null, uVP: M(), uVPM: M(), uCam: v3(), uWater: v3(), uFloor: v3(), uBox: new THREE.Vector4(), uPatch: v2(this.waveA.size, this.waveB.size), uMH: 0, uSiteK: v3(), uTime: 0, uSeed: 0, uReflect: 1, uChop: 1, uDepth: 0.6, uSkyTop: v3(), uSkyLow: v3(), uStars: 0 }, { ...add, depthTest: true, depthFunc: THREE.LessEqualDepth, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+    this.poolMat = this._mat(S.POOL_VERT, S.POOL_FRAG, { tMir: null, tMirPos: null, tWaveA: this.tWaveA, tWaveB: this.tWaveB, tGlow: null, tChurn: null, tNoise: no, tScene: null, tPos: null, uVP: M(), uVPM: M(), uCam: v3(), uWater: v3(), uFloor: v3(), uBox: new THREE.Vector4(), uPatch: v2(this.waveA.size, this.waveB.size), uMH: 0, uSiteK: v3(), uTime: 0, uSeed: 0, uReflect: 1, uChop: 1, uDepth: 0.6, uSkyTop: v3(), uSkyLow: v3(), uStars: 0 }, { ...add, depthTest: true, depthFunc: THREE.LessEqualDepth, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
     this.copy = this._full(S.COPY_FRAG, { tSrc: null, uK: 1 }, add);
     this.down = this._full(S.DOWN_FRAG, { tSrc: null, uPx: v2() });
     this.up = this._full(S.UP_FRAG, { tSrc: null, uPx: v2(), uK: 1 }, add);
     this.film = this._full(S.FILM_FRAG, { tSrc: null, tBloom: null, tWide: null, tLogo: this.black, tFix: this.black, uExp: 1, uBloom: 0, uWide: 0, uGrain: 0, uVig: 0, uFrame: 0, uLogo: 0, uRes: v2(), uLogoBox: new THREE.Vector4() });
-    this.tHist = dataTexture(HIST_W, 1); this.glowRT = rt(768, 768); this.lights = dataTexture(LIGHT_TEXELS, 1); this.histK = new Int32Array(HIST_W).fill(-1);
+    this.tHist = dataTexture(HIST_W, 1); this.glowRT = rt2(768, 768); this.lights = dataTexture(LIGHT_TEXELS, 1); this.histK = new Int32Array(HIST_W).fill(-1);
   }
 
   _resize(w, h, ms) {
@@ -168,7 +168,7 @@ export class RenderEngine {
     this.clipY = (lo < 1e9 ? lo : 0) - 0.05;
     this.box = new THREE.Vector4(x0 - 1, z0 - 1, x1 - x0 + 2, z1 - z0 + 2);
     // light under the water: about 4.5 cm a texel, however large the site
-    const gn = Math.min(2048, Math.max(768, Math.ceil(Math.max(this.box.z, this.box.w) / 0.045))); if (this.glowRT.width !== gn) { this.glowRT.dispose(); this.glowRT = rt(gn, gn); }
+    const gn = Math.min(2048, Math.max(768, Math.ceil(Math.max(this.box.z, this.box.w) / 0.045))); if (this.glowRT.width !== gn) { this.glowRT.dispose(); this.glowRT = rt2(gn, gn); }
     this.screenScene.clear(); this.screens = [];
     for (const s of sc.screens || []) {
       const g = new THREE.PlaneGeometry(s.width, s.height); g.translate(0, s.height / 2, 0);
@@ -270,7 +270,7 @@ export class RenderEngine {
     lamps.forEach((l, i) => {
       const k = (l.steady ? 1 : source.level(l.id, t)) * L.lampGain * (l.gain ?? 1), H = l.H; lin((!l.steady && source.color(l.id, t)) || l.color); const p = k * (l.jet >= 0 ? 0.85 + 0.02 * Math.min(H, 40) : 0.55);
       const w = l.jet >= 0 ? jl(jets[l.jet], t) : 0; l.now = [hex.r * p, hex.g * p, hex.b * p]; l.water = w;
-      d.set([l.x, l.y, l.z, H, ...l.now, 1, k > 0.003 ? (l.jet >= 0 ? 2.2 + 0.35 * Math.min(H, 14) : 0.9) : 0, Math.min(1.5, w * (0.35 + 0.10 * Math.min(12, H))), l.jet >= 0 ? 1 : 0.55, 0], i * 12);
+      d.set([l.x, l.y, l.z, H, ...l.now, 1, k > 0.003 ? (l.jet >= 0 ? 2.2 + 0.35 * Math.min(H, 14) : 0.9) : 0, Math.min(1.5, w * (0.35 + 0.10 * Math.min(12, H))), l.jet >= 0 ? 1 : 0.55, landRadius(H * w)], i * 12);
     });
     // A lit jet is itself a lamp: white water scatters its light onto everything round it.
     jets.forEach((j) => {
@@ -299,7 +299,7 @@ export class RenderEngine {
     for (const f of flames) { const k = source.level(f.id, t); if (k < 0.01) continue; const fl = 0.8 + 0.2 * Math.sin(t * 23 + f.x * 7) * Math.sin(t * 37.1 + f.z); const e = 5 * f.H * k * fl; put(f.x, f.y + 0.5 * f.H * k, f.z, 5 + 5 * f.H, e, e * 0.38, e * 0.08, 0, [0, 1, 0], 0, 0, f.H * k * 0.6, 1, 0.4); }
     // LED screens (type 5): a Lambertian patch, right axis and half sizes in the beam texels, its content's colour now (_ledContent)
     for (const e of this.ledList || []) for (const p of e.lights) put(p.x, p.y, p.z, p.range, p.rgb[0], p.rgb[1], p.rgb[2], 5, p.dir, 0, 0, 0, 1, p.size, [p.right[0], p.right[1], p.right[2], p.halfW, p.halfH, 0, 0, 0]);
-    (this.sc.stirs || []).forEach((s, k) => d.set([s.x, 0, s.z, 1, 0, 0, 0, 1, s.r, s.k * Math.max(0, Math.min(1, s.level01(t))), 0, 0], (lamps.length + k) * 12));
+    (this.sc.stirs || []).forEach((s, k) => d.set([s.x, 0, s.z, 1, 0, 0, 0, 1, s.r, s.k * Math.max(0, Math.min(1, s.level01(t))), 0, 0.6 * s.r], (lamps.length + k) * 12));
     this.tLamp.needsUpdate = true; this.lights.needsUpdate = true; this.nLights = n;
   }
 
@@ -349,7 +349,7 @@ export class RenderEngine {
     if (!mirror) {
       // the lit scene so far, for reflections of water that is not on the mirror plane
       this.copy.u.tSrc.value = set.hdr.texture; this.copy.u.uK.value = 1; this._draw(this.copy, this.sceneCopy, {});
-      const p = this.poolMat.uniforms; p.tScene.value = this.sceneCopy.texture; p.tPos.value = g[0]; p.tMir.value = this.mir.hdr.texture; p.tMirPos.value = this.mir.geo.textures[0]; p.tGlow.value = this.glowRT.texture; p.uVP.value = vp; p.uVPM.value = this._vpm; p.uCam.value = cam; p.uMH.value = this.mirrorH; p.uSiteK.value.fromArray(L.site); p.uWater.value.fromArray(L.water); p.uFloor.value.fromArray(L.floor); p.uBox.value = this.box; p.uTime.value = t; p.uSeed.value = seed; p.uReflect.value = L.reflect; p.uChop.value = L.chop; p.uDepth.value = L.depth; this._sky(p); this._draw(this.poolScene, set.hdr);
+      const p = this.poolMat.uniforms; p.tScene.value = this.sceneCopy.texture; p.tPos.value = g[0]; p.tMir.value = this.mir.hdr.texture; p.tMirPos.value = this.mir.geo.textures[0]; p.tGlow.value = this.glowRT.textures[0]; p.tChurn.value = this.glowRT.textures[1]; p.uVP.value = vp; p.uVPM.value = this._vpm; p.uCam.value = cam; p.uMH.value = this.mirrorH; p.uSiteK.value.fromArray(L.site); p.uWater.value.fromArray(L.water); p.uFloor.value.fromArray(L.floor); p.uBox.value = this.box; p.uTime.value = t; p.uSeed.value = seed; p.uReflect.value = L.reflect; p.uChop.value = L.chop; p.uDepth.value = L.depth; this._sky(p); this._draw(this.poolScene, set.hdr);
       const e = this.lens.u; e.tLamp.value = this.tLamp; e.tPos.value = g[0]; e.uVP.value = vp; e.uRes.value = res; e.uSeed.value = seed; this.lens.g.instanceCount = this.sc.lamps.length; this._draw(this.lens, set.hdr);
     }
     for (const s of this.screens) { const u = s.mesh.material.uniforms, lv = s.level(t); s.mesh.visible = lv > 0.01; if (!s.mesh.visible) continue; u.uVP.value = vp; u.uMirror.value = mirror; u.uMH.value = this.mirrorH; u.uTime.value = t; u.uLevel.value = lv; u.tPos.value = g[0]; u.tPic.value = s.picture ? s.picture(t) || this.black : s.texture || this.black; u.uTint.value.fromArray(s.tint || [1, 0.62, 0.16]); }
@@ -539,6 +539,10 @@ function halfTexture(data, w, h) {
   const t = new THREE.DataTexture(data, w, h, THREE.RedFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.generateMipmaps = false; t.needsUpdate = true; return t;
 }
 function tri() { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); return g; }
+/** Radius (m) of the patch of pool a jet's own water falls back into: it widens with the height the water falls from. */
+export function landRadius(heightM) { return 0.3 + 0.075 * Math.max(0, Math.min(16, Number(heightM) || 0)); }
+/** The pool's light and stir map: [0] lamp light rgb + how far the waves are stirred (a), [1] where water lands (r): foam. */
+function rt2(w, h) { return new THREE.WebGLRenderTarget(w, h, { count: 2, type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); }
 function rt(w, h, type = THREE.HalfFloatType) { return new THREE.WebGLRenderTarget(w, h, { type, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); }
 /**
  * What a jet's share of the particles is measured against: the whole fountain, halved as often as

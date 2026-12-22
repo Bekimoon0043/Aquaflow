@@ -1,5 +1,23 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-22 (Render: pool water looked like ice under many jets): white water only where water lands; AquaFlow Render 1.5.1**
+
+- **Asked:** in a render of `Afar_Walallay_Volcano_Show.aquapkg` the pool water "became like ice" in the ring between the jets and the rim (marked on a picture); make the water realistic. The user also asked where the file went: it is in `Desktop\AquaFlow\Shows\Afar\` since the Desktop tidy-up.
+- **Cause:** each running jet marked the pool as stirred out to 2.2 m + 0.35 m per metre of height (6.4 m for a 12 m jet), and foam was drawn wherever the pool was stirred. With 120 jets in a ring the whole pool counted as fully churned, so it got one continuous, flat, pale foam layer with a few dark holes: the "ice".
+- **Fix** (`aquaflow/render/src/engine/siteShaders.js`, `engine.js`; the project file is unchanged):
+  - The pool's stir map has a second channel for **where water lands**: a patch of 0.3 m + 0.075 m per metre of the jet's current height (`landRadius`), and 0.6 × the stir radius at the foot of a fall. Waves are still stirred far round a jet.
+  - Foam is drawn from that channel only, as **froth**: patches of bubbles with dark water between them, at most about half the surface even where every jet of a ring lands, each patch grainy with fine bubbles.
+  - Landing water also breaks the surface into short ripples (the small wave field again at a third of its size).
+  - A river's own white water (rapids, weirs) is drawn as before.
+- **Checked:**
+  - Stills of the Afar project at 20 s and 70 s, close on the pool and with the show camera, at Good and Final: the pale sheet is gone; the pool is dark, rough water that reflects the jets, with froth at their foot. Final is clean; Good shows a fine sparkle grain in the reflections.
+  - Option 2 (`Afar_Walallay_Volcano_Show_OP2.aquapkg`, no open pool in view) looks as before.
+  - Render tests: 96 of 96 (3 new in `tests/poolFoam.test.js`).
+  - Not rendered as a video (stills only).
+- **For the user:** `Desktop\AquaFlow\Shows\Afar\Afar_Walallay_water_before_after.png` (before / after). `Desktop\AquaFlow\Installers\AquaFlow Render Setup\` holds 1.5.1 (1.5.0 moved to `Older versions`); the other PC needs it to get the new water. Not installed or run; tested in the dev build.
+- **Limits:** every project with jets in a pool renders with the new water, so films rendered before 1.5.1 show more foam than the same project now. Foam does not flow outward from the jets; it drifts and changes in place.
+- **Bridge report:** not written (manual session, CLAUDE.md rule 3).
+
 **2026-12-22 (Lighting design, stage two): shadows, IES/LDT files, projectors, LED screens and a media library; Studio 1.2.119, AquaFlow Render 1.5.0**
 
 - **Asked:** "continue with the next stage add shadows and ies files". Then: users import a building, add lights on it, project any photo or video on it, add LED screens of different types on it (including folding screens), adjust them as they want, play video on them, and get a realistic render with all of it. Reference photos: a facade screen with a vertical banner, a tower wrapped in a flag, LED line bars on a tower, a curved transparent mesh, a curved corner wrap.
