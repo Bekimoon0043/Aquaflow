@@ -4,6 +4,7 @@
 // Logic: ../lightTool.js; photometry: engineering/lightDesign.js; drawing: surfaceLighting.js.
 import { useEffect, useState } from "react";
 import { Num, Choice, Name } from "./WaterFlowPanel";
+import AttachRow from "./AttachRow";
 import { aimModeFor } from "../lightTool";
 import { LIGHT_KINDS, LIGHT_LIMITS, LUX_TARGETS, lightKind, peakCandela, luxLegend, emittersOf, beamFactor, rectSolidAngle } from "../../../../engineering/lightDesign";
 
@@ -153,6 +154,7 @@ function LightSettings({ tool, l }) {
   return (
     <div style={card} data-testid="light-settings">
       <Name value={l.name} onChange={(v) => set({ name: v })} />
+      {l.designed && <AttachRow tool={tool} id={l.id} testId="light" what="light" />}
       <label style={{ marginTop: 8, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, color: C.dim }}>
         <span>Kind of light</span>
         <select value={l.kind} onChange={(e) => set({ kind: e.target.value })} aria-label="Kind of light" data-testid="light-kind" style={{ ...field, background: "#0a1626" }}>

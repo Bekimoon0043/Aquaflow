@@ -1,5 +1,36 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-22 (Lighting design, stage three): models from any program with their materials, lights and screens that stay on their building, and a Render that shows metal, glass and mirror images; Studio 1.2.120, AquaFlow Render 1.6.0**
+
+- **Asked:** continue with the lights and LED screens; let AquaFlow import 3D models from any software with their original textures; make the rendering engine better than other 3D engines (Depence R4 was named) on lighting, water, LED screens and texture.
+- **Import (Studio):**
+  - **More files:** GLB/glTF also when packed with Draco, meshopt or KTX2; FBX with embedded pictures; OBJ with the PBR lines of its .mtl; and new: 3DM (Rhino), KMZ, WRL, LWO, AMF. 30 kinds of program files that cannot be read (SketchUp, 3ds Max, Blender, Revit and others) get a message naming the export to use.
+  - **Materials:** colour, picture, normal or bump, roughness, metal, occlusion, glow, cut-outs and glass are carried as far as the file has them. Roughness, metal, normal and occlusion pictures lying beside the model under the usual names are attached. Colours of files written by Blender (FBX, OBJ, DAE) now equal the glTF route exactly (they came in darker).
+  - **Pictures:** TGA, TIFF, DDS (DXT1/3/5), EXR, HDR, KTX2, BMP, WebP and GIF are read; the size limit is 4096 px (was 2048), dropping to 2048 only when the model would pass 60 MB.
+  - **Finding pictures:** new "Import a folder…" button and a drop zone; in the desktop program the pictures next to a picked model are found by themselves (read-only bridge `desktop/model-files.js`, limited to the model's folder, its sub-folders and a textures folder beside it). Wrong extension, wrong case and absolute paths from another PC resolve. Missing pictures are named.
+  - **Bug found on the way:** in the current Edge every picked file failed ("bytes.subarray is not a function"); fixed, with a test.
+- **Lights and screens stay on their building (Studio):** a light or LED screen placed on a site model remembers it (`attachedTo`). Moving, turning or scaling the building takes them along; deleting or duplicating it takes them too, in one undo step. The Light and Screens panels show "On: <model>" with Detach / Attach to nearest model. The world numbers are still written, so Render and older Studios read the project as before.
+- **Render 1.6.0** (`aquaflow/render/src/engine/siteShaders.js`, `engine.js`, `main.js`):
+  - A model's metal share, roughness and occlusion pictures are used; highlights follow them.
+  - Smooth surfaces mirror the scene: level ground near the water level through the pool's mirrored view (it shows the jets, lights and screens), everything else by rays through the finished picture.
+  - Glass is see-through with a mirror image; other see-through materials are stippled.
+  - New slider **Wet ground**: paving as after rain, dark and glossy with puddles.
+  - Beams of old spots and street lamps in the air were blocky specks (seen beside the Afar fountain); now smooth.
+- **Checked:**
+  - Render tests 118 of 118; Studio 2,610 of 2,610; desktop 66 of 66.
+  - Stills looked at: test plaza before and after (glass, metals, polished granite mirroring fountain and screen, brick with its maps); wet paving in front of the screens building; the Afar beams; one Blender scene imported from GLB, FBX, OBJ and DAE and rendered (colours equal on all four).
+  - A still rendered with the built Render 1.6.0 program without a window.
+  - Old projects against the released engine at 960×540 Good: Afar option 2 and the screens project look the same (mean difference under 0.4 of 255); Lagoon changed (8.5): its pool now reflects jets that the model's level faces hid.
+  - The follow feature was driven in the real Studio headless (place by click, drag, rotate, undo, delete, duplicate, save and reopen).
+- **Not run:** no video; the installers were not installed; 3DS, 3MF and USDZ imports (no sample files); a light on a building imported from a file (a built-in building was used); dropping a real folder from Windows Explorer (the folder button was run).
+- **Limits:**
+  - Mirror images away from level ground show only what the camera sees, without the jets. Paving modelled stone by stone (the Afar ring) shows little of the wet look.
+  - Glass does not bend or blur what is behind it. A Blender FBX carries no glass (export GLB). OBJ and DAE do not carry the strength of a glowing picture. DAE carries no roughness or metal.
+  - IFC and DXF are not read. Animations are dropped.
+  - Screen Detach / Attach are not undo steps (as every edit in the Screens panel).
+- **For the user:** `Desktop\AquaFlow\Installers\AquaFlowSetup-1.2.120.exe` and `Desktop\AquaFlow\Installers\AquaFlow Render Setup\` (1.6.0); older ones moved to `Older versions`. `Desktop\AquaFlow\Guides\Render 1.6.0 before and after.png`.
+- **Bridge report:** not written (manual session, CLAUDE.md rule 3).
+
 **2026-12-22 (Render: pool water looked like ice under many jets): white water only where water lands; AquaFlow Render 1.5.1**
 
 - **Asked:** in a render of `Afar_Walallay_Volcano_Show.aquapkg` the pool water "became like ice" in the ring between the jets and the rim (marked on a picture); make the water realistic. The user also asked where the file went: it is in `Desktop\AquaFlow\Shows\Afar\` since the Desktop tidy-up.

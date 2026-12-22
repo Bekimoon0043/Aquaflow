@@ -66,6 +66,20 @@ contextBridge.exposeInMainWorld("aquaflow", {
     try { return webUtils.getPathForFile(file) || null; } catch { return null; }
   },
 
+  // Model import: pictures, .mtl and .bin files next to a model the user picked (its folder, sub-folders
+  // and a textures folder beside it). The File itself is handed in; its path is taken here, so the page
+  // cannot ask about a path of its own. list → { ok, files: [{ name, size }] }, read → { ok, files: [{ name, bytes }] }.
+  modelFiles: {
+    list(file) {
+      let p = null; try { p = webUtils.getPathForFile(file) || null; } catch { p = null; }
+      return p ? ipcRenderer.invoke("model-files:list", p) : Promise.resolve({ ok: false, error: "No path for this file." });
+    },
+    read(file, names) {
+      let p = null; try { p = webUtils.getPathForFile(file) || null; } catch { p = null; }
+      return p ? ipcRenderer.invoke("model-files:read", p, Array.isArray(names) ? names.map(String) : []) : Promise.resolve({ ok: false, error: "No path for this file." });
+    },
+  },
+
   // AF-NEXT-006 — atomic project save/open, autosave snapshots, crash recovery and asset
   // manifest helpers. Every call resolves to { ok, ... } | { canceled } | { ok:false, error }.
   project: {

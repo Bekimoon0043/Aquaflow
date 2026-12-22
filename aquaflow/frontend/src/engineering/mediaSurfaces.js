@@ -71,6 +71,9 @@
  *                                full angles at which the brightness has fallen to half
  *   efficacyLmW                  luminous efficacy of the whole screen at full white (lm/W)
  *   content                      what it shows (below); cues: [{ atS, ...content fields }]
+ *   attachedTo                   optional: the site model the screen sits on and goes with
+ *                                ({ nodeId, local, at }, engineering/attachment.js). The numbers above are
+ *                                always the screen's true world pose; a reader may ignore attachedTo.
  *
  * content: {
  *   source: "pattern" | "color" | "media"
@@ -255,6 +258,8 @@ export function normalizeScreen(raw) {
     const ts = s.outline.map((p) => p.t), ss = s.outline.map((p) => p.s);
     s.heightM = Math.max(0.01, Math.max(...ts) - Math.min(...ts)); s.widthM = Math.max(0.01, Math.max(...ss) - Math.min(...ss));
   }
+  // The site model the screen sits on (engineering/attachment.js); kept as it is, never read here.
+  if (r.attachedTo && typeof r.attachedTo === "object" && r.attachedTo.nodeId !== undefined && r.attachedTo.nodeId !== null) s.attachedTo = r.attachedTo;
   return s;
 }
 

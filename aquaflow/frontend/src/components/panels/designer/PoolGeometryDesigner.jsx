@@ -331,7 +331,8 @@ export default function PoolGeometryDesigner() {
   const historyApi = useDraftingHistory({
     snapshot: engineeringSnapshot,
     apply: applyHistoryPatch,
-    getExternal: () => ({ siteModels: useEngineeringStore.getState().siteModels || [] }),
+    // Site models and the LED screens on them are edited in the 3D view; an undo of such a step from here needs both.
+    getExternal: () => ({ siteModels: useEngineeringStore.getState().siteModels || [], mediaSurfaces: useEngineeringStore.getState().mediaSurfaces || [] }),
   });
   const handleUndo = historyApi.undo;
   const handleRedo = historyApi.redo;

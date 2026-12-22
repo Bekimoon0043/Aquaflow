@@ -4,6 +4,7 @@
 // photos and videos: ../../mediaLibrary.js.
 import { useEffect, useRef, useState } from "react";
 import { Num, Choice, Name } from "./WaterFlowPanel";
+import AttachRow from "./AttachRow";
 import { SCREEN_SHAPES, SCREEN_KINDS, LED_TYPES, PATTERNS, SCREEN_LIMITS as L, screensOf } from "../../../../engineering/mediaSurfaces";
 import { MEDIA_ACCEPT } from "../../mediaLibrary";
 
@@ -140,6 +141,7 @@ function ScreenSettings({ tool, s, media }) {
   return (
     <div style={card} data-testid="screen-settings">
       <Name value={s.name} onChange={(name) => set({ name })} />
+      <AttachRow tool={tool} id={s.id} testId="screen" what="screen" />
       <Choice label="Power" value={s.on ? "on" : "off"} options={[{ value: "on", label: "On" }, { value: "off", label: "Off" }]} onChange={(v) => set({ on: v === "on" })} />
       <div style={{ marginTop: 8, color: C.dim, lineHeight: 1.5 }} data-testid="screen-readout">
         {fmt(n.pixelsWide)} × {fmt(n.pixelsHigh)} px ({fmt(n.pixels)}) · {n.faceLengthM} × {n.heightM} m = {n.areaM2} m²{n.bars ? ` · ${n.bars} bars` : ""}<br />

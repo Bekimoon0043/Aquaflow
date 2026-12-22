@@ -60,6 +60,8 @@ import LightPanel from "./editor/ui/LightPanel";
 import { ScreenTool } from "./editor/screenTool";
 import ScreenPanel from "./editor/ui/ScreenPanel";
 import { screensOf } from "../../engineering/mediaSurfaces";
+// Lights and screens that sit on a site model go where it goes (editor/attachments.js).
+import { Attachments } from "./editor/attachments";
 import { rememberProjectMedia } from "./mediaLibrary";
 import { flowsOf } from "../../engineering/waterFlow";
 import { fallsOf } from "../../engineering/waterFalls";
@@ -571,6 +573,10 @@ if (sitePreview.active && sitePreview.plan) {
       renderer: scene.renderer, canvas: canvasRef.current, graph, history: sharedSceneHistory,
     });
     editor.setPlanFrame(createPlanFrame(useEngineeringStore));
+    // Lights and LED screens put on a building move, turn, go and are copied with it.
+    const attachments = new Attachments({ graph, store: useEngineeringStore,
+      onLiveScreens: (list) => { try { scene.setScreens?.(screensOf(list)); } catch (e) { console.warn("[PreviewPanel] screens", e); } } });
+    editor.attachments = attachments;
     scene.attachEditor(editor);
     editor.attachViewportSource(scene);
     editor.syncProxies();
@@ -598,10 +604,14 @@ if (sitePreview.active && sitePreview.plan) {
       publishTimer = null;
       const store = useEngineeringStore.getState();
       const center = poolCenter(store.geometry, store.params, store.poolType);
-      const before = { fixtures: store.fixtures || [], siteModels: store.siteModels || [] };
+      // Screens that followed, went or were copied with a model are saved and undone with it.
+      const screens = attachments.takeScreens();
+      const quiet = attachments.takeSilent();
+      const before = { fixtures: store.fixtures || [], siteModels: store.siteModels || [], ...(screens ? { mediaSurfaces: screens.before } : {}) };
       const after = {
         fixtures: graphToEngineeringFixtures(graph, store.fixtures, { center }),
         siteModels: graphToSiteModels(graph),
+        ...(screens ? { mediaSurfaces: screens.after } : {}),
       };
       publishingToEngineering = true;
       try {
@@ -609,8 +619,9 @@ if (sitePreview.active && sitePreview.plan) {
       } finally {
         publishingToEngineering = false;
       }
-      // One gizmo drag / duplicate / typed edit = one shared transaction (coalesced).
-      sharedSceneHistory.recordPublish(before, after);
+      // One gizmo drag / duplicate / typed edit = one shared transaction (coalesced). A light put back
+      // on its model after a project was opened or the pool's centre moved is no step of the user's.
+      if (!quiet) sharedSceneHistory.recordPublish(before, after);
       setEngineeringSaveState("Synced");
     };
     const offModels = graph.subscribe((reason) => {
@@ -654,6 +665,10 @@ if (sitePreview.active && sitePreview.plan) {
       scene.syncModelGraph(graph);
       setEngineeringSaveState("Synced from Engineering");
     });
+
+    // A project saved by an older Studio may have moved a building without its lights and screens.
+    attachments.sync("start");
+    if (graph.count() > 0) scene.setEngineeringLights?.(graphToLights(graph));
 
     // AF-CAD-011: the locked CAD underlay on the 3D ground plane, in the same frame
     // as the pool. The scene rebuilds it only when its items or the pool centre move.
@@ -751,6 +766,7 @@ if (sitePreview.active && sitePreview.plan) {
       screenToolRef.current?.dispose(); screenToolRef.current = null;
       scene.setScreenClock?.(null);
       clearTimeout(publishTimer);
+      attachments.dispose();
       editor.dispose();
       sharedSceneHistory.dispose();
       editorRef.current = null;

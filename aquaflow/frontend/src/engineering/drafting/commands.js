@@ -28,7 +28,7 @@ import { entityKey } from "./entities";
 export const HISTORY_LIMIT = 100;
 
 /** Document fields that hold keyed entity collections. */
-export const COLLECTION_KEYS = new Set(["fixtures", "manualPipes", "pipes", "siteSurfaces", "siteModels", "groups", "basins"]);
+export const COLLECTION_KEYS = new Set(["fixtures", "manualPipes", "pipes", "siteSurfaces", "siteModels", "groups", "basins", "mediaSurfaces"]);
 
 const json = (v) => (v === undefined ? null : JSON.parse(JSON.stringify(v)));
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
@@ -169,7 +169,7 @@ export const touchedKeys = (commands = []) => [...new Set(commands.map((c) => c.
 /** A short human label for a transaction ("Add 8 fixtures", "Move 2 fixtures", …). */
 export function describeCommands(commands = []) {
   if (!commands.length) return "No change";
-  const nouns = { fixtures: "fixture", manualPipes: "pipe", pipes: "pipe", siteSurfaces: "surface", siteModels: "model", groups: "group", basins: "basin" };
+  const nouns = { fixtures: "fixture", manualPipes: "pipe", pipes: "pipe", siteSurfaces: "surface", siteModels: "model", groups: "group", basins: "basin", mediaSurfaces: "screen" };
   const inserts = commands.filter((c) => c.op === "insert");
   const deletes = commands.filter((c) => c.op === "delete");
   const patches = commands.filter((c) => c.op === "patch");

@@ -31,6 +31,7 @@ import {
 import { buildSnapScene } from "../../../engineering/drafting/snap";
 import { DraftingSession } from "../../../engineering/drafting/session";
 import { clampDistance, dampTo, distanceLimits, wheelNotches, zoomStep } from "../camera/navMath";
+import { copyPairs } from "./attachments";
 
 const SELECT_COLOR = 0xffb020;
 const HOVER_COLOR = 0x66ccff;
@@ -90,6 +91,8 @@ export class SceneEditor {
     this.planFrame = null;
     this.drafting = null;
     this._osnap = null;
+    // Lights and screens that sit on a site model (attachments.js); the host sets it.
+    this.attachments = null;
 
     // Camera navigation state.
     this.focus = new THREE.Vector3(0, 1.2, 0);
@@ -530,7 +533,7 @@ export class SceneEditor {
     // movement, then carry on dragging those.
     if (this._pendingDuplicate) {
       this._pendingDuplicate = false;
-      const copies = ids.map(id => this.graph.duplicate(id)).filter(Boolean);
+      const copies = this._duplicate(ids);
       this.graph.select(copies.map(c => c.id));
       this.syncProxies();
       this._dragStart = this.graph.selected().map(id => ({
@@ -548,18 +551,24 @@ export class SceneEditor {
       const dx = res.position.x - center.x;
       const dy = res.position.y - center.y;
       const dz = res.position.z - center.z;
-      for (const id of this.graph.selected()) {
-        const t = this.graph.get(id)?.transform?.position;
-        if (!t) continue;
-        this.graph.setTransform(id, { position: { x: t.x + dx, y: t.y + dy, z: t.z + dz } });
-      }
+      // One change of the graph for the whole selection: a building and a light on it that are moved
+      // together are then seen together (attachments.js), not one after the other.
+      this.graph.transaction(() => {
+        for (const id of this.graph.selected()) {
+          const t = this.graph.get(id)?.transform?.position;
+          if (!t) continue;
+          this.graph.setTransform(id, { position: { x: t.x + dx, y: t.y + dy, z: t.z + dz } });
+        }
+      }, "transform");
     } else if (res.type === "rotate") {
-      for (const s of starts) {
-        const base = s.rot || { x: 0, y: 0, z: 0 };
-        this.graph.setTransform(s.id, {
-          rotation: { ...base, [res.axis]: (base[res.axis] || 0) + res.deltaDeg },
-        });
-      }
+      this.graph.transaction(() => {
+        for (const s of starts) {
+          const base = s.rot || { x: 0, y: 0, z: 0 };
+          this.graph.setTransform(s.id, {
+            rotation: { ...base, [res.axis]: (base[res.axis] || 0) + res.deltaDeg },
+          });
+        }
+      }, "transform");
     }
     this.syncProxies();
     this._emit("transform-live");
@@ -702,19 +711,37 @@ export class SceneEditor {
     this.history.checkpoint("Duplicate objects");
     // Offset by one grid step so the copy is visibly separate rather than hidden
     // exactly behind the original.
-    const copies = ids.map(id => this.graph.duplicate(id, { x: GRID_SNAP_M * 3, z: GRID_SNAP_M * 3 }))
-      .filter(Boolean);
+    const copies = this._duplicate(ids, { x: GRID_SNAP_M * 3, z: GRID_SNAP_M * 3 });
     this.graph.select(copies.map(c => c.id));
     this.syncProxies();
     this._emit("structure");
     return copies;
   }
 
+  /** Copies of these nodes; the lights and screens on a copied model are copied onto its copy (attachments.js). */
+  _duplicate(ids, offset) {
+    return this.graph.transaction(() => {
+      const pairs = [], copies = [];
+      for (const id of ids) {
+        const copy = this.graph.duplicate(id, offset);
+        if (!copy) continue;
+        copies.push(copy);
+        pairs.push(...copyPairs(this.graph, id, copy.id));
+      }
+      this.attachments?.duplicateWith(pairs);
+      return copies;
+    }, "add");
+  }
+
   deleteSelection() {
     const ids = this.graph.selected().filter(id => !this.graph.isLocked(id));
     if (!ids.length) return 0;
     this.history.checkpoint("Delete objects");
-    for (const id of ids) this.graph.remove(id);
+    this.graph.transaction(() => {
+      // A building takes the lights and screens on it along, in this same undo step.
+      this.attachments?.removeWith(ids);
+      for (const id of ids) this.graph.remove(id);
+    }, "remove");
     this.graph.clearSelection();
     this.syncProxies();
     this._emit("structure");
@@ -951,10 +978,45 @@ export class SceneEditor {
         if (n.dot(this.raycaster.ray.direction) > 0) n.negate();
         normal = { x: n.x, y: n.y, z: n.z };
       }
-      return { x: h.point.x, y: h.point.y, z: h.point.z, onSurface: true, normal, view };
+      // nodeId: the site model that was hit, so what is put there can go with it (attachments.js).
+      return { x: h.point.x, y: h.point.y, z: h.point.z, onSurface: true, normal, view, nodeId: this._modelIdOf(h.object) };
     }
     const g = this.groundPoint(0);
-    return g ? { x: g.x, y: 0, z: g.z, onSurface: false, normal: { x: 0, y: 1, z: 0 }, view } : null;
+    return g ? { x: g.x, y: 0, z: g.z, onSurface: false, normal: { x: 0, y: 1, z: 0 }, view, nodeId: null } : null;
+  }
+
+  /** Id of the site model a drawn object belongs to, or null. */
+  _modelIdOf(object) {
+    let o = object;
+    while (o && !o.userData?.nodeId) o = o.parent;
+    const node = o ? this.graph.get(o.userData.nodeId) : null;
+    return node?.type === NODE_TYPES.MODEL ? node.id : null;
+  }
+
+  /**
+   * The site model nearest to a world point, looking along `prefer` first (unit directions, the first
+   * that meets a model wins), then level along both axes, up and down: { nodeId, distance } or null.
+   */
+  nearestModel(point, { rangeM = 6, prefer = [] } = {}) {
+    const roots = this._viewportSource?.flowSurfaces?.() || [];
+    if (!roots.length || !point) return null;
+    const T = this.T, ray = new T.Raycaster(), from = new T.Vector3(point.x, point.y, point.z);
+    ray.far = rangeM;
+    const cast = (d) => {
+      ray.set(from, new T.Vector3(d.x, d.y, d.z).normalize());
+      for (const h of ray.intersectObjects(roots, true)) {
+        const nodeId = this._modelIdOf(h.object);
+        if (nodeId && this.graph.isVisible(nodeId)) return { nodeId, distance: h.distance };
+      }
+      return null;
+    };
+    for (const d of prefer) { const hit = d && cast(d); if (hit) return hit; }
+    let best = null;
+    for (const d of [{ x: 0, y: -1, z: 0 }, { x: 1, y: 0, z: 0 }, { x: -1, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }, { x: 0, y: 0, z: -1 }, { x: 0, y: 1, z: 0 }]) {
+      const hit = cast(d);
+      if (hit && (!best || hit.distance < best.distance)) best = hit;
+    }
+    return best;
   }
 
   /**

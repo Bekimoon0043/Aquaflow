@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
-import { BUILTIN_MODELS, ModelLayer, applyFlow, applyNightFill, defaultVenueModels, flowOf, validateGlb } from "../modelLibrary";
+import { BUILTIN_MODELS, ModelLayer, applyFlow, applyNightFill, defaultVenueModels, filesFromDrop, flowOf, validateGlb } from "../modelLibrary";
 import { venueLayout } from "../venueModels";
 
 function glb(json) {
@@ -90,5 +90,17 @@ describe("3D venue model library", () => {
     expect(map.offset.x).toBeCloseTo(-0.75, 6);
     layer.dispose();
     expect(layer.flows).toEqual([]);
+  });
+
+  it("opens dropped folders and keeps each file's place inside them", async () => {
+    const file = (name) => ({ name, size: 3, arrayBuffer: async () => new ArrayBuffer(3) });
+    const entry = (name) => ({ isFile: true, name, file: (ok) => ok(file(name)) });
+    const folder = (name, kids) => ({ isDirectory: true, name, createReader: () => { let sent = false; return { readEntries: (ok) => { ok(sent ? [] : kids); sent = true; } }; } });
+    const drop = { items: [{ webkitGetAsEntry: () => folder("Villa", [entry("Villa.fbx"), folder("textures", [entry("wall.png")])]) }, { webkitGetAsEntry: () => entry("loose.jpg") }], files: [] };
+    const out = await filesFromDrop(drop);
+    expect(out.map(f => f.name)).toEqual(["Villa/Villa.fbx", "Villa/textures/wall.png", "loose.jpg"]);
+    expect((await out[1].arrayBuffer()).byteLength).toBe(3);
+    // A browser that gives no folder entries: the plain file list is used.
+    expect(await filesFromDrop({ items: [{ webkitGetAsEntry: () => null }], files: [file("a.glb")] })).toHaveLength(1);
   });
 });

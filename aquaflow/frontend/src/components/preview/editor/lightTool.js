@@ -10,8 +10,10 @@
  * any other light; it sits in a group ("Lighting" unless named) that a show pattern is given to.
  * Its design numbers live in props.engineering:
  *   { lightKind, lumens, wattage, beamAngleDeg, beamHeightDeg?, beamSoftness, dimmer, colorTempK?,
- *     lengthM?, rollDeg?, aimDeg, aimAzimuthDeg, mountHeightM, placedOn: "object", support: "none" }
- * and its colour in props.color.
+ *     lengthM?, rollDeg?, aimDeg, aimAzimuthDeg, mountHeightM, placedOn: "object", support: "none",
+ *     attachedTo? }
+ * and its colour in props.color. A light clicked onto a site model (a building) remembers it in
+ * attachedTo and goes where the model goes (attachments.js, engineering/attachment.js).
  */
 import { NODE_TYPES } from "./sceneGraph";
 import { parsePhotometry, compactPhotometry, profileOf, validPhotometry } from "../../../engineering/photometry";
@@ -144,6 +146,9 @@ export class LightTool {
     const at = { x: round(p.x + lift.x), y: round(Math.max(LIGHT_LIMITS.height[0], p.y + lift.y)), z: round(p.z + lift.z) };
     const group = String(this.settings.group || "").trim() || LIGHT_GROUP;
     const count = (ed.graph?.get?.(group)?.childIds?.length || 0) + 1;
+    const aim = aimForKind(kind.key, n);
+    // Clicked on a site model: the light sits on it and goes with it.
+    const attachedTo = p.nodeId != null ? ed.attachments?.forLight({ ...at, ...aim, rollDeg: 0 }, p.nodeId) || null : null;
     const node = ed.placeNode({
       type: NODE_TYPES.LIGHT,
       name: `${kind.label} ${count} (${group})`,
@@ -161,7 +166,8 @@ export class LightTool {
           placedOn: "object", mountHeightM: Math.max(0, at.y),
           ...(kind.key === "pole" ? { support: "pole", poleBaseM: round(p.y) } : { support: "none" }),
           ...(kind.projector ? { throwRatio: kind.throwRatio, aspect: round(kind.aspect, 1000), projection: { mediaId: this.settings.mediaId || null } } : {}),
-          ...aimForKind(kind.key, n),
+          ...aim,
+          ...(attachedTo ? { attachedTo } : {}),
         },
       },
     }, { groupId: group, groupName: group });
@@ -350,6 +356,32 @@ export class LightTool {
     ed.graph.select([id]); ed.deleteSelection();
     if (this.selectedId === id) this.selectedId = null;
     this._emit();
+  }
+
+  // ── on a site model ──────────────────────────────────────────────────────
+  /** The site model a light sits on: { id, name }, or null when it is free. */
+  attachedTo(id) { return this.editor?.attachments?.lightModel(id) || null; }
+
+  _setAttachment(id, attachedTo) {
+    const ed = this.editor, node = ed?.graph?.get(id); if (!node) return;
+    const { attachedTo: _old, ...eng } = node.props?.engineering || {};
+    ed.setNodeProps(id, { engineering: attachedTo ? { ...eng, attachedTo } : eng }, "attach");
+    this._emit();
+  }
+
+  /** Take a light off its model: it stays where it is and no longer goes with the model. */
+  detach(id) { this._setAttachment(id, null); }
+
+  /** Put a free light on the site model nearest to it: { ok: true, name } or { ok: false, error }. */
+  attachNearest(id) {
+    const ed = this.editor, node = ed?.graph?.get(id), att = ed?.attachments;
+    if (!node || !att) return { ok: false, error: "This light cannot be put on a model here." };
+    const pose = att.lightPose(node);
+    const hit = ed.nearestModel?.(pose) || null;
+    const attachedTo = hit && att.forLight(pose, hit.nodeId);
+    if (!attachedTo) return { ok: false, error: "No model within 6 m of this light." };
+    this._setAttachment(id, attachedTo);
+    return { ok: true, name: this.attachedTo(id)?.name || "" };
   }
 
   /** The light shown in the panel: the one chosen here, else the one light selected in the view. */

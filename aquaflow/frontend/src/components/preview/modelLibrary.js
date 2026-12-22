@@ -2,6 +2,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { NODE_TYPES } from "./editor/sceneGraph";
 import { venueLayout } from "./venueModels";
 import { EQUIPMENT_ASSETS } from "./equipmentAssets";
+import { IMPORT_ACCEPT, MODEL_EXTENSIONS } from "../../project/modelImportText.js";
 
 const EQUIPMENT_MODELS = Object.values(EQUIPMENT_ASSETS).map(asset => ({
   id: asset.id, name: asset.name, category: asset.category, height: asset.height, url: asset.file,
@@ -88,26 +89,82 @@ export async function importGlb(file) {
   return { id, name: record.name, category: record.category };
 }
 
-/** File types the import button offers (kept here so the button does not load the converters). */
-export const IMPORT_ACCEPT = ".glb,.gltf,.fbx,.obj,.dae,.3ds,.stl,.ply,.3mf,.usdz,.zip,.mtl,.bin,.png,.jpg,.jpeg,.tga,.bmp,.webp,.gif";
+/** File types the import button offers (kept apart from the converters, so the button does not load them). */
+export { IMPORT_ACCEPT };
+
+/** glTF extensions a GLB may use and still be kept exactly as it is: material detail and texture placement. */
+const PLAIN_GLB = /^KHR_(materials_(?!pbrSpecularGlossiness)\w+|texture_transform)$/;
+/** A GLB the 3D view and the renderer read as it is. Packed meshes or pictures, old materials, lights: those go through the converter. */
+const plainGlb = (json) => [...(json.extensionsUsed || []), ...(json.extensionsRequired || [])].every((name) => PLAIN_GLB.test(name))
+  && !(json.cameras || []).length && (json.images || []).every((image) => !image.mimeType || /^image\/(png|jpeg)$/.test(image.mimeType));
 
 /**
- * Any common 3D file (FBX, OBJ + MTL, DAE, 3DS, STL, PLY, 3MF, USDZ, glTF, GLB) with its pictures,
- * or a .zip of them: converted to one GLB with the textures inside, then kept like an imported GLB.
+ * In the desktop program: the files next to the chosen model on disk (its folder and the usual
+ * textures / maps sub-folders), offered to the converter for pictures that were not picked.
+ */
+function nearbyFiles(list) {
+  const api = globalThis.aquaflow?.modelFiles;
+  if (!api?.list || !api?.read) return null;
+  const model = list.map((item) => item.file || item).find((file) => typeof File !== "undefined" && file instanceof File && MODEL_EXTENSIONS.some((ext) => file.name.toLowerCase().endsWith(`.${ext}`)));
+  if (!model) return null;
+  return {
+    list: async () => { const answer = await api.list(model); return answer?.ok ? answer.files : []; },
+    read: async (names) => { const answer = await api.read(model, names); return answer?.ok ? answer.files : []; },
+  };
+}
+
+/** Files of a drop, with the folders that were dropped opened: [{ name: "Folder/textures/wall.png", size, arrayBuffer(), file }]. */
+export async function filesFromDrop(dataTransfer) {
+  const entries = [...(dataTransfer?.items || [])].map((item) => item.webkitGetAsEntry?.()).filter(Boolean);
+  if (!entries.length) return [...(dataTransfer?.files || [])];
+  const out = [];
+  const walk = async (entry, path) => {
+    if (entry.isFile) {
+      const file = await new Promise((resolve, reject) => entry.file(resolve, reject));
+      out.push(path ? { name: `${path}${file.name}`, size: file.size, arrayBuffer: () => file.arrayBuffer(), file } : file);
+    } else if (entry.isDirectory && out.length < 20000) {
+      const reader = entry.createReader();
+      for (;;) {
+        const batch = await new Promise((resolve, reject) => reader.readEntries(resolve, reject));
+        if (!batch.length) break;
+        for (const child of batch) await walk(child, `${path}${entry.name}/`);
+      }
+    }
+  };
+  for (const entry of entries) await walk(entry, "");
+  return out;
+}
+
+/**
+ * Any common 3D file (FBX, OBJ + MTL, DAE, KMZ, 3DS, 3DM, STL, PLY, 3MF, USDZ, glTF, GLB ...) with its
+ * pictures, a whole export folder, or a .zip of them: converted to one GLB with the textures inside,
+ * then kept like an imported GLB. A plain GLB is kept exactly as it is.
  */
 export async function importModelFiles(files, options) {
   const list = [...(files || [])];
-  if (list.length === 1 && list[0]?.name?.toLowerCase().endsWith(".glb")) {
-    try { return { ...(await importGlb(list[0])), report: { format: "glb", converted: false } }; }
+  const store = async (glb, name, report) => {
+    validateGlb(glb);
+    const id = `custom:${globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`}`;
+    await transaction("readwrite", store => store.put({ id, name, category: "Imported", blob: new Blob([glb], { type: "model/gltf-binary" }) }));
+    return { id, name, category: "Imported", report };
+  };
+  if (list.length === 1 && list[0]?.name?.toLowerCase().endsWith(".glb") && list[0].size <= MAX_BYTES) {
+    const buffer = await list[0].arrayBuffer();
+    let json = null;
+    try { json = validateGlb(buffer); }
     catch (error) { if (!/compressed|self-contained|embedded/i.test(error.message)) throw error; }   // a GLB with outside pictures or compression goes through the converter
+    if (json && plainGlb(json)) return store(buffer, list[0].name.replace(/\.glb$/i, ""), { format: "glb", converted: false, materials: (json.materials || []).length, textures: (json.images || []).length, missingTextures: [] });
   }
   const { convertModelFiles } = await import("../../project/modelImport.js");
-  const { glb, name, report } = await convertModelFiles(list, options);
+  const nearby = nearbyFiles(list);
+  let { glb, name, report } = await convertModelFiles(list, { nearby, ...options });
+  if (glb.byteLength > MAX_BYTES && !options?.maxTextureSize) {
+    // Too large with full size pictures: once more with the pictures at half the limit.
+    ({ glb, name, report } = await convertModelFiles(list, { nearby, ...options, maxTextureSize: 2048 }));
+    report.notes = [...(report.notes || []), "The pictures were made smaller (2048 pixels at most) to keep the model under 60 MB."];
+  }
   if (glb.byteLength > MAX_BYTES) throw new Error(`${name} is ${(glb.byteLength / 1048576).toFixed(0)} MB with its pictures. AquaFlow keeps models up to 60 MB: make the pictures smaller or split the model.`);
-  validateGlb(glb);
-  const id = `custom:${globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`}`;
-  await transaction("readwrite", store => store.put({ id, name, category: "Imported", blob: new Blob([glb], { type: "model/gltf-binary" }) }));
-  return { id, name, category: "Imported", report: { ...report, converted: true } };
+  return store(glb, name, { ...report, converted: true });
 }
 
 export async function listImportedModels() {

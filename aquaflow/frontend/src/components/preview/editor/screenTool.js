@@ -8,11 +8,14 @@
 // Screens live in the project's media_surfaces (engineering/mediaSurfaces.js, world frame); the media they
 // show in media_library (mediaLibrary.js). This class turns clicks into screens and edits them. No React,
 // no three.js here.
+// A screen clicked onto a site model (a building) remembers it in attachedTo and goes where the model goes
+// (attachments.js, engineering/attachment.js).
 import {
   normalizeScreen, screensOf, newScreenId, withKind, screenKind, screenFrame, screenResolution, screenPower, normalizeContent,
   flatFromCorners, cornerFromClicks, foldingFromPoints, curvedFromPoints, cylinderFromClicks, polygonFromPoints,
   SCREEN_SHAPES, SCREEN_DEFAULTS, CONTENT_DEFAULTS, SCREEN_LIMITS,
 } from "../../../engineering/mediaSurfaces";
+import { shiftFace } from "../../../engineering/attachment";
 import { mediaLibrary } from "../mediaLibrary";
 
 const round = (v, k = 1000) => Math.round(v * k) / k;
@@ -86,11 +89,11 @@ export class ScreenTool {
     this._draft(); this._emit();
   }
 
-  /** A click on the scene: {x, y, z, normal, view} in the world frame. */
+  /** A click on the scene: {x, y, z, normal, view, nodeId: the site model hit} in the world frame. */
   point(p, { double = false } = {}) {
     const d = this.drawing; if (!d || !p) return;
     const last = d.points.at(-1), same = last && Math.hypot(p.x - last.x, p.y - last.y, p.z - last.z) < SAME_POINT;
-    if (!same) d.points.push({ x: p.x, y: p.y, z: p.z, normal: p.normal || null, view: p.view || null });
+    if (!same) d.points.push({ x: p.x, y: p.y, z: p.z, normal: p.normal || null, view: p.view || null, nodeId: p.nodeId ?? null });
     const need = CLICKS[d.shape];
     if ((need && d.points.length >= need) || (double && this.canFinish())) { this.finish(); return; }
     this._draft(); this._emit();
@@ -143,6 +146,10 @@ export class ScreenTool {
       this._emit(); return null;
     }
     const s = this._newScreen(d.shape, made);
+    // Clicked on a site model: the screen sits on it and goes with it (the model most of the clicks hit).
+    const nodeId = modelOfPoints(d.points);
+    const attachedTo = nodeId != null ? this.editor?.attachments?.forScreen(s, nodeId) || null : null;
+    if (attachedTo) s.attachedTo = attachedTo;
     this._write([...this.screens(), s]);
     this.select(s.id);
     return s;
@@ -166,19 +173,7 @@ export class ScreenTool {
   }
 
   /** Move the face along its front by d (m), keeping it the same distance from what it is mounted on. */
-  _shiftFace(s, d) {
-    if (!d) return s;
-    const f = screenFrame(s), out = { ...s };
-    let k = d;
-    if (s.shape === "corner") k = d / Math.max(0.2, Math.cos((Math.abs(s.cornerDeg) * Math.PI) / 360));
-    if (s.shape === "cylinder") out.radiusM = Math.max(0.1, s.radiusM + d);
-    if (s.shape === "curved" && Math.abs(s.curveDeg) > 0.01) {
-      const th = (Math.abs(s.curveDeg) * Math.PI) / 180, R = s.widthM / th, Rn = Math.max(0.1, R + Math.sign(s.curveDeg) * d);
-      out.widthM = round(Rn * th);
-    }
-    out.origin = { x: round(s.origin.x + f.N.x * k), y: round(s.origin.y + f.N.y * k), z: round(s.origin.z + f.N.z * k) };
-    return out;
-  }
+  _shiftFace(s, d) { return shiftFace(s, d, 1000); }
 
   /**
    * Change a screen: any field of the data model (mediaSurfaces.js), plus
@@ -225,6 +220,26 @@ export class ScreenTool {
   remove(id) {
     this._write(this.screens().filter((s) => s.id !== id));
     if (this.selectedId === id) this.select(null); else this._emit();
+  }
+
+  // ── on a site model ──────────────────────────────────────────────────────
+  /** The site model a screen sits on: { id, name }, or null when it is free. */
+  attachedTo(id) { const s = this.get(id); return (s && this.editor?.attachments?.screenModel(s)) || null; }
+
+  /** Take a screen off its model: it stays where it is and no longer goes with the model. */
+  detach(id) { return this.update(id, { attachedTo: null }); }
+
+  /** Put a free screen on the site model behind it: { ok: true, name } or { ok: false, error }. */
+  attachNearest(id) {
+    const s = this.get(id), ed = this.editor, att = ed?.attachments;
+    if (!s || !att) return { ok: false, error: "This screen cannot be put on a model here." };
+    const f = screenFrame(s), up = s.heightM / 2;
+    const middle = { x: s.origin.x + f.T.x * up, y: s.origin.y + f.T.y * up, z: s.origin.z + f.T.z * up };
+    const hit = ed.nearestModel?.(middle, { prefer: [{ x: -f.N.x, y: -f.N.y, z: -f.N.z }] }) || null;
+    const attachedTo = hit && att.forScreen(s, hit.nodeId);
+    if (!attachedTo) return { ok: false, error: "No model within 6 m behind this screen." };
+    this.update(id, { attachedTo });
+    return { ok: true, name: this.attachedTo(id)?.name || "" };
   }
 
   duplicate(id) {
@@ -310,6 +325,15 @@ export class ScreenTool {
     if (this.playing) this.media.setMediaPreview?.(false);
     this._listeners.clear(); this.editor = null; this.layer = null; this.marks = null;
   }
+}
+
+/** The site model most of the clicked points hit (the first one on a tie), or null. */
+function modelOfPoints(points) {
+  const count = new Map();
+  for (const p of points || []) if (p?.nodeId != null) count.set(p.nodeId, (count.get(p.nodeId) || 0) + 1);
+  let best = null;
+  for (const [id, n] of count) if (!best || n > best.n) best = { id, n };
+  return best ? best.id : null;
 }
 
 export { SCREEN_LIMITS };

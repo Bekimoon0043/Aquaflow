@@ -16,7 +16,8 @@ import { NODE_TYPES } from "../sceneGraph";
 import { FIXTURE_PALETTE, changeNozzleKind, paletteSpec } from "../fixtureBridge";
 import { TOOLS, SHORTCUTS } from "../editorSnapping";
 import JetAimSection from "../../../panels/designer/JetAimSection";
-import { BUILTIN_MODELS, IMPORT_ACCEPT, importModelFiles, listImportedModels } from "../../modelLibrary";
+import { BUILTIN_MODELS, IMPORT_ACCEPT, filesFromDrop, importModelFiles, listImportedModels } from "../../modelLibrary";
+import { importMessage as describeImport } from "../../../../project/modelImportText.js";
 
 const MONO = "monospace";
 const C = {
@@ -118,6 +119,8 @@ export function LibraryPalette({ editor, compact = false }) {
   const [importMessage, setImportMessage] = useState("");
   const [category, setCategory] = useState("Nozzles");
   const fileRef = useRef(null);
+  const folderRef = useRef(null);
+  const [dropping, setDropping] = useState(false);
 
   useEffect(() => { listImportedModels().then(setImported).catch(error => setImportMessage(error.message)); }, []);
 
@@ -137,18 +140,29 @@ export function LibraryPalette({ editor, compact = false }) {
   }, {});
   const models = [...BUILTIN_MODELS, ...imported];
   const categories = ["Nozzles", "Lighting", "Hydraulics", "People", "Landscaping", "Buildings", "Imported"];
-  const addFile = async (event) => {
-    const files = [...(event.target.files || [])];
-    event.target.value = "";
+  // One model with its pictures: picked files, a whole export folder, a .zip, or a drop of any of these.
+  const importFiles = async (files) => {
     if (!files.length) return;
     setImportMessage("Reading the model…");
     try {
       const asset = await importModelFiles(files);
       setImported(list => [...list, asset]);
-      const r = asset.report || {}, size = r.size ? ` ${r.size.x} × ${r.size.z} m, ${r.size.y} m high` : "";
-      const lost = r.missingTextures?.length ? ` Missing pictures: ${r.missingTextures.slice(0, 4).join(", ")}${r.missingTextures.length > 4 ? "…" : ""}; select them together with the model.` : "";
-      setImportMessage(`${asset.name} is ready${r.converted ? ` (from .${r.format}, units ${r.unit}${r.unitFrom === "size" ? " by size" : ""}, ${r.textures} pictures)` : ""}.${size} Drag it into the 3D view.${lost}`);
+      setCategory("Imported");
+      setImportMessage(describeImport(asset));
     } catch (error) { setImportMessage(error?.message || "Could not import model."); }
+  };
+  const addFile = (event) => {
+    const files = [...(event.target.files || [])];
+    event.target.value = "";
+    return importFiles(files);
+  };
+  const hasFiles = (event) => [...(event.dataTransfer?.types || [])].includes("Files");
+  const onDropFiles = async (event) => {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    setDropping(false);
+    try { await importFiles(await filesFromDrop(event.dataTransfer)); }
+    catch (error) { setImportMessage(error?.message || "Could not read the dropped files."); }
   };
 
   return (
@@ -206,11 +220,25 @@ export function LibraryPalette({ editor, compact = false }) {
             </div>
           </div>;
         })}
-        <input ref={fileRef} type="file" multiple accept={IMPORT_ACCEPT} onChange={addFile} style={{ display: "none" }} />
-        <button onClick={() => fileRef.current?.click()} style={btn(false)} title="FBX, OBJ + MTL, DAE, 3DS, STL, PLY, 3MF, USDZ, glTF or GLB. Select the model together with its texture pictures, or one .zip.">
-          Import 3D model…
-        </button>
-        {importMessage && <div role="status" style={{ color: C.text, fontSize: 9, marginTop: 5 }}>{importMessage}</div>}
+        <div data-testid="import-drop"
+          onDragOver={event => { if (hasFiles(event)) { event.preventDefault(); event.dataTransfer.dropEffect = "copy"; setDropping(true); } }}
+          onDragLeave={() => setDropping(false)} onDrop={onDropFiles}
+          style={{ border: `1px dashed ${dropping ? C.text : C.line}`, borderRadius: 3, padding: 5 }}>
+          <input ref={fileRef} data-testid="import-files-input" type="file" multiple accept={IMPORT_ACCEPT} onChange={addFile} style={{ display: "none" }} />
+          <input ref={folderRef} data-testid="import-folder-input" type="file" multiple webkitdirectory="" directory="" onChange={addFile} style={{ display: "none" }} />
+          <div style={{ display: "flex", gap: 3, flexWrap: "wrap" }}>
+            <button data-testid="import-files" onClick={() => fileRef.current?.click()} style={btn(false)} title="FBX, OBJ + MTL, DAE, KMZ, 3DS, Rhino 3DM, STL, PLY, 3MF, USDZ, glTF or GLB. Select the model together with its texture pictures, or one .zip.">
+              Import 3D model…
+            </button>
+            <button data-testid="import-folder" onClick={() => folderRef.current?.click()} style={btn(false)} title="Pick the folder that holds the model and its pictures. Pictures in sub-folders such as textures or maps are found too.">
+              Import a folder…
+            </button>
+          </div>
+          <div style={{ color: C.dim, fontSize: 9, fontFamily: MONO, marginTop: 4 }}>
+            Or drop a model, its folder or a .zip here.
+          </div>
+        </div>
+        {importMessage && <div role="status" data-testid="import-message" style={{ color: C.text, fontSize: 9, marginTop: 5 }}>{importMessage}</div>}
       </div>}
     </div>
   );

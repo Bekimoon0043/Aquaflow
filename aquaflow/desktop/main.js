@@ -22,6 +22,7 @@ const { registerCadIpc, MAX_CAD_BYTES } = require("./cad-native");
 const { registerProjectIpc, acquireSessionLock, releaseSessionLock } = require("./project-files");
 const { createOpenQueue, openPathFromArgv, isDrawingPath, readDrawing, READY_CHANNEL, OPEN_CHANNEL, DRAWING_CHANNEL } = require("./open-queue");
 const { registerRenderExportIpc, consumeVideoDestination } = require("./render-export");
+const { registerModelFilesIpc } = require("./model-files");
 // Durable main-process log + crash records (Help → Open Logs Folder) and the startup
 // page-file / commit check shown as a banner in the UI.
 const crashLog = require("./crash-log");
@@ -456,6 +457,7 @@ async function boot() {
   catch (e) { sessionInfo = { uncleanExit: false, previous: null, error: e.message }; dbg(`session lock failed: ${e && e.message}`); }
   registerProjectIpc({ ipcMain, dialog, getMainWindow, userDataDir: app.getPath("userData"), sessionInfo });
   registerRenderExportIpc({ ipcMain, dialog, getMainWindow });   // AF-3D-VID-002 PNG sequence
+  registerModelFilesIpc({ ipcMain, getMainWindow });             // model import: pictures next to a picked model (read-only)
   installDownloadHandler();
   // AF-PKG-006 — capture a .aquashow passed on the initial launch command line.
   handleOpenShow(openPathFromArgv(process.argv.slice(1)));

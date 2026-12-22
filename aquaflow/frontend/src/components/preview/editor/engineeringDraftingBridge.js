@@ -17,9 +17,12 @@ import { SharedSceneHistory } from "./sharedSceneHistory";
 const centerOf = (s) => poolCenter(s.geometry, s.params, s.poolType);
 const storePipes = (s) => (Array.isArray(s.manualPipes) && s.manualPipes.length ? s.manualPipes : (s.pipes || []));
 
-/** The engineering document fields the 3D editor reads/writes. */
+/**
+ * The engineering document fields the 3D editor reads/writes. mediaSurfaces: the LED screens on a
+ * site model move, go and come back with it in the same undo step (attachments.js).
+ */
 export function storeDocument(s) {
-  return { fixtures: s.fixtures || [], siteModels: s.siteModels || [], manualPipes: storePipes(s), groups: s.groups || [] };
+  return { fixtures: s.fixtures || [], siteModels: s.siteModels || [], manualPipes: storePipes(s), groups: s.groups || [], mediaSurfaces: s.mediaSurfaces || [] };
 }
 
 export function createPlanFrame(store, { history = sharedDraftingHistory } = {}) {

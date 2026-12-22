@@ -219,10 +219,26 @@ width. With a `fixtureId` the feature follows that fixture's level in the show; 
 
 ## 3D models from other programs
 
-The Studio's **Import 3D model…** (site models) takes GLB/glTF, FBX, OBJ + MTL, DAE, 3DS, STL, PLY, 3MF, USDZ,
-or a ZIP with the model and its pictures; pictures can also be picked with the model. Units come from the
-file (FBX, DAE, glTF) or are guessed from the size; Z-up formats are turned upright. Materials become
-physically based ones and the model is stored as one GLB with its pictures inside (largest side 2048 px).
+The Studio's **Import 3D model…** and **Import a folder…** (site models, also by dropping files or a folder on
+the library) take GLB/glTF (also packed with Draco, meshopt or KTX2), FBX (with embedded pictures), OBJ + MTL
+(also the PBR lines `Pr`, `Pm`, `Ke`, `norm`, `map_Pr`, `map_Pm`), DAE, 3DS, 3DM (Rhino), KMZ, WRL, LWO, AMF,
+STL, PLY, 3MF, USDZ, or a ZIP with the model and its pictures. Program files that cannot be read (SketchUp,
+3ds Max, Blender, Revit, Cinema 4D and others) get a message that names the export to use.
+
+- **Materials**: colour, picture, normal or bump, roughness, metal, occlusion, glow, cut-outs (leaves) and glass
+  come along as far as the file carries them. A material that names only a colour picture gets its roughness,
+  metal, normal and occlusion pictures when they lie beside it under the usual names (`_roughness`, `_metallic`,
+  `_normal`, `_ao`, `ARM`/`ORM`, and the like).
+- **Pictures**: PNG, JPEG, WebP, BMP, GIF, TGA, TIFF, DDS (DXT1/3/5), EXR, HDR and KTX2; largest side 4096 px
+  (2048 when the model would pass 60 MB). Pictures that were not picked with the model are looked for in its
+  folder, its sub-folders and a `textures` folder beside it (desktop program), also under another extension,
+  another case or an absolute path from another PC. A picture that is truly missing is named in the message.
+- Units come from the file (FBX, DAE, glTF, 3DM) or are guessed from the size; Z-up formats are turned upright.
+  Lights, cameras and hidden parts of the file are left out. The model is stored as one GLB with its pictures
+  inside, which is what this engine reads.
+- Not carried: animations, glass from a Blender FBX (that file has no transmission; export GLB instead),
+  roughness and metal pictures embedded in an FBX, IFC and DXF.
+
 `frontend/scripts/import-model.mjs` does the same without a window.
 
 ## Build and test
