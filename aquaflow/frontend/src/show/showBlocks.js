@@ -6,9 +6,9 @@
 //   recorded  imported/recorded clips grouped by patternBlockId (move or delete only)
 import { newRecipe, uid } from './showModel';
 import { defaultField, fieldKind } from './patterns/wavePatterns';
-import { builderGroups, isJetItem, isLightItem, isWaterItem } from './patterns/patternPresets';
+import { PATTERN_PRESETS, buildPatternUnit, builderGroups, builderStateFromUnit, isJetItem, isLightItem, isWaterItem, patternUnit, snapCycles } from './patterns/patternPresets';
 import { motionAxesOf } from './patterns/motionPatterns';
-import { BEAT_PRESET, resizeBeatUnit } from '../music/beatPattern';
+import { BEAT_PRESET, cleanEase, resizeBeatUnit, setBeatEase } from '../music/beatPattern';
 
 const r3 = v => Math.round(v * 1000) / 1000;
 const MAX_END = 600;
@@ -188,9 +188,19 @@ export function updateFieldUnit(studio, block, patch) {
   }) };
 }
 
-/** Edit a static or keyed-curve pattern, including its destination group and envelope. */
+/**
+ * Edit a static or keyed-curve pattern, including its destination group and envelope.
+ * `patch.ease` = { in, out, floor } (seconds, seconds, 0..1 — any of them) fades every keyed curve
+ * of the block in and out at its ends. Builder patterns keep it in their options and beat patterns
+ * in their spec, so a rebuild in the builder or the Beat pad keeps the fade.
+ */
 export function updateRecipeBlock(studio, block, patch) {
   const selected = ids(block.recipeIds);
+  if (patch.ease && block.water?.pattern?.preset === BEAT_PRESET) {
+    const { ease, ...rest } = patch;
+    const faded = setBeatEase(studio, block.recipeIds[0], ease);
+    return Object.keys(rest).length ? updateRecipeBlock(faded, block, rest) : faded;
+  }
   return { ...studio, recipes: studio.recipes.map(recipe => {
     if (!selected.has(recipe.id)) return recipe;
     const next = { ...recipe };
@@ -198,8 +208,97 @@ export function updateRecipeBlock(studio, block, patch) {
     for (const key of ['intensity', 'cycles', 'spread']) if (Number.isFinite(patch[key])) next[key] = patch[key];
     if (patch.jump !== undefined) next.jump = !!patch.jump;
     if (Array.isArray(patch.envelope)) next.envelope = patch.envelope.map(p => ({ time: Number(p.time), value: Number(p.value) }));
+    if (patch.ease && recipe.effect === 'curve') {
+      const ease = cleanEase({ ...(recipe.ease || {}), ...patch.ease }, recipe.duration);
+      if (ease) next.ease = ease; else delete next.ease;
+      if (recipe.pattern?.options) {
+        const { ease: old, ...options } = recipe.pattern.options; // eslint-disable-line no-unused-vars
+        next.pattern = { ...recipe.pattern, options: ease ? { ...options, ease } : options };
+      }
+    }
     return next;
   }) };
+}
+
+/** The fade of a block's keyed curves as the inspector shows it ({ in, out, floor }), or null when it has none to fade. */
+export function blockEase(studio, block) {
+  const selected = ids(block?.recipeIds || []);
+  const curves = studio.recipes.filter(r => selected.has(r.id) && r.effect === 'curve');
+  if (!curves.length) return null;
+  const head = curves.find(r => r.pattern?.beat);
+  const ease = head ? head.pattern.beat.spec?.ease : curves.find(r => r.ease)?.ease;
+  // A fade is at most as long as the block (a beat pattern is cut into pieces, and fades over them as one).
+  const longest = head ? block.duration : Math.min(...curves.map(r => r.duration));
+  return { in: Number(ease?.in) || 0, out: Number(ease?.out) || 0, floor: Number.isFinite(Number(ease?.floor)) ? Number(ease.floor) : 0.45, longest };
+}
+
+// ── Pattern builder blocks: change their numbers without opening the builder ──
+/** What makes two builds of a recipe the same movement (names, colours, fades and tags are not part of it). */
+const buildSignature = r => JSON.stringify([r.effect, r.groupId, r.cycles, r.spread, r.intensity, r.order, r.effect === 'sparkle' ? r.seed : 0, r.envelope || null, r.frozenIds || null]);
+/** Laps of a fading "breathing" pattern: they are drawn into one long cycle (32 points a lap). */
+const drawnLaps = recipe => Math.max(1, Math.min(32, Math.round(((recipe.envelope?.length || 33) - 1) / 32)));
+
+function rebuildBuilderUnit(studio, info, patch, items) {
+  const { lights: lightPatch = {}, ...optionPatch } = patch || {};
+  const options = { ...info.options, ...optionPatch };
+  options.maxLevel = Math.min(100, Math.max(0, Number(options.maxLevel) || 0));
+  if (optionPatch.minLevel !== undefined || optionPatch.maxLevel !== undefined) options.minLevel = Math.min(Math.max(0, Number(options.minLevel) || 0), options.maxLevel);
+  if (optionPatch.fade !== undefined && !['in', 'out'].includes(optionPatch.fade)) delete options.fade;
+  const lights = info.lightGroup ? { group: info.lightGroup, color: lightPatch.color ?? info.lights.color, level: lightPatch.level ?? info.lights.level } : null;
+  const source = info.source;
+  const built = buildPatternUnit(studio, { preset: info.preset, options, group: info.group, items, lights,
+    unitId: info.unit.id, replaceIds: info.unit.recipeIds, jump: info.unit.recipes.some(r => r.jump),
+    name: info.preset === 'mirror' ? source.name.replace(/ · (left|right|front|back)$/, '') : source.name });
+  // What the builder does not make stays: names, mute and lock, fades, hardware following and the tags of a generated show.
+  const old = new Map(info.unit.recipes.map(r => [r.id, r])), mine = new Set(built.recipeIds);
+  const keep = recipe => {
+    const was = old.get(recipe.id);
+    if (!was) return recipe;
+    const extra = Object.fromEntries(Object.entries(was).filter(([key]) => !(key in recipe) && !['envelope', 'frozenIds'].includes(key)));
+    const tags = Object.fromEntries(Object.entries(was.pattern || {}).filter(([key]) => !(key in recipe.pattern)));
+    return { ...extra, ...recipe, name: was.name, muted: was.muted, locked: was.locked, pattern: { ...tags, ...recipe.pattern } };
+  };
+  return { ...built.studio, recipes: built.studio.recipes.map(r => (mine.has(r.id) ? keep(r) : r)) };
+}
+
+/**
+ * A Pattern builder block as its numbers stand now: { preset, options, lights, laps, synced, exact } or
+ * null when the block was not made by the builder (or its groups are gone). `options.lapSeconds` is
+ * the real lap time of the block as it plays (it may have been stretched on the timeline since).
+ * `exact` = rebuilding it gives the same movement: false when its curve was changed by hand, and
+ * then a rebuild would undo that change.
+ */
+export function builderUnitInfo(studio, block, items, groups = builderGroups(studio, items)) {
+  if (block?.type !== 'builder' || !block.recipeIds?.length) return null;
+  const unit = patternUnit(studio, block.recipeIds[0]);
+  const source = unit?.water[0] || unit?.recipes[0];
+  if (!unit?.id || !source?.pattern?.options || !PATTERN_PRESETS.some(p => p.id === source.pattern.preset)) return null;
+  const state = builderStateFromUnit(unit, groups);
+  const group = groups.find(g => g.id === state.groupId);
+  // Mirror plays on two half-groups: the builder needs the whole group they were cut from.
+  if (!group || (state.preset === 'mirror' && unit.water.some(r => r.groupId === group.id))) return null;
+  const lightGroup = unit.lights.length ? groups.find(g => g.id === state.lights.groupId) || null : null;
+  if (unit.lights.length && !lightGroup) return null;
+  const start = Math.min(...unit.recipes.map(r => r.start)), duration = source.duration;
+  const drawn = state.preset === 'breathing' && ['in', 'out'].includes(state.options.fade);
+  const laps = drawn ? drawnLaps(source) : Math.max(1, Math.round(Number(source.cycles) || 1));
+  const options = { ...state.options, start, duration, lapSeconds: r3(duration / laps) };
+  const info = { unit, source, preset: state.preset, options, group, lightGroup, lights: { ...state.lights, enabled: !!lightGroup },
+    laps: snapCycles(duration, options.lapSeconds).cycles, synced: !!options.sync };
+  const again = new Map(rebuildBuilderUnit(studio, info, {}, items).recipes.map(r => [r.id, r]));
+  info.exact = unit.recipes.every(r => again.has(r.id) && buildSignature(again.get(r.id)) === buildSignature(r));
+  return info;
+}
+
+/**
+ * Change the numbers of a Pattern builder block in place: the unit is rebuilt the way the builder's
+ * Update does it, and keeps its id, start, length, group and place in the list.
+ * `optionsPatch`: any of { lapSeconds, minLevel, maxLevel, crests, smoothness, order, axis, seed, fade, color,
+ * lights: { level, color } }. `groups`: the groups the builder offers (default: builderGroups).
+ */
+export function updateBuilderUnit(studio, block, optionsPatch, items, groups = builderGroups(studio, items)) {
+  const info = builderUnitInfo(studio, block, items, groups);
+  return info ? rebuildBuilderUnit(studio, info, optionsPatch, items) : studio;
 }
 
 /** Edit the coordinated water, motion and light layers of a moving-nozzle block. */

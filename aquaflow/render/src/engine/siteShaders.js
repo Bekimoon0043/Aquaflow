@@ -29,7 +29,7 @@ precision highp float; precision highp sampler2D;
 #define FLOW_GLOW 0.018
 #define FLOW_HEADROOM ${FLOW_HEADROOM.toFixed(3)}
 uniform vec3 uColor, uEmis, uCam, uFlowC, uLavaC; uniform float uRough, uMirror, uMH, uClip, uKind, uHasMap, uHasEm, uHasN, uNScale, uCut, uWet, uFlowSpeed, uTime, uLava, uPool;
-uniform sampler2D map, emap, nmap, tNoise, tFlowA, tFlowB; uniform vec4 uFlowBox;
+uniform sampler2D map, emap, nmap, tNoise, tFlowA, tFlowB, tFlowK; uniform vec4 uFlowBox;
 in vec3 vP, vN; in vec2 vT; in float vW; in vec3 vC;
 layout(location=0) out vec4 oP; layout(location=1) out vec4 oN; layout(location=2) out vec4 oA; layout(location=3) out vec4 oE;
 float nz(vec2 p){ return texture(tNoise,p).r; }
@@ -52,19 +52,20 @@ vec3 plates(vec2 p){
 // The flow map, seen from above over uFlowBox (x0, z0, width, depth; no width = no flows):
 //   tFlowA  distance run (m), across (m from the centreline), water amount 0..1, ceiling (m)
 //   tFlowB  flow direction x, z, 1 for a spread else 0, speed (m/s)
+//   tFlowK  white water and wave fronts of the flow there, each 0..2 stored as half (8 bit)
 // Returns the water amount at a point (before the ceiling). Only texels that carry water give their distance,
 // direction and speed, so nothing smears toward the dry texels at the banks; the amount itself fades into them.
-float flowAt(vec2 xz, out vec4 fa, out vec4 fb){
-  fa=vec4(0.0); fb=vec4(0.0); if(uFlowBox.z<=0.0) return 0.0;
+float flowAt(vec2 xz, out vec4 fa, out vec4 fb, out vec2 fk){
+  fa=vec4(0.0); fb=vec4(0.0); fk=vec2(1.0); if(uFlowBox.z<=0.0) return 0.0;
   vec2 sz=vec2(textureSize(tFlowA,0)), f=(xz-uFlowBox.xy)/uFlowBox.zw*sz-0.5;
   if(f.x<-0.5||f.y<-0.5||f.x>sz.x-0.5||f.y>sz.y-0.5) return 0.0;      // outside the map: dry
-  ivec2 b=ivec2(floor(f)), hi=ivec2(sz)-1; vec2 w=fract(f); float am=0.0, ws=0.0;
+  ivec2 b=ivec2(floor(f)), hi=ivec2(sz)-1; vec2 w=fract(f), ks=vec2(0.0); float am=0.0, ws=0.0;
   for(int k=0;k<4;k++){
     ivec2 o=ivec2(k&1,k>>1), q=clamp(b+o,ivec2(0),hi); float wk=(o.x==1?w.x:1.0-w.x)*(o.y==1?w.y:1.0-w.y); vec4 ta=texelFetch(tFlowA,q,0);
-    am+=wk*ta.z; if(ta.z>0.0){ fa+=wk*ta; fb+=wk*texelFetch(tFlowB,q,0); ws+=wk; }
+    am+=wk*ta.z; if(ta.z>0.0){ fa+=wk*ta; fb+=wk*texelFetch(tFlowB,q,0); ks+=wk*texelFetch(tFlowK,q,0).xy; ws+=wk; }
   }
   if(ws<=0.0) return 0.0;
-  fa/=ws; fb/=ws; return am;
+  fa/=ws; fb/=ws; fk=ks/ws*2.0; return am;
 }
 void main(){
   if(uMirror>0.5&&vP.y<uClip) discard;
@@ -72,10 +73,10 @@ void main(){
   if(dot(N,cam-vP)<0.0) N=-N;
   vec4 c=vec4(uColor*vC,1.0); float ro=uRough;
   // Wet from the model's own running water (props.waterFlow), else from a flow the designer drew over it.
-  float wet=uWet, drawn=0.0, glowW=0.0, dRun=0.0, dA=0.0, dT=0.0; vec4 fa=vec4(0.0), fb=vec4(0.0); vec2 dO=vec2(1.0,0.0), tuv=vT;
+  float wet=uWet, drawn=0.0, glowW=0.0, dRun=0.0, dA=0.0, dT=0.0; vec4 fa=vec4(0.0), fb=vec4(0.0); vec2 dO=vec2(1.0,0.0), tuv=vT, fk=vec2(1.0);
   vec2 gx=dFdx(vP.xz), gy=dFdy(vP.xz), tx=dFdx(vT), ty=dFdy(vT);   // screen steps of the ground and of its picture (taken outside any branch)
   if(wet<=0.0&&uKind<8.5&&uLava<0.5){
-    wet=flowAt(vP.xz,fa,fb);
+    wet=flowAt(vP.xz,fa,fb,fk);
     // What is above the ceiling is overhead, not wet. Steps and slopes carry the water up to the ceiling (the clicked level plus
     // headroom); a wall or a post standing in the water stays dry above the clicked level.
     float top=fa.w-(FLOW_HEADROOM-0.08)*smoothstep(0.45,0.8,1.0-abs(N.y));
@@ -157,7 +158,7 @@ void main(){
       } else {
         N=normalize(N+film*(rip*0.22+(swell-0.45)*gate*0.40)*vec3(o.x,0.0,o.y)+film*(st-0.5)*0.10*vec3(-o.y,0.0,o.x));
         c.rgb*=1.0-0.22*film*swell*gate;   // the thicker water behind a front is darker and glassier
-        lace=film*clamp(drawn>0.5?0.15*lace+0.70*lines+0.34*crest+0.80*foam:0.30*lace+0.62*crest+0.80*foam,0.0,1.0);
+        lace=film*clamp(drawn>0.5?0.15*lace+fk.x*(0.70*lines+0.80*foam)+fk.y*0.34*crest:0.30*lace+0.62*crest+0.80*foam,0.0,1.0);
       }
     } else {
       st=nz(vec2(h*0.9,run*0.22))*0.6+nz(vec2(h*2.7,run*0.55))*0.4;

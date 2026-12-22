@@ -49,7 +49,8 @@ group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over 
   other levels finds its reflections in the picture itself (screen-space).
 - **Rivers, falls, water walls** (`src/waterFeatures.js`): see *Water features* below. Running water
   carries its waves and foam with the current; falls are sheets thrown from the lip at the speed the flow
-  gives them, smooth at the lip and white with air lower down; they stir the water where they land.
+  gives them (or at their own `speed`: a spout, a fall thrown further), smooth at the lip and white with air
+  lower down; they stir the water where they land. A fall with `steps` is a cascade: one fall per step.
 - **Water over a model**: a site model with `props.waterFlow` (`amount` 0–1, `speed`, optional `materials`
   names, optional `fixtureId` that switches it) looks wet and carries running streaks. With
   `radial: { x, z }` the water runs outward from that point (a cone, a dome, a terraced mound) as a thin
@@ -76,7 +77,7 @@ group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over 
   `props.waterFeatures` is read when the project's own are missing. Design scripts should write both.
 - A model material with glTF `extras.aquaflowFilm` (a see-through running-water film made for the Studio's 3D
   view, see `frontend/scripts/afar_water_film.py`) is left out here: this engine draws that water itself.
-- The window title shows the version ("AquaFlow Render 1.2.0"), so the copy on another PC can be checked.
+- The window title shows the version ("AquaFlow Render 1.3.0"), so the copy on another PC can be checked.
 - A pool's `holes` are islands: fixtures there stand on the ground, not on the water level.
 - A fall under 20 L/s per metre is a thin veil and only lightly stirs the water where it lands.
 
@@ -87,9 +88,9 @@ group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over 
 | type | fields |
 | --- | --- |
 | `river` | `path: [{x, y, level, width, drop?}]` (a `drop` makes a step: a fall across the river), `depth`, `speed` (m/s), `flow` (L/s), `banks` (stone banks and bed when the site model has none), `fixtureId?` |
-| `fall` | `lip: [{x, y}]`, `level` (water at the lip), `drop`, `flow` (L/s per metre of lip), `side` (`left`/`right` of the lip's direction), `style` (`sheet`/`rain`), `fixtureId?` |
+| `fall` | `lip: [{x, y}]`, `level` (water at the lip), `drop`, `flow` (L/s per metre of lip), `side` (`left`/`right` of the lip's direction), `style` (`sheet`/`rain`), `speed?` (m/s off the lip; without it the speed follows from the flow), `steps?` and `stepRun?` (a cascade: this many steps of equal height, each `stepRun` m further out; without `stepRun`, just past where the water lands), `spout?` (a short lip across the direction the water shoots: the Studio's spout), `fixtureId?` |
 | `wall` | `top: [{x, y}]` (the line the film starts from), `level` (its height), `height`, `side`, `fixtureId?` |
-| `flow` | `shape` (`path`: a stream from the first point to the last, `spread`: a spring running outward from the first point), `path: [{x, y, level}]` (`level` = height of the surface clicked there), `width` (stream, m), `radius` (spring, m), `speed` (m/s), `amount` (0–1: thin film to full sheet) |
+| `flow` | `shape` (`path`: a stream from the first point to the last, `spread`: a spring running outward from the first point), `path: [{x, y, level}]` (`level` = height of the surface clicked there), `width` (stream, m), `radius` (spring, m), `speed` (m/s), `amount` (0–1: thin film to full sheet), `foam?` and `waves?` (white water and wave fronts, 0–2, 1 when absent) |
 
 Weir and curtain fixtures (`nozzle_cascade_weir`, `nozzle_cascade_curtain`) are drawn as falls over their
 width. With a `fixtureId` the feature follows that fixture's level in the show; without, it always runs.
@@ -132,8 +133,10 @@ water over its bowls, a water wall in the plaza, and a lake with fountains; 20 b
 - Shadows only come from what the camera sees.
 - Reflections show on water only, not on wet paving or glass. Water off the mirror plane reflects only
   what the camera itself sees (no jets in those reflections).
-- The Studio's own 3D preview does not draw rivers, falls and water walls yet, and has no tool to draw
-  them; they come from the project file (`water_features`). Flows (`type: "flow"`) are drawn in the Studio.
+- The Studio's water tool draws flows (`type: "flow"`) and falls (`type: "fall"`: waterfalls, cascades,
+  spouts) and shows them in its 3D views. Rivers and water walls come from the project file only
+  (`water_features`) and the Studio does not draw them. A fall's `foam` (the Studio's "White water") changes
+  the Studio's picture only.
 - A drawn flow wets what is there; it is not a body of water: no depth, no mirror image, no spray, and it
   does not follow a show fixture. Partly off the site model, only the part over the model shows (the stone
   bed is made only when nothing at all lies under the flow). On strongly patterned paving it is subtle.

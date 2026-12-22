@@ -46,6 +46,11 @@ describe("drawn water flows", () => {
 
   it("the flow map lies over the flows: water, direction and speed on a stream, dry beside it", () => {
     const s = build([stream, spring]), m = flowMapTextures(s.flows), [f, g] = s.flows;
+    // white water and wave fronts of each flow, as half in 8 bit (1 when the flow does not say)
+    expect(m.k.type).toBe(THREE.UnsignedByteType); expect(m.k.image.width).toBe(m.a.image.width);
+    const kAt = (x, z) => { const w = m.k.image.width, h = m.k.image.height, i = Math.floor(((x - m.box.x) / m.box.z) * w), j = Math.floor(((z - m.box.y) / m.box.w) * h); return Array.from(m.k.image.data.slice((j * w + i) * 4, (j * w + i) * 4 + 2)); };
+    expect(kAt(f.path[0].x + 1, f.path[0].z)).toEqual([128, 128]);
+    const m2 = flowMapTextures(build([{ ...stream, foam: 2, waves: 0 }]).flows); expect(Array.from(m2.k.image.data).some((v, i) => i % 4 === 0 && v === 255)).toBe(true); expect(Array.from(m2.k.image.data).every((v, i) => i % 4 !== 1 || v === 0)).toBe(true);
     for (const t of [m.a, m.b]) { expect(t.type).toBe(THREE.FloatType); expect(t.format).toBe(THREE.RGBAFormat); expect(t.magFilter).toBe(THREE.LinearFilter); expect(t.wrapS).toBe(THREE.ClampToEdgeWrapping); }
     // the box holds both flows
     expect(m.box.x).toBeLessThan(f.path[0].x); expect(m.box.x + m.box.z).toBeGreaterThan(g.path[0].x + g.radius);

@@ -20,6 +20,7 @@
 //   site_models[i].props.waterFlow = { amount: 0..1, speed?, fixtureId? }   water runs over that model
 //   Fixtures nozzle_cascade_weir / nozzle_cascade_curtain become falls the show switches.
 import * as THREE from "three";
+import { fallTiers } from "@af/engineering/waterFalls.js";
 
 const G = 9.81, num = (v, d = 0) => (Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v) : d);
 const RAD = Math.PI / 180;
@@ -47,7 +48,8 @@ export function buildWaterFeatures(features, { weirs = [], source = null } = {})
   const levelOf = (fid) => (fid && source ? (t) => source.level(fid, t) : () => 1);
   const addFall = (f, lip, level, drop, style, fid, sideSign) => {
     if (lip.length < 2 || !(drop > 0.05)) return;
-    const q = num(f.flow, 60) / 1000, { hc, v } = lipFlow(q), pts = resample(lip, 0.2);
+    // The water leaves the edge at the speed its flow gives it, or at the speed set for it (a spout, a fall thrown further).
+    const q = num(f.flow, 60) / 1000, { hc, v: own } = lipFlow(q), v = num(f.speed) > 0 ? num(f.speed) : own, pts = resample(lip, 0.2);
     const T = Math.sqrt((2 * drop) / G), reach = v * T;
     // A thin veil (under 20 L/s per metre) barely stirs the pool; above that it churns it fully.
     const thin = Math.min(1, 0.25 + (0.75 * q) / 0.02);
@@ -78,7 +80,11 @@ export function buildWaterFeatures(features, { weirs = [], source = null } = {})
       }
       flush();
       if (f.banks) banks.push(...riverBanks(path, f));
-    } else if (f.type === "fall") addFall(f, f.lip || [], num(f.level), num(f.drop, 1), f.style, f.fixtureId, f.side === "right" ? -1 : 1);
+    } else if (f.type === "fall") {
+      // A cascade (steps) is its single falls, each standing further out and lower.
+      const lip = (f.lip || []).map((p) => ({ x: p.x, z: p.z }));
+      for (const t of lip.length >= 2 ? fallTiers({ ...f, lip, level: num(f.level), drop: num(f.drop, 1) }) : []) addFall(t, t.lip, t.level, t.drop, f.style, f.fixtureId, f.side === "right" ? -1 : 1);
+    }
     else if (f.type === "wall") {
       const top = resample(f.top || [], 0.2); if (top.length < 2) continue;
       sheets.push({ id: f.id, kind: 1, style: 0, lip: top.map((p) => ({ x: p.x, z: p.z })), level: num(f.level, 3), drop: num(f.height, 3), v: 0.6, thick: 0.004, side: f.side === "right" ? -1 : 1, level01: levelOf(f.fixtureId) });

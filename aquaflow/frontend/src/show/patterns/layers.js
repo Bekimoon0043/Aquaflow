@@ -8,7 +8,7 @@ const MAX_DEPTH = 2; // a saved layered look can be a layer itself, once
 const num = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const percent = v => Math.round(Math.min(100, Math.max(0, num(v, 100))));
 const colour = v => (/^#[0-9a-f]{6}$/i.test(v || '') ? v : null);
-const NUMBERS = ['period', 'crests', 'width', 'rise', 'spread', 'block', 'drift', 'direction', 'accel', 'group', 'offset', 'lag', 'mode', 'twist', 'fadeOut', 'sets', 'decay'];
+const NUMBERS = ['period', 'crests', 'width', 'rise', 'spread', 'block', 'drift', 'direction', 'accel', 'group', 'offset', 'lag', 'mode', 'twist', 'fadeOut', 'sets', 'decay', 'seed'];
 const WORDS = ['shape', 'path', 'motion', 'origin'], SWITCHES = ['bothWays', 'grow', 'opposite', 'inward'];
 
 /** Only the movement of a wave: heights, soft edges and music stay with the pattern it is added to. */

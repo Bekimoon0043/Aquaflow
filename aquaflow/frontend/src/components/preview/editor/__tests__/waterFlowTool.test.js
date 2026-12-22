@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { WaterFlowTool, worldFlows } from "../waterFlowTool";
+import { WaterFlowTool, aimFromSurface, worldFalls, worldFlows } from "../waterFlowTool";
+import { SceneGraph } from "../sceneGraph";
 
 /** A store with the fields the tool reads; the pool is a circle centred on plan (10, 20). */
 function makeStore(waterFeatures = []) {
@@ -74,5 +75,86 @@ describe("water flow tool", () => {
     let n = 0; const off = tool.subscribe(() => n++);
     tool.start("spread"); tool.cancel(); off(); tool.start("path");
     expect(n).toBeGreaterThanOrEqual(2);
+  });
+});
+
+/** An editor with a real scene graph and the calls the tool makes. */
+function makeGraphEditor() {
+  const graph = new SceneGraph(), e = { graph, pick: null, beginSurfacePick(h) { e.pick = h; }, endSurfacePick() { e.pick = null; },
+    placeNode(spec, { groupId, groupName } = {}) {
+      let parentId; if (groupId) parentId = (graph.get(groupId) || graph.add({ id: groupId, type: "group", name: groupName || groupId })).id;
+      return graph.add({ ...spec, parentId });
+    },
+    setNodeName: (id, name) => graph.setName(id, name), setNodeProps: (id, patch) => graph.setProps(id, patch), setNodeTransform: (id, patch) => graph.setTransform(id, patch),
+    deleteSelection() { for (const id of graph.selected()) graph.remove(id); graph.clearSelection(); } };
+  return e;
+}
+
+describe("water tool: waterfalls, spouts, nozzles on an object", () => {
+  let store, editor, layer;
+  beforeEach(() => { store = makeStore([]); editor = makeGraphEditor(); layer = makeLayer(); });
+
+  it("draws a waterfall along an edge and reads its side and height from the ground", () => {
+    // a terrace 3 m high for world z > 0, ground at 0.5 m in front of it
+    const tool = new WaterFlowTool({ store, editor, layer, surface: () => (x, z) => (z > 0 ? 3 : 0.5) });
+    tool.start("fall");
+    editor.pick.onPoint({ x: 0, y: 3, z: 0 }, {}); editor.pick.onPoint({ x: 2, y: 3, z: 0 }, {}); editor.pick.onPoint({ x: 4, y: 3, z: 0 }, {}); editor.pick.onPoint({ x: 4, y: 3, z: 0 }, { double: true });
+    const f = tool.falls()[0];
+    expect(f).toMatchObject({ id: "fall-1", name: "Waterfall 1", level: 3, drop: 2.5, flow: 40, style: "sheet" });
+    expect(f.lip).toEqual([{ x: 10, y: 20 }, { x: 12, y: 20 }, { x: 14, y: 20 }]);
+    const w = worldFalls(store.getState())[0]; expect(w.lip[2]).toEqual({ x: 4, z: 0 });
+    expect(tool.selectedId).toBe("fall-1"); expect(tool.drawing).toBeNull();
+    // every number, the other side, and the speed back to "from the amount"
+    tool.update("fall-1", { drop: 4, flow: 500, speed: 2.5, steps: 3, stepRun: 0.6, foam: 1.5, style: "rain", level: 3.2, name: "Rock fall" });
+    expect(tool.falls()[0]).toMatchObject({ drop: 4, flow: 300, speed: 2.5, steps: 3, stepRun: 0.6, foam: 1.5, style: "rain", level: 3.2, name: "Rock fall" });
+    tool.update("fall-1", { speed: 0 }); expect("speed" in tool.falls()[0]).toBe(false);
+    const side = tool.falls()[0].side; tool.reverse("fall-1"); expect(tool.falls()[0].side).not.toBe(side);
+    tool.remove("fall-1"); expect(tool.falls()).toEqual([]);
+  });
+
+  it("hangs a waterfall drawn on level ground as a curtain above the line", () => {
+    const tool = new WaterFlowTool({ store, editor, layer });
+    tool.start("fall"); tool.point({ x: 0, y: 0, z: 0 }); tool.point({ x: 3, y: 0, z: 0 }); tool.finish();
+    expect(tool.falls()[0]).toMatchObject({ level: 2, drop: 2 });
+  });
+
+  it("makes a spout from where the water comes out and where it lands", () => {
+    const tool = new WaterFlowTool({ store, editor, layer });
+    tool.start("spout");
+    editor.pick.onPoint({ x: 0, y: 2.2, z: 0 }, {}); expect(tool.drawing.points.length).toBe(1);
+    editor.pick.onPoint({ x: 1.5, y: 0.2, z: 0 }, {});
+    const f = tool.falls()[0];
+    expect(f).toMatchObject({ name: "Spout 1", spout: true, level: 2.2, drop: 2, side: "left" });
+    expect(f.speed).toBeCloseTo(1.5 / Math.sqrt(4 / 9.81), 2);                    // it lands where the second click was
+    tool.update(f.id, { width: 0.4 });
+    const lip = tool.falls()[0].lip; expect(Math.hypot(lip[1].x - lip[0].x, lip[1].y - lip[0].y)).toBeCloseTo(0.4, 2);
+    tool.start("spout"); tool.point({ x: 5, y: 1, z: 5 }); tool.point({ x: 6, y: 0, z: 5 });
+    expect(tool.falls()[1].name).toBe("Spout 2"); expect(Math.hypot(tool.falls()[1].lip[1].x - tool.falls()[1].lip[0].x, tool.falls()[1].lip[1].y - tool.falls()[1].lip[0].y)).toBeCloseTo(0.4, 2);   // as wide as the last
+  });
+
+  it("aims a nozzle up, or out of the surface it sits on", () => {
+    expect(aimFromSurface({ x: 1, y: 0, z: 0 }, { aim: "up" })).toEqual({ aimDeg: 0, aimAzimuthDeg: 0 });
+    expect(aimFromSurface({ x: 0, y: 1, z: 0 }, { aim: "out", aimDeg: 45 })).toEqual({ aimDeg: 0, aimAzimuthDeg: 0 });       // a level top: straight up
+    expect(aimFromSurface({ x: 0, y: 0, z: 1 }, { aim: "out", aimDeg: 40 })).toEqual({ aimDeg: 40, aimAzimuthDeg: 90 });     // a wall facing +z
+    expect(aimFromSurface({ x: -0.5, y: 0.866, z: 0 }, { aim: "out", aimDeg: 60 })).toEqual({ aimDeg: 30, aimAzimuthDeg: 180 });   // a 30° slope facing -x
+  });
+
+  it("puts nozzles on an object in one group, with numbers to change afterwards", () => {
+    const tool = new WaterFlowTool({ store, editor, layer });
+    tool.start("nozzle"); tool.setNozzle({ jetHeightM: 2.5, aim: "out", aimDeg: 50, group: "Horse jets" });
+    editor.pick.onPoint({ x: 1, y: 3.2, z: -2, normal: { x: 1, y: 0, z: 0 } }, {});
+    editor.pick.onPoint({ x: 1.4, y: 4, z: -2, normal: { x: 0, y: 1, z: 0 } }, {});
+    expect(tool.drawing?.shape).toBe("nozzle"); expect(tool.placed).toBe(2);                 // it stays on until Done
+    const group = editor.graph.get("Horse jets"); expect(group.type).toBe("group"); expect(group.childIds.length).toBe(2);
+    const [a, b] = tool.objectNozzles();
+    expect(a).toMatchObject({ group: "Horse jets", kind: "jet_1d", height: 3.2, jetHeightM: 2.5, aimDeg: 50, aimAzimuthDeg: 0 });
+    expect(b).toMatchObject({ height: 4, aimDeg: 0 });
+    expect(editor.graph.get(a.id).transform.position).toMatchObject({ x: 1, y: 3.2, z: -2 });
+    expect(editor.pick.onKey("Enter")).toBe(true); expect(tool.drawing).toBeNull();
+    tool.updateNozzle(a.id, { jetHeightM: 99, aimDeg: 20, aimAzimuthDeg: 135, height: 5, kind: "laminar", name: "Mouth" });
+    expect(tool.objectNozzles()[0]).toMatchObject({ name: "Mouth", kind: "laminar", height: 5, jetHeightM: 30, aimDeg: 20, aimAzimuthDeg: 135 });
+    expect(editor.graph.get(a.id).transform.position.y).toBe(5); expect(editor.graph.get(a.id).props.engineeringType).toBe("nozzle_laminar");
+    tool.select(a.id); expect(editor.graph.selected()).toEqual([a.id]);
+    tool.removeNozzle(a.id); expect(tool.objectNozzles().map((n) => n.id)).toEqual([b.id]); expect(tool.selectedId).toBeNull();
   });
 });

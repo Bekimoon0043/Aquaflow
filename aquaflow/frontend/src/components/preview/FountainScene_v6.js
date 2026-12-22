@@ -109,6 +109,7 @@ import { SteelFrameMesh } from "./steelFrames3D";
 import { buildVenue, disposeVenue } from "./venueModels";
 import { ModelLayer } from "./modelLibrary";
 import { WaterFlowLayer } from "./waterFlowLayer";
+import { surfaceUnder } from "./flowSurface";
 import { QUALITY_CONFIG, CPU_SAMPLE_FRACTION } from "./sceneQuality";
 import {
   buildEnvironmentIBL, buildPostFX, setPostFX, disposePostFX,
@@ -1846,6 +1847,12 @@ export class FountainScene {
 
   /** Water flows of the project, in the world frame (engineering/waterFlow.js flowInWorld). */
   setWaterFlows(flows) { this._waterFlows?.sync(flows); }
+
+  /** Waterfalls and spouts of the project, in the world frame (engineering/waterFalls.js fallInWorld). */
+  setWaterFalls(falls) { this._waterFlows?.syncFalls(falls); }
+
+  /** (x, z) → height of the models under a world-frame flow, or null when nothing lies there. */
+  surfaceUnderFlow(flow) { return surfaceUnder(this.THREE, flow, this.flowSurfaces()); }
 
   /** The layer that draws the water flows (the drawing tool shows its draft there). */
   waterFlowLayer() { return this._waterFlows || null; }

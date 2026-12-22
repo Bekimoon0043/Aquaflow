@@ -243,6 +243,8 @@ export function applyPattern(studio, { preset, options, group, items, name, attr
   const base = (groupId, order, extra = {}) => ({
     ...newRecipe(groupId, start), name: label, effect: 'curve', duration, cycles: timing.cycles, spread: 1,
     intensity: top, color: o.color || '#65d9d0', attribute, order, seed: num(o.seed, 1),
+    // Fade in / out at the block's ends (options.ease = { in, out, floor }): kept when the pattern is rebuilt.
+    ...(o.ease && (Number(o.ease.in) > 0 || Number(o.ease.out) > 0) ? { ease: o.ease } : {}),
     pattern: { preset: p.id, options: { ...o, start, duration } }, ...extra,
   });
   const sync = o.sync && Number(o.sync.bpm) > 0 ? o.sync : null;
@@ -397,8 +399,10 @@ export function builderStateFromUnit(unit, groups) {
   const groupId = (p === 'mirror' ? [group, source.groupId] : [source.groupId, group]).find(known) || '';
   const lit = unit.lights[0];
   const saved = source.pattern.lights || null;
+  // The block may have been moved or stretched on the timeline since: the recipes say where it is now.
+  const placed = Number.isFinite(source.start) && Number.isFinite(source.duration) ? { start: source.start, duration: source.duration } : {};
   return {
-    preset: p, options: { ...defaultOptions(p), ...options }, groupId,
+    preset: p, options: { ...defaultOptions(p), ...options, ...placed }, groupId,
     lights: { enabled: !!lit, groupId: lit ? (p === 'mirror' ? [lit.pattern.group, lit.groupId] : [lit.groupId, lit.pattern.group]).find(known) || '' : '',
       color: lit?.color || saved?.color || '#4f8cff', level: lit ? lit.intensity : saved?.level ?? 30 },
     sync: !!options.sync,

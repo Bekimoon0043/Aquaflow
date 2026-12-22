@@ -42,7 +42,10 @@ export function flowMapTextures(flows, maxSide = 8192) {
   const cell = Math.max(0.04, Math.sqrt(((x1 - x0) * (z1 - z0)) / FLOW_TEXELS)), long = Math.max(x1 - x0, z1 - z0);
   const map = buildFlowMap(list, { maxSize: Math.min(maxSide, Math.max(1536, Math.ceil(long / cell))) }); if (!map) return null;
   const tex = (data) => { const t = new THREE.DataTexture(data, map.w, map.h, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.generateMipmaps = false; t.needsUpdate = true; return t; };
-  return { a: tex(map.a), b: tex(map.b), box: new THREE.Vector4(map.box.x0, map.box.z0, map.box.x1 - map.box.x0, map.box.z1 - map.box.z0), cell: map.cell };
+  // White water and wave fronts of each flow (0..2), 8 bit.
+  const kd = new Uint8Array(map.w * map.h * 4); for (let i = 0; i < map.w * map.h; i++) { kd[i * 4] = Math.round(Math.min(2, map.c[i * 4]) * 127.5); kd[i * 4 + 1] = Math.round(Math.min(2, map.c[i * 4 + 1]) * 127.5); }
+  const k = new THREE.DataTexture(kd, map.w, map.h, THREE.RGBAFormat, THREE.UnsignedByteType); k.minFilter = k.magFilter = THREE.NearestFilter; k.wrapS = k.wrapT = THREE.ClampToEdgeWrapping; k.generateMipmaps = false; k.needsUpdate = true;
+  return { a: tex(map.a), b: tex(map.b), k, box: new THREE.Vector4(map.box.x0, map.box.z0, map.box.x1 - map.box.x0, map.box.z1 - map.box.z0), cell: map.cell };
 }
 
 /** Tileable value noise (6 octaves), 256². */
@@ -122,7 +125,7 @@ export class RenderEngine {
     this.tLamp?.dispose(); this.tLamp = dataTexture(3, Math.max(1, sc.lamps.length + (sc.stirs || []).length));
     this.lights.dispose(); this.maxLights = Math.max(8, sc.lamps.length + sc.jets.length + sc.spots.length + sc.streetLamps.length + sc.flames.length + (sc.glows || []).length); this.lights = dataTexture(4, this.maxLights);
     // Water drawn over the site: every site material reads the flow map and wets what lies under a flow.
-    this.flowMap?.a.dispose(); this.flowMap?.b.dispose(); this.flowMap = flowMapTextures(sc.flows, Math.min(8192, this.renderer.capabilities.maxTextureSize));
+    this.flowMap?.a.dispose(); this.flowMap?.b.dispose(); this.flowMap?.k.dispose(); this.flowMap = flowMapTextures(sc.flows, Math.min(8192, this.renderer.capabilities.maxTextureSize));
     this.models.clear(); if (sc.models) this.models.add(sc.models); this.models.traverse((o) => { if (o.isMesh) this._siteMaterial(o); });
     for (const o of [...(this.env || [])]) this.geoScene.remove(o); this.env = [];
     for (const m of sc.envMeshes || []) { this._siteMaterial(m); this.geoScene.add(m); this.env.push(m); }
@@ -186,7 +189,7 @@ export class RenderEngine {
       // Molten rock: "lake" (a lava lake, sized from the mesh) or "flow" (lava running down a slope).
       const lavaKind = m.userData?.aquaflowLava || (/lava lake/i.test(m.name) ? "lake" : /lava (flow|fissure|stream)/i.test(m.name) ? "flow" : null), lavaC = v3();
       if (lavaKind === "lake") { const bb = new THREE.Box3().setFromObject(o); lavaC.set((bb.min.x + bb.max.x) / 2, (bb.min.z + bb.max.z) / 2, Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2); }
-      const mat = this._mat(S.GEO_VERT, S.GEO_FRAG, { uVP: new THREE.Matrix4(), uCam: v3(), uMirror: 0, uMH: 0, uClip: 0, uWet: 0, uFlowSpeed: wf ? wf.speed : 0, uFlowC: wf?.radial ? v3([wf.radial.x, wf.radial.z, 1]) : v3(), uLava: lavaKind === "lake" ? 1 : lavaKind === "flow" ? 2 : 0, uPool: wf?.pools?.includes(m.name) ? 1 : 0, uLavaC: lavaC, uTime: 0, uUvM: uvM, uColor: b, uEmis: fill ? v3() : e, uRough: m.roughness ?? 0.8, uKind: kind, uHasMap: m.map ? 1 : 0, uHasEm: !fill && m.emissiveMap ? 1 : 0, uHasN: m.normalMap ? 1 : 0, uNScale: m.normalScale?.x ?? 1, uCut: m.alphaTest || (m.transparent && m.map ? 0.4 : 0.02), map: m.map || this.black, emap: m.emissiveMap || this.black, nmap: m.normalMap || this.black, tNoise: this.noise, tFlowA: this.flowMap?.a || this.black, tFlowB: this.flowMap?.b || this.black, uFlowBox: this.flowMap?.box || NO_FLOW }, { depthTest: true, depthWrite: true, defines: o.geometry.attributes.color ? { VCOL: 1 } : {}, vertexColors: !!o.geometry.attributes.color });
+      const mat = this._mat(S.GEO_VERT, S.GEO_FRAG, { uVP: new THREE.Matrix4(), uCam: v3(), uMirror: 0, uMH: 0, uClip: 0, uWet: 0, uFlowSpeed: wf ? wf.speed : 0, uFlowC: wf?.radial ? v3([wf.radial.x, wf.radial.z, 1]) : v3(), uLava: lavaKind === "lake" ? 1 : lavaKind === "flow" ? 2 : 0, uPool: wf?.pools?.includes(m.name) ? 1 : 0, uLavaC: lavaC, uTime: 0, uUvM: uvM, uColor: b, uEmis: fill ? v3() : e, uRough: m.roughness ?? 0.8, uKind: kind, uHasMap: m.map ? 1 : 0, uHasEm: !fill && m.emissiveMap ? 1 : 0, uHasN: m.normalMap ? 1 : 0, uNScale: m.normalScale?.x ?? 1, uCut: m.alphaTest || (m.transparent && m.map ? 0.4 : 0.02), map: m.map || this.black, emap: m.emissiveMap || this.black, nmap: m.normalMap || this.black, tNoise: this.noise, tFlowA: this.flowMap?.a || this.black, tFlowB: this.flowMap?.b || this.black, tFlowK: this.flowMap?.k || this.black, uFlowBox: this.flowMap?.box || NO_FLOW }, { depthTest: true, depthWrite: true, defines: o.geometry.attributes.color ? { VCOL: 1 } : {}, vertexColors: !!o.geometry.attributes.color });
       (this.geoMats || (this.geoMats = new Set())).add(mat); if (wf) mat.userData.wet = wf; return mat;
     };
     if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
@@ -263,7 +266,7 @@ export class RenderEngine {
   _view(set, vp, cam, mirror, q, t, seed, i) {
     const L = this.look, r = this.renderer, inv = vp.clone().invert(), res = v2(set.W, set.H), g = set.geo.textures;
     const fm = this.flowMap;
-    for (const m of this.geoMats || []) { const u = m.uniforms; u.uVP.value = vp; u.uCam.value = cam; u.uMirror.value = mirror; u.uMH.value = this.mirrorH; u.uClip.value = this.clipY; u.uTime.value = t; u.tFlowA.value = fm?.a || this.black; u.tFlowB.value = fm?.b || this.black; u.uFlowBox.value = fm?.box || NO_FLOW; if (m.userData.wet) u.uWet.value = m.userData.wet.amount * Math.max(0, Math.min(1, m.userData.wet.level(t))); }
+    for (const m of this.geoMats || []) { const u = m.uniforms; u.uVP.value = vp; u.uCam.value = cam; u.uMirror.value = mirror; u.uMH.value = this.mirrorH; u.uClip.value = this.clipY; u.uTime.value = t; u.tFlowA.value = fm?.a || this.black; u.tFlowB.value = fm?.b || this.black; u.tFlowK.value = fm?.k || this.black; u.uFlowBox.value = fm?.box || NO_FLOW; if (m.userData.wet) u.uWet.value = m.userData.wet.amount * Math.max(0, Math.min(1, m.userData.wet.level(t))); }
     r.setRenderTarget(set.geo); const gl = r.getContext(); r.state.buffers.depth.setMask(true); r.state.buffers.color.setMask(true);
     r.setClearColor(0, 0); r.clear(true, true, false); gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 1e4]); r.render(this.geoScene, this.cam);
     const set4 = (u) => { u.tPos.value = g[0]; u.tNor && (u.tNor.value = g[1]); u.tAlb && (u.tAlb.value = g[2]); u.tEmi && (u.tEmi.value = g[3]); u.uVP.value = vp; u.uCam.value = cam; u.uRes.value = res; u.uSeed && (u.uSeed.value = seed); };

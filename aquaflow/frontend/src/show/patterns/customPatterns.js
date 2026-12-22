@@ -36,6 +36,7 @@ export function cleanField(raw = {}) {
     f.points = pts.length > 1 ? pts : DEFAULT_DRAWN;
   }
   if (raw.inward) f.inward = true;
+  if (num(raw.seed, 0) >= 1) f.seed = Math.round(Math.min(99, num(raw.seed, 0))); // another deal of the random path
   if (raw.jump) { f.jump = true; f.jumpShare = Math.min(95, Math.max(5, num(raw.jumpShare, JUMP_SHARE))); } // jumps.js
   const layers = cleanLayers(raw.layers);
   if (layers.length) { f.layers = layers; f.mainAmount = Math.min(100, Math.max(0, num(raw.mainAmount, 100))); }

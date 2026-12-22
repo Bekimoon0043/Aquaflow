@@ -111,7 +111,8 @@ export function pathPhase(f, g, t) {
     case 'from-point': return crests * (f.inward ? 1 - g.s : g.s);
     case 'alternate': { const block = Math.max(1, num(f.block, 4)), drift = num(f.drift, 0);
       return 0.5 * (0.5 - 0.5 * Math.cos(Math.PI * (g.i + (drift > 0 ? t * block / drift : 0)) / block)); }
-    case 'random': return hash01(g.i);
+    // `seed` deals the random moments again (0 = the first deal, as before the seed existed).
+    case 'random': return hash01(g.i + Math.round(Math.max(0, num(f.seed, 0))) * 7919);
     case 'around':
     default: return dir * crests * g.p;
   }
@@ -146,7 +147,31 @@ function customWaveAt(f, g, t, shift) {
   return Math.max(v, shapeValue(f, clock - mirror));
 }
 
-/** Which settings each kind uses — the editor hides the rest. */
+/**
+ * Which settings of a custom pattern have an effect, from what customWaveAt and pathPhase read
+ * for its shape, path and switches — the editors hide the rest.
+ */
+export function customControls(field = {}) {
+  const f = field || {}, path = PATHS.some(([id]) => id === f.path) ? f.path : 'around';
+  const out = ['period', 'offset', 'motion', 'group', 'opposite', 'grow'];
+  if (['around', 'from-point'].includes(path)) out.push('crests');
+  if (['bump', 'pulse', 'triangle'].includes(f.shape)) out.push('width');
+  if (f.shape === 'rise-fall') out.push('rise');
+  if (path === 'together') out.push('spread');
+  if (path === 'alternate') out.push('block', 'drift');
+  if (path === 'around') out.push('direction');
+  if (path === 'from-point') out.push('inward');
+  if (path === 'random') out.push('seed');
+  // The second, mirrored wave is another wave only around the basin or on the way back.
+  if (path === 'around' || f.motion === 'there-and-back' || f.bothWays) out.push('bothWays');
+  if (f.grow) out.push('accel');
+  // The starting point sets each jet's distance: used by these paths and by a slope to the far end.
+  const slope = (f.lowFar !== undefined && Number(f.lowFar) !== Number(f.low)) || (f.highFar !== undefined && Number(f.highFar) !== Number(f.high));
+  if (['from-point', 'together'].includes(path) || slope) out.push('origin');
+  return out;
+}
+
+/** Which settings each kind uses — the editor hides the rest. Every kind also has `offset`. */
 export const FIELD_CONTROLS = {
   rolling: ['period', 'crests', 'origin', 'ramp'],
   travelling: ['period', 'crests', 'direction'],
@@ -155,7 +180,7 @@ export const FIELD_CONTROLS = {
   sweep: ['period', 'width', 'origin'],
   crossing: ['period', 'crests', 'width'],
   stadium: ['period', 'width', 'direction'],
-  finale: ['period', 'crests', 'direction'],
+  finale: ['period', 'crests', 'direction', 'accel'],
   ...Object.fromEntries(WAVE_KINDS.map((k) => [k.id, k.controls])),
 };
 export const ORIGINS = [['centre', 'Centre of the group'], ['tip', 'Tip (farthest point)'], ['top', 'Plan top'], ['bottom', 'Plan bottom'], ['left', 'Plan left'], ['right', 'Plan right'], ['first', 'First jet']];
@@ -214,11 +239,16 @@ export function fieldWave(field, g, t) {
   const f = field || {};
   const lib = libraryWave(f, g, t);
   if (lib !== null) return lib;
+  if (f.kind === 'custom') return customWave(f, g, t);
+  return builtInWave(f, g, t + num(f.offset, 0), t);
+}
+
+/** The eight first kinds. `t` already holds the start point in the cycle (`offset`); `raw` does not. */
+function builtInWave(f, g, t, raw) {
   const period = Math.max(0.2, num(f.period, 5));
   const dir = num(f.direction, 1) < 0 ? -1 : 1;
   const width = clamp(num(f.width, 0.1), 0.01, 0.5);
   switch (f.kind) {
-    case 'custom': return customWave(f, g, t);
     case 'rolling': return sinW(t / period - g.s * num(f.crests, 1.67));
     case 'seesaw': {
       const block = Math.max(1, num(f.block, 4)), drift = num(f.drift, 0);
@@ -233,7 +263,7 @@ export function fieldWave(field, g, t) {
       return d < 0 ? Math.exp(-(d * d) / (2 * width * width)) : Math.exp(-d / (width * 2.4));
     }
     case 'finale': {
-      const phase = t / period + num(f.accel, 0) * t * t;
+      const phase = t / period + num(f.accel, 0) * raw * raw; // as a custom pattern: the start point moves the cycle, not the build-up
       return sinW(phase - dir * num(f.crests, 3) * g.p);
     }
     case 'travelling':

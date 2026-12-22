@@ -10,6 +10,7 @@
 //             clicked surface above 0 (m). A spread uses path[0] only.
 //     width   of a stream (m);  radius of a spread (m)
 //     speed   how fast the water runs (m/s);  amount 0..1 how much water (thin film .. full sheet)
+//     foam    white water, 0..2 (1 = as designed, 0 = glassy);  waves  wave fronts, 0..2 (0 = smooth)
 //
 // Pure geometry: no three.js, no DOM. The Studio drapes a see-through film over the surface
 // (components/preview/waterFlowLayer.js); AquaFlow Render wets the surfaces themselves from a
@@ -20,8 +21,8 @@ const num = (v, d = 0) => (v !== null && v !== "" && Number.isFinite(Number(v)) 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 export const FLOW_TYPE = "flow";
-export const FLOW_LIMITS = { width: [0.2, 30], radius: [0.3, 40], speed: [0.05, 3], amount: [0.1, 1] };
-export const FLOW_DEFAULTS = { width: 1.2, radius: 3, speed: 0.6, amount: 0.8 };
+export const FLOW_LIMITS = { width: [0.2, 30], radius: [0.3, 40], speed: [0.05, 3], amount: [0.1, 1], foam: [0, 2], waves: [0, 2] };
+export const FLOW_DEFAULTS = { width: 1.2, radius: 3, speed: 0.6, amount: 0.8, foam: 1, waves: 1 };
 /** A surface this far above the clicked level still carries the water; anything higher is overhead. */
 export const FLOW_HEADROOM = 0.6;
 /** The film lies this far above the surface (m), clear of depth fighting. */
@@ -39,7 +40,7 @@ export function normalizeFlow(f) {
   if (path.length < (shape === "spread" ? 1 : 2)) return null;
   const lim = (key) => clamp(num(f[key], FLOW_DEFAULTS[key]), ...FLOW_LIMITS[key]);
   return { ...f, type: FLOW_TYPE, shape, path: shape === "spread" ? path.slice(0, 1) : path,
-    width: lim("width"), radius: lim("radius"), speed: lim("speed"), amount: lim("amount") };
+    width: lim("width"), radius: lim("radius"), speed: lim("speed"), amount: lim("amount"), foam: lim("foam"), waves: lim("waves") };
 }
 
 /** The flows among a project's water features, normalised. */
@@ -270,6 +271,7 @@ export function drapeFlow(flow, surface = null, { lift = FLOW_LIFT, maxVerts = 6
  * Returns null without flows, else { box: {x0, z0, x1, z1}, w, h, a, b }:
  *   a (RGBA float): distance run (m), across (m; turns for a spread), water amount 0..1, ceiling (m)
  *   b (RGBA float): flow direction x, z, 1 for a spread else 0, speed (m/s)
+ *   c (RGBA float): white water 0..2, wave fronts 0..2, 0, 0
  * Row 0 is z0. Where flows overlap the stronger water wins.
  */
 export function buildFlowMap(flows, { maxSize = 1536, texel = 0.04 } = {}) {
@@ -277,11 +279,12 @@ export function buildFlowMap(flows, { maxSize = 1536, texel = 0.04 } = {}) {
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
   for (const f of list) { const b = flowBounds(f, 0.2); x0 = Math.min(x0, b.x0); z0 = Math.min(z0, b.z0); x1 = Math.max(x1, b.x1); z1 = Math.max(z1, b.z1); }
   const cell = Math.max(texel, Math.max(x1 - x0, z1 - z0) / maxSize), w = Math.max(2, Math.ceil((x1 - x0) / cell)), h = Math.max(2, Math.ceil((z1 - z0) / cell));
-  const a = new Float32Array(w * h * 4), b = new Float32Array(w * h * 4), grid = { x0, z0, cell, nx: w, nz: h };
-  for (const f of list) scanFlow(f, grid, (j, c) => {
-    const k = f.amount * c.fade, o = j * 4; if (k <= a[o + 2]) return;
-    a[o] = c.s; a[o + 1] = c.across; a[o + 2] = k; a[o + 3] = c.top;
-    b[o] = c.ox; b[o + 1] = c.oz; b[o + 2] = f.shape === "spread" ? 1 : 0; b[o + 3] = f.speed;
+  const a = new Float32Array(w * h * 4), b = new Float32Array(w * h * 4), c = new Float32Array(w * h * 4), grid = { x0, z0, cell, nx: w, nz: h };
+  for (const f of list) scanFlow(f, grid, (j, q) => {
+    const k = f.amount * q.fade, o = j * 4; if (k <= a[o + 2]) return;
+    a[o] = q.s; a[o + 1] = q.across; a[o + 2] = k; a[o + 3] = q.top;
+    b[o] = q.ox; b[o + 1] = q.oz; b[o + 2] = f.shape === "spread" ? 1 : 0; b[o + 3] = f.speed;
+    c[o] = f.foam ?? 1; c[o + 1] = f.waves ?? 1;
   });
-  return { box: { x0, z0, x1: x0 + w * cell, z1: z0 + h * cell }, w, h, cell, a, b };
+  return { box: { x0, z0, x1: x0 + w * cell, z1: z0 + h * cell }, w, h, cell, a, b, c };
 }

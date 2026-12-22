@@ -51,4 +51,16 @@ describe("water features", () => {
     const veil = fall(7).stirs[0], full = fall(40).stirs[0];
     expect(veil.r).toBeLessThan(full.r * 0.6); expect(veil.k).toBeLessThan(full.k * 0.6);
   });
+  it("a fall with its own speed is thrown that far; a cascade is a fall per step, each further out and lower", () => {
+    const lip = [{ x: -2, z: 0 }, { x: 2, z: 0 }], one = (f) => buildWaterFeatures([{ id: "f", type: "fall", lip, level: 3, drop: 3, flow: 40, ...f }], { source });
+    const slow = one({}).sheets[0], fast = one({ speed: 3 }).sheets[0];
+    expect(fast.v).toBe(3); expect(slow.v).toBeLessThan(1.5); expect(slow.v).toBeGreaterThan(0.3);
+    const steps = one({ steps: 3, stepRun: 0.8 }).sheets;
+    expect(steps.map((s) => s.id)).toEqual(["f", "f~2", "f~3"]);
+    expect(steps.map((s) => +s.level.toFixed(3))).toEqual([3, 2, 1]); for (const s of steps) expect(s.drop).toBeCloseTo(1);
+    // side "left" of a lip running +x pours toward -z... or +z: the steps go the way the sheet is thrown
+    const dz = steps[1].lip[0].z - steps[0].lip[0].z; expect(Math.abs(dz)).toBeCloseTo(0.8); expect(steps[2].lip[0].z - steps[1].lip[0].z).toBeCloseTo(dz);
+    expect(steps[1].lip[0].x).toBeCloseTo(-2);
+    const other = one({ steps: 3, stepRun: 0.8, side: "right" }).sheets; expect(other[1].lip[0].z).toBeCloseTo(-steps[1].lip[0].z);
+  });
 });

@@ -10,7 +10,7 @@ import { poolShape, basinPolygon, sceneItems, showJets } from "../../panels/desi
 import { createShowHistory } from "./showHistory";
 import { ModelLayer } from "../modelLibrary";
 import { WaterFlowLayer } from "../waterFlowLayer";
-import { worldFlows } from "../editor/waterFlowTool";
+import { worldFalls, worldFlows } from "../editor/waterFlowTool";
 import { SceneGraph } from "../editor/sceneGraph";
 import { importSiteModels } from "../editor/fixtureBridge";
 import { previewPlanProject } from "../../../show/fullShowPreview";
@@ -82,6 +82,7 @@ const StudioShowView = forwardRef(function StudioShowView({ cameraTrack, followC
 
   useEffect(() => {
     flowsRef.current?.sync(worldFlows({ waterFeatures, geometry, params, poolType }));
+    flowsRef.current?.syncFalls(worldFalls({ waterFeatures, geometry, params, poolType }));
   }, [waterFeatures, geometry, params, poolType]);
 
   // A saved camera view chosen in the panel moves this camera too.

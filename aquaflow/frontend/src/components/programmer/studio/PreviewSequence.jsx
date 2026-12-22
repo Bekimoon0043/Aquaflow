@@ -1,8 +1,10 @@
 // The 3D preview's show timeline: the patterns as they play, one block per pattern.
 // Drag a block to move it, drag its right edge to change its length, click it to edit.
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { FIELD_CONTROLS, FIELD_KINDS, ORIGINS, defaultField, fieldKind } from '../../../show/patterns/wavePatterns';
-import { builderGroups, isJetItem, isLightItem } from '../../../show/patterns/patternPresets';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { CUSTOM_KIND, FIELD_CONTROLS, FIELD_KINDS, ORIGINS, PATHS, SHAPES, customControls, defaultField, fieldKind } from '../../../show/patterns/wavePatterns';
+import { DIRECTIONS, MIRROR_DIRECTIONS, PRESET_CONTROLS, SMOOTHNESS, builderGroups, isJetItem, isLightItem, presetById } from '../../../show/patterns/patternPresets';
+import { designGroups, readFountainDesign } from '../../../show/generator/fountainDesign';
+import { beatUnit, updateBeatRow } from '../../../music/beatPattern';
 import { resolveMembers } from '../../../show/showModel';
 import PatternCreator from './PatternCreator';
 import { ColourControl, WavesNote } from './patternControls';
@@ -28,7 +30,8 @@ import PatternAssetBrowser from './PatternAssetBrowser';
 import ProjectPatternBrowser from './ProjectPatternBrowser';
 import { PATTERN_ASSETS, PATTERN_ASSET_DRAG_MIME, patternAssetById, patternAssetFile } from '../../../show/patterns/patternAssets';
 import {
-  defaultFieldGroups, deleteBlock, duplicateBlock, exportPatterns, importPatterns, moveBlock, resizeBlock, showBlocks, updateFieldUnit, updateMotionUnit, updateRecipeBlock,
+  blockEase, builderUnitInfo, defaultFieldGroups, deleteBlock, duplicateBlock, exportPatterns, importPatterns, moveBlock, resizeBlock, showBlocks,
+  updateBuilderUnit, updateFieldUnit, updateMotionUnit, updateRecipeBlock,
 } from '../../../show/showBlocks';
 
 export { snapToMusic };
@@ -51,17 +54,15 @@ const fmt = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`
 
 function Num({ label, value, min, max, step = 1, onChange, suffix }) {
   const [draft, setDraft] = useState(null); // typed text until it is a valid number
-  const commit = (raw, live) => {
-    const v = Number(raw);
-    if (raw === '' || !Number.isFinite(v)) return;
-    onChange(Math.min(max, Math.max(min, v)), live);
-  };
+  const sent = useRef(null); // the typed number that was already passed on: leaving the box does not send it again (one undo step)
+  const clamped = raw => { const v = Number(raw); return raw === '' || !Number.isFinite(v) ? null : Math.min(max, Math.max(min, v)); };
+  const commit = (raw, live) => { const v = clamped(raw); if (v !== null) onChange(v, live); };
   return <label className="seq-field"><span>{label}</span>
     <span className="seq-num"><input type="range" min={min} max={max} step={step} value={value ?? min} aria-label={label}
       onChange={e => commit(e.target.value, true)} onPointerUp={e => commit(e.target.value, false)} />
     <input type="number" min={min} max={max} step={step} value={draft ?? value ?? ''} aria-label={`${label} value`}
-      onChange={e => { setDraft(e.target.value); const v = Number(e.target.value); if (e.target.value !== '' && v >= min && v <= max) commit(e.target.value, false); }}
-      onBlur={e => { commit(e.target.value, false); setDraft(null); }}
+      onChange={e => { setDraft(e.target.value); const v = Number(e.target.value); if (e.target.value !== '' && v >= min && v <= max) { sent.current = v; commit(e.target.value, false); } }}
+      onBlur={e => { const v = clamped(e.target.value); if (v !== null && v !== sent.current && v !== value) commit(e.target.value, false); sent.current = null; setDraft(null); }}
       onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
     {suffix && <small>{suffix}</small>}</span>
   </label>;
@@ -87,10 +88,27 @@ function JumpControl({ field, members, onPatch, onPatchLive }) {
 function FieldInspector({ block, groups, members, onLamps, onPatch, onPatchLive }) {
   const f = block.water.field || {};
   const lightField = block.lights?.field || {};
-  const controls = new Set(FIELD_CONTROLS[f.kind] || []);
-  const set = (key, live) => v => (live ? onPatchLive : onPatch)({ field: { [key]: v } });
-  const num = (key, label, min, max, step, suffix) => <Num key={key} label={label} value={f[key]} min={min} max={max} step={step} suffix={suffix}
-    onChange={(v, live) => (live ? onPatchLive : onPatch)({ field: { [key]: v } })} />;
+  const custom = f.kind === 'custom';
+  // A custom pattern shows the numbers its own shape and path read; a ready-made kind shows its own list.
+  const controls = new Set(custom ? customControls(f) : FIELD_CONTROLS[f.kind] || []);
+  // What a number is while the pattern does not say it: the value the wave itself falls back to.
+  const shown = { offset: 0, accel: 0, ...(custom ? { group: 1, seed: 0, ...CUSTOM_KIND.defaults, ...(f.shape === 'triangle' ? { width: 0.5 } : {}) } : {}), ...f };
+  const send = (field, live) => (live ? onPatchLive : onPatch)({ field });
+  const set = (key, live) => v => send({ [key]: v }, live);
+  const num = (key, label, min, max, step, suffix) => <Num key={key} label={label} value={shown[key]} min={min} max={max} step={step} suffix={suffix}
+    onChange={(v, live) => send({ [key]: v }, live)} />;
+  const check = (key, label, extra = () => ({})) => <label className="seq-check" key={key}>
+    <input type="checkbox" checked={!!f[key]} onChange={e => send({ [key]: e.target.checked, ...extra(e.target.checked) })} /> {label}</label>;
+  // Another height at the far end (a slope or stairs): every wave can have it.
+  const slope = (f.lowFar !== undefined && Number(f.lowFar) !== Number(shown.low)) || (f.highFar !== undefined && Number(f.highFar) !== Number(shown.high));
+  const [farOpen, setFarOpen] = useState({ id: block.id, open: slope });
+  const far = controls.has('ramp') || slope || (farOpen.id === block.id && farOpen.open);
+  if (far) controls.add('origin'); // the slope runs from the starting point
+  // Without a slope the far end follows: "Lowest" and "Highest" then mean the whole group.
+  const level = (key, farKey, label) => <Num label={label} value={shown[key]} min={0} max={100} step={1} suffix="%"
+    onChange={(v, live) => send({ [key]: v, ...(!far && f[farKey] !== undefined ? { [farKey]: v } : {}) }, live)} />;
+  const period = Math.max(0.5, Number(shown.period) || 5);
+  const one = onLamps ? 'lamp' : 'jet', many = onLamps ? 'Lamps' : 'Jets';
   return <>
     <label className="seq-field"><span>Name</span><input value={block.name} onChange={e => onPatch({ name: e.target.value })} /></label>
     <label className="seq-field"><span>Pattern</span>
@@ -100,33 +118,63 @@ function FieldInspector({ block, groups, members, onLamps, onPatch, onPatchLive 
       </select></label>
     <p className="seq-hint">{fieldKind(f.kind).hint}</p>
     <div className="seq-section">{onLamps ? 'Brightness' : 'Water height'}</div>
-    {num('low', 'Lowest', 0, 100, 1, '%')}
-    {num('high', 'Highest', 0, 100, 1, '%')}
-    {controls.has('ramp') && <>
-      {num('lowFar', 'Lowest at far end', 0, 100, 1, '%')}
-      {num('highFar', 'Highest at far end', 0, 100, 1, '%')}
-      {num('stairs', 'Stair steps (0 = smooth slope)', 0, 12, 1)}
+    {level('low', 'lowFar', 'Lowest')}
+    {level('high', 'highFar', 'Highest')}
+    {!controls.has('ramp') && <label className="seq-check" title="A slope or stairs: the far end of the group gets its own lowest and highest level">
+      <input type="checkbox" checked={far} onChange={e => {
+        setFarOpen({ id: block.id, open: e.target.checked });
+        if (!e.target.checked) onPatch({ field: { lowFar: shown.low, highFar: shown.high, stairs: 0 } });
+      }} /> Different {onLamps ? 'brightness' : 'height'} at the far end</label>}
+    {far && <>
+      <Num label="Lowest at far end" value={f.lowFar ?? shown.low} min={0} max={100} step={1} suffix="%" onChange={(v, live) => send({ lowFar: v }, live)} />
+      <Num label="Highest at far end" value={f.highFar ?? shown.high} min={0} max={100} step={1} suffix="%" onChange={(v, live) => send({ highFar: v }, live)} />
+      <Num label="Stair steps (0 = smooth slope)" value={f.stairs ?? 0} min={0} max={12} step={1} onChange={(v, live) => send({ stairs: v }, live)} />
     </>}
     {!onLamps && <JumpControl field={f} members={members} onPatch={onPatch} onPatchLive={onPatchLive} />}
     <div className="seq-section">Movement</div>
-    {controls.has('period') && num('period', f.kind === 'stadium' ? 'Seconds per lap' : f.kind === 'sweep' ? 'Seconds per trip' : 'Seconds per wave', 0.5, 30, 0.1, 's')}
-    {controls.has('crests') && num('crests', 'Waves', 1, 12, f.kind === 'rolling' ? 0.01 : 1)}
+    {custom && <>
+      <label className="seq-field"><span>Shape (how one {one} moves)</span>
+        <select aria-label="Shape" value={shown.shape} title={SHAPES.find(([id]) => id === shown.shape)?.[2]} onChange={e => set('shape')(e.target.value)}>
+          {SHAPES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
+      {shown.shape === 'drawn' && <p className="seq-hint">Draw the curve itself in the pattern creator.</p>}
+      <label className="seq-field"><span>Path (how it spreads)</span>
+        <select aria-label="Path" value={PATHS.some(([id]) => id === shown.path) ? shown.path : 'around'} title={PATHS.find(([id]) => id === shown.path)?.[2]} onChange={e => set('path')(e.target.value)}>
+          {PATHS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
+      <label className="seq-field"><span>Each cycle</span>
+        <select aria-label="Each cycle" value={f.motion === 'there-and-back' ? 'there-and-back' : 'repeat'} onChange={e => set('motion')(e.target.value)}>
+          <option value="repeat">Repeats</option><option value="there-and-back">Runs there and back</option></select></label>
+    </>}
+    {controls.has('period') && num('period', custom ? (f.motion === 'there-and-back' ? 'Seconds there and back' : 'Seconds per cycle')
+      : f.kind === 'stadium' ? 'Seconds per lap' : f.kind === 'sweep' ? 'Seconds per trip' : 'Seconds per wave', 0.5, 30, 0.1, 's')}
+    <Num label="Start point in the cycle" value={Math.min(Number(shown.offset) || 0, period)} min={0} max={period} step={0.05} suffix="s"
+      onChange={(v, live) => send({ offset: v }, live)} />
+    {controls.has('crests') && num('crests', 'Waves', custom && f.path === 'from-point' ? 0.25 : 1, 12, f.kind === 'rolling' || (custom && f.path === 'from-point') ? 0.01 : 1)}
     <WavesNote field={f} members={members} />
-    {controls.has('block') && num('block', 'Jets per block', 1, 20, 1)}
+    {controls.has('block') && num('block', `${many} per block`, 1, 20, 1)}
     {controls.has('drift') && num('drift', 'Drift (seconds per step, 0 = still)', 0, 60, 0.5, 's')}
     {controls.has('lag') && num('lag', 'Front-to-back delay', 0, 3, 0.05, 's')}
-    {controls.has('width') && num('width', 'Crest width', 0.02, 0.4, 0.01)}
+    {controls.has('width') && num('width', custom ? 'Crest width (part of the cycle)' : 'Crest width', 0.02, custom ? 0.5 : 0.4, 0.01)}
+    {controls.has('rise') && num('rise', 'Rise time (part of the cycle)', 0.03, 0.6, 0.01)}
+    {controls.has('spread') && num('spread', 'Delay to the far end (cycles)', 0, 1, 0.01)}
     {controls.has('mode') && num('mode', f.kind === 'spiral' ? 'Arms' : 'Mode (nodes)', 1, 8, 1)}
     {controls.has('twist') && num('twist', 'Twist', 0, 3, 0.1)}
     {controls.has('fadeOut') && num('fadeOut', 'Fade with distance', 0, 1, 0.05)}
     {controls.has('sets') && num('sets', f.kind === 'packet' ? 'Waves per group' : 'Waves per set', 2, 12, 1)}
     {controls.has('decay') && num('decay', 'Decay', 0.2, 10, 0.1, 's')}
+    {controls.has('seed') && num('seed', 'Shuffle (another random order)', 0, 99, 1)}
+    {controls.has('group') && num('group', `${many} per group (move together)`, 1, 20, 1)}
+    {controls.has('opposite') && check('opposite', `Every other ${shown.group > 1 ? 'group' : one} opposite`)}
     {controls.has('direction') && <label className="seq-field"><span>Direction</span>
       <select value={f.direction < 0 ? -1 : 1} onChange={e => set('direction')(Number(e.target.value))}>
         {directionNames(members, block.water.order).map((name, k) => <option key={k} value={k ? -1 : 1}>{name}</option>)}</select></label>}
     {controls.has('origin') && <label className="seq-field"><span>Starts from</span>
       <select value={f.origin || 'tip'} onChange={e => set('origin')(e.target.value)}>
         {ORIGINS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>}
+    {controls.has('inward') && check('inward', 'Run inwards, to the starting point')}
+    {controls.has('bothWays') && check('bothWays', 'Both directions at once (crossing)')}
+    {controls.has('grow') && check('grow', 'Build up (grows taller and faster, then settles)', on => (on && !f.accel ? { accel: 0.00375 } : {}))}
+    {controls.has('accel') && <Num label="Build-up speed (0 = steady pace)" value={Math.round((Number(shown.accel) || 0) * 1e5) / 100} min={0} max={50} step={0.25}
+      onChange={(v, live) => send({ accel: Math.round(v * 100) / 1e5 }, live)} />}
     {num('ease', 'Soft start / stop', 0, 5, 0.1, 's')}
     <div className="seq-section">Lights</div>
     {block.lights ? <>
@@ -138,6 +186,74 @@ function FieldInspector({ block, groups, members, onLamps, onPatch, onPatchLive 
       : <p className="seq-hint">This pattern has no light layer.</p>}
     <p className="seq-hint">{onLamps ? 'Light' : 'Water'} group: {groups.find(g => g.id === block.water.groupId)?.name || block.water.groupId}
       {block.lights ? ` · Lights: ${groups.find(g => g.id === block.lights.groupId)?.name || block.lights.groupId}` : ''}</p>
+  </>;
+}
+
+/** The numbers of a Pattern builder block: changing one rebuilds the pattern in place, as the builder's Update does. */
+function BuilderInspector({ info, onPatch, onPatchLive }) {
+  const { preset, options: o, lights } = info, controls = PRESET_CONTROLS[preset];
+  const send = (patch, live) => (live ? onPatchLive : onPatch)(patch);
+  const num = (key, label, min, max, step, suffix) => <Num label={label} value={o[key]} min={min} max={max} step={step} suffix={suffix} onChange={(v, live) => send({ [key]: v }, live)} />;
+  const fades = preset === 'breathing';
+  return <>
+    <div className="seq-section">Pattern numbers</div>
+    <p className="seq-hint">{presetById(preset).label}: {presetById(preset).hint.toLowerCase()}.</p>
+    {num('lapSeconds', 'Speed (seconds per lap)', 1, 60, 0.5, 's')}
+    <p className="seq-hint">{info.laps} whole lap{info.laps === 1 ? '' : 's'} in this block: the speed moves to the nearest whole number of laps.
+      {info.synced ? ' This pattern was set on the beat: to keep it there, change its speed in the builder.' : ''}</p>
+    {controls.minLevel && num('minLevel', 'Lowest', 0, 100, 1, '%')}
+    {num('maxLevel', 'Highest', 5, 100, 1, '%')}
+    {controls.crests && num('crests', 'Crests', 1, 8, 1)}
+    {controls.smoothness && <label className="seq-field"><span>Shape of the crest</span>
+      <select aria-label="Shape of the crest" value={o.smoothness} onChange={e => send({ smoothness: e.target.value })}>
+        {SMOOTHNESS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>}
+    {controls.direction && <label className="seq-field"><span>Direction</span>
+      <select aria-label="Direction" value={o.order} onChange={e => send({ order: e.target.value })}>
+        {(preset === 'mirror' ? MIRROR_DIRECTIONS : DIRECTIONS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>}
+    {preset === 'mirror' && <label className="seq-field"><span>Split</span>
+      <select aria-label="Mirror split" value={o.axis} onChange={e => send({ axis: e.target.value })}>
+        <option value="sides">Left and right halves</option><option value="front-back">Front and back halves</option></select></label>}
+    {preset === 'sparkle' && num('seed', 'Shuffle (another random order)', 1, 99, 1)}
+    {fades && <label className="seq-field"><span>Over the whole block</span>
+      <select aria-label="Over the whole block" value={['in', 'out'].includes(o.fade) ? o.fade : 'none'} onChange={e => send({ fade: e.target.value })}>
+        <option value="none">Stays the same</option><option value="in">Grows from nothing</option><option value="out">Dies away</option></select></label>}
+    <label className="seq-field"><span>Colour</span><input type="color" aria-label="Colour" value={/^#[0-9a-f]{6}$/i.test(o.color || '') ? o.color : '#65d9d0'} onChange={e => send({ color: e.target.value })} /></label>
+    {lights.enabled && <>
+      <div className="seq-section">Lights</div>
+      <Num label="Lights brightness" value={lights.level} min={5} max={100} step={1} suffix="%" onChange={(v, live) => send({ lights: { level: v } }, live)} />
+      <label className="seq-field"><span>Light colour</span><input type="color" aria-label="Light colour" value={/^#[0-9a-f]{6}$/i.test(lights.color || '') ? lights.color : '#4f8cff'} onChange={e => send({ lights: { color: e.target.value } })} /></label>
+    </>}
+  </>;
+}
+
+/** The numbers of a beat pattern: how low and how high each of its rows goes. */
+function BeatInspector({ unit, groups, onRow, onRowLive }) {
+  const rows = unit.spec.rows.filter(row => row.groupId && row.steps.some(Boolean));
+  if (!rows.length) return null;
+  return <>
+    <div className="seq-section">Pattern numbers</div>
+    <p className="seq-hint">{Math.round(unit.spec.bpm)} BPM · a loop of {unit.spec.bars} bar{unit.spec.bars === 1 ? '' : 's'}</p>
+    {rows.map(row => {
+      const name = groups.find(g => g.id === row.groupId)?.name || (row.kind === 'lights' ? 'Lights' : 'Water');
+      const set = key => (v, live) => (live ? onRowLive : onRow)(row.id, { [key]: v });
+      return <Fragment key={row.id}>
+        <Num label={`${name}: lowest`} value={Math.min(row.low, row.high)} min={0} max={100} step={1} suffix="%" onChange={set('low')} />
+        <Num label={`${name}: highest`} value={row.high} min={0} max={100} step={1} suffix="%" onChange={set('high')} />
+      </Fragment>;
+    })}
+  </>;
+}
+
+/** Fade the keyed curves of a block in and out at its ends (curve, builder and beat blocks). */
+function FadeControls({ ease, onPatch, onPatchLive }) {
+  const send = (patch, live) => (live ? onPatchLive : onPatch)({ ease: patch });
+  const longest = Math.max(0.5, Math.floor(Math.min(30, ease.longest) * 10) / 10);
+  return <>
+    <div className="seq-section">Fade in and out</div>
+    <Num label="Fade in" value={Math.min(ease.in, longest)} min={0} max={longest} step={0.1} suffix="s" onChange={(v, live) => send({ in: v }, live)} />
+    <Num label="Fade out" value={Math.min(ease.out, longest)} min={0} max={longest} step={0.1} suffix="s" onChange={(v, live) => send({ out: v }, live)} />
+    {(ease.in > 0 || ease.out > 0) && <Num label="Level at the faded ends (0 = from nothing)" value={Math.round(ease.floor * 100)} min={0} max={100} step={1} suffix="%"
+      onChange={(v, live) => send({ floor: v / 100 }, live)} />}
   </>;
 }
 
@@ -161,10 +277,22 @@ function MotionInspector({ block, members, onPatch, onPatchLive }) {
     {m.axes === 1 ? <Num label="Swing to each side" value={m.amplitudeDeg} min={0} max={90} suffix="°" onChange={motion('amplitudeDeg')} /> : <>
       <Num label="Swing left and right" value={m.panAmplitudeDeg} min={0} max={90} suffix="°" onChange={motion('panAmplitudeDeg')} />
       <Num label="Swing forward and back" value={m.tiltAmplitudeDeg} min={0} max={90} suffix="°" onChange={motion('tiltAmplitudeDeg')} /></>}
+    {m.axes === 1 ? <Num label="Swing centre (0 = straight up)" value={m.centreDeg} min={-90} max={90} suffix="°" onChange={motion('centreDeg')} /> : <>
+      <Num label="Centre left and right" value={m.centrePanDeg} min={-180} max={180} suffix="°" onChange={motion('centrePanDeg')} />
+      <Num label="Centre forward and back" value={m.centreTiltDeg} min={-90} max={90} suffix="°" onChange={motion('centreTiltDeg')} /></>}
+    {m.axes > 1 && m.path === 'spiral' && <Num label="Turns per spiral" value={m.turns} min={0.25} max={8} step={0.25} onChange={motion('turns')} />}
+    {m.axes === 3 && <label className="seq-field"><span>Nozzle head</span><select aria-label="Nozzle head" value={m.rollMode} onChange={e => motion('rollMode')(e.target.value)}>
+      <option value="hold">Holds one angle</option><option value="spin">Spins round</option><option value="sway">Turns back and forth</option></select></label>}
     {m.axes === 3 && m.rollMode === 'spin' && <Num label="Head turns per minute" value={Math.abs(m.rollRpm)} min={1} max={120} onChange={(v, live) => motion('rollRpm')(v * Math.sign(m.rollRpm || 1), live)} />}
+    {m.axes === 3 && m.rollMode === 'sway' && <Num label="Head turn to each side" value={m.rollAmplitudeDeg} min={1} max={360} suffix="°" onChange={motion('rollAmplitudeDeg')} />}
+    {m.axes === 3 && <Num label="Head centre angle" value={m.centreRollDeg} min={-180} max={180} suffix="°" onChange={motion('centreRollDeg')} />}
     <Num label="Seconds per movement" value={f.period} min={0.5} max={30} step={0.1} suffix="s" onChange={field('period')} />
+    <Num label="Start point in the cycle" value={Math.min(Number(f.offset) || 0, Math.max(0.5, Number(f.period) || 5))} min={0} max={Math.max(0.5, Number(f.period) || 5)} step={0.05} suffix="s" onChange={field('offset')} />
     <label className="seq-check"><input type="checkbox" checked={f.path === 'around'} onChange={e => onPatch({ field: { ...f, path: e.target.checked ? 'around' : 'together', ...(e.target.checked && !f.crests ? { crests: 1 } : {}) } })} /> One nozzle after another</label>
+    {['around', 'from-point'].includes(f.path) && <Num label="Waves across the group" value={f.crests ?? 1} min={f.path === 'from-point' ? 0.25 : 1} max={12} step={f.path === 'from-point' ? 0.25 : 1} onChange={field('crests')} />}
+    <Num label="Nozzles per group (move together)" value={f.group ?? 1} min={1} max={20} onChange={field('group')} />
     <label className="seq-check"><input type="checkbox" checked={!!f.opposite} onChange={e => field('opposite')(e.target.checked)} /> Neighbours move opposite</label>
+    <label className="seq-check"><input type="checkbox" checked={m.limitSpeed} onChange={e => motion('limitSpeed')(e.target.checked)} /> Slow the group to the nozzles' rated speed</label>
     {outside > 0 && <p className="seq-hint seq-warn" role="status">{outside === 1 ? '1 nozzle throws' : `${outside} nozzles throw`} water outside the pool.{' '}
       {tooNear ? 'They stand too near the edge for this height: make the water lower too.'
         : <button type="button" onClick={() => { const inside = swingInside(m, f, members, basins, block.motion.order); if (inside) onPatch({ motion: inside }); else setTooNear(true); }}>Make the swing smaller</button>}</p>}
@@ -282,6 +410,11 @@ export default function PreviewSequence({ studio, items, definitions, time, play
     const group = groups.find(g => g.id === (selected?.motion || selected?.water)?.groupId), byId = new Map(items.map(i => [i.id, i]));
     return group ? resolveMembers(group, items).map(id => byId.get(id)).filter(i => i && (isJetItem(i) || isLightItem(i))) : [];
   }, [selected, groups, items]);
+  // Builder and beat blocks: their numbers as they stand now, and the fade of their curves.
+  const builderAll = useMemo(() => (selected?.type === 'builder' ? [...designGroups(readFountainDesign(items)), ...groups] : groups), [selected?.type, groups, items]);
+  const builderInfo = useMemo(() => (selected?.type === 'builder' && selected.kindLabel !== 'Beat pattern' ? builderUnitInfo(studio, selected, items, builderAll) : null), [selected, studio, items, builderAll]);
+  const beat = useMemo(() => (selected?.kindLabel === 'Beat pattern' ? beatUnit(studio, selected.recipeIds[0]) : null), [selected, studio]);
+  const fade = useMemo(() => (selected && ['recipe', 'builder'].includes(selected.type) ? blockEase(studio, selected) : null), [selected, studio]);
   const layerBlock = blocks.find(b => b.id === layerFor) || null;
   const projectBlocks = useMemo(() => blocks.filter(b => !b.background), [blocks]);
   const revealProjectBlock = block => {
@@ -406,6 +539,9 @@ export default function PreviewSequence({ studio, items, definitions, time, play
   };
   const patchMotion = (p, live = false) => selected && (live ? onChangeLive : onChange)(s => updateMotionUnit(s, selected, p));
   const patch = (p, live = false) => selected && (live ? onChangeLive : onChange)(s => updateFieldUnit(s, selected, p));
+  const patchBuilder = (p, live = false) => selected && (live ? onChangeLive : onChange)(s => updateBuilderUnit(s, selected, p, items, builderAll));
+  const patchBeatRow = (rowId, p, live = false) => selected && (live ? onChangeLive : onChange)(s => updateBeatRow(s, selected.recipeIds[0], rowId, p));
+  const patchRecipe = (p, live = false) => selected && (live ? onChangeLive : onChange)(s => updateRecipeBlock(s, selected, p));
 
   const ticks = [];
   const every = pps > 40 ? 1 : pps > 16 ? 5 : pps > 6 ? 10 : 30;
@@ -510,7 +646,11 @@ export default function PreviewSequence({ studio, items, definitions, time, play
           {selected.type === 'field' && <FieldInspector block={selected} groups={groups} members={members} onLamps={onLamps}
             onPatch={p => patch(p)} onPatchLive={p => patch(p, true)} />}
           {selected.type === 'builder' && <button onClick={() => onEditInBuilder(selected.recipeIds[0])}>{selected.kindLabel === 'Beat pattern' ? '♩ Edit the beats' : '✦ Edit in builder'}</button>}
-          {selected.type === 'recipe' && <RecipeInspector block={selected} members={members} onPatch={p => onChange(s => updateRecipeBlock(s, selected, p))} />}
+          {builderInfo?.exact && <BuilderInspector info={builderInfo} onPatch={p => patchBuilder(p)} onPatchLive={p => patchBuilder(p, true)} />}
+          {builderInfo && !builderInfo.exact && <p className="seq-hint">This pattern was changed by hand after the builder made it, so its numbers are not shown here: “Edit in builder” makes it again from the builder's settings.</p>}
+          {beat && <BeatInspector unit={beat} groups={groups} onRow={(id, p) => patchBeatRow(id, p)} onRowLive={(id, p) => patchBeatRow(id, p, true)} />}
+          {selected.type === 'recipe' && <RecipeInspector block={selected} members={members} onPatch={p => patchRecipe(p)} />}
+          {fade && <FadeControls ease={fade} onPatch={p => patchRecipe(p)} onPatchLive={p => patchRecipe(p, true)} />}
           {selected.type === 'recorded' && <p className="seq-hint">Recorded pattern ({selected.legacyIds.length} cues). You can move or delete it.
             To change its shape, add a new pattern with “+ Add pattern”.</p>}
           <div className="seq-actions">

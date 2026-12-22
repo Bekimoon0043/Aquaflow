@@ -184,7 +184,34 @@ export function loopsFor(spec, start, seconds) {
   return clamp(Math.round(seconds / loop), 1, Math.max(1, Math.floor((MAX_END_S - start + 1e-6) / loop)));
 }
 
-/** Recipes of one beat pattern (no studio change). Rows without a group or without hits are skipped. */
+/** A clean fade ({ in, out, floor }: seconds, seconds, 0..1 of the level) or null for no fade. */
+export function cleanEase(ease, longest = MAX_END_S) {
+  if (!ease) return null;
+  const seconds = v => r3(clamp(Number(v) || 0, 0, Math.max(0, longest)));
+  const out = { in: seconds(ease.in), out: seconds(ease.out) };
+  if (ease.floor !== undefined && ease.floor !== null && Number.isFinite(Number(ease.floor))) out.floor = r3(clamp(Number(ease.floor), 0, 1));
+  return out.in > 0 || out.out > 0 || out.floor !== undefined ? out : null;
+}
+
+/**
+ * The part of a block's fade one recipe carries. A block is cut into pieces, and a fade may run
+ * over more than one of them: `lead` / `trail` tell a piece how much of the fade lies outside it
+ * (showModel.js edgeEase), so the block fades as one.
+ */
+export function pieceEase(ease, offset, length, total) {
+  const e = cleanEase(ease, total);
+  if (!e) return null;
+  const end = offset + length;
+  const fin = offset < e.in - 1e-3 ? e.in : 0, fout = end > total - e.out + 1e-3 ? e.out : 0;
+  if (!(fin > 0 || fout > 0)) return null;
+  return { in: fin, out: fout, ...(e.floor !== undefined ? { floor: e.floor } : {}),
+    ...(fin > 0 && offset > 1e-3 ? { lead: r3(offset) } : {}), ...(fout > 0 && total - end > 1e-3 ? { trail: r3(total - end) } : {}) };
+}
+
+/**
+ * Recipes of one beat pattern (no studio change). Rows without a group or without hits are skipped.
+ * `spec.ease` = { in, out, floor } fades the whole pattern in and out at its ends.
+ */
 export function beatRecipes(spec, { start, loops, unitId, name = 'Beat pattern' }) {
   const loop = loopSeconds(spec), duration = r3(loops * loop);
   const recipes = [];
@@ -216,6 +243,10 @@ export function beatRecipes(spec, { start, loops, unitId, name = 'Beat pattern' 
         // The whole pattern rides on its first recipe, so the pad can reopen it.
         ...(recipes.length ? {} : { beat: { spec, start: r3(start), loops, duration, name } }) },
     }));
+  }
+  for (const recipe of recipes) {
+    const ease = pieceEase(spec.ease, recipe.start - start, recipe.duration, duration);
+    if (ease) recipe.ease = ease;
   }
   return recipes;
 }
@@ -267,6 +298,46 @@ export function resizeBeatUnit(studio, recipeId, duration) {
   if (!unit) return studio;
   return buildBeatUnit(studio, { spec: unit.spec, start: unit.start, loops: loopsFor(unit.spec, unit.start, duration),
     unitId: unit.id, replaceIds: unit.recipeIds, name: unit.name }).studio;
+}
+
+/**
+ * Fade a beat pattern in and out from the timeline: `patch` = { in, out, floor } (any of them).
+ * The recipes stay as they are (ids, mute); the fade is kept in the spec, so the Beat pad and a
+ * change of length keep it.
+ */
+export function setBeatEase(studio, recipeId, patch) {
+  const unit = beatUnit(studio, recipeId);
+  if (!unit) return studio;
+  const mine = new Set(unit.recipeIds), recipes = studio.recipes.filter(r => mine.has(r.id));
+  const end = Math.max(...recipes.map(r => r.start + r.duration)), total = r3(end - unit.start);
+  const ease = cleanEase({ ...(unit.spec.ease || {}), ...patch }, total);
+  const { ease: old, ...bare } = unit.spec; // eslint-disable-line no-unused-vars
+  const spec = ease ? { ...bare, ease } : bare;
+  return { ...studio, recipes: studio.recipes.map(r => {
+    if (!mine.has(r.id)) return r;
+    const { ease: was, ...next } = r; // eslint-disable-line no-unused-vars
+    const own = pieceEase(ease, r.start - unit.start, r.duration, total);
+    if (own) next.ease = own;
+    if (r.pattern.beat) next.pattern = { ...r.pattern, beat: { ...r.pattern.beat, spec } };
+    return next;
+  }) };
+}
+
+/** Change one row's numbers (lowest / highest level) from the timeline; the pattern is rebuilt in place. */
+export function updateBeatRow(studio, recipeId, rowId, patch) {
+  const unit = beatUnit(studio, recipeId);
+  if (!unit || !unit.spec.rows.some(row => row.id === rowId)) return studio;
+  const rows = unit.spec.rows.map(row => {
+    if (row.id !== rowId) return row;
+    const next = { ...row };
+    if (Number.isFinite(patch.high)) next.high = clamp(Math.round(patch.high), 0, 100);
+    if (Number.isFinite(patch.low)) next.low = clamp(Math.round(patch.low), 0, 100);
+    next.low = Math.min(next.low, next.high);
+    return next;
+  });
+  try {
+    return buildBeatUnit(studio, { spec: { ...unit.spec, rows }, start: unit.start, loops: unit.loops, unitId: unit.id, replaceIds: unit.recipeIds, name: unit.name }).studio;
+  } catch { return studio; }
 }
 
 /** Advice for one row (shown under it): [{ code, text, fix? }]. */

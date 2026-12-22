@@ -189,7 +189,8 @@ describe('3D show timeline (sequence view)', () => {
     const block = screen.getByRole('button', { name: 'Travelling wave' });
     expect(block.getAttribute('aria-pressed')).toBe('true'); // selected → inspector open
     const inspector = screen.getByText('Movement').closest('aside');
-    fireEvent.change(within(inspector).getAllByRole('spinbutton')[within(inspector).getAllByRole('spinbutton').length - 4], { target: { value: '6' } });
+    fireEvent.change(within(inspector).getByLabelText('Waves value'), { target: { value: '6' } });
+    expect(studio().recipes[0].field.crests).toBe(6);
     fireEvent.change(within(inspector).getByRole('combobox', { name: /Pattern/ }), { target: { value: 'swell' } });
     expect(studio().recipes[0].field.kind).toBe('swell');
     fireEvent.click(screen.getByRole('button', { name: /Undo/ }));

@@ -164,17 +164,20 @@ export function snapBeat(time, tempo = [{ time: 0, bpm: 120 }]) {
  * Edge ease of a curve recipe: `ease = { in, out, floor }` (seconds, seconds, 0..1). The level
  * glides from `floor` x to full over the first `in` seconds and back to `floor` x over the last
  * `out` seconds (smoothstep), so neighbouring patterns hand over at the same height without
- * overlapping clips. Returns offset -> gain.
+ * overlapping clips. A block cut into several recipes fades as one: `lead` = seconds of the fade in
+ * that passed before this recipe starts, `trail` = seconds of the fade out left after it ends.
+ * Returns offset -> gain.
  */
 export function edgeEase(ease, duration) {
   const fin = Math.max(0, Number(ease?.in) || 0), fout = Math.max(0, Number(ease?.out) || 0);
   if (!(fin > 0 || fout > 0)) return () => 1;
   const floor = Math.min(1, Math.max(0, Number.isFinite(Number(ease?.floor)) ? Number(ease.floor) : 0.45));
+  const lead = Math.max(0, Number(ease?.lead) || 0), trail = Math.max(0, Number(ease?.trail) || 0);
   const smooth = (x) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
   return (offset) => {
     let g = 1;
-    if (fin > 0) g = Math.min(g, smooth(offset / fin));
-    if (fout > 0) g = Math.min(g, smooth((duration - offset) / fout));
+    if (fin > 0) g = Math.min(g, smooth((offset + lead) / fin));
+    if (fout > 0) g = Math.min(g, smooth((duration - offset + trail) / fout));
     return floor + (1 - floor) * g;
   };
 }

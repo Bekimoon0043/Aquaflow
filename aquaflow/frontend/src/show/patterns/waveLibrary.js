@@ -70,8 +70,9 @@ export const WAVE_KINDS = [
 export const waveKindIds = new Set(WAVE_KINDS.map((k) => k.id));
 
 /** Value 0..1 of one of the new kinds, or null when the kind is not one of them. */
-export function libraryWave(f, g, t) {
+export function libraryWave(f, g, time) {
   if (!waveKindIds.has(f.kind)) return null;
+  const t = time + num(f.offset, 0); // start point in the cycle: the wave starts as if it had already run this long
   const P = Math.max(0.2, num(f.period, 4));
   const dir = num(f.direction, 1) < 0 ? -1 : 1;
   const k = Math.max(0, num(f.crests, 1));

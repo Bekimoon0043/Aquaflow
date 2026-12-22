@@ -95,7 +95,7 @@ export function creatorTypeFromBlock(block) {
   if (w.kind === 'custom') return cleanType({ name: block.name, field: w, light });
   const example = EXAMPLES.find(x => x.name === EXAMPLE_FOR_KIND[w.kind]) || EXAMPLES[1];
   const same = {};
-  for (const k of ['period', 'crests', 'width', 'origin', 'direction', 'block', 'drift', 'low', 'high', 'lowFar', 'highFar', 'stairs', 'accel', 'ease', 'layers', 'mainAmount']) if (w[k] !== undefined) same[k] = w[k];
+  for (const k of ['period', 'crests', 'width', 'origin', 'direction', 'block', 'drift', 'low', 'high', 'lowFar', 'highFar', 'stairs', 'accel', 'offset', 'ease', 'layers', 'mainAmount']) if (w[k] !== undefined) same[k] = w[k];
   if (w.kind === 'swell') same.spread = (Number(w.lag) || 0) / Math.max(0.2, Number(w.period) || 5);
   if (w.kind === 'sweep' || w.kind === 'stadium') delete same.crests;
   return cleanType({ name: block.name, field: { ...example.field, ...same }, light: { ...example.light, ...light } });
@@ -269,6 +269,7 @@ export default function PatternCreator({ studio, items, start = 0, editBlock = n
           {f.path === 'together' && <Slider label="Delay to the far end" value={f.spread} min={0} max={1} step={0.01} onChange={spread => set({ spread })} hint="0 = every jet exactly together; higher = the far end follows a little later" />}
           {f.path === 'alternate' && <><Slider label="Jets per block" value={f.block} min={1} max={20} onChange={block => set({ block })} />
             <Slider label="Drift" value={f.drift} min={0} max={60} step={0.5} suffix="s" onChange={drift => set({ drift })} hint="Seconds for the blocks to move one step around (0 = they stay in place)" /></>}
+          {f.path === 'random' && <Slider label="Shuffle (another random order)" value={f.seed || 0} min={0} max={99} onChange={seed => set({ seed })} hint="Deals the random moments again: every number is another order" />}
           <Slider label="Jets per group" value={f.group} min={1} max={20} onChange={group => set({ group })} hint="Neighbouring jets that move exactly together (1 = every jet on its own)" />
           <label className="pc-check"><input type="checkbox" checked={f.opposite} onChange={e => set({ opposite: e.target.checked })} /> Every other {f.group > 1 ? 'group' : 'jet'} opposite (one rises while the next falls)</label>
         </section>

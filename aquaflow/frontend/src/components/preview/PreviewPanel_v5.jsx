@@ -52,9 +52,10 @@ import { poolCenter, engineeringToWorld } from "../../engineering/geometryContra
 import { pyroCuesFromClips } from "../../show/pyro";
 // AF-CAD-031..033: shared 2D/3D command history + plan frame for snapping and drafting.
 import { createPlanFrame, createStoreSceneHistory } from "./editor/engineeringDraftingBridge";
-import { WaterFlowTool, worldFlows } from "./editor/waterFlowTool";
+import { WaterFlowTool, worldFalls, worldFlows } from "./editor/waterFlowTool";
 import WaterFlowPanel from "./editor/ui/WaterFlowPanel";
 import { flowsOf } from "../../engineering/waterFlow";
+import { fallsOf } from "../../engineering/waterFalls";
 import { sharedDraftingHistory } from "../../engineering/drafting/commands";
 import {
   EditorToolbar, LibraryPalette, SceneTree, Inspector, ShortcutHint, useLibraryDrop,
@@ -227,6 +228,7 @@ export default function PreviewPanel() {
   const [flowPanelOpen, setFlowPanelOpen] = useState(false);
   const waterFeatures = useEngineeringStore(s => s.waterFeatures);
   const projectFlows = useMemo(() => flowsOf(waterFeatures), [waterFeatures]);
+  const projectFalls = useMemo(() => fallsOf(waterFeatures), [waterFeatures]);
   useEffect(() => {
     // Leaving the panel or Edit ends a drawing and clears the mark on the selected flow.
     if (flowPanelOpen && editMode) return;
@@ -643,14 +645,15 @@ if (sitePreview.active && sitePreview.plan) {
     });
 
     // Water flows the designer drew lie on the placed models; the tool draws new ones by clicks.
-    const syncWaterFlows = (st) => scene.setWaterFlows?.(worldFlows(st));
+    const syncWaterFlows = (st) => { scene.setWaterFlows?.(worldFlows(st)); scene.setWaterFalls?.(worldFalls(st)); };
     try { syncWaterFlows(useEngineeringStore.getState()); } catch (e) { console.warn("[PreviewPanel] water flows", e); }
     const offFlows = useEngineeringStore.subscribe((next, previous) => {
       if (next.waterFeatures === previous.waterFeatures && next.geometry === previous.geometry
         && next.params === previous.params && next.poolType === previous.poolType) return;
       try { syncWaterFlows(next); } catch (e) { console.warn("[PreviewPanel] water flows", e); }
     });
-    const flowTool = new WaterFlowTool({ store: useEngineeringStore, editor, layer: scene.waterFlowLayer?.() || null });
+    const flowTool = new WaterFlowTool({ store: useEngineeringStore, editor, layer: scene.waterFlowLayer?.() || null,
+      surface: (flow) => scene.surfaceUnderFlow?.(flow) || null });
     flowToolRef.current = flowTool;
     // A click on a flow in the viewport opens it in the panel.
     const offFlowPick = editor.subscribe((reason) => {
@@ -984,9 +987,9 @@ if (sitePreview.active && sitePreview.plan) {
           ＋ Add
         </button>
         <button data-testid="water-flow-button" onClick={() => { setEditMode(true); setAddMenuOpen(false); setFlowPanelOpen(v => !v); }}
-          aria-expanded={flowPanelOpen} title="Add running water anywhere: a stream along a path, or a spring that spreads out"
+          aria-expanded={flowPanelOpen} title="Add water anywhere: a stream, a spring, a waterfall or cascade, a spout out of a sculpture, nozzles on an object"
           style={{ ...btnSm(flowPanelOpen, "#58c7ff"), padding:"4px 9px", color:flowPanelOpen?"#bfe9ff":"#9aaa96", fontWeight:800 }}>
-          ≋ Water flow
+          ≋ Water
         </button>
         <span style={{ width:1, height:16, background:"rgba(26,107,58,0.35)" }} />
         <button onClick={() => sceneRef.current?.fitCameraToDesign?.()} title="Frame all objects" style={{ ...btnSm(false), padding:"4px 7px", color:"#9aaa96" }}>⤢</button>
@@ -1010,13 +1013,13 @@ if (sitePreview.active && sitePreview.plan) {
         </div>
         <button onClick={() => { setAddMenuOpen(false); setFlowPanelOpen(true); }}
           style={{ ...btnSm(true, "#58c7ff"), width:"100%", padding:"7px 9px", marginBottom:8, textAlign:"left", fontSize:11 }}>
-          ≋ Water flow — a stream or a spring, anywhere you click
+          ≋ Water — stream, spring, waterfall, spout, nozzles on an object
         </button>
         <LibraryPalette editor={editorRef.current} compact />
       </div>}
 
       {flowPanelOpen && editMode && editorRef.current && flowToolRef.current && (
-        <WaterFlowPanel tool={flowToolRef.current} flows={projectFlows} onClose={() => setFlowPanelOpen(false)} />
+        <WaterFlowPanel tool={flowToolRef.current} flows={projectFlows} falls={projectFalls} onClose={() => setFlowPanelOpen(false)} />
       )}
 
       {/* ── Editing workspace chrome ── */}

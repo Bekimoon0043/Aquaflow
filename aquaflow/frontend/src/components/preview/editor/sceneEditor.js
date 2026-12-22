@@ -920,17 +920,48 @@ export class SceneEditor {
     this._emit("tool");
   }
 
-  /** Where the pointer meets a surface water can lie on (a placed model), else the ground. */
+  /**
+   * Where the pointer meets a surface water can lie on (a placed model), else the ground.
+   * normal: the way the surface faces there; view: the way to the viewer (both world, unit).
+   */
   surfacePoint() {
     const roots = this._viewportSource?.flowSurfaces?.() || [];
+    const d = this.raycaster.ray.direction, view = { x: -d.x, y: -d.y, z: -d.z };
     for (const h of this.raycaster.intersectObjects(roots, true)) {
       let o = h.object, seen = true;
       while (o) { if (o.visible === false) { seen = false; break; } o = o.parent; }
       if (!seen || [].concat(h.object.material || []).some((m) => m?.userData?.aquaflowFilm)) continue;
-      return { x: h.point.x, y: h.point.y, z: h.point.z, onSurface: true };
+      // The way the surface faces there (world), for what is aimed out of it.
+      let normal = { x: 0, y: 1, z: 0 };
+      if (h.face?.normal) {
+        const n = h.face.normal.clone().transformDirection(h.object.matrixWorld);
+        if (n.dot(this.raycaster.ray.direction) > 0) n.negate();
+        normal = { x: n.x, y: n.y, z: n.z };
+      }
+      return { x: h.point.x, y: h.point.y, z: h.point.z, onSurface: true, normal, view };
     }
     const g = this.groundPoint(0);
-    return g ? { x: g.x, y: 0, z: g.z, onSurface: false } : null;
+    return g ? { x: g.x, y: 0, z: g.z, onSurface: false, normal: { x: 0, y: 1, z: 0 }, view } : null;
+  }
+
+  /**
+   * Add an object where the designer clicked, at any height (a nozzle on a sculpture).
+   * spec: a node spec (fixtureBridge paletteSpec) with position / rotation; groupId: put it in this
+   * group, made when it does not exist (the group is what a show pattern is given to).
+   */
+  placeNode(spec, { groupId = null, groupName = null } = {}) {
+    if (!spec) return null;
+    this.history.checkpoint(`Add ${spec.name || "object"}`);
+    let parentId;
+    if (groupId) {
+      const existing = this.graph.get(String(groupId));
+      parentId = existing?.type === NODE_TYPES.GROUP ? existing.id
+        : this.graph.add({ id: existing ? undefined : String(groupId), type: NODE_TYPES.GROUP, name: groupName || String(groupId) }).id;
+    }
+    const node = this.graph.add({ ...spec, parentId });
+    this.syncProxies();
+    this._emit("structure");
+    return node;
   }
 
   dispose() {

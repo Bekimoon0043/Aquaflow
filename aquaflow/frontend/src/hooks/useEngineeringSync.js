@@ -10,7 +10,7 @@ import {
   classifyFixtureType,
 } from "./fixtureTypeMap";
 // AF-HUB-003 — the engineering→3D centering shift goes through the one canonical helper.
-import { centerToWorld } from "../engineering/geometryContract";
+import { centerToWorld, poolCenter } from "../engineering/geometryContract";
 // AQ-S2-002 Phase 2 — solved hydraulics feed the preview's jet physics.
 import { apiPost } from "../api/apiClient";
 import { buildHydraulicPreviewPayload } from "../engineering/hydraulicAdapter";
@@ -138,7 +138,10 @@ const { nozzleConfigs, lightConfigs } =
 // getPoolBounds() now delegates to the canonical geometry contract, so its center is
 // the single poolCenter() value; centerToWorld() applies exactly that shift.
 const bounds = useEngineeringStore.getState().getPoolBounds?.();
-const center = bounds ? { cx: bounds.cx, cy: bounds.cy } : null;
+// No pool drawn yet: the scene sizes its pool from the params, centred on the origin, and
+// the editor, the Studio look and the camera all use poolCenter() for that case. Use the
+// same centre here, or fixtures in a project without a pool are drawn off their place.
+const center = bounds ? { cx: bounds.cx, cy: bounds.cy } : poolCenter(geometry, params, poolType);
 
 const shouldCenterFor3D =
   center && Number.isFinite(center.cx) && Number.isFinite(center.cy);

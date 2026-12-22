@@ -19,6 +19,18 @@ describe("waves", () => {
   });
 });
 
+describe("nozzles on an object", () => {
+  it("a nozzle the Studio put on a sculpture starts at its height and leans the way it was aimed", () => {
+    // what the Studio's water tool writes: the height as the fixture's z, the aim in engineering (degrees from vertical; plan direction from +x toward +y)
+    const f = { id: "nozzle-1", type: "nozzle_straight_dn15", x: 13, y: 4, z: 2.18, groupId: "Sculpture jets", engineering: { placedOn: "object", support: "none", mountHeightM: 2.18, jetHeightM: 3, aimDeg: 45, aimAzimuthDeg: 90 } };
+    const up = { ...f, id: "nozzle-2", x: 14, engineering: { ...f.engineering, aimDeg: 0, aimAzimuthDeg: 0 } };
+    const jets = build([f, up]).jets, a = jets.find((j) => j.id === "nozzle-1"), b = jets.find((j) => j.id === "nozzle-2");
+    expect(a.y).toBeCloseTo(2.24, 2); expect(a.H).toBeCloseTo(3);
+    const o = outletsFor(a, 0, source); expect(o).toHaveLength(1); expect(o[0].th).toBeCloseTo(Math.PI / 4); expect(o[0].ph).toBeCloseTo(Math.PI / 2);
+    expect(outletsFor(b, 0, source)[0].th).toBe(0);
+  });
+});
+
 describe("sampling", () => {
   it("splits the lamps over the sub-frames without a rest, so the average is exact", () => { for (const q of Object.values(QUALITY)) { expect(q.sub % (q.share || 1)).toBe(0); expect(Math.ceil(q.sub / 2) % (q.share || 1)).toBe(0); } });   // the mirror runs on every second sub-frame
   it("gives a jet the same share while other jets start and stop within one halving", () => {
