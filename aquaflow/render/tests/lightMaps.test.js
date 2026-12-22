@@ -139,7 +139,7 @@ describe("quality presets", () => {
 
 describe("light shader: profiles and shadow maps", () => {
   it("reads the profile atlas for type 3 and the shadow tile of a design light", () => {
-    expect(LIGHT_FRAG).toContain("uniform sampler2D tPos, tNor, tAlb, tProf, tSmap, tMedia;");
+    expect(LIGHT_FRAG).toContain("uniform sampler2D tPos, tNor, tAlb, tEmi, tProf, tSmap, tMedia;");
     for (const u of ["uProfH", "uSmN", "uSmTile", "uSmPcf"]) expect(LIGHT_FRAG).toContain(u);
     expect(LIGHT_FRAG).toContain("if(vB.w>2.5)"); expect(LIGHT_FRAG).toContain("texture(tProf,");
     expect(LIGHT_FRAG).toContain("float smapAt(vec3 p, float bias, bool pcf)");

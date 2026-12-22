@@ -82,14 +82,14 @@ describe("media atlas", () => {
 
 describe("light shader: projectors", () => {
   it("type 4 is the picture rectangle, coloured by the media atlas on surfaces and in the air", () => {
-    expect(LIGHT_FRAG).toContain("uniform sampler2D tPos, tNor, tAlb, tProf, tSmap, tMedia;"); expect(LIGHT_FRAG).toContain("uniform float uMediaN;");
+    expect(LIGHT_FRAG).toContain("uniform sampler2D tPos, tNor, tAlb, tEmi, tProf, tSmap, tMedia;"); expect(LIGHT_FRAG).toContain("uniform float uMediaN;");
     expect(LIGHT_FRAG).toContain("if(vB.w>3.5){"); expect(LIGHT_FRAG).toContain("vec3 picOf(vec3 ld, float lod)");
     expect(LIGHT_FRAG).toContain("vec3 lc=vB.rgb; if(vB.w>3.5&&vB.w<4.5) lc*=picOf(-l,-1.0);"); expect(LIGHT_FRAG).toContain("c+=lc*at*nl*sh*");
     expect(LIGHT_FRAG).toContain("accC+=(acc-a0)*picOf(x/d,2.0)");
   });
-  it("old spots keep their air march; design beams march only inside their pyramid, equiangular", () => {
-    expect(LIGHT_FRAG).toContain("if(t1>t0&&vB.w<1.5){ float st=(t1-t0)/10.0, acc=0.0;");
-    expect(LIGHT_FRAG).toContain("acc+=beamOf(x/d)/(d*d+0.25)*pow(clamp(1.0-d/vA.w,0.0,1.0),2.0); }\n        c+=vB.rgb*uAir*acc*st*0.0796*2.0;".replace(/\n/g, LIGHT_FRAG.includes("\r\n") ? "\r\n" : "\n"));
+  it("old spots and design beams take even-angle steps in the air; design beams march only inside their pyramid", () => {
+    expect(LIGHT_FRAG).not.toContain("float st=(t1-t0)/10.0");
+    expect(LIGHT_FRAG).toContain("if(t1>t0){");
     expect(LIGHT_FRAG).toContain("if((vB.w>1.5&&vB.w<2.5)||(vB.w>3.5&&vB.w<4.5)){");
     expect(LIGHT_FRAG).toContain("x=cam+V*(h*tan(th)-b)-vA.xyz");
   });

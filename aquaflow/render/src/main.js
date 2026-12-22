@@ -13,7 +13,7 @@ app.append($(`<header><b>AquaFlow Render</b><span class="name"></span><button da
   $(`<aside>
     <h2>Camera</h2><label>View<select name="view"></select></label><label>Lens<input type="range" name="fov" min="15" max="90" step="1" value="45"><output></output></label><p class="note">Drag to turn, right-drag to move, wheel to come closer.</p>
     <h2>Light and water</h2>
-    ${[["exposure", "Exposure", .3, 2.5, .05], ["site", "Site light", 0, 3, .05], ["lampGain", "Show lights", .2, 2.5, .05], ["bloom", "Glow", 0, 3, .05], ["air", "Damp air", 0, 4, .05], ["mist", "Spray mist", 0, 2.5, .05], ["chop", "Waves", .1, 2.5, .05], ["reflect", "Reflections", 0, 2, .05], ["windK", "Wind", 0, 4, .1]].map(([k, l, a, b, s]) => `<label>${l}<input type="range" name="${k}" min="${a}" max="${b}" step="${s}" value="1"><output></output></label>`).join("")}
+    ${[["exposure", "Exposure", .3, 2.5, .05], ["site", "Site light", 0, 3, .05], ["lampGain", "Show lights", .2, 2.5, .05], ["bloom", "Glow", 0, 3, .05], ["air", "Damp air", 0, 4, .05], ["mist", "Spray mist", 0, 2.5, .05], ["chop", "Waves", .1, 2.5, .05], ["reflect", "Reflections", 0, 2, .05], ["wet", "Wet ground", 0, 1, .05, 0], ["windK", "Wind", 0, 4, .1]].map(([k, l, a, b, s, v = 1]) => `<label>${l}<input type="range" name="${k}" min="${a}" max="${b}" step="${s}" value="${v}"><output></output></label>`).join("")}
     <div class="row"><button data-a="reset">Reset</button><button data-a="logo">Logo…</button></div>
     <div class="swing" hidden><h2>Swing nozzles</h2>
     <label>Falling water<select name="fall"><option value="project">As in the project</option><option value="show">Show on all</option><option value="hide">Hide on all</option><option value="groups">Choose by group</option></select></label>
@@ -31,7 +31,7 @@ let engine = null, prj = null, cam = null, t = 0, playing = null, job = null, di
 const base = structuredClone(LOOK), K = ["exposure", "lampGain", "bloom", "air", "mist", "chop", "reflect"];
 function applyLook() {
   if (!engine) return; const L = engine.look, own = prj?.studio?.look || {}, b = { ...base, ...own }, v = (n) => Number(q(`[name=${n}]`).value);
-  Object.assign(L, structuredClone(b)); for (const k of K) L[k] = b[k] * v(k); L.wide = b.wide * v("bloom"); L.site = b.site.map((x) => x * v("site")); L.wind = b.wind.map((x) => x * v("windK"));
+  Object.assign(L, structuredClone(b)); for (const k of K) L[k] = b[k] * v(k); L.wide = b.wide * v("bloom"); L.site = b.site.map((x) => x * v("site")); L.wind = b.wind.map((x) => x * v("windK")); L.wet = Math.max(Number(b.wet) || 0, v("wet"));
   for (const i of app.querySelectorAll("aside input[type=range]")) i.parentElement.querySelector("output").textContent = i.name === "fov" ? `${i.value}°` : `${Math.round(i.value * 100)} %`;
 }
 const cameraNow = (time) => { const f = q("[name=view]").value === "track" ? prj.cameraAt(time) : null; if (f) { cam = { position: { ...f.position }, target: { ...f.target }, fov: f.fov, roll: f.roll }; return cam; } return { ...cam, fov: Number(q("[name=fov]").value) }; };

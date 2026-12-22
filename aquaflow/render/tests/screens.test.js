@@ -37,7 +37,7 @@ describe("LED screens: the face's numbers", () => {
     expect(LED_FRAG).toContain("inStrip=mix(inStrip,uStruct,smoothstep(0.22,0.7,fw));");
     expect(LED_FRAG).toContain("float dots=mix(dm/min(1.0,3.14159265*rr*rr),1.0,max(far,step(0.999,uFill)));");
     expect(LED_FRAG).toContain("textureGrad(uMap,tuv,dFdx(muvC),dFdy(muvC))");
-    expect(LED_FRAG).toContain("oP=vec4(vP,vW); oN=vec4(N,0.55); oA=vec4(vec3(uAlbedo),0.0); oE=vec4(e,1.0);");
+    expect(LED_FRAG).toContain("oP=vec4(vP,vW); oN=vec4(N,0.55); oA=vec4(vec3(uAlbedo),0.0); oE=vec4(e,0.0);");
     expect(LED_VERT).toContain("in vec2 uvPanel, metres; in float panelLength;");
   });
   it("patterns: the Studio's sizes and drawings; content keys", () => {

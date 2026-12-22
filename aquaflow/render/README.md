@@ -9,6 +9,7 @@ water does what the Studio and the PLC do. It cannot edit a show.
 1. Open a project (button, drop, or the file as a program argument).
 2. Choose the view: the show's camera track, a saved view, or a free view (drag, right-drag, wheel).
 3. Set light and water with the sliders. 100 % is the look tuned against the reference films.
+   *Wet ground* (0 to 100 %) makes the paving look as after rain: dark, glossy, with puddles that mirror the show.
    *Swing nozzles → Falling water* (shown when the project has 1D/2D/3D swing nozzles): keep what the
    project sets per nozzle, show or hide it on all of them, or choose group by group. Hidden water
    vanishes just past the top of its arc, so nothing rains back through the moving jets.
@@ -147,6 +148,24 @@ group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over 
   | Good, Final | 512² tiles for up to 16 lights, 256² for up to 64; 2×2 filtered taps on surfaces |
 - **Height of a light**: `z + mountHeightM` (default 0.15), except `placedOn: "object"`, where the Studio writes
   the same height to both: it is used once.
+- **Materials of a model** (`surfaceOf` in `engine.js`, `SURFACE` in `siteShaders.js`): a model's own colour,
+  picture, bump (normal) map, roughness, metal share, roughness/metal picture, occlusion picture and glow are
+  read as the file gives them (glTF metal/roughness). Roughness decides how sharp a highlight and a mirror
+  image are; a metal takes its mirror colour from its own colour and loses its matt share. Pictures are
+  filtered at up to 8× anisotropy so paving stays sharp at a low angle.
+- **Mirror images on stone, metal and glass** (`MIRROR`, `REFL_FRAG`): every surface smoother than roughness
+  0.55 mirrors the scene, more at a glancing angle (Fresnel), sharp when polished and blurred when satin. Level
+  ground between 0.7 m below and 3 m above the pool's water level reads the same mirrored view as the pool, so
+  a polished plaza shows the jets, the lights and the LED screens upside down as real stone does. Everything
+  else (walls, balls, raised decks) follows a ray through the finished picture (`ssr` steps per quality) and
+  falls back to the sky and the ground's light when the ray leaves the picture.
+- **Glass** (`GLASS_FRAG`): a see-through material that is smooth, or has glTF transmission, or is named glass,
+  is drawn after the scene in two steps: it tints what is behind it, then adds its mirror image (4 % head on,
+  rising to a full mirror at a glancing angle). Glass casts no shadow. Other see-through materials (fabric,
+  fences, leaves with a soft edge) are drawn as a fine stipple that the frame's samples average out.
+- **Wet ground** (look value `wet`, 0–1; slider *Wet ground*): the level ground after rain. The stone turns
+  darker and glossy, low spots fill up to puddles that are flat mirrors, and the show's lights and screens
+  stretch over the paving. Water, lava and screens are left alone.
 - **Pool**: wind waves by FFT, a mirrored scene, and slope statistics for waves finer than a pixel.
   Every pool stands at its own water level (`basins[i].waterLevel`). The largest is the mirror; water at
   other levels finds its reflections in the picture itself (screen-space).
@@ -180,7 +199,7 @@ group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over 
   `props.waterFeatures` is read when the project's own are missing. Design scripts should write both.
 - A model material with glTF `extras.aquaflowFilm` (a see-through running-water film made for the Studio's 3D
   view, see `frontend/scripts/afar_water_film.py`) is left out here: this engine draws that water itself.
-- The window title shows the version ("AquaFlow Render 1.5.1"), so the copy on another PC can be checked.
+- The window title shows the version ("AquaFlow Render 1.6.0"), so the copy on another PC can be checked.
 - A pool's `holes` are islands: fixtures there stand on the ground, not on the water level.
 - A fall under 20 L/s per metre is a thin veil and only lightly stirs the water where it lands.
 
@@ -253,8 +272,16 @@ water over its bowls, a water wall in the plaza, and a lake with fountains; 20 b
   throws are coarse (a 2 m patch has one colour), its shadows come only from what the camera sees, and the
   folding screen's "panel" span uses equal panels for the light. In Live and Draft (1 and 4 sub-frames) mesh and
   bars finer than a pixel show their stratified pattern as a fine grain.
-- Reflections show on water only, not on wet paving or glass. Water off the mirror plane reflects only
-  what the camera itself sees (no jets in those reflections).
+- Mirror images away from level ground (walls, glass, metal balls, decks more than 3 m above the water, ground
+  made of 3D cobbles) only show what the camera itself sees: no jets (water is drawn after them), nothing
+  behind the camera, nothing hidden behind another object. Level ground near the water level and the pool
+  show the jets too. Satin surfaces and wet paving show grain in Live and Draft; Good and Final smooth it.
+- Glass does not bend what is behind it, frosted glass is not blurred, and glass panes do not light each
+  other. Glass in a model drawn many times (instanced) is drawn as the fine stipple instead.
+- On a site with polished level ground or with *Wet ground* on, the mirrored view leaves the ground out so
+  the pool and the ground can share it; a pool on such a site now reflects jets that the ground hid before
+  1.6.0 (the Lagoon example changed that way).
+- Wet ground needs level faces: paving modelled stone by stone shows little of it at a low angle.
 - The Studio's water tool draws flows (`type: "flow"`) and falls (`type: "fall"`: waterfalls, cascades,
   spouts) and shows them in its 3D views. Rivers and water walls come from the project file only
   (`water_features`) and the Studio does not draw them. A fall's `foam` (the Studio's "White water") changes

@@ -1,6 +1,20 @@
 // Site, lamps, pool surface and film shaders. World space, linear light, metres.
 import { FLOW_HEADROOM } from "@af/engineering/waterFlow.js";
 
+/**
+ * What a surface gives back as a mirror, shared by the light, base and reflection passes (GLSL).
+ * The emission buffer's alpha is the metal share 0..1: a metal has no colour of its own, it tints what it mirrors.
+ *   glossOf(ro)        how much of a surface this rough is a mirror: all of it when polished, none when matt
+ *   diffuseOf(m, ro)   share of the surface colour that is lit as paint: a polished metal has none, a rough one all of it
+ *   fresnelOf(...)     the mirror's strength toward the eye (vh = cos between view and the facet)
+ */
+export const SURFACE = /* glsl */ `
+float glossOf(float ro){ return 1.0-smoothstep(0.25,0.55,ro); }
+float diffuseOf(float m, float ro){ return 1.0-clamp(m,0.0,1.0)*glossOf(ro); }
+vec3 fresnelOf(vec3 albedo, float m, float vh){
+  vec3 f0=mix(vec3(0.04),albedo,clamp(m,0.0,1.0)); return f0+(1.0-f0)*pow(1.0-clamp(vh,0.0,1.0),5.0);
+}`;
+
 export const FULL_VERT = /* glsl */ `precision highp float; out vec2 vUv; void main(){ vUv=position.xy*0.5+0.5; gl_Position=vec4(position.xy,0.0,1.0); }`;
 
 /** Models and ground → position + distance, normal + roughness, albedo + kind, emission. */
@@ -28,11 +42,13 @@ export const GEO_FRAG = /* glsl */ `
 precision highp float; precision highp sampler2D;
 #define FLOW_GLOW 0.018
 #define FLOW_HEADROOM ${FLOW_HEADROOM.toFixed(3)}
-uniform vec3 uColor, uEmis, uCam, uFlowC, uLavaC; uniform float uRough, uMirror, uMH, uClip, uKind, uHasMap, uHasEm, uHasN, uNScale, uCut, uWet, uFlowSpeed, uTime, uLava, uPool;
-uniform sampler2D map, emap, nmap, tNoise, tFlowA, tFlowB, tFlowK; uniform vec4 uFlowBox;
+uniform vec3 uColor, uEmis, uCam, uFlowC, uLavaC; uniform float uRough, uMirror, uMH, uClip, uKind, uHasMap, uHasEm, uHasN, uCut, uWet, uFlowSpeed, uTime, uLava, uPool;
+uniform float uMetal, uHasRM, uHasMM, uHasAO, uAoK, uOpacity, uBlend, uSub, uSubN, uLevel, uRain; uniform vec2 uNS;   // metal share; roughness / metal / occlusion pictures; see-through: opacity, 1 = blended; sub-frame
+uniform sampler2D map, emap, nmap, rmap, mmap, aomap, tNoise, tFlowA, tFlowB, tFlowK; uniform vec4 uFlowBox;
 in vec3 vP, vN; in vec2 vT; in float vW; in vec3 vC;
 layout(location=0) out vec4 oP; layout(location=1) out vec4 oN; layout(location=2) out vec4 oA; layout(location=3) out vec4 oE;
 float nz(vec2 p){ return texture(tNoise,p).r; }
+float hh(vec2 p){ vec3 q=fract(vec3(p.xyx)*0.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 // ── lava ──
 // Glow of molten rock by heat 0..1.3: dull red, orange, yellow, near white. Linear light, far above 1 when hot.
 vec3 heat(float t){
@@ -70,8 +86,14 @@ float flowAt(vec2 xz, out vec4 fa, out vec4 fb, out vec2 fk){
 void main(){
   if(uMirror>0.5&&vP.y<uClip) discard;
   vec3 N=normalize(vN); vec3 cam=uCam; if(uMirror>0.5) cam.y=2.0*uMH-cam.y;
+  // A site with polished level ground near the water level (uLevel): that ground mirrors the scene itself, and REFL_FRAG reads the
+  // mirrored view for it. So all level ground there is left out of the mirrored view where that looks at it from below: a mirror
+  // lying flat never shows the top of the ground, and mirrored it would hide what the paving has to show.
+  // Near the water level every level face goes; higher up (a raised plaza, steps, to 3 m) only faces whose own normal points up, so
+  // the underside of a canopy or a bridge stays in the reflection.
+  { float hy=vP.y-uMH; if(uMirror>0.5&&uLevel>0.5&&cam.y<vP.y&&((abs(N.y)>0.92&&abs(hy)<0.7)||(N.y>0.92&&hy>=0.7&&hy<3.0))) discard; }
   if(dot(N,cam-vP)<0.0) N=-N;
-  vec4 c=vec4(uColor*vC,1.0); float ro=uRough;
+  vec3 Ng=N; vec4 c=vec4(uColor*vC,1.0); float ro=uRough, me=uMetal, occ=1.0, al=uOpacity;
   // Wet from the model's own running water (props.waterFlow), else from a flow the designer drew over it.
   float wet=uWet, drawn=0.0, glowW=0.0, dRun=0.0, dA=0.0, dT=0.0; vec4 fa=vec4(0.0), fb=vec4(0.0); vec2 dO=vec2(1.0,0.0), tuv=vT, fk=vec2(1.0);
   vec2 gx=dFdx(vP.xz), gy=dFdy(vP.xz), tx=dFdx(vT), ty=dFdy(vT);   // screen steps of the ground and of its picture (taken outside any branch)
@@ -94,11 +116,22 @@ void main(){
       vec2 k=vec2(gy.y*off.x-gy.x*off.y,gx.x*off.y-gx.y*off.x)/det; tuv+=tx*k.x+ty*k.y;
     }
   }
-  if(uHasMap>0.5){ vec4 t=texture(map,tuv); if(t.a<uCut) discard; c.rgb*=t.rgb; }
+  if(uHasMap>0.5){ vec4 t=texture(map,tuv); if(uBlend<0.5&&t.a<uCut) discard; c.rgb*=t.rgb; al*=t.a; }
+  // The pictures of a PBR material (glTF): roughness in green, metal in blue, occlusion in red.
+  if(uHasRM>0.5) ro*=texture(rmap,vT).g; if(uHasMM>0.5) me*=texture(mmap,vT).b; if(uHasAO>0.5) occ=mix(1.0,texture(aomap,vT).r,uAoK);
+  ro=clamp(ro,0.03,1.0);
+  if(uBlend>0.5){
+    // A see-through surface that is not glass (a veil, a banner, the soft edge of a leaf; glass has its own pass, GLASS_FRAG)
+    // is kept in a share of the pixels equal to its opacity, another set of pixels every sub-frame: the average of the
+    // sub-frames is the surface laid over what is behind it, in any order. Surfaces at different depths and the two sides
+    // of one sheet take sets that do not follow each other.
+    float slab=floor(log2(max(vW,0.01))*9.0)+(gl_FrontFacing?0.0:0.5);
+    if(fract(hh(gl_FragCoord.xy+slab*7.31)+(uSub+0.5)/uSubN)>=al) discard;
+  }
   if(uHasN>0.5){
     vec3 dp1=dFdx(vP),dp2=dFdy(vP); vec2 u1=dFdx(vT),u2=dFdy(vT); vec3 a=cross(dp2,N),b=cross(N,dp1);
     vec3 T=a*u1.x+b*u2.x,B=a*u1.y+b*u2.y; float iv=inversesqrt(max(1e-12,max(dot(T,T),dot(B,B))));
-    vec3 n=texture(nmap,vT).xyz*2.0-1.0; n.xy*=uNScale; N=normalize(mat3(T*iv,B*iv,N)*n);
+    vec3 n=texture(nmap,vT).xyz*2.0-1.0; n.xy*=uNS; N=normalize(mat3(T*iv,B*iv,N)*n);
   }
   if(uKind>0.5&&uKind<1.5){          // paving: 0.6 m stone slabs, joints, stains
     vec2 p=vP.xz/0.6; p.x+=0.5*mod(floor(p.y),2.0); vec2 f=fract(p), id=floor(p);
@@ -114,6 +147,12 @@ void main(){
   } else if(uKind>2.5&&uKind<3.5){   // plain concrete / render: weathering so it is never a flat colour
     float up=abs(N.y); vec2 q=up>0.5?vP.xz:vec2(vP.x+vP.z,vP.y);
     c.rgb*=0.80+0.28*nz(q*0.11)+0.14*(nz(q*vec2(1.3,0.35))-0.5)+0.10*(nz(q*3.1)-0.5);
+  }
+  if(uRain>0.0&&uKind<8.5&&!(uKind>1.5&&uKind<2.5)&&uLava<0.5){
+    // After rain (the look's Wet ground): ground that faces up is darker and glossy, and in its hollows lie shallow
+    // puddles, flat and mirror smooth. More rain: more and larger puddles.
+    float k=uRain*smoothstep(0.75,0.95,Ng.y), h=nz(vP.xz*0.035)*0.65+nz(vP.xz*0.13+0.4)*0.35, pud=k*smoothstep(0.62-0.22*uRain,0.70-0.22*uRain,h);
+    c.rgb*=1.0-0.38*k; ro=mix(ro,mix(min(ro,0.16),0.04,pud),k); me*=1.0-pud; N=normalize(mix(N,Ng,pud));
   }
   if(wet>0.0){
     // Water runs down the surface: darker, glossy, with streaks moving downhill and ripples on steep faces.
@@ -206,7 +245,8 @@ void main(){
     float n=nz(vec2(h*0.9,run*0.9))*0.6+nz(vec2(h*2.6,run*2.1))*0.4, pulse=0.85+0.15*sin(uTime*0.7+vP.y*2.0+h);
     e=heat(t0*(0.40+0.72*n)*pulse); c.rgb=vec3(0.03,0.026,0.024); ro=0.5;
   }
-  oP=vec4(vP,vW); oN=vec4(N,ro); oA=vec4(c.rgb,uKind); oE=vec4(e,1.0);
+  // albedo alpha: the kind, plus the material's own occlusion (0 none … 0.45 fully shaded); emission alpha: the metal share
+  oP=vec4(vP,vW); oN=vec4(N,ro); oA=vec4(c.rgb,uKind+0.45*(1.0-clamp(occ,0.0,1.0))); oE=vec4(e,me);
 }`;
 
 export const SKY = /* glsl */ `
@@ -227,6 +267,7 @@ precision highp float; precision highp sampler2D;
 in vec2 vUv; out vec4 outC;
 uniform sampler2D tPos, tNor, tAlb, tEmi, tNoise; uniform mat4 uVP, uInvVP; uniform vec3 uCam, uSite, uSiteDir, uGround; uniform float uTime, uSeed, uAO, uEmisGain; uniform vec2 uRes;
 ${SKY}
+${SURFACE}
 float hh(vec2 p){ vec3 q=fract(vec3(p.xyx)*0.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 void main(){
   vec4 P=texture(tPos,vUv);
@@ -247,8 +288,97 @@ void main(){
   }
   vec3 amb=mix(uGround,uSkyLow*2.2+uSkyTop,N.y*0.5+0.5);
   float fl=max(0.0,dot(N,uSiteDir))*0.85+0.28*(0.6+0.4*N.y);
-  vec3 c=A.rgb*(amb+uSite*fl)*ao*ao+texture(tEmi,vUv).rgb*uEmisGain;
+  vec4 E=texture(tEmi,vUv); float mocc=1.0-clamp((A.a-floor(A.a+0.02))/0.45,0.0,1.0);   // the material's own occlusion picture
+  vec3 c=A.rgb*diffuseOf(E.a,Nr.w)*(amb+uSite*fl)*ao*ao*mocc+E.rgb*uEmisGain;
   outC=vec4(c,1.0);
+}`;
+
+/**
+ * Mirror reflections on the site: polished stone, glass, metal. One mirror facet of each surface per sub-frame (the
+ * rougher, the wider they scatter), so the average of the sub-frames is the true blurred reflection.
+ *   - level ground near the pool's water level looks into the mirrored scene (tMir), as the pool does: it shows the jets;
+ *   - everything else follows the reflected ray through this view's own depth and takes the colour it meets in tScene
+ *     (the finished picture of the sub-frame before, with the water, screens and lamps in it);
+ *   - a ray that meets nothing sees the sky, or below the horizon the lit ground.
+ * In the mirrored view itself (uSteps 0, uPlanar 0) there are no rays, only sky and ground.
+ * The including shader declares tNoise and uTime (for the sky).
+ */
+export const MIRROR = /* glsl */ `
+uniform sampler2D tPos, tScene, tMir, tMirPos; uniform mat4 uVP, uVPM; uniform vec3 uSite, uGround; uniform float uSeed, uMH, uPlanar, uReflect; uniform int uSteps;
+${SKY}
+float rh(vec2 p){ vec3 q=fract(vec3(p.xyx)*0.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+vec2 muv(vec3 X){ vec4 k=uVPM*vec4(X.x,2.0*uMH-X.y,X.z,1.0); return k.w>0.05?k.xy/k.w*0.5+0.5:vec2(-1.0); }
+vec3 envOf(vec3 d){ return mix(uGround+uSite*0.12,sky(vec3(d.x,max(d.y,0.0),d.z)),smoothstep(-0.08,0.06,d.y)); }
+// The light that one mirror facet H of the surface at P (normal N toward the eye, roughness ro) sends to the eye at cam.
+vec3 mirrorOf(vec3 P, vec3 N, vec3 cam, float ro, out vec3 H){
+  vec3 V=normalize(P-cam); float nv=-dot(N,V); if(nv<0.02) N=normalize(N-V*(0.03-nv));
+  // a facet of the rough surface (GGX, without the far tail of the lobe, which is noise in a few sub-frames)
+  float a=ro*ro, u1=0.7*rh(gl_FragCoord.xy+uSeed*13.7), u2=6.2832*rh(gl_FragCoord.yx+uSeed*41.1+9.0);
+  float ct=sqrt((1.0-u1)/(1.0+(a*a-1.0)*u1)), st=sqrt(max(0.0,1.0-ct*ct));
+  vec3 T=normalize(abs(N.y)<0.9?cross(N,vec3(0.0,1.0,0.0)):cross(N,vec3(1.0,0.0,0.0))), B=cross(N,T);
+  H=normalize(N*ct+(T*cos(u2)+B*sin(u2))*st); vec3 R=reflect(V,H); if(dot(R,N)<0.01){ H=N; R=reflect(V,N); }
+  vec3 env=envOf(R), refl=env, O=P+N*0.03;
+  if(uPlanar>0.5&&N.y>0.92&&P.y-uMH>-0.7&&P.y-uMH<3.0){
+    // level ground up to 3 m above the water level (a raised plaza): how far does the mirrored ray travel? A guess, then the mirrored scene's own depth (as the pool).
+    vec3 Rm=vec3(R.x,abs(R.y)+0.002,R.z); float D=clamp(length(P-cam)*0.45,1.5,14.0); vec2 q=muv(O+Rm*D);
+    { vec2 sz=vec2(textureSize(tMirPos,0)), f=q*sz-0.5, w=fract(f); ivec2 b=ivec2(floor(f)); float dd[4];
+      for(int k=0;k<4;k++){ ivec2 o=clamp(b+ivec2(k&1,k>>1),ivec2(0),ivec2(sz)-1); vec4 m=texelFetch(tMirPos,o,0); dd[k]=m.w<9000.0?clamp(length(m.xyz-O),0.3,60.0):D; }
+      float dm=mix(mix(dd[0],dd[1],w.x),mix(dd[2],dd[3],w.x),w.y); D=mix(D,dm,0.8); q=muv(O+Rm*D); }
+    vec2 e=smoothstep(vec2(0.0),vec2(0.02),q)*smoothstep(vec2(0.0),vec2(0.02),1.0-q);
+    refl=mix(env,texture(tMir,clamp(q,0.0,1.0)).rgb,e.x*e.y);
+  } else if(uSteps>0){
+    float t=0.1, t0=0.0, hit=0.0; vec2 hs=vec2(0.0);
+    for(int k=0;k<48;k++){
+      if(k>=uSteps) break;
+      vec4 c=uVP*vec4(O+R*t,1.0); if(c.w<0.05) break; vec2 s=c.xy/c.w*0.5+0.5; if(s.x<0.0||s.y<0.0||s.x>1.0||s.y>1.0) break;
+      float sw=texture(tPos,s).w; if(c.w>sw+0.03&&c.w<sw+0.35+t*0.12){ hit=1.0; hs=s; break; }
+      t0=t; t=t*1.17+0.06;
+    }
+    if(hit>0.5){ for(int k=0;k<5;k++){ float tm=0.5*(t0+t); vec4 c=uVP*vec4(O+R*tm,1.0); vec2 s=c.xy/c.w*0.5+0.5; if(c.w>texture(tPos,s).w+0.03){ t=tm; hs=s; } else t0=tm; } }
+    vec2 ee=smoothstep(vec2(0.0),vec2(0.06),hs)*smoothstep(vec2(0.0),vec2(0.06),1.0-hs);
+    refl=mix(env,texture(tScene,hs).rgb,hit*ee.x*ee.y);
+  }
+  // a small lamp seen in a rough mirror is a few very bright pixels in a few sub-frames: capped, the rougher the lower
+  return min(refl,vec3(mix(16.0,2.0,clamp(ro/0.55,0.0,1.0))));
+}`;
+/** The reflections of everything in the position buffer (stone, metal, paint), added to the lit scene. */
+export const REFL_FRAG = /* glsl */ `
+precision highp float; precision highp sampler2D;
+in vec2 vUv; out vec4 outC;
+uniform sampler2D tNor, tAlb, tEmi, tNoise; uniform vec3 uCam; uniform vec2 uRes; uniform float uTime, uMirror;
+${MIRROR}
+${SURFACE}
+void main(){
+  ivec2 px=ivec2(gl_FragCoord.xy); vec4 P=texelFetch(tPos,px,0), A=texelFetch(tAlb,px,0);
+  if(P.w>9000.0||A.a>8.5) discard;
+  vec4 Nr=texelFetch(tNor,px,0); float ro=Nr.w, gloss=glossOf(ro);
+  if(gloss<=0.002) discard;
+  vec3 cam=uCam; if(uMirror>0.5) cam.y=2.0*uMH-cam.y;
+  vec3 H, refl=mirrorOf(P.xyz,normalize(Nr.xyz),cam,ro,H);
+  outC=vec4(refl*fresnelOf(A.rgb,texelFetch(tEmi,px,0).a,dot(normalize(cam-P.xyz),H))*gloss*uReflect,0.0);
+}`;
+/**
+ * Glass: panes are not in the position buffer. They are drawn over the lit scene twice: first what is behind them is
+ * multiplied by what the pane lets through (its tint, less what it mirrors), then its mirror image is added (ADD).
+ * Glass mirrors more the flatter it is seen: 4 % head on, everything at a glancing angle. Uses GEO_VERT.
+ */
+export const GLASS_FRAG = /* glsl */ `
+precision highp float; precision highp sampler2D;
+in vec3 vP, vN; in vec2 vT; in float vW; in vec3 vC; out vec4 outC;
+uniform sampler2D map, tNoise; uniform vec3 uCam, uTint; uniform float uAl, uRough, uHasMap, uClip, uMirror, uTime;
+${MIRROR}
+${SURFACE}
+void main(){
+  if(uMirror>0.5&&vP.y<uClip) discard;
+  vec3 cam=uCam; if(uMirror>0.5) cam.y=2.0*uMH-cam.y;
+  vec3 N=normalize(vN); if(dot(N,cam-vP)<0.0) N=-N;
+  vec3 tint=uTint*vC; float al=uAl; if(uHasMap>0.5){ vec4 t=texture(map,vT); tint*=t.rgb; al*=t.a; }
+  vec3 H, refl=mirrorOf(vP,N,cam,uRough,H); float F=0.04+0.96*pow(1.0-clamp(dot(normalize(cam-vP),H),0.0,1.0),5.0);
+  #ifdef ADD
+  outC=vec4(refl*F*uReflect,0.0);
+  #else
+  outC=vec4(mix(vec3(1.0),tint,al)*(1.0-F*uReflect),1.0);
+  #endif
 }`;
 
 /** One lamp or glowing jet: light on the site, and light scattered by the damp air round it. */
@@ -269,13 +399,14 @@ void main(){
 }`;
 export const LIGHT_FRAG = /* glsl */ `
 precision highp float; precision highp sampler2D;
-uniform sampler2D tPos, tNor, tAlb, tProf, tSmap, tMedia; uniform mat4 uVP, uInvVP; uniform vec3 uCam; uniform vec2 uRes; uniform float uMirror, uMH, uAir, uSeed, uShadow;
+uniform sampler2D tPos, tNor, tAlb, tEmi, tProf, tSmap, tMedia; uniform mat4 uVP, uInvVP; uniform vec3 uCam; uniform vec2 uRes; uniform float uMirror, uMH, uAir, uSeed, uShadow;
 uniform float uProfH, uSmN, uSmTile, uSmPcf;   // profile atlas height (texels); shadow atlas: tiles a row, texels a tile, 2×2 PCF on/off
 uniform float uMediaN;                          // projector pictures: tiles a row of the media atlas
 flat in vec4 vA, vB, vC, vD, vE, vF;   // pos,range | colour,type | dir,cosInner | cosOuter,height,shadow,size | right,tanA | tanB,soft,profile or picture slot,shadow tile+1
 flat in mat4 vSM; flat in vec4 vSL;    // shadow tile: view-projection | light position (a bar's centre), tangent a texel spans
 out vec4 outC;
 float hh(vec2 p){ vec3 q=fract(vec3(p.xyx)*0.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+${SURFACE}
 #define PROF_NG 64.0
 #define PROF_NC 32.0
 // Share of a spot's peak toward unit direction ld (from the lamp). Type 1: the old round cone. Type 2: a design light's
@@ -356,9 +487,11 @@ void main(){
         for(int i=0;i<8;i++){ vec3 q=o+sl*ml*(float(i)+jit)/8.0; vec3 qq=q; if(uMirror>0.5) qq.y=2.0*uMH-qq.y; vec4 k=uVP*vec4(qq,1.0); vec2 s=k.xy/k.w*0.5+0.5;
           if(k.w<0.1||s.x<0.0||s.x>1.0||s.y<0.0||s.y>1.0) break; float sd=texture(tPos,s).w; if(sd<k.w-0.06&&sd>k.w-1.3){ sh=0.0; break; } }
       }
-      vec3 h=normalize(l-V); float a=ro*ro, nh=max(0.0,dot(N,h)); float dn=nh*nh*(a*a-1.0)+1.0; float D=a*a/(3.1416*dn*dn);
-      float F=0.04+0.96*pow(1.0-max(0.0,dot(h,l)),5.0);
-      c+=lc*at*nl*sh*(A.rgb*0.3183+min(D*F*0.25,3.0));
+      // The lamp's own glint: white on paint and stone, the metal's colour on a metal and brighter there.
+      float me=texelFetch(tEmi,px,0).a;
+      vec3 h=normalize(l-V); float a=max(ro*ro,0.0016), nh=max(0.0,dot(N,h)); float dn=nh*nh*(a*a-1.0)+1.0; float D=a*a/(3.1416*dn*dn);
+      vec3 sp=fresnelOf(A.rgb,me,dot(h,l))*D*0.25; float top=3.0+9.0*clamp(me,0.0,1.0), mx=max(sp.r,max(sp.g,sp.b)); if(mx>top) sp*=top/mx;
+      c+=lc*at*nl*sh*(A.rgb*diffuseOf(me,ro)*0.3183+sp);
     }
   }
   // In-scattered light of a lamp in damp air, integrated exactly along the view ray.
@@ -368,7 +501,8 @@ void main(){
       float I=s*(atan((dist+b)*s)-atan(b*s)); float w=clamp(1.0-pow(pr/vA.w,2.0),0.0,1.0);
       c+=vB.rgb*uAir*I*w*w*0.0796;
     } else {
-      // a beam: 10 jittered steps through the part of the ray near the lamp
+      // a beam: jittered steps through the part of the ray near the lamp (old spots and street lamps too: even steps
+      // along the ray left bright single specks where one happened to land beside the lamp)
       float t0=max(0.0,-b-vA.w), t1=min(dist,-b+vA.w);
       if((vB.w>1.5&&vB.w<2.5)||(vB.w>3.5&&vB.w<4.5)){
         // a design beam (type 2) or a projector (type 4) lies inside the pyramid |a| <= kA c, |b| <= kB c: march only
@@ -378,11 +512,8 @@ void main(){
         vec4 P4=vec4(kA*c0-a0,kA*c0+a0,kB*c0-b0,kB*c0+b0), Q4=vec4(kA*cv-av,kA*cv+av,kB*cv-bv,kB*cv+bv);
         for(int k=0;k<4;k++){ float p=P4[k], qk=Q4[k]; if(abs(qk)<1e-7){ if(p<0.0) t1=t0-1.0; } else if(qk>0.0) t0=max(t0,-p/qk); else t1=min(t1,-p/qk); }
       }
-      if(t1>t0&&vB.w<1.5){ float st=(t1-t0)/10.0, acc=0.0;
-        for(int i=0;i<10;i++){ vec3 x=cam+V*(t0+(float(i)+jit)*st)-vA.xyz; float d=length(x); acc+=beamOf(x/d)/(d*d+0.25)*pow(clamp(1.0-d/vA.w,0.0,1.0),2.0); }
-        c+=vB.rgb*uAir*acc*st*0.0796*2.0;
-      } else if(t1>t0){
-        // A design light: steps spread evenly in the angle seen from the light (equiangular sampling), so they crowd
+      if(t1>t0){
+        // Steps spread evenly in the angle seen from the light (equiangular sampling), so they crowd
         // where the light is strong, and the 1/(d² + 0.25) of the old march is integrated exactly: weight (th1 - th0)/h.
         // With a shadow map every step asks it, so what stands in the beam cuts it (light shafts), in 20 steps.
         // A projector's beam in the haze takes the colours of its picture. A screen patch (type 5): its soft halo.
@@ -607,7 +738,7 @@ void main(){
   oF=vec4((shoulder(base*dots*icR)*(ic/icR)-min(e,vec3(60.0)))*uFixK,0.0);
 #else
   vec3 N=dw<0.0?-n:n;
-  oP=vec4(vP,vW); oN=vec4(N,0.55); oA=vec4(vec3(uAlbedo),0.0); oE=vec4(e,1.0);
+  oP=vec4(vP,vW); oN=vec4(N,0.55); oA=vec4(vec3(uAlbedo),0.0); oE=vec4(e,0.0);
 #endif
 }`;
 
