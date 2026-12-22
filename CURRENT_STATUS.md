@@ -1,5 +1,13 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-22 (Desktop tidy-up): the AquaFlow files on the Desktop now live in `C:\Users\user\Desktop\AquaFlow\`**
+
+- **Asked:** put the files that AquaFlow work left on the Desktop into a folder, so the Desktop is clear.
+- **Done:** 141 items moved, nothing deleted. Layout of `Desktop\AquaFlow\`: `Shows\<project>` (Afar, Crossed Spires, Odaa, Bellagio Tiesto, Lebu Fountain, Emblem, Feature Pool, Other shows), `Installers` (current: Studio 1.2.116, `AquaFlow Render Setup` 1.2.0, AutoCAD plug-in 1.2.0, licence file; `Older versions` below it), `Guides`, `Blender scenes`.
+- **Paths in the older entries below:** `C:\Users\user\Desktop\<file>` now means `Desktop\AquaFlow\...\<file>`. New build outputs go to `Desktop\AquaFlow\Shows\<project>\`, not to the Desktop itself.
+- **Kept working:** the recent-file lists of Studio and Studio Pro point at the new places (`%APPDATA%\AquaFlow Studio\project-recovery\recent-files.json` and `clean-saves.json`); a hidden junction `Desktop\aquaflow_cache` leads to `Desktop\AquaFlow\Blender scenes\aquaflow_cache`, because the November .blend scenes store that cache path in full; `frontend/scripts/render-odaa-cad.py` reads and writes in `Shows\Odaa`.
+- **Left on the Desktop:** shortcuts, `PLC`, `Office 2024`, `cv`, the PLC-board supplier files (`RFQ_*.zip`, `NDA_*.pdf`, `AI_BRIEFING_*.txt`, `JLCPCB_*`), the `abaybank anime` Blender files with their two .mkv, and the Airforce proposal PDF.
+
 **2026-12-22 (Water flow tool): users add running water anywhere by clicking the 3D view; Studio 1.2.116, AquaFlow Render 1.2.0**
 
 - **Asked:** an option in AquaFlow so users can easily add water flow wherever they want (design left to us).

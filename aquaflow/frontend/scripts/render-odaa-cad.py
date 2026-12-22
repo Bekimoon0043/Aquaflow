@@ -2,8 +2,8 @@ from pathlib import Path
 import zipfile, json, math
 from PIL import Image, ImageDraw, ImageFont
 
-SOURCE = Path(r'C:\Users\user\Desktop\Odaa_Elder_Infinity_Design.aquapkg')
-OUT = Path(r'C:\Users\user\Desktop\Odaa_Elder_Infinity_CAD.png')
+SOURCE = Path(r'C:\Users\user\Desktop\AquaFlow\Shows\Odaa\Odaa_Elder_Infinity_Design.aquapkg')
+OUT = Path(r'C:\Users\user\Desktop\AquaFlow\Shows\Odaa\Odaa_Elder_Infinity_CAD.png')
 with zipfile.ZipFile(SOURCE) as z:
     project = json.loads(z.read('project.aqua'))
 eng = project['engineering']
