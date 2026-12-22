@@ -1,5 +1,29 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-22 (Water flow tool): users add running water anywhere by clicking the 3D view; Studio 1.2.116, AquaFlow Render 1.2.0**
+
+- **Asked:** an option in AquaFlow so users can easily add water flow wherever they want (design left to us).
+- **What the user gets:** in the 3D preview, a **≋ Water flow** button next to ＋ Add (also the first entry of the Add menu). Two choices: **Stream** (click where the water starts, click along its way, double-click or Enter to end) and **Spring** (one click; the water spreads out from that spot). The water lies on whatever is there (site model, paving, steps, open ground) and runs over edges on its own. Per flow: name, width or size, speed, amount of water, other direction, delete. Backspace takes back a point, Esc cancels. A click on a flow in the view opens it in the panel.
+- **How it is stored:** `engineering.water_features` entries `{ type: "flow", shape: "path" | "spread", path: [{x, y, level}], width, radius, speed, amount }` (plan metres; level = height of the clicked surface). Saved with the project; save and reopen checked.
+- **Studio** (`aquaflow/frontend`):
+  - `src/engineering/waterFlow.js` (new, no three.js): flow data, centreline, the height grid of the surface under a flow, the draped film, and the flow map AquaFlow Render reads.
+  - `src/components/preview/flowSurface.js`, `waterFlowLayer.js` (new): reads the triangles of the placed models under a flow and draws a see-through film with lines and wave fronts travelling downstream, white water on steep faces. One layer in the classic view (`FountainScene_v6.js`) and one in the Studio look (`StudioShowView.jsx`).
+  - `editor/sceneEditor.js`: click-to-place on model surfaces (`beginSurfacePick`); `editor/waterFlowTool.js` and `editor/ui/WaterFlowPanel.jsx` (new): the tool and its panel; wired in `PreviewPanel_v5.jsx`.
+- **AquaFlow Render 1.2.0** (`aquaflow/render`, second agent, then tuned): drawn flows wet the surfaces under them from a flow map seen from above (`flowMapTextures` in `engine.js`, `flowAt` in `siteShaders.js`), with the same fronts and white water as the Afar salt, plus lines along the flow and a faint self-light so the water shows where no lamp reaches. A flow on open ground gets a stone bed (`flowBeds` in `project.js`). Water features kept in a model's props are now merged by id with the project's list (`withKept`), so a fall an older Studio dropped is not lost when a flow is added.
+- **Checked:**
+  - Tests: 24 new Studio tests (flow geometry, layer, tool) pass; preview, engineering, project and designer suites 1,227 pass (3 line-array tests failed once while a headless browser ran beside them and pass alone). Render 31 pass (was 23).
+  - Dev Studio, headless: drew a stream (four clicks and a double-click) and a spring (one click) through the real buttons on an empty project and on the Afar option-one model; changed the width and the direction in the panel. On the Afar model the stream crosses the paving, drops over the kerb with white water and runs onto the grass, in the classic view and in the Studio look.
+  - Render: stills of a stream and a spring on the paving, a stream running paving → lawn → kerb → road, flows 340 m out on open ground; the pattern moves downstream between two stills 0.1 s apart. The Afar project without drawn flows renders as before (agent's before/after comparison: at most 1/255 on 34 of 518,400 pixels, taken before the look of drawn flows was tuned; one still looked at after).
+  - Installed AquaFlow Render 1.2.0 (`--job`): a still of the drawn stream renders correctly.
+- **On the Desktop:** `AquaFlowSetup-1.2.116.exe` (Studio); `AquaFlow Render Setup\` now holds 1.2.0 (installer, portable, updated notes).
+- **Not done / limits:**
+  - The Studio installer 1.2.116 was built but not installed or run; the tool was tested in the dev build only.
+  - A flow cannot be reshaped after drawing (delete and draw again); adding or removing a flow is not on the Undo list.
+  - Water lies on placed 3D models or the ground at height 0; it does not follow the Studio's own pool walls or decks. The Easy Fountain Design view does not show site models, so it does not show flows.
+  - In Render a flow is subtle on strongly patterned paving (the Afar checker tiles); it reads well on plain and dark ground. Everything under a flow gets wet (grass, nozzle bodies). Final quality, video and the pool's mirror image of a drawn flow were not checked.
+  - Projects with drawn flows need AquaFlow Render 1.2.0; 1.1.0 ignores them.
+- **Bridge report:** not written (manual session, CLAUDE.md rule 3).
+
 **2026-12-21 (Afar volcano show, both options): jets to the pylon shoulder; option two rebuilt with water in the nozzle channel and the geometry audit's fixes**
 
 - **Asked:** jets as high as the place the user marked on a picture (the shoulder of the pylons, "more than 10 m"), for both options; in option two water where the nozzles stand, nozzles that show fully, and a check of the model's geometry; several agents to finish fast.

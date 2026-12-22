@@ -1,4 +1,5 @@
 // Site, lamps, pool surface and film shaders. World space, linear light, metres.
+import { FLOW_HEADROOM } from "@af/engineering/waterFlow.js";
 
 export const FULL_VERT = /* glsl */ `precision highp float; out vec2 vUv; void main(){ vUv=position.xy*0.5+0.5; gl_Position=vec4(position.xy,0.0,1.0); }`;
 
@@ -25,8 +26,10 @@ void main(){
 }`;
 export const GEO_FRAG = /* glsl */ `
 precision highp float; precision highp sampler2D;
+#define FLOW_GLOW 0.018
+#define FLOW_HEADROOM ${FLOW_HEADROOM.toFixed(3)}
 uniform vec3 uColor, uEmis, uCam, uFlowC, uLavaC; uniform float uRough, uMirror, uMH, uClip, uKind, uHasMap, uHasEm, uHasN, uNScale, uCut, uWet, uFlowSpeed, uTime, uLava, uPool;
-uniform sampler2D map, emap, nmap, tNoise;
+uniform sampler2D map, emap, nmap, tNoise, tFlowA, tFlowB; uniform vec4 uFlowBox;
 in vec3 vP, vN; in vec2 vT; in float vW; in vec3 vC;
 layout(location=0) out vec4 oP; layout(location=1) out vec4 oN; layout(location=2) out vec4 oA; layout(location=3) out vec4 oE;
 float nz(vec2 p){ return texture(tNoise,p).r; }
@@ -45,12 +48,52 @@ vec3 plates(vec2 p){
     if(d<d1){ d2=d1; d1=d; id=n+g; } else if(d<d2) d2=d; }
   return vec3(sqrt(d2)-sqrt(d1), id);
 }
+// ── water the designer drew over the site (type "flow") ──
+// The flow map, seen from above over uFlowBox (x0, z0, width, depth; no width = no flows):
+//   tFlowA  distance run (m), across (m from the centreline), water amount 0..1, ceiling (m)
+//   tFlowB  flow direction x, z, 1 for a spread else 0, speed (m/s)
+// Returns the water amount at a point (before the ceiling). Only texels that carry water give their distance,
+// direction and speed, so nothing smears toward the dry texels at the banks; the amount itself fades into them.
+float flowAt(vec2 xz, out vec4 fa, out vec4 fb){
+  fa=vec4(0.0); fb=vec4(0.0); if(uFlowBox.z<=0.0) return 0.0;
+  vec2 sz=vec2(textureSize(tFlowA,0)), f=(xz-uFlowBox.xy)/uFlowBox.zw*sz-0.5;
+  if(f.x<-0.5||f.y<-0.5||f.x>sz.x-0.5||f.y>sz.y-0.5) return 0.0;      // outside the map: dry
+  ivec2 b=ivec2(floor(f)), hi=ivec2(sz)-1; vec2 w=fract(f); float am=0.0, ws=0.0;
+  for(int k=0;k<4;k++){
+    ivec2 o=ivec2(k&1,k>>1), q=clamp(b+o,ivec2(0),hi); float wk=(o.x==1?w.x:1.0-w.x)*(o.y==1?w.y:1.0-w.y); vec4 ta=texelFetch(tFlowA,q,0);
+    am+=wk*ta.z; if(ta.z>0.0){ fa+=wk*ta; fb+=wk*texelFetch(tFlowB,q,0); ws+=wk; }
+  }
+  if(ws<=0.0) return 0.0;
+  fa/=ws; fb/=ws; return am;
+}
 void main(){
   if(uMirror>0.5&&vP.y<uClip) discard;
   vec3 N=normalize(vN); vec3 cam=uCam; if(uMirror>0.5) cam.y=2.0*uMH-cam.y;
   if(dot(N,cam-vP)<0.0) N=-N;
   vec4 c=vec4(uColor*vC,1.0); float ro=uRough;
-  if(uHasMap>0.5){ vec4 t=texture(map,vT); if(t.a<uCut) discard; c.rgb*=t.rgb; }
+  // Wet from the model's own running water (props.waterFlow), else from a flow the designer drew over it.
+  float wet=uWet, drawn=0.0, glowW=0.0, dRun=0.0, dA=0.0, dT=0.0; vec4 fa=vec4(0.0), fb=vec4(0.0); vec2 dO=vec2(1.0,0.0), tuv=vT;
+  vec2 gx=dFdx(vP.xz), gy=dFdy(vP.xz), tx=dFdx(vT), ty=dFdy(vT);   // screen steps of the ground and of its picture (taken outside any branch)
+  if(wet<=0.0&&uKind<8.5&&uLava<0.5){
+    wet=flowAt(vP.xz,fa,fb);
+    // What is above the ceiling is overhead, not wet. Steps and slopes carry the water up to the ceiling (the clicked level plus
+    // headroom); a wall or a post standing in the water stays dry above the clicked level.
+    float top=fa.w-(FLOW_HEADROOM-0.08)*smoothstep(0.45,0.8,1.0-abs(N.y));
+    wet*=1.0-smoothstep(top-0.1,top,vP.y); drawn=step(1e-4,wet);
+  }
+  if(drawn>0.5){
+    // Its own coordinates: dRun = distance run, dA = position across (a stream: 50 m count as one turn, so the pattern is
+    // as fine as on a ring of 8 m radius; a spread: turns round the spring), dO = the way it runs, dT = its own clock.
+    dRun=max(fa.x,1e-3); dO=normalize(fb.xy+vec2(1e-5,0.0)); dT=uTime*fb.w; dA=fb.z>0.5?atan(dO.y,dO.x)/6.28318:fa.y/50.0;
+    // The ground is seen through the ripples of the water: its picture wavers, and the wavering travels with the flow.
+    // (off = how far the picture is shifted, in metres on the ground; k = the same in screen steps.)
+    float det=gx.x*gy.y-gy.x*gx.y;
+    if(uHasMap>0.5&&abs(det)>1e-10){
+      float ru=(dRun-dT)*0.55; vec2 off=(vec2(nz(vec2(dA*90.0,ru)),nz(vec2(dA*90.0+0.37,ru+0.5)))-0.5)*0.11*wet;
+      vec2 k=vec2(gy.y*off.x-gy.x*off.y,gx.x*off.y-gx.y*off.x)/det; tuv+=tx*k.x+ty*k.y;
+    }
+  }
+  if(uHasMap>0.5){ vec4 t=texture(map,tuv); if(t.a<uCut) discard; c.rgb*=t.rgb; }
   if(uHasN>0.5){
     vec3 dp1=dFdx(vP),dp2=dFdy(vP); vec2 u1=dFdx(vT),u2=dFdy(vT); vec3 a=cross(dp2,N),b=cross(N,dp1);
     vec3 T=a*u1.x+b*u2.x,B=a*u1.y+b*u2.y; float iv=inversesqrt(max(1e-12,max(dot(T,T),dot(B,B))));
@@ -71,25 +114,40 @@ void main(){
     float up=abs(N.y); vec2 q=up>0.5?vP.xz:vec2(vP.x+vP.z,vP.y);
     c.rgb*=0.80+0.28*nz(q*0.11)+0.14*(nz(q*vec2(1.3,0.35))-0.5)+0.10*(nz(q*3.1)-0.5);
   }
-  if(uWet>0.0){
+  if(wet>0.0){
     // Water runs down the surface: darker, glossy, with streaks moving downhill and ripples on steep faces.
     float steep=1.0-abs(N.y); vec2 side=normalize(vec2(-N.z,N.x)+vec2(1e-4)); float h=dot(vP.xz,side)+0.3*vP.y*float(abs(N.y)>0.7);
-    float run=vP.y*0.9+uTime*uFlowSpeed*0.9, film=uWet*mix(0.65,1.0,steep), st, rip, lace=0.0;
-    if(uFlowC.z>0.5){
-      // Water spreading outward from a centre over nearly level ground (terraces round a spring).
-      vec2 dv=vP.xz-uFlowC.xy; float rr=max(length(dv),1e-3), a=atan(dv.y,dv.x)/6.28318, tt=uTime*uFlowSpeed; vec2 o=dv/rr; run=-rr*0.9+vP.y*2.2+tt*0.9;
+    float run=vP.y*0.9+uTime*uFlowSpeed*0.9, film=wet*mix(0.65,1.0,steep), st, rip, lace=0.0;
+    bool outward=uFlowC.z>0.5||drawn>0.5;
+    if(outward){
+      // Water spreading outward from a centre over nearly level ground (terraces round a spring), or along a drawn flow:
+      // rr = distance run, a = position across (turns round the centre), o = the way it runs, tt = its own clock.
+      vec2 dv=vP.xz-uFlowC.xy; float rr=max(length(dv),1e-3), a=atan(dv.y,dv.x)/6.28318, tt=uTime*uFlowSpeed; vec2 o=dv/rr;
+      if(drawn>0.5){ rr=dRun; a=dA; o=dO; tt=dT; }
+      run=-rr*0.9+vP.y*2.2+tt*0.9;
       float wob=0.35*nz(vec2(a*14.0,rr*0.11));
       st=nz(vec2(a*36.0,run*0.20+wob))*0.6+nz(vec2(a*108.0,run*0.5+wob))*0.4;
-      rip=nz(vec2(a*220.0,run*1.5+wob))-0.5; film=uWet*mix(0.8,1.0,steep);
+      rip=nz(vec2(a*220.0,run*1.5+wob))-0.5; film=wet*mix(0.8,1.0,steep);
       // Roll waves: a thin sheet does not run smooth, it travels in scalloped fronts, thicker and brighter at the crest.
-      float ph=rr*2.3-tt*2.0+1.7*nz(vec2(a*12.0,rr*0.045))+0.35*nz(vec2(a*60.0,rr*0.13-tt*0.03)), w=fract(ph);
+      // (Near a drawn spring the scallops are small, so they are kept as shallow as they are wide: no star shapes.)
+      float scal=drawn>0.5&&fb.z>0.5?clamp(rr/6.5,0.12,1.0):1.0;
+      float kf=drawn>0.5?0.42:1.0;      // a drawn flow: fronts about a metre apart, as the Studio draws them
+      float ph=(rr*2.3-tt*2.0)*kf+scal*(1.7*nz(vec2(a*12.0,rr*0.045))+0.35*nz(vec2(a*60.0,rr*0.13-tt*0.03))), w=fract(ph);
       float swell=smoothstep(0.35,0.95,w)*(1.0-smoothstep(0.95,1.0,w)), gate=smoothstep(0.22,0.70,nz(vec2(a*9.0+0.3,rr*0.03-tt*0.010)))*(1.0-smoothstep(0.22,0.5,steep));
       float crest=smoothstep(0.80,0.955,w)*(1.0-smoothstep(0.955,1.0,w))*(0.35+0.65*smoothstep(0.30,0.60,nz(vec2(a*260.0,rr*0.9-tt*0.6))))*gate;
       // White water where the sheet drops over a lip, streaking down the face.
       float foam=smoothstep(0.16,0.46,steep)*(0.40+0.60*nz(vec2(a*420.0,vP.y*3.8+tt*4.0)));
       // Thin lines of white water where the film runs fastest, moving outward with it.
       lace=smoothstep(0.66,0.86,nz(vec2(a*70.0+0.6*nz(vec2(a*23.0,rr*0.6)),run*0.85+wob*2.3)))*smoothstep(0.35,0.6,nz(vec2(a*9.0+0.4,rr*0.23)));
-      if(uPool>0.5){
+      float lines=0.0;
+      if(drawn>0.5){
+        // Thin white lines drawn out along the flow (the Studio's film has the same): X across in 1.4 m tiles, Y along.
+        float X=fb.z>0.5?a*14.0:fa.y/1.4, Y=(rr-tt)*0.18;
+        float l1=1.0-abs(nz(vec2(X*2.3+0.4*nz(vec2(X*0.7,Y*0.6)),Y*1.1+wob))*2.0-1.0), l2=1.0-abs(nz(vec2(X*5.1+0.3,Y*2.3+wob*1.7))*2.0-1.0);
+        lines=smoothstep(0.88,0.985,l1)*(0.30+0.70*nz(vec2(X*0.9,Y*0.7+3.1)))+0.45*smoothstep(0.90,0.99,l2)*smoothstep(0.40,0.70,nz(vec2(X*0.5+0.7,Y*0.4)));
+        if(fb.z>0.5) lines*=0.7*smoothstep(0.05,0.7,rr);
+      }
+      if(uPool>0.5&&drawn<0.5){
         // Standing water in a spring pool: deep, glassy, crossed by slow ripples and the wash of what runs in.
         vec2 q=vP.xz*0.21; float r1=nz(q+vec2(tt*0.031,tt*0.017))-0.5, r2=nz(q*2.3-vec2(tt*0.023,-tt*0.036))-0.5, r3=nz(q*5.1+vec2(-tt*0.05,tt*0.04))-0.5;
         N=normalize(vec3(0.0,1.0,0.0)+film*vec3(r1*0.30+r3*0.12,0.0,r2*0.30-r3*0.12));
@@ -99,17 +157,28 @@ void main(){
       } else {
         N=normalize(N+film*(rip*0.22+(swell-0.45)*gate*0.40)*vec3(o.x,0.0,o.y)+film*(st-0.5)*0.10*vec3(-o.y,0.0,o.x));
         c.rgb*=1.0-0.22*film*swell*gate;   // the thicker water behind a front is darker and glassier
-        lace=film*clamp(0.30*lace+0.62*crest+0.80*foam,0.0,1.0);
+        lace=film*clamp(drawn>0.5?0.15*lace+0.70*lines+0.34*crest+0.80*foam:0.30*lace+0.62*crest+0.80*foam,0.0,1.0);
       }
     } else {
       st=nz(vec2(h*0.9,run*0.22))*0.6+nz(vec2(h*2.7,run*0.55))*0.4;
       rip=nz(vec2(h*5.0,run*1.6))-0.5; N=normalize(N+film*steep*rip*0.55*vec3(side.x,0.0,side.y)+film*steep*rip*0.3*vec3(0,1,0));
     }
-    c.rgb*=mix(1.0,0.42+0.18*st,film);
+    // A drawn flow has to show on any ground, also where nothing lights it. Its streaks are drawn stronger (they travel with the
+    // water); on pale or patterned ground the white water is a little heavier; on dark ground (dk = 1: a road at night, where wet
+    // looks like dry) the sheet gives back a little of the sky instead and the white water is thinner.
+    // Water a model carries itself (props.waterFlow) has none of this: it looks as it did.
+    float sk=smoothstep(0.35,0.65,st);
+    c.rgb*=mix(1.0,drawn>0.5?0.30+0.26*sk:0.42+0.18*st,film);
+    if(drawn>0.5){
+      float dk=1.0-smoothstep(0.0,0.09,dot(c.rgb,vec3(0.3333)));
+      c.rgb=mix(c.rgb,c.rgb*vec3(0.55,0.86,0.95),film);                       // water over the ground: a cool cast
+      c.rgb+=vec3(0.065,0.083,0.092)*dk*film*(0.3+0.7*sk); lace=min(1.0,lace*(1.35-0.55*dk)); glowW=lace;
+    }
     ro=mix(ro,0.035+0.10*(1.0-st),film);
-    c.rgb=mix(c.rgb,vec3(0.78,0.82,0.84),uFlowC.z>0.5?lace:0.30*lace); ro=mix(ro,0.45,lace);
+    c.rgb=mix(c.rgb,vec3(0.78,0.82,0.84),outward?lace:0.30*lace); ro=mix(ro,0.45,lace);
   }
   vec3 e=uEmis; if(uHasEm>0.5) e*=texture(emap,vT).rgb;
+  e+=vec3(0.78,0.82,0.84)*glowW*FLOW_GLOW;      // the white water of a drawn flow shows a little where no lamp reaches
   if(uLava>0.5&&uLava<1.5){
     // Lava lake: dark crust plates drifting across, split by incandescent cracks; thin young crust glows dull
     // red; where lava wells up and at the shore it is open and yellow-hot.

@@ -9,6 +9,8 @@ import { EasyScene } from "../../panels/designer/easy/EasyScene";
 import { poolShape, basinPolygon, sceneItems, showJets } from "../../panels/designer/easy/sceneData";
 import { createShowHistory } from "./showHistory";
 import { ModelLayer } from "../modelLibrary";
+import { WaterFlowLayer } from "../waterFlowLayer";
+import { worldFlows } from "../editor/waterFlowTool";
 import { SceneGraph } from "../editor/sceneGraph";
 import { importSiteModels } from "../editor/fixtureBridge";
 import { previewPlanProject } from "../../../show/fullShowPreview";
@@ -37,7 +39,9 @@ const StudioShowView = forwardRef(function StudioShowView({ cameraTrack, followC
   const params = useEngineeringStore((s) => s.params);
   const poolType = useEngineeringStore((s) => s.poolType);
   const siteModels = useEngineeringStore((s) => s.siteModels);
+  const waterFeatures = useEngineeringStore((s) => s.waterFeatures);
   const modelsRef = useRef(null);
+  const flowsRef = useRef(null);
   const plan = useICANPreviewStore((s) => s.plan);
   const timelineTracks = useShowStore((s) => s.timelineTracks);
   const [job, setJob] = useState(null);
@@ -60,8 +64,11 @@ const StudioShowView = forwardRef(function StudioShowView({ cameraTrack, followC
     if (import.meta.env?.DEV) window.__aquaflowStudio = scene;
     // The site's 3D models (sculpture, buildings, the imported surroundings), as in the classic view.
     modelsRef.current = new ModelLayer(THREE, scene.scene);
-    scene.onFrame = (dt) => modelsRef.current?.advance(dt);
-    return () => { modelsRef.current?.dispose(); modelsRef.current = null; scene.dispose(); sceneRef.current = null; };
+    // Water flows the designer drew (engineering/waterFlow.js), lying on those models.
+    flowsRef.current = new WaterFlowLayer(THREE, scene.scene);
+    flowsRef.current.setSurfaces(() => modelsRef.current?.root.children || []);
+    scene.onFrame = (dt) => { modelsRef.current?.advance(dt); flowsRef.current?.advance(dt); };
+    return () => { flowsRef.current?.dispose(); flowsRef.current = null; modelsRef.current?.dispose(); modelsRef.current = null; scene.dispose(); sceneRef.current = null; };
   }, []);
 
   useEffect(() => {
@@ -69,8 +76,13 @@ const StudioShowView = forwardRef(function StudioShowView({ cameraTrack, followC
     if (!layer) return;
     const graph = new SceneGraph();
     try { importSiteModels(graph, Array.isArray(siteModels) ? siteModels : []); } catch { /* a malformed model list shows no models */ }
-    layer.syncGraph(graph);
+    // The water is laid again once the models it lies on are loaded and in place.
+    Promise.resolve(layer.syncGraph(graph)).then(() => flowsRef.current?.refresh(), () => {});
   }, [siteModels]);
+
+  useEffect(() => {
+    flowsRef.current?.sync(worldFlows({ waterFeatures, geometry, params, poolType }));
+  }, [waterFeatures, geometry, params, poolType]);
 
   // A saved camera view chosen in the panel moves this camera too.
   useEffect(() => { if (namedView) sceneRef.current?.setView(namedView); }, [namedView]);

@@ -55,6 +55,14 @@ group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over 
   `radial: { x, z }` the water runs outward from that point (a cone, a dome, a terraced mound) as a thin
   sheet in travelling wave fronts, with a net of fine white lines and white water where it drops over
   a lip. Materials named in `pools` are standing water: glassy, deep in colour, crossed by slow ripples.
+- **Water drawn over the site** (`type: "flow"`, the Studio's water flow tool): a stream along a path or a spring
+  spreading from a point. It has no geometry of its own: the surfaces under it (site model, paving, steps) are
+  wetted from a flow map seen from above (`flowMapTextures` in `engine.js`, `flowAt` in `siteShaders.js`), with the
+  same travelling fronts, white lines and white water over lips as the outward-running water above, moving
+  along the stream or outward from the spring at the flow's speed. Only what lies under the flow's ceiling
+  (the clicked level plus 0.6 m) is wet, so roofs and bridges over it stay dry; a wall or post standing in the
+  water stays dry above the clicked level. Where nothing lies under a flow, it gets a flat bed of dark stone at
+  the clicked levels (`flowBeds` in `project.js`). A model's own `props.waterFlow` wins on its materials.
 - **Lava**: a model material glows as lava when its name contains "Lava lake" or "Lava flow", or its
   glTF `extras.aquaflowLava` is `"lake"` or `"flow"`. A lake is dark crust plates that drift, with
   glowing cracks between them and a bright spot where lava wells up. A flow glows by its own colour
@@ -68,7 +76,7 @@ group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over 
   `props.waterFeatures` is read when the project's own are missing. Design scripts should write both.
 - A model material with glTF `extras.aquaflowFilm` (a see-through running-water film made for the Studio's 3D
   view, see `frontend/scripts/afar_water_film.py`) is left out here: this engine draws that water itself.
-- The window title shows the version ("AquaFlow Render 1.1.0"), so the copy on another PC can be checked.
+- The window title shows the version ("AquaFlow Render 1.2.0"), so the copy on another PC can be checked.
 - A pool's `holes` are islands: fixtures there stand on the ground, not on the water level.
 - A fall under 20 L/s per metre is a thin veil and only lightly stirs the water where it lands.
 
@@ -81,6 +89,7 @@ group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over 
 | `river` | `path: [{x, y, level, width, drop?}]` (a `drop` makes a step: a fall across the river), `depth`, `speed` (m/s), `flow` (L/s), `banks` (stone banks and bed when the site model has none), `fixtureId?` |
 | `fall` | `lip: [{x, y}]`, `level` (water at the lip), `drop`, `flow` (L/s per metre of lip), `side` (`left`/`right` of the lip's direction), `style` (`sheet`/`rain`), `fixtureId?` |
 | `wall` | `top: [{x, y}]` (the line the film starts from), `level` (its height), `height`, `side`, `fixtureId?` |
+| `flow` | `shape` (`path`: a stream from the first point to the last, `spread`: a spring running outward from the first point), `path: [{x, y, level}]` (`level` = height of the surface clicked there), `width` (stream, m), `radius` (spring, m), `speed` (m/s), `amount` (0–1: thin film to full sheet) |
 
 Weir and curtain fixtures (`nozzle_cascade_weir`, `nozzle_cascade_curtain`) are drawn as falls over their
 width. With a `fixtureId` the feature follows that fixture's level in the show; without, it always runs.
@@ -124,5 +133,8 @@ water over its bowls, a water wall in the plaza, and a lake with fountains; 20 b
 - Reflections show on water only, not on wet paving or glass. Water off the mirror plane reflects only
   what the camera itself sees (no jets in those reflections).
 - The Studio's own 3D preview does not draw rivers, falls and water walls yet, and has no tool to draw
-  them; they come from the project file (`water_features`).
+  them; they come from the project file (`water_features`). Flows (`type: "flow"`) are drawn in the Studio.
+- A drawn flow wets what is there; it is not a body of water: no depth, no mirror image, no spray, and it
+  does not follow a show fixture. Partly off the site model, only the part over the model shows (the stone
+  bed is made only when nothing at all lies under the flow). On strongly patterned paving it is subtle.
 - The video is kept in memory until it is finished; stopping a render loses it.

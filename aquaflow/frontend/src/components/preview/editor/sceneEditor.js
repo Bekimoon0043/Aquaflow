@@ -355,6 +355,17 @@ export class SceneEditor {
 
       if (e.button !== 0) return;
 
+      // Placing points on the scene's surfaces (drawing a water flow): every left click is a point.
+      if (this.surfacePick) {
+        const now = (typeof performance !== "undefined" ? performance.now() : Date.now()), last = this._lastPick;
+        const double = !!last && now - last.t < 380 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 7;
+        this._lastPick = { t: now, x: e.clientX, y: e.clientY };
+        const p = this.surfacePoint();
+        if (p) this.surfacePick.onPoint?.(p, { double, shift: !!e.shiftKey });
+        e.preventDefault();
+        return;
+      }
+
       // AF-CAD-033: while a pipe is being drafted, a left click picks a ground point.
       if (this.drafting) {
         const gp = this.groundPoint(0);
@@ -390,6 +401,9 @@ export class SceneEditor {
         this.graph.clearSelection();
         const gp = this.groundPoint(0);
         if (gp) this.focus.copy(gp);
+        // No object there: a water flow under the pointer is opened in its panel.
+        const flowId = this._viewportSource?.waterFlowLayer?.()?.pick?.(this.raycaster) || null;
+        if (flowId) { this.pickedFlowId = flowId; this._emit("flow-pick"); }
       }
       this._repaintAll();
       this._updateGizmo();
@@ -409,6 +423,14 @@ export class SceneEditor {
       }
 
       this._setPointer(e);
+
+      if (this.surfacePick) {
+        // The models can be millions of triangles: the pointer is followed on a level plane
+        // (the height of the last point), and only a click is cast onto the surfaces.
+        const y = Number(this.surfacePick.hoverLevel?.()) || 0, gp = this.groundPoint(y);
+        if (gp) this.surfacePick.onMove?.({ x: gp.x, y, z: gp.z });
+        return;
+      }
 
       if (this.drafting) {
         const gp = this.groundPoint(0);
@@ -461,6 +483,7 @@ export class SceneEditor {
       const target = e.target;
       // Never steal keys from a field the designer is typing in.
       if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+      if (this.surfacePick && !(e.ctrlKey || e.metaKey) && this.surfacePick.onKey?.(e.key)) { e.preventDefault(); return; }
       if (this.drafting && !(e.ctrlKey || e.metaKey)) {
         const res = this.draftKey(e.key);
         if (res?.handled) { e.preventDefault(); return; }
@@ -872,6 +895,42 @@ export class SceneEditor {
     if (!this.drafting) return { handled: false };
     if (key === "Escape" && !this.drafting.active) { this.endPipeDraft(); return { handled: true, type: "end" }; }
     return this.drafting.key(key);
+  }
+
+  // ── placing points on the scene's surfaces (water flow) ───────────────────
+  /**
+   * Every left click becomes a point on the surface under the pointer until endSurfacePick().
+   * handlers: { onPoint(p, {double, shift}), onMove(p), onKey(key) → true when handled,
+   * hoverLevel() → height of the plane the pointer is followed on }.  p = {x, y, z, onSurface}.
+   */
+  beginSurfacePick(handlers) {
+    this.endPipeDraft?.();
+    this.surfacePick = handlers || null;
+    this._lastPick = null;
+    this.graph.clearSelection?.();
+    this._repaintAll(); this._updateGizmo();
+    this.canvas.style.cursor = this.surfacePick ? "crosshair" : "default";
+    this._emit("tool");
+  }
+
+  endSurfacePick() {
+    if (!this.surfacePick) return;
+    this.surfacePick = null;
+    this.canvas.style.cursor = "default";
+    this._emit("tool");
+  }
+
+  /** Where the pointer meets a surface water can lie on (a placed model), else the ground. */
+  surfacePoint() {
+    const roots = this._viewportSource?.flowSurfaces?.() || [];
+    for (const h of this.raycaster.intersectObjects(roots, true)) {
+      let o = h.object, seen = true;
+      while (o) { if (o.visible === false) { seen = false; break; } o = o.parent; }
+      if (!seen || [].concat(h.object.material || []).some((m) => m?.userData?.aquaflowFilm)) continue;
+      return { x: h.point.x, y: h.point.y, z: h.point.z, onSurface: true };
+    }
+    const g = this.groundPoint(0);
+    return g ? { x: g.x, y: 0, z: g.z, onSurface: false } : null;
   }
 
   dispose() {

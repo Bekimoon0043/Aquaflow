@@ -19,6 +19,8 @@ import { ModelLayer } from "@af/components/preview/modelLibrary.js";
 import { buildWaterFeatures, weirsOf } from "./waterFeatures.js";
 import { SceneGraph } from "@af/components/preview/editor/sceneGraph.js";
 import { importSiteModels } from "@af/components/preview/editor/fixtureBridge.js";
+import { isFlow, flowInWorld, drapeFlow } from "@af/engineering/waterFlow.js";
+import { surfaceGrid } from "@af/components/preview/flowSurface.js";
 
 const RAD = Math.PI / 180, num = (v, d = 0) => (Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v) : d);
 
@@ -50,6 +52,15 @@ function siteLight(f, p) {
 }
 
 /** Pure part: engineering data + show source → what the engine draws. */
+/**
+ * The project's water features plus those of the copy a site model keeps (props.waterFeatures) that the
+ * project no longer lists: an older Studio dropped the list on save, and a newer one then adds to an empty list.
+ */
+export function withKept(features, keptCopy) {
+  const ids = new Set((features || []).map((f) => f?.id));
+  return [...(features || []), ...(Array.isArray(keptCopy) ? keptCopy : []).filter((f) => f && !ids.has(f.id))];
+}
+
 export function buildRenderScene({ fixtures, geometry, params, poolType, basins, source, hasModels = false, waterFeatures = [], options = {} }) {
   const center = poolCenter(geometry, params, poolType), pool = poolShape(geometry, params, poolType, center);
   const at = (f) => engineeringToWorld(f, center), byId = new Map(fixtures.map((f) => [f.id, f]));
@@ -59,6 +70,8 @@ export function buildRenderScene({ fixtures, geometry, params, poolType, basins,
   const ring = basinsInWorld(basins || [], center).map((b) => ({ ...b, level: levels.get(b.id) || 0 }));
   const world = (pts) => (pts || []).map((q) => ({ ...q, x: q.x - center.cx, z: (q.y ?? q.z) - center.cy }));
   const feats = (waterFeatures || []).map((f) => ({ ...f, path: world(f.path), lip: world(f.lip), top: world(f.top) }));
+  // Water the designer drew over the site (type "flow"): world frame, every number in range. The engine wets the surfaces under it.
+  const flows = (waterFeatures || []).filter(isFlow).map((f) => flowInWorld(f, (q) => ({ x: q.x - center.cx, z: q.y - center.cy }))).filter(Boolean);
   const rivers0 = buildWaterFeatures(feats.filter((f) => f.type === "river"), {}).surfaces;
   // Pools may lie inside pools (the bowls of a sculpture in a lake): the highest water not above `below` wins.
   const levelAt = (x, z, below = Infinity) => {
@@ -89,7 +102,24 @@ export function buildRenderScene({ fixtures, geometry, params, poolType, basins,
   const rows = [...jets, ...flames];           // history rows: jets, then flames
   const screens = visible.filter(isScreen).map((f) => { const p = at(f), e = f.engineering || {}, h = num(e.jetHeightM, num(e.screenHeightM, 8)), w = num(e.screenWidthM, h * 2); return { id: f.id, x: p.x, z: p.z, y: baseY(f, p), rotation: -num(f.rotation) * RAD, width: w, height: h, level: (t) => source.level(f.id, t), tint: [1, 0.6, 0.14] }; });
   const env = [...(options.environment === false || hasModels ? [] : defaultSite(outlines)), ...water.banks];
-  return { center, pool, jets: Object.assign(jets, {}), rows, lamps, spots, flames, screens, basins: outlines, rivers: water.surfaces, sheets: water.sheets, stirs: water.stirs, levelAt, streetLamps: options.streetLamps || [], glows: options.glows || [], envMeshes: env, models: null, source, outletsFor: (j, t) => outletsFor(j, t, source) };
+  return { center, pool, jets: Object.assign(jets, {}), rows, lamps, spots, flames, screens, basins: outlines, rivers: water.surfaces, sheets: water.sheets, stirs: water.stirs, flows, levelAt, streetLamps: options.streetLamps || [], glows: options.glows || [], envMeshes: env, models: null, source, outletsFor: (j, t) => outletsFor(j, t, source) };
+}
+
+/**
+ * Beds for flows drawn on open ground. Bare ground has no geometry here, so a flow with nothing under it
+ * (no site model, no paving) gets a flat patch of dark stone at its clicked levels for the water to run over.
+ * roots: what the scene stands on (Object3D). Returns site meshes for scene.envMeshes.
+ */
+export function flowBeds(flows, roots = []) {
+  const out = [];
+  for (const flow of flows || []) {
+    if (surfaceGrid(THREE, flow, roots).hits) continue;
+    const d = drapeFlow(flow, null, { lift: 0 }), g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(d.positions, 3)); g.setIndex(new THREE.BufferAttribute(d.indices, 1)); g.computeVertexNormals();
+    const m = new THREE.MeshStandardMaterial({ color: 0x3b3936, roughness: 0.85 }); m.name = "flow bed stone";
+    const o = new THREE.Mesh(g, m); o.name = `flow bed ${flow.id || ""}`.trim(); o.userData.flowBed = flow.id || true; out.push(o);
+  }
+  return out;
 }
 
 export function inside(poly, x, z) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a.z > z) !== (b.z > z) && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x) c = !c; } return c; }
@@ -127,9 +157,10 @@ export async function loadRenderProject(bytes, name = "project.aquapkg") {
   // which every Studio keeps: props.renderStudio and props.waterFeatures.
   const kept = (key) => (eng.siteModels || []).map((m) => m?.props?.[key]).find((v) => v && (!Array.isArray(v) || v.length));
   const studio = raw?.renderStudio || kept("renderStudio") || {};
-  const scene = buildRenderScene({ fixtures: eng.fixtures, geometry: eng.geometry, params: eng.params, poolType: eng.poolType, basins: eng.basins, source: history, hasModels: layer.instances.size > 0, waterFeatures: [eng.waterFeatures, raw?.engineering?.water_features, kept("waterFeatures")].find((v) => Array.isArray(v) && v.length) || [], options: { streetLamps: studio.streetLamps, glows: studio.glows } });
+  const scene = buildRenderScene({ fixtures: eng.fixtures, geometry: eng.geometry, params: eng.params, poolType: eng.poolType, basins: eng.basins, source: history, hasModels: layer.instances.size > 0, waterFeatures: withKept([eng.waterFeatures, raw?.engineering?.water_features].find((v) => Array.isArray(v) && v.length) || [], kept("waterFeatures")), options: { streetLamps: studio.streetLamps, glows: studio.glows } });
   // Water running over a model (sculpture, rocks, a wall): its surfaces get a flowing water film.
   for (const [id, entry] of layer.instances) { const m = (eng.siteModels || []).find((x) => x.id === id), wf = m?.props?.waterFlow; if (!wf || !(num(wf.amount, 1) > 0)) continue; const lv = wf.fixtureId ? (t) => history.level(wf.fixtureId, t) : () => 1; entry.object.traverse((o) => { if (o.isMesh && (!wf.materials || [].concat(o.material).some((mt) => wf.materials.includes(mt.name)))) o.userData.waterFlow = { amount: num(wf.amount, 1), speed: num(wf.speed, 1), level: lv, materials: wf.materials || null, pools: Array.isArray(wf.pools) ? wf.pools : null, radial: wf.radial && Number.isFinite(wf.radial.x) && Number.isFinite(wf.radial.z) ? { x: wf.radial.x, z: wf.radial.z } : null }; }); }
+  scene.envMeshes.push(...flowBeds(scene.flows, [layer.root, ...scene.envMeshes]));
   scene.models = layer.instances.size ? layer.root : null;
   await attachPictures(scene, studio, files, warnings);
   const track = normalizeCameraTrack(doc.render?.cameraTrack), song = await takeAttachedAudio(raw, files);

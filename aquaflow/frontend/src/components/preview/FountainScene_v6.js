@@ -108,6 +108,7 @@ import { createArtisticStamp } from "./artisticStamp";
 import { SteelFrameMesh } from "./steelFrames3D";
 import { buildVenue, disposeVenue } from "./venueModels";
 import { ModelLayer } from "./modelLibrary";
+import { WaterFlowLayer } from "./waterFlowLayer";
 import { QUALITY_CONFIG, CPU_SAMPLE_FRACTION } from "./sceneQuality";
 import {
   buildEnvironmentIBL, buildPostFX, setPostFX, disposePostFX,
@@ -1386,6 +1387,9 @@ export class FountainScene {
     this._buildSiteSurfaces();
     this._buildVenueElements();
     this._modelLayer = new ModelLayer(this.THREE, this.scene);
+    // Water flows the designer drew: they lie on the placed models (engineering/waterFlow.js).
+    this._waterFlows = new WaterFlowLayer(this.THREE, this.scene);
+    this._waterFlows.setSurfaces(() => this.flowSurfaces());
     this._buildWaterSurface();
     this._buildUnderwaterLights();
     this._buildLasers();
@@ -1822,9 +1826,29 @@ export class FountainScene {
   syncModelGraph(graph) {
     const result = this._modelLayer?.syncGraph(graph);
     this._refreshParticleColliders();
-    result?.then?.(() => this._refreshParticleColliders());
+    this._refreshFlowSurfaces();
+    result?.then?.(() => { this._refreshParticleColliders(); this._refreshFlowSurfaces(); });
     return result;
   }
+
+  /** Lay the water flows again, but only when a model they can lie on appeared, moved or was hidden. */
+  _refreshFlowSurfaces() {
+    const parts = [];
+    for (const [id, entry] of this._modelLayer?.instances || []) parts.push(id, entry.object.visible ? 1 : 0, ...entry.object.matrix.elements.map((v) => Math.round(v * 1e4)));
+    const key = parts.join(",");
+    if (key === this._flowSurfaceKey) return;
+    this._flowSurfaceKey = key;
+    this._waterFlows?.refresh();
+  }
+
+  /** What a water flow can lie on: the placed 3D models. */
+  flowSurfaces() { return this._modelLayer?.root.children || []; }
+
+  /** Water flows of the project, in the world frame (engineering/waterFlow.js flowInWorld). */
+  setWaterFlows(flows) { this._waterFlows?.sync(flows); }
+
+  /** The layer that draws the water flows (the drawing tool shows its draft there). */
+  waterFlowLayer() { return this._waterFlows || null; }
 
   _refreshParticleColliders() {
     const colliders = [];
@@ -2589,6 +2613,7 @@ export class FountainScene {
   _update(delta, elapsed) {
     const I = this._signals || {};
     this._modelLayer?.advance(delta);    // flowing surfaces of placed models (running water)
+    this._waterFlows?.advance(delta);
     const breath = 0.72 + Math.sin(elapsed*0.62) * 0.28;
 
         // ─── RGB light field globals (runtime-controlled) ─────────────────────
@@ -3911,6 +3936,8 @@ export class FountainScene {
     setCadUnderlay(this, null);
     this._modelLayer?.dispose?.();
     this._modelLayer = null;
+    this._waterFlows?.dispose();
+    this._waterFlows = null;
     this._fixtureInstances?.dispose?.();
     this._fixtureInstances = null;
     this._steelFrames?.dispose?.();

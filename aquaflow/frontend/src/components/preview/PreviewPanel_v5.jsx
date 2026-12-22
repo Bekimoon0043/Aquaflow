@@ -52,6 +52,9 @@ import { poolCenter, engineeringToWorld } from "../../engineering/geometryContra
 import { pyroCuesFromClips } from "../../show/pyro";
 // AF-CAD-031..033: shared 2D/3D command history + plan frame for snapping and drafting.
 import { createPlanFrame, createStoreSceneHistory } from "./editor/engineeringDraftingBridge";
+import { WaterFlowTool, worldFlows } from "./editor/waterFlowTool";
+import WaterFlowPanel from "./editor/ui/WaterFlowPanel";
+import { flowsOf } from "../../engineering/waterFlow";
 import { sharedDraftingHistory } from "../../engineering/drafting/commands";
 import {
   EditorToolbar, LibraryPalette, SceneTree, Inspector, ShortcutHint, useLibraryDrop,
@@ -219,6 +222,17 @@ export default function PreviewPanel() {
   const editMode = renderSettings.editMode;
   const setEditMode = setRenderField("editMode");
   const [addMenuOpen, setAddMenuOpen] = useState(false);
+  // Water flow tool (running water drawn by clicking the scene): editor/waterFlowTool.js.
+  const flowToolRef = useRef(null);
+  const [flowPanelOpen, setFlowPanelOpen] = useState(false);
+  const waterFeatures = useEngineeringStore(s => s.waterFeatures);
+  const projectFlows = useMemo(() => flowsOf(waterFeatures), [waterFeatures]);
+  useEffect(() => {
+    // Leaving the panel or Edit ends a drawing and clears the mark on the selected flow.
+    if (flowPanelOpen && editMode) return;
+    flowToolRef.current?.cancel(); flowToolRef.current?.select(null);
+    if (flowPanelOpen && !editMode) setFlowPanelOpen(false);
+  }, [flowPanelOpen, editMode]);
   const [engineeringSaveState, setEngineeringSaveState] = useState("Synced");
   // Bumped once the editor exists, so the workspace panels mount after it rather than
   // rendering against a null ref on the first pass.
@@ -628,6 +642,22 @@ if (sitePreview.active && sitePreview.plan) {
       try { syncCadUnderlay(next); } catch (e) { console.warn("[PreviewPanel] CAD underlay", e); }
     });
 
+    // Water flows the designer drew lie on the placed models; the tool draws new ones by clicks.
+    const syncWaterFlows = (st) => scene.setWaterFlows?.(worldFlows(st));
+    try { syncWaterFlows(useEngineeringStore.getState()); } catch (e) { console.warn("[PreviewPanel] water flows", e); }
+    const offFlows = useEngineeringStore.subscribe((next, previous) => {
+      if (next.waterFeatures === previous.waterFeatures && next.geometry === previous.geometry
+        && next.params === previous.params && next.poolType === previous.poolType) return;
+      try { syncWaterFlows(next); } catch (e) { console.warn("[PreviewPanel] water flows", e); }
+    });
+    const flowTool = new WaterFlowTool({ store: useEngineeringStore, editor, layer: scene.waterFlowLayer?.() || null });
+    flowToolRef.current = flowTool;
+    // A click on a flow in the viewport opens it in the panel.
+    const offFlowPick = editor.subscribe((reason) => {
+      if (reason !== "flow-pick" || !editor.pickedFlowId) return;
+      flowTool.select(editor.pickedFlowId); setAddMenuOpen(false); setFlowPanelOpen(true);
+    });
+
     // VR Walkthrough (AQ-S3-006): probe headset availability for the toolbar.
     if (scene.supportsVR) scene.supportsVR().then(setVrSupported).catch(() => setVrSupported(false));
     // Size the renderer from the CANVAS, not the container. The container includes the
@@ -650,6 +680,10 @@ if (sitePreview.active && sitePreview.plan) {
       offModels();
       offEngineering();
       offUnderlay();
+      offFlows();
+      offFlowPick();
+      flowTool.dispose();
+      flowToolRef.current = null;
       clearTimeout(publishTimer);
       editor.dispose();
       sharedSceneHistory.dispose();
@@ -944,10 +978,15 @@ if (sitePreview.active && sitePreview.plan) {
         <button onClick={toggleEdit} title={editMode ? "Return to review mode" : "Edit objects in the viewport"} style={{
           ...btnSm(editMode, "#c9a227"), minWidth:52, padding:"4px 8px", color:editMode?"#e8d5a0":"#9aaa96",
         }}>{editMode ? "✓ Done" : "✎ Edit"}</button>
-        <button onClick={() => { setEditMode(true); setAddMenuOpen(v => !v); }}
+        <button onClick={() => { setEditMode(true); setFlowPanelOpen(false); setAddMenuOpen(v => !v); }}
           aria-expanded={addMenuOpen} title="Add fixtures and 3D models"
           style={{ ...btnSm(addMenuOpen, "#3ddc84"), padding:"4px 9px", color:addMenuOpen?"#9fffc1":"#9aaa96", fontWeight:800 }}>
           ＋ Add
+        </button>
+        <button data-testid="water-flow-button" onClick={() => { setEditMode(true); setAddMenuOpen(false); setFlowPanelOpen(v => !v); }}
+          aria-expanded={flowPanelOpen} title="Add running water anywhere: a stream along a path, or a spring that spreads out"
+          style={{ ...btnSm(flowPanelOpen, "#58c7ff"), padding:"4px 9px", color:flowPanelOpen?"#bfe9ff":"#9aaa96", fontWeight:800 }}>
+          ≋ Water flow
         </button>
         <span style={{ width:1, height:16, background:"rgba(26,107,58,0.35)" }} />
         <button onClick={() => sceneRef.current?.fitCameraToDesign?.()} title="Frame all objects" style={{ ...btnSm(false), padding:"4px 7px", color:"#9aaa96" }}>⤢</button>
@@ -969,8 +1008,16 @@ if (sitePreview.active && sitePreview.plan) {
           <strong style={{ color:"#cfe0f0", fontSize:11, letterSpacing:".06em" }}>ADD TO SCENE</strong>
           <button onClick={() => setAddMenuOpen(false)} style={{ ...btnSm(false), padding:"2px 6px" }}>✕</button>
         </div>
+        <button onClick={() => { setAddMenuOpen(false); setFlowPanelOpen(true); }}
+          style={{ ...btnSm(true, "#58c7ff"), width:"100%", padding:"7px 9px", marginBottom:8, textAlign:"left", fontSize:11 }}>
+          ≋ Water flow — a stream or a spring, anywhere you click
+        </button>
         <LibraryPalette editor={editorRef.current} compact />
       </div>}
+
+      {flowPanelOpen && editMode && editorRef.current && flowToolRef.current && (
+        <WaterFlowPanel tool={flowToolRef.current} flows={projectFlows} onClose={() => setFlowPanelOpen(false)} />
+      )}
 
       {/* ── Editing workspace chrome ── */}
       {editMode && editorRef.current && (

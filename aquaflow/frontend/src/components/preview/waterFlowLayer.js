@@ -1,0 +1,228 @@
+// Water flow in the Studio's 3D views: a see-through sheet with white lines and wave fronts
+// travelling downstream, lying on whatever surface is under it (engineering/waterFlow.js).
+// One layer per scene (classic view, Studio look). AquaFlow Render draws the same flows by
+// wetting the surfaces themselves.
+import { drapeFlow, FLOW_LIFT } from "../../engineering/waterFlow";
+import { surfaceUnder } from "./flowSurface";
+
+const VERT = /* glsl */ `
+attribute float aFade;
+varying vec2 vUv; varying float vFade; varying float vSteep; varying float vY;
+void main(){
+  vUv=uv; vFade=aFade; vSteep=1.0-abs(normalize(normal).y); vY=position.y;
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);
+}`;
+
+// x across the flow, y along it; one noise tile is about 1.4 m across and 5.5 m along, so the
+// pattern is drawn out along the flow. Everything is a function of (place, time): any frame of
+// a video render shows the same water.
+const FRAG = /* glsl */ `
+uniform sampler2D tNoise; uniform float uTime, uSpeed, uAmount, uAround, uGlow;
+varying vec2 vUv; varying float vFade; varying float vSteep; varying float vY;
+float nz(vec2 p){ return texture2D(tNoise,p).r; }
+void main(){
+  float tt=uTime*uSpeed, run=vUv.y-tt, X=uAround>0.5?vUv.x*uAround:vUv.x/1.4, Y=run*0.18;
+  float wob=0.35*nz(vec2(X*0.4,vUv.y*0.02));
+  // the body: streaks drawn out along the flow
+  float st=nz(vec2(X*1.3,Y*0.9+wob))*0.6+nz(vec2(X*3.7,Y*2.1+wob))*0.4;
+  // thin white lines drawn out along the flow, where the film runs fastest
+  float l1=1.0-abs(nz(vec2(X*2.3+0.4*nz(vec2(X*0.7,Y*0.6)),Y*1.1+wob))*2.0-1.0), l2=1.0-abs(nz(vec2(X*5.1+0.3,Y*2.3+wob*1.7))*2.0-1.0);
+  float lace=smoothstep(0.88,0.985,l1)*(0.30+0.70*nz(vec2(X*0.9,Y*0.7+3.1)))+0.45*smoothstep(0.90,0.99,l2)*smoothstep(0.40,0.70,nz(vec2(X*0.5+0.7,Y*0.4)));
+  // roll waves: a thin sheet travels in fronts about a metre apart, bright at the crest and broken along it
+  float ph=(vUv.y-tt*0.9)*0.85+1.5*nz(vec2(X*0.33,vUv.y*0.008))+0.3*nz(vec2(X*1.7,vUv.y*0.024-tt*0.005)), w=fract(ph);
+  float gate=smoothstep(0.22,0.70,nz(vec2(X*0.25+0.3,vUv.y*0.0055-tt*0.002)))*(1.0-smoothstep(0.22,0.5,vSteep));
+  float crest=smoothstep(0.86,0.965,w)*(1.0-smoothstep(0.965,1.0,w))*(0.30+0.70*smoothstep(0.35,0.60,nz(vec2(X*5.0,vUv.y*0.16-tt*0.11))))*gate;
+  // white water where it drops over an edge, streaking down the face
+  float foam=smoothstep(0.16,0.46,vSteep)*(0.40+0.60*nz(vec2(X*11.0,vY*0.7+tt*0.7)));
+  float white=clamp(0.62*lace+0.30*crest+0.12*smoothstep(0.50,0.85,st)+0.85*foam,0.0,1.0);
+  if(uAround>0.5) white*=smoothstep(0.05,0.7,vUv.y);      // calm where a spring wells up
+  float edge=smoothstep(0.0,0.30,vFade-0.24*nz(vec2(X*1.7,vUv.y*0.06)));
+  float a=edge*uAmount*clamp(0.20+0.20*st+0.85*white,0.0,0.95);
+  if(a<0.004) discard;
+  gl_FragColor=vec4(mix(vec3(0.22,0.40,0.47),vec3(0.80,0.88,0.93),white)*uGlow,a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
+/** Tileable value noise, 256², 5 octaves (same recipe as AquaFlow Render's). */
+export function flowNoise(n = 256) {
+  const out = new Uint8Array(n * n * 4); let s = 7;
+  const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const acc = new Float32Array(n * n); let amp = 1, tot = 0;
+  for (let cells = 4; cells <= 64; cells *= 2) {
+    const g = new Float32Array(cells * cells).map(rnd), step = n / cells;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const fx = x / step, fy = y / step, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0, sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
+      const a = g[(y0 % cells) * cells + (x0 % cells)], b = g[(y0 % cells) * cells + ((x0 + 1) % cells)], c = g[((y0 + 1) % cells) * cells + (x0 % cells)], d = g[((y0 + 1) % cells) * cells + ((x0 + 1) % cells)];
+      acc[y * n + x] += amp * ((a * (1 - sx) + b * sx) * (1 - sy) + (c * (1 - sx) + d * sx) * sy);
+    }
+    tot += amp; amp *= 0.5;
+  }
+  let lo = Infinity, hi = -Infinity; for (const v of acc) { lo = Math.min(lo, v / tot); hi = Math.max(hi, v / tot); }
+  for (let i = 0; i < n * n; i++) { const v = Math.round((255 * (acc[i] / tot - lo)) / (hi - lo)); out[i * 4] = out[i * 4 + 1] = out[i * 4 + 2] = v; out[i * 4 + 3] = 255; }
+  return out;
+}
+
+const shapeKey = (f) => JSON.stringify([f.shape, f.path, f.shape === "spread" ? f.radius : f.width]);
+
+export class WaterFlowLayer {
+  /**
+   * @param T three.js  @param scene the scene to draw into
+   * @param options.glow brightness of the water (it is self-lit: a night scene has little light)
+   */
+  constructor(T, scene, { glow = 0.8 } = {}) {
+    this.T = T;
+    this.root = new T.Group(); this.root.name = "Water flows";
+    this.draftRoot = new T.Group(); this.draftRoot.name = "Water flow being drawn";
+    scene.add(this.root); scene.add(this.draftRoot);
+    this.entries = new Map();          // id -> { mesh, key, flow }
+    this.flows = [];
+    this.surfaces = () => [];
+    this.time = { value: 0 };
+    this.glow = glow;
+    this.selectedId = null;
+    this.outline = null;
+    const tex = new T.DataTexture(flowNoise(), 256, 256, T.RGBAFormat);
+    tex.wrapS = tex.wrapT = T.RepeatWrapping; tex.magFilter = T.LinearFilter; tex.minFilter = T.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.needsUpdate = true;
+    this.noise = tex;
+    this._job = 0;
+  }
+
+  /** fn() → Object3D[]: what the water can lie on (the placed site models). */
+  setSurfaces(fn) { this.surfaces = typeof fn === "function" ? fn : () => []; }
+
+  /** Advance the water by dt seconds (live view). */
+  advance(dt) { this.time.value += Math.max(0, Number(dt) || 0); }
+  /** Put the water at show time t (frame-exact video). */
+  setTime(t) { this.time.value = Math.max(0, Number(t) || 0); }
+
+  _material(flow) {
+    const T = this.T;
+    const m = new T.ShaderMaterial({
+      vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: T.DoubleSide,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+      uniforms: { tNoise: { value: this.noise }, uTime: this.time, uSpeed: { value: flow.speed }, uAmount: { value: flow.amount },
+        uAround: { value: 0 }, uGlow: { value: this.glow } },
+    });
+    m.userData.aquaflowWaterFlow = true;
+    return m;
+  }
+
+  _build(flow) {
+    const T = this.T;
+    const film = drapeFlow(flow, surfaceUnder(T, flow, this.surfaces()), { lift: FLOW_LIFT });
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.BufferAttribute(film.positions, 3));
+    g.setAttribute("uv", new T.BufferAttribute(film.uvs, 2));
+    g.setAttribute("aFade", new T.BufferAttribute(film.fades, 1));
+    g.setIndex(new T.BufferAttribute(film.indices, 1));
+    g.computeVertexNormals();
+    return g;
+  }
+
+  _apply(entry, flow) {
+    const u = entry.mesh.material.uniforms;
+    u.uSpeed.value = flow.speed; u.uAmount.value = flow.amount;
+    // A spread: a whole number of noise tiles round the spring, so the ring closes without a seam.
+    u.uAround.value = flow.shape === "spread" ? Math.max(3, Math.round((2 * Math.PI * flow.radius * 0.6) / 1.4)) : 0;
+    entry.flow = flow;
+  }
+
+  /**
+   * Show these flows (world frame, see flowInWorld). Only flows whose shape changed are laid again;
+   * speed and amount are applied at once.
+   */
+  sync(flows, { force = false } = {}) {
+    const T = this.T;
+    this.flows = (flows || []).filter(Boolean);
+    const wanted = new Set(this.flows.map((f) => f.id));
+    for (const [id, e] of this.entries) if (!wanted.has(id)) { this.root.remove(e.mesh); e.mesh.geometry.dispose(); e.mesh.material.dispose(); this.entries.delete(id); }
+    const todo = [];
+    for (const flow of this.flows) {
+      const key = shapeKey(flow); let e = this.entries.get(flow.id);
+      if (!e) {
+        e = { mesh: new T.Mesh(new T.BufferGeometry(), this._material(flow)), key: null, flow };
+        e.mesh.name = flow.name || "Water flow"; e.mesh.userData.flowId = flow.id; e.mesh.renderOrder = 4; e.mesh.frustumCulled = false;
+        this.root.add(e.mesh); this.entries.set(flow.id, e);
+      }
+      this._apply(e, flow);
+      if (force || e.key !== key) todo.push([e, flow, key]);
+    }
+    // Laying a flow reads the triangles of the models under it; one flow per turn keeps the view responsive.
+    const job = ++this._job;
+    const next = () => {
+      if (job !== this._job || this.disposed) return;
+      const item = todo.shift(); if (!item) { this._outline(); return; }
+      const [e, flow, key] = item;
+      if (this.entries.get(flow.id) === e) { const g = this._build(flow); e.mesh.geometry.dispose(); e.mesh.geometry = g; e.key = key; }
+      if (todo.length) setTimeout(next, 0); else this._outline();
+    };
+    if (todo.length) next(); else this._outline();
+  }
+
+  /** The surfaces moved or finished loading: lay every flow again. */
+  refresh() {
+    clearTimeout(this._refreshTimer);
+    this._refreshTimer = setTimeout(() => { if (!this.disposed) this.sync(this.flows, { force: true }); }, 200);
+  }
+
+  /** Mark one flow (while editing); null for none. */
+  setSelected(id) { this.selectedId = id || null; this._outline(); }
+
+  _line(points, color, closed = false) {
+    const T = this.T, g = new T.BufferGeometry().setFromPoints(points.map((p) => new T.Vector3(p.x, p.y, p.z)));
+    const l = new (closed ? T.LineLoop : T.Line)(g, new T.LineBasicMaterial({ color, depthTest: false, transparent: true, opacity: 0.95, toneMapped: false }));
+    l.renderOrder = 9100; return l;
+  }
+
+  _ring(c, r, y, color) {
+    const pts = []; for (let i = 0; i < 72; i++) { const a = (i / 72) * Math.PI * 2; pts.push({ x: c.x + Math.cos(a) * r, y, z: c.z + Math.sin(a) * r }); }
+    return this._line(pts, color, true);
+  }
+
+  _clear(group) { for (const o of [...group.children]) { o.geometry?.dispose(); o.material?.dispose(); group.remove(o); } }
+
+  _outline() {
+    if (this.outline) { this._clear(this.outline); this.root.remove(this.outline); this.outline = null; }
+    const f = this.flows.find((x) => x.id === this.selectedId); if (!f) return;
+    this.outline = new this.T.Group(); this.outline.name = "selected water flow";
+    if (f.shape === "spread") this.outline.add(this._ring(f.path[0], f.radius, f.path[0].level + 0.05, 0xffb020));
+    else this.outline.add(this._line(f.path.map((p) => ({ x: p.x, y: p.level + 0.05, z: p.z })), 0xffb020));
+    this.root.add(this.outline);
+  }
+
+  /**
+   * The flow being drawn: the points clicked so far and where the pointer is.
+   * draft: null | { shape, points: [{x, y, z}], hover: {x, y, z} | null, width, radius }
+   */
+  setDraft(draft) {
+    const T = this.T; this._clear(this.draftRoot);
+    if (!draft) return;
+    const pts = [...(draft.points || []), ...(draft.hover ? [draft.hover] : [])];
+    if (draft.shape === "spread") {
+      const c = draft.hover || draft.points?.[0]; if (c) { this.draftRoot.add(this._ring(c, draft.radius || 3, c.y + 0.05, 0x66d9ff)); this.draftRoot.add(this._ring(c, 0.12, c.y + 0.05, 0xffffff)); }
+      return;
+    }
+    if (pts.length >= 2) this.draftRoot.add(this._line(pts.map((p) => ({ x: p.x, y: p.y + 0.05, z: p.z })), 0x66d9ff));
+    for (const [i, p] of (draft.points || []).entries()) {
+      const dot = new T.Mesh(new T.SphereGeometry(0.09, 12, 8), new T.MeshBasicMaterial({ color: i === 0 ? 0xffffff : 0x66d9ff, depthTest: false, toneMapped: false }));
+      dot.position.set(p.x, p.y + 0.05, p.z); dot.renderOrder = 9101; this.draftRoot.add(dot);
+    }
+    const end = draft.hover || draft.points?.at(-1);
+    if (end && draft.width) this.draftRoot.add(this._ring(end, draft.width / 2, end.y + 0.05, 0x66d9ff));
+  }
+
+  /** The flow under a ray (picking in the viewport), or null. */
+  pick(raycaster) {
+    const hit = raycaster.intersectObjects([...this.entries.values()].map((e) => e.mesh), false)[0];
+    return hit ? hit.object.userData.flowId : null;
+  }
+
+  dispose() {
+    this.disposed = true; this._job++; clearTimeout(this._refreshTimer);
+    for (const e of this.entries.values()) { e.mesh.geometry.dispose(); e.mesh.material.dispose(); }
+    this.entries.clear(); this._clear(this.draftRoot); if (this.outline) this._clear(this.outline);
+    this.root.parent?.remove(this.root); this.draftRoot.parent?.remove(this.draftRoot);
+    this.noise.dispose();
+  }
+}

@@ -14,6 +14,8 @@
 //         along the lip (default "left"). style: "sheet" (smooth) | "rain" (separate streams).
 //     { type: "wall", id, name, top: [{x, y}], level, height, side?, flow?, fixtureId? }
 //         a water film running down the face of a wall from its top edge.
+//     { type: "flow", ... }   water drawn over the site in the Studio: not built here. It has no geometry of its own;
+//         project.js passes it on (scene.flows) and the engine wets the surfaces under it (frontend engineering/waterFlow.js).
 //   ]
 //   site_models[i].props.waterFlow = { amount: 0..1, speed?, fixtureId? }   water runs over that model
 //   Fixtures nozzle_cascade_weir / nozzle_cascade_curtain become falls the show switches.
