@@ -44,6 +44,24 @@ group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over 
   back through the moving jets, and none lands.
 - **Light** (`siteShaders.js`): every lamp and every lit jet lights the site, with screen-space shadows
   and glow in the damp air. Lamps under water light the pool from below.
+- **Design lights** (the Studio's lighting tool; a light fixture with `engineering.lumens` or
+  `engineering.lightKind`) are drawn in real units, with the maths of `frontend/src/engineering/lightDesign.js`:
+  peak intensity `cd = 0.8 · lumens / beam solid angle`, times `dimmer` (0–1, default 1), times the linear
+  colour (`color`, "#rrggbb"; `colorTempK` is information only). Fields read: `lightKind`, `lumens`, `wattage`,
+  `beamAngleDeg` (across the fixture, along a bar), `beamHeightDeg` (optional: an elliptical beam in the aim's
+  vertical plane), `beamSoftness` (edge width), `dimmer`, `aimDeg` (0 up, 90 level, 180 straight down),
+  `aimAzimuthDeg`, `rollDeg`, `lengthM` (a linear bar is one light per 0.5 m along its right axis, up to 16),
+  `mountHeightM`, `placedOn`. Render power = `cd × RENDER_PER_CD` (`project.js`, 0.01: a 3000 lm 40° spot
+  lands within 2 % of the old 50 W 40° spot, so 1 render unit ≈ 100 lx on a white wall). The light pass and its
+  glow in the air shade the elliptical beam exactly as `beamFactor` does. A design light is always a site light,
+  except an underwater one in the pool or paired with a jet: that stays a pool lamp, `lumens / 1800` × `dimmer`
+  as bright as an old pool lamp. A design light the show has no clips for is always on; one the show drives
+  follows its level and colour (a light that is always on keeps its own colour). Lights without these fields
+  are drawn exactly as before. A project with site models and at least one design light gets plain paving
+  (`designGround`, about 16 % reflectance, pools cut out) just under level 0, so pole lights and floods have a
+  floor to land on, as in the Studio; projects without design lights are unchanged.
+- **Height of a light**: `z + mountHeightM` (default 0.15), except `placedOn: "object"`, where the Studio writes
+  the same height to both: it is used once.
 - **Pool**: wind waves by FFT, a mirrored scene, and slope statistics for waves finer than a pixel.
   Every pool stands at its own water level (`basins[i].waterLevel`). The largest is the mirror; water at
   other levels finds its reflections in the picture itself (screen-space).
@@ -77,7 +95,7 @@ group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over 
   `props.waterFeatures` is read when the project's own are missing. Design scripts should write both.
 - A model material with glTF `extras.aquaflowFilm` (a see-through running-water film made for the Studio's 3D
   view, see `frontend/scripts/afar_water_film.py`) is left out here: this engine draws that water itself.
-- The window title shows the version ("AquaFlow Render 1.3.0"), so the copy on another PC can be checked.
+- The window title shows the version ("AquaFlow Render 1.4.0"), so the copy on another PC can be checked.
 - A pool's `holes` are islands: fixtures there stand on the ground, not on the water level.
 - A fall under 20 L/s per metre is a thin veil and only lightly stirs the water where it lands.
 

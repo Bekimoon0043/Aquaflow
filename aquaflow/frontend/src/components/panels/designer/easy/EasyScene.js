@@ -18,6 +18,8 @@ import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import { loadEquipmentAsset } from "../../../preview/equipmentAssets";
 import { laserFrame } from "../../../preview/laser/laserRig";
 import { sampleCameraTrack } from "../../../preview/camera/cameraTrack";
+import { SurfaceLightField, patchSurfaceObject } from "../../../preview/surfaceLighting";
+import { emittersOf } from "../../../../engineering/lightDesign";
 import { createStreamMesh, createStreamWriter, streamSegments, streamWidth } from "./streamRibbons";
 
 const G = 9.81;
@@ -565,6 +567,8 @@ export class EasyScene {
 
     const ground = this.ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400),
       new THREE.MeshStandardMaterial({ color: 0x27322b, roughness: 0.95 }));
+    // Drawn dark for the night look, but design lights see real paving (about 16 % reflectance).
+    ground.material.userData.dlAlbedo = [0.16, 0.16, 0.15];
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.02;
     ground.receiveShadow = true;
@@ -1229,6 +1233,32 @@ export class EasyScene {
       l.intensity = 2 * Math.min(1.5, cd.e);
     });
   }
+  /**
+   * Designed lights (engineering/lightDesign.js: real lumens, beams, aim) on buildings, models and the
+   * ground (surfaceLighting.js). A light the show has clips for follows its level and colour; any
+   * other is architectural light, on at its dimmer.
+   */
+  _updateSurfaceLight() {
+    const items = this.data?.items || [];
+    if (!this.surfaceLight) {
+      if (!items.some((it) => it.design)) return;
+      this.surfaceLight = new SurfaceLightField(THREE);
+      this._dlPatchedAt = -1e9;
+    }
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    if (now - this._dlPatchedAt > 500) { this._dlPatchedAt = now; patchSurfaceObject(this.scene, this.surfaceLight); }
+    const src = this.showSource, t = this.time, out = this._dlOut || (this._dlOut = []);
+    out.length = 0;
+    for (const it of items) {
+      if (it.role !== "light" || !it.design || it.on === false) continue;
+      const driven = !!src && (typeof src.drives !== "function" || src.drives(it.id));
+      const level = (driven ? Number(src.level(it.id, t)) || 0 : 1) * it.design.dimmer;
+      const color = (driven && src.color?.(it.id, t)) || it.color || "#ffffff";
+      for (const e of emittersOf({ ...it.design, level, color })) out.push(e);
+    }
+    this.surfaceLight.setEmitters(out);
+  }
+
   /** Show time source for live playback (seconds); null returns to design mode. */
   setClock(fn) { this.clockFn = typeof fn === "function" ? fn : null; }
   /** Follow the project's camera track (preview/camera/cameraTrack.js) while it has keys. */
@@ -1259,6 +1289,7 @@ export class EasyScene {
     if (this.showSource) this._updateShowWater(); else this._updateWater(dt);
     this._updateEffects();
     if (this.showSource) this._updateShowLight(); else this._updateGlow();
+    this._updateSurfaceLight();
     if (this.waterMirror) {
       const u = this.waterMirror.material.uniforms;
       u.time.value = this.time;
@@ -2092,6 +2123,7 @@ export class EasyScene {
 
   dispose() {
     this.disposed = true;
+    this.surfaceLight?.dispose();
     cancelAnimationFrame(this.frame);
     this.resizeObserver?.disconnect();
     const el = this.renderer.domElement;

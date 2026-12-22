@@ -50,8 +50,13 @@ export function createShowHistory(project, { rate = 20, keepS = 12 } = {}) {
     return a + (b - a) * u;
   };
 
+  // Fixtures the show has clips for: the others (architectural lights) keep their own level.
+  const driven = new Set((project?.clips || []).map((c) => c?.fixtureId).filter(Boolean));
+
   return {
     rate,
+    /** Does the show drive this fixture (has a clip for it)? */
+    drives: (id) => driven.has(id),
     /** Level 0..1 of a fixture at show time τ. */
     level: lerpOf("level"),
     /**

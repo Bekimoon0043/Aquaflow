@@ -255,9 +255,9 @@ void main(){
 export const LIGHT_VERT = /* glsl */ `
 precision highp float; precision highp sampler2D;
 uniform sampler2D tLights; uniform mat4 uVP; uniform vec3 uCam, uRight, uUp; uniform float uMirror, uMH; uniform int uStride, uPhase;
-flat out vec4 vA, vB, vC, vD;
+flat out vec4 vA, vB, vC, vD, vE, vF;
 void main(){
-  int i=gl_InstanceID*uStride+uPhase; vA=texelFetch(tLights,ivec2(0,i),0); vB=texelFetch(tLights,ivec2(1,i),0); vB.rgb*=float(uStride); vC=texelFetch(tLights,ivec2(2,i),0); vD=texelFetch(tLights,ivec2(3,i),0);
+  int i=gl_InstanceID*uStride+uPhase; vA=texelFetch(tLights,ivec2(0,i),0); vB=texelFetch(tLights,ivec2(1,i),0); vB.rgb*=float(uStride); vC=texelFetch(tLights,ivec2(2,i),0); vD=texelFetch(tLights,ivec2(3,i),0); vE=texelFetch(tLights,ivec2(4,i),0); vF=texelFetch(tLights,ivec2(5,i),0);
   vec3 c=vA.xyz; if(uMirror>0.5) c.y=2.0*uMH-c.y; float R=vA.w;
   vec4 k=uVP*vec4(c,1.0);
   if(k.w<R*1.05){ gl_Position = k.w<-R?vec4(2,2,2,1):vec4(position.xy,0.0,1.0); return; }
@@ -267,9 +267,19 @@ void main(){
 export const LIGHT_FRAG = /* glsl */ `
 precision highp float; precision highp sampler2D;
 uniform sampler2D tPos, tNor, tAlb; uniform mat4 uVP, uInvVP; uniform vec3 uCam; uniform vec2 uRes; uniform float uMirror, uMH, uAir, uSeed, uShadow;
-flat in vec4 vA, vB, vC, vD;   // pos,range | colour,type | dir,cosInner | cosOuter,height,shadow,size
+flat in vec4 vA, vB, vC, vD, vE, vF;   // pos,range | colour,type | dir,cosInner | cosOuter,height,shadow,size | right,tanA | tanB,soft
 out vec4 outC;
 float hh(vec2 p){ vec3 q=fract(vec3(p.xyx)*0.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+// Share of a spot's peak toward unit direction ld (from the lamp). Type 1: the old round cone. Type 2: a design light's
+// beam as lightDesign.beamFactor: tangents across the right axis (tanA) and in the aim's vertical plane (tanB), r = 1 the
+// edge at half intensity, soft either side. Round when tanA = tanB.
+float beamOf(vec3 ld){
+  float cs=dot(ld,vC.xyz);
+  if(vB.w<1.5) return smoothstep(vD.x,vC.w,cs);
+  if(cs<=1e-4) return 0.0;
+  vec3 up=cross(vE.xyz,vC.xyz); vec2 t=vec2(dot(ld,vE.xyz),dot(ld,up))/cs;
+  float r=length(t/vec2(vE.w,vF.x)); return 1.0-smoothstep(1.0-vF.y,1.0+vF.y,r);
+}
 void main(){
   // Surfaces are lit at full size (uAir = 0); the smooth glow of the air in a small pass of its own.
   ivec2 px=ivec2(gl_FragCoord.xy*vec2(textureSize(tPos,0))/uRes); vec4 P=texelFetch(tPos,px,0); vec4 A=texelFetch(tAlb,px,0);
@@ -284,7 +294,7 @@ void main(){
     vec3 l=L0-P.xyz; float d2=dot(l,l), d=sqrt(d2); l/=d;
     float w=clamp(1.0-pow(d/vA.w,4.0),0.0,1.0); w*=w;
     float nl=max(0.0,dot(N,l)); float at=w/(d2+vD.w*vD.w);
-    if(spot){ float cs=dot(-l,vC.xyz); at*=smoothstep(vD.x,vC.w,cs); }
+    if(spot) at*=beamOf(-l);
     if(at*nl>1e-5){
       float sh=1.0;
       if(uShadow>0.5&&vD.z>0.5){
@@ -306,7 +316,7 @@ void main(){
     } else {
       // a beam: 10 jittered steps through the part of the ray near the lamp
       float t0=max(0.0,-b-vA.w), t1=min(dist,-b+vA.w); if(t1>t0){ float st=(t1-t0)/10.0, acc=0.0;
-        for(int i=0;i<10;i++){ vec3 x=cam+V*(t0+(float(i)+jit)*st)-vA.xyz; float d=length(x); acc+=smoothstep(vD.x,vC.w,dot(x/d,vC.xyz))/(d*d+0.25)*pow(clamp(1.0-d/vA.w,0.0,1.0),2.0); }
+        for(int i=0;i<10;i++){ vec3 x=cam+V*(t0+(float(i)+jit)*st)-vA.xyz; float d=length(x); acc+=beamOf(x/d)/(d*d+0.25)*pow(clamp(1.0-d/vA.w,0.0,1.0),2.0); }
         c+=vB.rgb*uAir*acc*st*0.0796*2.0; }
     }
   }

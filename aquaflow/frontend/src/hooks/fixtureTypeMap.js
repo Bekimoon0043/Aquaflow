@@ -13,6 +13,7 @@ import { REFERENCE_PREVIEW_3D } from "../data/fixtureReferenceProducts.js";
 import { aimOf, mountHeightOf, isSteelFrameType } from "../components/preview/elevatedNozzles.js";
 import { aimedEngineering } from "../engineering/jetAim.js";
 import { parseFraming, framingForRenderer } from "../components/preview/lightFraming.js";
+import { lightSpecOf } from "../engineering/lightDesign.js";
 
 export const NOZZLE_3D = {
   JET_1D:     "jet_1d",
@@ -243,6 +244,55 @@ function framingFieldsOf(raw, planX, planY) {
 }
 
 /**
+ * The scene light record of a light fixture at world/plan position (planX, planZ): the one
+ * mapping both the synced view (fixturesToNozzleConfigs) and the 3D editor (graphToLights) use.
+ * `spec` carries the lighting-design numbers (engineering/lightDesign.js lightSpecOf): lumens,
+ * beams, softness, dimmer, length, roll; aimDeg/aimAzimuthDeg the raw aim.
+ */
+export function lightConfigOf(f, planX, planZ, map = resolveFixtureType(f.type)) {
+  return {
+    id:        f.id,
+    x:         planX,
+    y:         0,
+    z:         planZ, // Engineering uses Y for depth-axis, 3D uses Z (see fixturePlanCoords)
+    // Use fixture-configured color if set, else fall back to library default
+    color:     f.color || f.params?.color || f.engineering?.color || map.color,
+    intensity: (f.engineering?.wattage ? f.engineering.wattage / 18.0 : map.intensity),
+    radius:    f.engineering?.beamRadiusM || 4.5,
+    lightType: map.lightType,
+    // Elevated / aimed light (engineering.mountHeightM, aimDeg, aimAzimuthDeg).
+    ...(mountHeightOf(f) > 0 ? { mountHeightM: mountHeightOf(f) } : {}),
+    ...(aimOf(f) ? { aimDir: aimOf(f).dir } : {}),
+    // An aimed light's real beam (beamAngleDeg) and the nozzle it is paired with: a
+    // spot aimed at a jet's top lights only the band its beam hits (jetLook.js).
+    ...(aimOf(f) && Number(f.engineering?.beamAngleDeg) > 0 ? { beamAngleDeg: Number(f.engineering.beamAngleDeg) } : {}),
+    ...(aimOf(f) ? { aimDeg: aimOf(f).aimDeg } : {}),
+    ...((f.engineering?.pairedNozzleId || f.pairedNozzleId) ? { pairedNozzleId: f.engineering?.pairedNozzleId || f.pairedNozzleId } : {}),
+    // Photometry for the real-world preview (realWorldLook.js): flux and data provenance.
+    ...(Number(f.engineering?.wattage) > 0 ? { wattage: Number(f.engineering.wattage) } : {}),
+    ...(Number(f.engineering?.lumens) > 0 ? { lumens: Number(f.engineering.lumens) } : {}),
+    ...(f.engineering?.dataSource ? { dataSource: f.engineering.dataSource } : {}),
+    photometry: f.photometry || f.engineering?.photometry || null,
+    luminaireType: f.luminaireType || f.engineering?.luminaireType || f.type,
+    area: f.area || f.engineering?.area || null,
+    areaLight: f.areaLight || f.engineering?.areaLight || false,
+    gobo: f.gobo || f.engineering?.gobo || null,
+    projection: f.projection || f.engineering?.projection || null,
+    goboRotationDeg: f.goboRotationDeg || f.engineering?.goboRotationDeg || 0,
+    // Framing blades (engineering.framing, plan coords) → relative world planes
+    // (lightFraming.js); malformed blades are kept as issues for the realism report.
+    ...framingFieldsOf(f.engineering?.framing, planX, planZ),
+    spec: lightSpecOf(f),
+    ...(aimOf(f) ? { aimAzimuthDeg: aimOf(f).azimuthDeg } : {}),
+    ...(f.engineering?.placedOn ? { placedOn: f.engineering.placedOn } : {}),
+    // A pole light stands on a pole from engineering.poleBaseM (the surface it was put on) up to the lamp.
+    ...(f.engineering?.support === "pole" ? { pole: { baseM: Number(f.engineering.poleBaseM) || 0 } } : {}),
+    // A light put on an object (3D Light tool) sits at its fixture height (the node's height in the editor).
+    ...(f.engineering?.placedOn === "object" && Number.isFinite(Number(f.z)) ? { mountHeightM: Math.max(0, Number(f.z)) } : {}),
+  };
+}
+
+/**
  * Convert engineering fixture array to FountainScene_v6 nozzle config array.
  * This is the main translation function called by useEngineeringSync.
  */
@@ -260,39 +310,7 @@ export function fixturesToNozzleConfigs(fixtures) {
     const { x: planX, z: planZ } = fixturePlanCoords(f);
 
     if (map.isLight) {
-      lightConfigs.push({
-        id:        f.id,
-        x:         planX,
-        y:         0,
-        z:         planZ, // Engineering uses Y for depth-axis, 3D uses Z (see fixturePlanCoords)
-        // Use fixture-configured color if set, else fall back to library default
-        color:     f.color || f.params?.color || f.engineering?.color || map.color,
-        intensity: (f.engineering?.wattage ? f.engineering.wattage / 18.0 : map.intensity),
-        radius:    f.engineering?.beamRadiusM || 4.5,
-        lightType: map.lightType,
-        // Elevated / aimed light (engineering.mountHeightM, aimDeg, aimAzimuthDeg).
-        ...(mountHeightOf(f) > 0 ? { mountHeightM: mountHeightOf(f) } : {}),
-        ...(aimOf(f) ? { aimDir: aimOf(f).dir } : {}),
-        // An aimed light's real beam (beamAngleDeg) and the nozzle it is paired with: a
-        // spot aimed at a jet's top lights only the band its beam hits (jetLook.js).
-        ...(aimOf(f) && Number(f.engineering?.beamAngleDeg) > 0 ? { beamAngleDeg: Number(f.engineering.beamAngleDeg) } : {}),
-        ...(aimOf(f) ? { aimDeg: aimOf(f).aimDeg } : {}),
-        ...((f.engineering?.pairedNozzleId || f.pairedNozzleId) ? { pairedNozzleId: f.engineering?.pairedNozzleId || f.pairedNozzleId } : {}),
-        // Photometry for the real-world preview (realWorldLook.js): flux and data provenance.
-        ...(Number(f.engineering?.wattage) > 0 ? { wattage: Number(f.engineering.wattage) } : {}),
-        ...(Number(f.engineering?.lumens) > 0 ? { lumens: Number(f.engineering.lumens) } : {}),
-        ...(f.engineering?.dataSource ? { dataSource: f.engineering.dataSource } : {}),
-        photometry: f.photometry || f.engineering?.photometry || null,
-        luminaireType: f.luminaireType || f.engineering?.luminaireType || f.type,
-        area: f.area || f.engineering?.area || null,
-        areaLight: f.areaLight || f.engineering?.areaLight || false,
-        gobo: f.gobo || f.engineering?.gobo || null,
-        projection: f.projection || f.engineering?.projection || null,
-        goboRotationDeg: f.goboRotationDeg || f.engineering?.goboRotationDeg || 0,
-        // Framing blades (engineering.framing, plan coords) → relative world planes
-        // (lightFraming.js); malformed blades are kept as issues for the realism report.
-        ...framingFieldsOf(f.engineering?.framing, planX, planZ),
-      });
+      lightConfigs.push(lightConfigOf(f, planX, planZ, map));
     } else {
       // Apply engineering data to scale the 3D effect
       const eng = f.engineering || {};

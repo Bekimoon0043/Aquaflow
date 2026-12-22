@@ -288,7 +288,7 @@ export class WaterFlowLayer {
       return;
     }
     if (draft.shape === "nozzle") { if (draft.hover) this.draftRoot.add(this._ring(draft.hover, 0.15, draft.hover.y + 0.05, 0xffffff)); return; }
-    if (pts.length >= 2) this.draftRoot.add(this._line(pts.map((p) => ({ x: p.x, y: p.y + 0.05, z: p.z })), 0x66d9ff));
+    if (pts.length >= 2 && draft.shape !== "marks") this.draftRoot.add(this._line(pts.map((p) => ({ x: p.x, y: p.y + 0.05, z: p.z })), 0x66d9ff));
     for (const [i, p] of (draft.points || []).entries()) {
       const dot = new T.Mesh(new T.SphereGeometry(0.09, 12, 8), new T.MeshBasicMaterial({ color: i === 0 ? 0xffffff : 0x66d9ff, depthTest: false, toneMapped: false }));
       dot.position.set(p.x, p.y + 0.05, p.z); dot.renderOrder = 9101; this.draftRoot.add(dot);

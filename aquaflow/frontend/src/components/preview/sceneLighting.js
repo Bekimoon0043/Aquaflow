@@ -217,6 +217,11 @@ export function setEngineeringLights(scene, lightConfigs) {
       ...(Number(lc.aimDeg) > 0 ? { aimDeg: Number(lc.aimDeg), beamAngleDeg: Number(lc.beamAngleDeg) || undefined } : {}),
       // Framing blades (lightFraming.js, relative to this light): cut the beam everywhere.
       ...(lc.framing ? { framing: lc.framing } : {}),
+      // Lighting design (engineering/lightDesign.js): flux, beams, dimmer; the raw plan azimuth of the aim.
+      ...(lc.spec ? { spec: lc.spec } : {}),
+      ...(Number.isFinite(Number(lc.aimAzimuthDeg)) ? { aimAzimuthDeg: Number(lc.aimAzimuthDeg) } : {}),
+      ...(lc.placedOn ? { placedOn: lc.placedOn } : {}),
+      ...(lc.pole ? { pole: lc.pole } : {}),
     };
   });
 
@@ -307,4 +312,36 @@ export function setLightColor(scene, hex) {
     scene._lightField.uGlobalLight.value.copy(color);
     scene._lightField.uGlobalLightI.value = 0.5;
   }
+}
+
+// ── Surface light (buildings, models, ground) in lux: surfaceLighting.js ─────
+/**
+ * The lighting-design light of a scene light record (setEngineeringLights' _engLights entry),
+ * for lightDesign.emittersOf: real flux, beams and aim, and this frame's colour and level
+ * (L.color / L.intensity as the show or the design preview set them).
+ */
+export function surfaceLightOf(L) {
+  const s = L.spec || {};
+  const lumens = Number(s.lumens) > 0 ? Number(s.lumens)
+    : (Number(L.lumens) > 0 ? Number(L.lumens) : (Number(L.wattage) > 0 ? Number(L.wattage) : 18) * 60);
+  const base = Number(L.baseIntensity) > 0 ? Number(L.baseIntensity) : 1;
+  const level = Math.max(0, (Number(L.intensity) || 0) / base);
+  let dir = null;
+  if (Array.isArray(L.aimDir)) dir = L.aimDir;
+  else if (L.tiltX || L.tiltZ) {
+    const tx = (Number(L.tiltX) || 0) * Math.PI / 180, tz = (Number(L.tiltZ) || 0) * Math.PI / 180;
+    dir = [-Math.sin(tz), Math.cos(tx) * Math.cos(tz), Math.sin(tx)];
+  }
+  return {
+    id: L.id, x: L.x, y: Number(L.y) || 0, z: L.z,
+    lumens, level,
+    beamDeg: Number(s.beamDeg) || Number(L.beamAngleDeg) || Number(L.beamAngle) || 40,
+    beam2Deg: Number(s.beam2Deg) || null,
+    softness: s.softness, lengthM: s.lengthM, rollDeg: s.rollDeg,
+    ...(dir ? { dir } : {}),
+    aimDeg: Number(L.aimDeg) || 0, aimAzimuthDeg: Number(L.aimAzimuthDeg) || 0,
+    // A right axis that follows the azimuth even when the aim is given as a vector.
+    rightAzimuthDeg: Number(L.aimAzimuthDeg) || 0,
+    color: L.color?.isColor ? [L.color.r, L.color.g, L.color.b] : (L.color || "#ffffff"),
+  };
 }

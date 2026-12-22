@@ -4,6 +4,8 @@
 import { poolBounds, engineeringToWorld } from "../../../../engineering/geometryContract";
 import { roleOf, modelKindOf, effectOf, lightColorOf, motionOf, isMovingNozzle } from "../../../../fx/easyDesigner";
 import { nozzleKind } from "../../../../show/generator/fountainDesign";
+import { lightSpecOf, isDesignLight } from "../../../../engineering/lightDesign";
+import { aimOf, mountHeightOf } from "../../../preview/elevatedNozzles";
 
 /** Basin outline in world space (centred on the origin). */
 export function poolShape(geometry, params, poolType, center) {
@@ -38,8 +40,20 @@ export function sceneItems(fixtures, center, live = {}) {
     return { id: f.id, label: f.label || f.type, role, modelKind: modelKindOf(f), x: w.x, z: w.z,
       elevation: laser ? Math.max(Number(f.z) || 0, Number(e.mountHeightM ?? 0.5)) : Number(f.z) || 0,
       rotation: Number(f.rotation) || 0, on: live[f.id]?.on !== false,
-      color: role === "light" ? lightColorOf(f) : null, intensity: Number(e.intensityPct ?? 100), beamDeg: Number(e.beamAngleDeg) || 40 };
+      color: role === "light" ? lightColorOf(f) : null, intensity: Number(e.intensityPct ?? 100), beamDeg: Number(e.beamAngleDeg) || 40,
+      ...(role === "light" && isDesignLight(f) ? { design: designLightOf(f, w) } : {}) };
   });
+}
+
+/**
+ * A designed light (engineering/lightDesign.js) in the world frame, without its level and colour
+ * (the show or its dimmer give those): for emittersOf. Height: an object-mounted light's z, else its mount.
+ */
+export function designLightOf(f, w) {
+  const s = lightSpecOf(f), aim = aimOf(f), e = f.engineering || {};
+  const y = e.placedOn === "object" ? Math.max(0, Number(f.z) || 0) : (mountHeightOf(f) || Number(f.z) || 0);
+  return { id: f.id, x: w.x, y, z: w.z, lumens: s.lumens, beamDeg: s.beamDeg, beam2Deg: s.beam2Deg, softness: s.softness,
+    lengthM: s.lengthM, rollDeg: s.rollDeg, dimmer: s.dimmer, aimDeg: aim ? aim.aimDeg : 0, aimAzimuthDeg: aim ? aim.azimuthDeg : 0 };
 }
 
 /**

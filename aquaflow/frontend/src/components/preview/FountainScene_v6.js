@@ -53,7 +53,7 @@ import { buildPool, disposeSiteSurfaces, buildSiteSurfaces, buildWaterSurface, s
 import {
   envIntensityFor, buildSky, refitShadows, fitShadowCamera, applyEnvironment,
   buildUnderwaterLights, setEngineeringLights, colorFromSignalColor,
-  applyRuntimeLighting, applyRGBWFixtureState, setLightColor,
+  applyRuntimeLighting, applyRGBWFixtureState, setLightColor, surfaceLightOf,
 } from "./sceneLighting";
 // Photorealistic Rendering Engine (AQ-S3-004) — single source of truth for the
 // environment presets and gravity used by the water physics below.
@@ -121,6 +121,8 @@ import { FountainIndirectLights } from "./fountainIndirect3D.js";
 import { MotionBlurAccumulator } from "./motionBlur.js";
 import { PyroSystem } from "./pyro/pyroSystem.js";
 import { AdvancedLightingLayer } from "./advancedLighting3D.js";
+import { SurfaceLightField, patchSurfaceObject } from "./surfaceLighting.js";
+import { emittersOf, illuminanceAt } from "../../engineering/lightDesign.js";
 import { LaserScene } from "./laser/laserScene.js";
 import { createSubframeSchedule, exposureTimeSeconds } from "../../rendering/cinematic.js";
 import {
@@ -1402,6 +1404,8 @@ export class FountainScene {
     // AF-3D-019: every engineering light is an instance (body + lens), not a mesh.
     this._lightMarkers = new LightMarkerInstances(this.THREE);
     this.scene.add(this._lightMarkers.group);
+    // Fixture light on buildings, models and the ground, in lux (surfaceLighting.js).
+    this._surfaceLight = new SurfaceLightField(this.THREE);
     this._buildNozzles();
     this._filmWater = new FilmWaterLayer(this.THREE, this.scene);
     this._fountainIndirect = new FountainIndirectLights(this.THREE, this.scene);
@@ -2128,7 +2132,7 @@ export class FountainScene {
 
     if (this._quadView) { this._renderQuad(); return; }
 
-    if (this._postEnabled && this.composer) {
+    if (this._postEnabled && this.composer && !this._luxView) {
       if (this._gradePass) this._gradePass.uniforms.uTime.value = this._baking ? this._bakeElapsed : (this.clock?.elapsedTime || 0);
       const halfRes = renderHalfResSpray(this);   // AF-3D-008
       this.composer.render();
@@ -2489,7 +2493,7 @@ export class FountainScene {
     if (this._initialized) this._buildNozzles();
   }
 
-  setEngineeringLights(lightConfigs) { return setEngineeringLights(this, lightConfigs); }
+  setEngineeringLights(lightConfigs) { const r = setEngineeringLights(this, lightConfigs); this._rebuildSteel(); return r; }
 
   /**
    * Lights paired with a nozzle (light engineering.pairedNozzleId) shape its look
@@ -2594,8 +2598,53 @@ export class FountainScene {
     if (!this._steelFrames) return;
     const frames = this._frameSegs || [];
     const supports = autoSupportSegments(this.nozzles.map(n => n.config), frames);
-    this._steelFrames.setSegments(frames.length || supports.length ? [...frames, ...supports] : []);
+    // Pole lights (Light tool): a pole from where it stands up to the lamp.
+    const poles = (this._engLights || []).filter((L) => L.pole && (Number(L.y) || 0) > (Number(L.pole.baseM) || 0) + 0.2)
+      .map((L) => ({ a: [L.x, Number(L.pole.baseM) || 0, L.z], b: [L.x, Math.max(0, (Number(L.y) || 0) - 0.08), L.z], radius: 0.045 }));
+    const all = [...frames, ...supports, ...poles];
+    this._steelFrames.setSegments(all.length ? all : []);
   }
+
+  // ── Lighting design: surface light, preview mode, lux view, lux meter ─────
+  /** Emitters of every light this frame → the surface field; new lit materials are patched twice a second. */
+  _updateSurfaceLight(elapsed = 0) {
+    const field = this._surfaceLight; if (!field) return;
+    if (!(Math.abs(elapsed - (this._dlPatchedAt ?? -9)) < 0.5)) { this._dlPatchedAt = elapsed; patchSurfaceObject(this.scene, field); }
+    const out = this._dlEmitters || (this._dlEmitters = []);
+    out.length = 0;
+    for (const L of this._engLights || []) if (L.spec?.design) for (const e of emittersOf(surfaceLightOf(L))) out.push(e);
+    field.setEmitters(out);
+  }
+
+  /** "design": every light on at its colour and dimmer; "show": lights follow the show (default). */
+  setLightPreview(mode) { this._lightPreview = mode === "design" ? "design" : "show"; return this._lightPreview; }
+
+  /**
+   * Lux view: surfaces in false colour of their illuminance (log scale min..max lux), without
+   * tone mapping, bloom or fog so the colours match the legend. Pass null / {on:false} to leave it.
+   */
+  setLuxView(opts) {
+    const on = !!(opts && opts.on !== false);
+    const r = this.renderer, field = this._surfaceLight;
+    if (on && !this._luxView) {
+      this._luxSaved = { toneMapping: r?.toneMapping, exposure: r?.toneMappingExposure, fog: this.scene?.fog || null };
+      if (r) { r.toneMapping = this.THREE.NoToneMapping; r.toneMappingExposure = 1; }
+      if (this.scene) this.scene.fog = null;
+    } else if (!on && this._luxView && this._luxSaved) {
+      if (r) { r.toneMapping = this._luxSaved.toneMapping; r.toneMappingExposure = this._luxSaved.exposure; }
+      if (this.scene) this.scene.fog = this._luxSaved.fog;
+      this._luxSaved = null;
+    }
+    this._luxView = on ? { minLux: Number(opts.minLux) > 0 ? Number(opts.minLux) : 1, maxLux: Number(opts.maxLux) > 0 ? Number(opts.maxLux) : 500 } : null;
+    field?.setMode(on ? "lux" : "light", this._luxView || {});
+    return this._luxView;
+  }
+
+  /** Illuminance at a world point on a surface of normal n: { lux, rgb } (same numbers as the lux view). */
+  luxAt(p, n = null) { return illuminanceAt(this._surfaceLight?.emitters || [], p, n); }
+
+  /** Scale of the light on surfaces (lux → display) for the night exposure; 0 turns it off. */
+  setSurfaceLightGain(g) { if (this._surfaceLight) this._surfaceLight.uniforms.uDLGain.value = Math.max(0, Number(g) || 0); }
 
   _uploadLightField() {
     // AF-3D-022: every fixture goes into the light texture; the cluster grid is only
@@ -2647,6 +2696,14 @@ export class FountainScene {
       this.waterMat.uniforms.uLightIntensity.value = individualLights ? 0.16 : 0.16 + lightI * 0.42;
     }
 
+    // Lighting design preview: every light on at its own colour and dimmer, whatever the show does.
+    if (this._lightPreview === "design" && this._engLights?.length) {
+      this._engLights.forEach((L, index) => {
+        const level = L.spec?.dimmer ?? 1;
+        applyRGBWFixtureState(L, { color: L.baseColor, intensity: level, whiteIntensity: 0 }, this);
+        this._lightMarkers?.setLevel(index, L.color, 0.08 + level * 0.84);
+      });
+    } else
     // Full-show previews set each engineering light independently by fixture ID.
     if (I.fixtureLightStates && this._engLights?.length) {
       this._engLights.forEach((L, index) => {
@@ -2667,6 +2724,7 @@ export class FountainScene {
     }
 
     this._uploadLightField();
+    this._updateSurfaceLight(elapsed);
 
     // ─── Update pattern (delta-driven, replaces setInterval) ────────────
     if (this._patternName) {

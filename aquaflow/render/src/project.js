@@ -21,6 +21,7 @@ import { SceneGraph } from "@af/components/preview/editor/sceneGraph.js";
 import { importSiteModels } from "@af/components/preview/editor/fixtureBridge.js";
 import { isFlow, flowInWorld, drapeFlow } from "@af/engineering/waterFlow.js";
 import { surfaceGrid } from "@af/components/preview/flowSurface.js";
+import { lightSpecOf, emittersOf } from "@af/engineering/lightDesign.js";
 
 const RAD = Math.PI / 180, num = (v, d = 0) => (Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v) : d);
 
@@ -43,12 +44,44 @@ export function outletsFor(j, t, source) {
   return outletsOf({ ...j, motion: null }, t, j.rot, source).map((o) => (o.foam ? { ...o, spread: 0.16 } : o));
 }
 
-/** A fixture that has no nozzle of its own and stands outside the water lights the site. */
-function siteLight(f, p) {
-  const e = f.engineering || {}, type = String(f.type);
+/**
+ * Render units per candela of a design light (one with engineering.lumens or engineering.lightKind).
+ * The light pass shades a surface with  colour × power × beam × cosθ / d² × albedo / π, so `power` is an
+ * intensity and power = cd × RENDER_PER_CD makes the picture proportional to the illuminance the Studio's
+ * lux meter reads (E = I · beam · cosθ / d²; 1 render unit ≈ 100 lx). The constant puts the physical path
+ * on the brightness Render already used: a 3000 lm 40° spot (6335 cd) gets power 63.3, the old formula's
+ * 50 W 40° spot 64.5 (45 / 0.698 rad), 2 % apart.
+ */
+export const RENDER_PER_CD = 0.01;
+/** Lumens of the catalogue underwater light (lightDesign LIGHT_KINDS): an underwater design lamp of this flux is as bright as an old pool lamp. */
+export const UW_REF_LM = 1800;
+
+/** A light from the Studio's lighting-design tool: it carries real photometric data. */
+export const isDesignLight = (f) => { const e = f?.engineering || {}; return num(e.lumens) > 0 || !!e.lightKind; };
+
+/** Height of a light: a fixture put on an object has its height once (z = mountHeightM); others stand mountHeightM above z. */
+export function lightHeight(f) {
+  const e = f.engineering || {};
+  return e.placedOn === "object" ? num(f.z, num(e.mountHeightM, 0)) : num(f.z) + num(e.mountHeightM, 0.15);
+}
+
+/**
+ * A fixture that has no nozzle of its own and stands outside the water lights the site. Returns one spot, or
+ * for a design light one per part (a linear bar is split along its right axis as lightDesign.emittersOf does).
+ * steady: a design light the show does not drive stays on at its dimmer.
+ */
+export function siteLights(f, p, steady = false) {
+  const e = f.engineering || {}, type = String(f.type), y = lightHeight(f);
   const moving = /moving_head/i.test(type), tilt = num(e.aimTiltDeg ?? e.aimDeg, 0) * RAD, az = num(e.aimAzimuthDeg, num(f.rotation)) * RAD;
-  const half = Math.max(3, num(e.beamAngleDeg, moving ? 12 : 40) / 2) * RAD, watts = num(e.powerW, num(e.wattage, num((type.match(/(\d+)w/i) || [])[1], 50)));
-  return { id: f.id, x: p.x, y: num(f.z) + num(e.mountHeightM, 0.15), z: p.z, rot: num(f.rotation) * RAD, moving, color: lightColorOf(f), half, dir: [Math.sin(tilt) * Math.cos(az), Math.cos(tilt), Math.sin(tilt) * Math.sin(az)], range: num(e.throwM, 10 + watts * 0.12), power: (watts * 0.9) / Math.max(0.25, half * 2) };
+  if (!isDesignLight(f)) {
+    const half = Math.max(3, num(e.beamAngleDeg, moving ? 12 : 40) / 2) * RAD, watts = num(e.powerW, num(e.wattage, num((type.match(/(\d+)w/i) || [])[1], 50)));
+    return [{ id: f.id, x: p.x, y, z: p.z, rot: num(f.rotation) * RAD, moving, color: lightColorOf(f), half, dir: [Math.sin(tilt) * Math.cos(az), Math.cos(tilt), Math.sin(tilt) * Math.sin(az)], range: num(e.throwM, 10 + watts * 0.12), power: (watts * 0.9) / Math.max(0.25, half * 2) }];
+  }
+  const s = lightSpecOf(f), aimDeg = tilt / RAD, azDeg = az / RAD;
+  const parts = emittersOf({ id: f.id, x: p.x, y, z: p.z, lumens: s.lumens, level: 1, beamDeg: s.beamDeg, beam2Deg: s.beam2Deg, softness: s.softness, aimDeg, aimAzimuthDeg: azDeg, rollDeg: s.rollDeg, lengthM: s.lengthM, color: [1, 1, 1] });
+  return parts.map((m) => ({ id: f.id, x: m.x, y: m.y, z: m.z, rot: num(f.rotation) * RAD, moving, color: lightColorOf(f), design: true, steady, kind: s.kind,
+    half: Math.atan(Math.max(m.tanA, m.tanB)), dir: m.dir, right: m.right, tanA: m.tanA, tanB: m.tanB, soft: m.soft, cd: m.cd, dimmer: s.dimmer,
+    range: num(e.throwM, m.range), power: m.cd * s.dimmer * RENDER_PER_CD }));
 }
 
 /** Pure part: engineering data + show source → what the engine draws. */
@@ -89,10 +122,17 @@ export function buildRenderScene({ fixtures, geometry, params, poolType, basins,
   const outlines = ring.length ? ring.map((b) => ({ outer: b.outer.map((p) => ({ x: p.x, z: p.y })), holes: (b.holes || []).map((h) => h.map((p) => ({ x: p.x, z: p.y }))), level: b.level })) : [{ outer: basinPolygon(pool).map(([x, z]) => ({ x, z })), holes: [], level: 0 }];
   const inWater = (p) => outlines.some((b) => inside(b.outer, p.x, p.z) && !b.holes.some((h) => inside(h, p.x, p.z))) || water.surfaces.some((r) => inside(r.outline, p.x, p.z));
   const lamps = [], spots = [];
+  // options.showFixtures: ids the show has clips for. A design light outside it is architectural light: always on.
+  const driven = (f) => !options.showFixtures || (options.showFixtures.has ? options.showFixtures.has(f.id) : options.showFixtures.includes(f.id));
   for (const f of visible) {
-    if (roleOf(f) !== "light") continue; const p = at(f), ji = jetOfLight.has(f.id) ? jetOfLight.get(f.id) : -1;
-    if (ji < 0 && (/spot|moving|linear|wash|flood|par/i.test(f.type) || !inWater(p))) { spots.push(siteLight(f, p)); continue; }
-    const top = num(f.z); lamps.push({ id: f.id, x: p.x, z: p.z, y: top > 0.1 ? top : levelAt(p.x, p.z) - 0.25, H: ji >= 0 ? jets[ji].H : 1, jet: ji, color: lightColorOf(f) });
+    if (roleOf(f) !== "light") continue; const p = at(f), ji = jetOfLight.has(f.id) ? jetOfLight.get(f.id) : -1, design = isDesignLight(f);
+    // A design light is a site light, except an underwater one in the water or paired with a jet: that stays a pool lamp
+    // (it colours its jet's water and glows through the surface), as bright as its lumens against the catalogue's 1800 lm.
+    const uwLamp = design && lightSpecOf(f).kind === "underwater" && (ji >= 0 || inWater(p));
+    if (design ? !uwLamp : ji < 0 && (/spot|moving|linear|wash|flood|par/i.test(f.type) || !inWater(p))) { spots.push(...siteLights(f, p, !driven(f))); continue; }
+    const top = num(f.z), lamp = { id: f.id, x: p.x, z: p.z, y: top > 0.1 ? top : levelAt(p.x, p.z) - 0.25, H: ji >= 0 ? jets[ji].H : 1, jet: ji, color: lightColorOf(f) };
+    if (uwLamp) { const s = lightSpecOf(f); Object.assign(lamp, { design: true, steady: !driven(f), gain: Math.min(4, (s.lumens / UW_REF_LM) * s.dimmer) }); }
+    lamps.push(lamp);
   }
   const lampRow = new Map(lamps.map((l, i) => [l.id, i])); jets.forEach((j) => { if (j.lightId && lampRow.has(j.lightId)) j.lamp = lampRow.get(j.lightId); });
   // Spray of tall falls: mist that is not a nozzle, coloured by the nearest pool lamp.
@@ -101,7 +141,10 @@ export function buildRenderScene({ fixtures, geometry, params, poolType, basins,
   const flames = []; for (const f of visible) if (effectOf(f) === "flame") { const p = at(f); flames.push({ id: f.id, x: p.x, z: p.z, water: levelAt(p.x, p.z), y: baseY(f, p) + 0.1, H: flameOf(f).heightM, row: jets.length + flames.length, kind: "flame" }); }
   const rows = [...jets, ...flames];           // history rows: jets, then flames
   const screens = visible.filter(isScreen).map((f) => { const p = at(f), e = f.engineering || {}, h = num(e.jetHeightM, num(e.screenHeightM, 8)), w = num(e.screenWidthM, h * 2); return { id: f.id, x: p.x, z: p.z, y: baseY(f, p), rotation: -num(f.rotation) * RAD, width: w, height: h, level: (t) => source.level(f.id, t), tint: [1, 0.6, 0.14] }; });
-  const env = [...(options.environment === false || hasModels ? [] : defaultSite(outlines)), ...water.banks];
+  // Site models stand on nothing of their own unless they bring a terrain. A project lit with design lights (pole lights,
+  // floods on a plaza) needs a floor to land on, as the Studio has: plain paving just under level 0, under the models.
+  const designFloor = hasModels && options.environment !== false && spots.some((s) => s.design);
+  const env = [...(options.environment === false ? [] : hasModels ? (designFloor ? [designGround(outlines)] : []) : defaultSite(outlines)), ...water.banks];
   return { center, pool, jets: Object.assign(jets, {}), rows, lamps, spots, flames, screens, basins: outlines, rivers: water.surfaces, sheets: water.sheets, stirs: water.stirs, flows, levelAt, streetLamps: options.streetLamps || [], glows: options.glows || [], envMeshes: env, models: null, source, outletsFor: (j, t) => outletsFor(j, t, source) };
 }
 
@@ -123,6 +166,15 @@ export function flowBeds(flows, roots = []) {
 }
 
 export function inside(poly, x, z) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a.z > z) !== (b.z > z) && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x) c = !c; } return c; }
+
+/** Paving under site models for a project with design lights: about 16 % reflectance (the Studio's dlAlbedo), pools cut out. */
+export function designGround(basins, y = -0.02) {
+  const s = new THREE.Shape(); s.absarc(0, 0, 300, 0, 2 * Math.PI);
+  for (const b of basins) s.holes.push(new THREE.Path(b.outer.map((p) => new THREE.Vector2(p.x, -p.z))));
+  const g = new THREE.ShapeGeometry(s, 96); g.rotateX(-Math.PI / 2); g.translate(0, y, 0);
+  const m = new THREE.MeshStandardMaterial({ color: 0x6f6b66, roughness: 0.85 }); m.name = "paving";
+  const o = new THREE.Mesh(g, m); o.name = "design ground"; o.userData.kind = 1; return o;
+}
 
 /** A project without site models still stands somewhere: coping, paving, grass. */
 function defaultSite(basins) {
@@ -157,7 +209,7 @@ export async function loadRenderProject(bytes, name = "project.aquapkg") {
   // which every Studio keeps: props.renderStudio and props.waterFeatures.
   const kept = (key) => (eng.siteModels || []).map((m) => m?.props?.[key]).find((v) => v && (!Array.isArray(v) || v.length));
   const studio = raw?.renderStudio || kept("renderStudio") || {};
-  const scene = buildRenderScene({ fixtures: eng.fixtures, geometry: eng.geometry, params: eng.params, poolType: eng.poolType, basins: eng.basins, source: history, hasModels: layer.instances.size > 0, waterFeatures: withKept([eng.waterFeatures, raw?.engineering?.water_features].find((v) => Array.isArray(v) && v.length) || [], kept("waterFeatures")), options: { streetLamps: studio.streetLamps, glows: studio.glows } });
+  const scene = buildRenderScene({ fixtures: eng.fixtures, geometry: eng.geometry, params: eng.params, poolType: eng.poolType, basins: eng.basins, source: history, hasModels: layer.instances.size > 0, waterFeatures: withKept([eng.waterFeatures, raw?.engineering?.water_features].find((v) => Array.isArray(v) && v.length) || [], kept("waterFeatures")), options: { streetLamps: studio.streetLamps, glows: studio.glows, showFixtures: new Set(clips.map((c) => c.fixtureId)) } });
   // Water running over a model (sculpture, rocks, a wall): its surfaces get a flowing water film.
   for (const [id, entry] of layer.instances) { const m = (eng.siteModels || []).find((x) => x.id === id), wf = m?.props?.waterFlow; if (!wf || !(num(wf.amount, 1) > 0)) continue; const lv = wf.fixtureId ? (t) => history.level(wf.fixtureId, t) : () => 1; entry.object.traverse((o) => { if (o.isMesh && (!wf.materials || [].concat(o.material).some((mt) => wf.materials.includes(mt.name)))) o.userData.waterFlow = { amount: num(wf.amount, 1), speed: num(wf.speed, 1), level: lv, materials: wf.materials || null, pools: Array.isArray(wf.pools) ? wf.pools : null, radial: wf.radial && Number.isFinite(wf.radial.x) && Number.isFinite(wf.radial.z) ? { x: wf.radial.x, z: wf.radial.z } : null }; }); }
   scene.envMeshes.push(...flowBeds(scene.flows, [layer.root, ...scene.envMeshes]));

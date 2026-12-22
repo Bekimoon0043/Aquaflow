@@ -18,6 +18,9 @@ export const LOOK = { exposure: 1, bloom: 0.075, wide: 0.03, air: 0.0035, mist: 
   stars: 0.10, wind: [0.55, 0, 0.2], water: [0.030, 0.085, 0.095], floor: [0.10, 0.12, 0.12], depth: 0.6, shutter: 1 / 48, waterGain: 1, lampGain: 1 };
 
 const HIST_W = 256, HIST_RATE = 20, KEEP_S = 11.5;
+/** Texels a light takes in the light table (LIGHT_VERT reads them); NO_BEAM: the last two of a light without an elliptical beam. */
+export const LIGHT_TEXELS = 6;
+const NO_BEAM = [0, 0, 0, 0, 0, 0, 0, 0];
 const LAMP_DEPTH = 0.25, SLICE = 49152;   // SLICE: whole chunks
 const v2 = (x = 0, y = 0) => new THREE.Vector2(x, y), v3 = (a = [0, 0, 0]) => new THREE.Vector3(...a);
 const hex = new THREE.Color(), NO_FLOW = new THREE.Vector4();   // NO_FLOW: a flow map box without size = no flows
@@ -105,7 +108,7 @@ export class RenderEngine {
     this.down = this._full(S.DOWN_FRAG, { tSrc: null, uPx: v2() });
     this.up = this._full(S.UP_FRAG, { tSrc: null, uPx: v2(), uK: 1 }, add);
     this.film = this._full(S.FILM_FRAG, { tSrc: null, tBloom: null, tWide: null, tLogo: this.black, uExp: 1, uBloom: 0, uWide: 0, uGrain: 0, uVig: 0, uFrame: 0, uLogo: 0, uRes: v2(), uLogoBox: new THREE.Vector4() });
-    this.tHist = dataTexture(HIST_W, 1); this.glowRT = rt(768, 768); this.lights = dataTexture(4, 1); this.histK = new Int32Array(HIST_W).fill(-1);
+    this.tHist = dataTexture(HIST_W, 1); this.glowRT = rt(768, 768); this.lights = dataTexture(LIGHT_TEXELS, 1); this.histK = new Int32Array(HIST_W).fill(-1);
   }
 
   _resize(w, h, ms) {
@@ -123,7 +126,7 @@ export class RenderEngine {
     this.sc = sc; this.histK.fill(-1);
     this.tHist.dispose(); this.tHist = dataTexture(HIST_W, Math.max(1, sc.rows.length));
     this.tLamp?.dispose(); this.tLamp = dataTexture(3, Math.max(1, sc.lamps.length + (sc.stirs || []).length));
-    this.lights.dispose(); this.maxLights = Math.max(8, sc.lamps.length + sc.jets.length + sc.spots.length + sc.streetLamps.length + sc.flames.length + (sc.glows || []).length); this.lights = dataTexture(4, this.maxLights);
+    this.lights.dispose(); this.maxLights = Math.max(8, sc.lamps.length + sc.jets.length + sc.spots.length + sc.streetLamps.length + sc.flames.length + (sc.glows || []).length); this.lights = dataTexture(LIGHT_TEXELS, this.maxLights);
     // Water drawn over the site: every site material reads the flow map and wets what lies under a flow.
     this.flowMap?.a.dispose(); this.flowMap?.b.dispose(); this.flowMap?.k.dispose(); this.flowMap = flowMapTextures(sc.flows, Math.min(8192, this.renderer.capabilities.maxTextureSize));
     this.models.clear(); if (sc.models) this.models.add(sc.models); this.models.traverse((o) => { if (o.isMesh) this._siteMaterial(o); });
@@ -212,10 +215,11 @@ export class RenderEngine {
   _lamps(t) {
     const { lamps, jets, spots, streetLamps, flames, source } = this.sc, L = this.look, d = this.tLamp.image.data, o = this.lights.image.data; let n = 0;
     const jl = (j, t) => (j.levelOf ? j.levelOf(t) : source.level(j.id, t));
-    const put = (x, y, z, range, r, g, b, type, dir, cosIn, cosOut, len, shadow, size) => { if (n >= this.maxLights || r + g + b < 1e-4) return; o.set([x, y, z, range, r, g, b, type, dir[0], dir[1], dir[2], cosIn, cosOut, len, shadow, size], n++ * 16); };
+    // LIGHT_TEXELS texels a light: pos,range | rgb,type | dir,cosIn | cosOut,len,shadow,size | right,tanA | tanB,soft,-,- (type 2: elliptical beam)
+    const put = (x, y, z, range, r, g, b, type, dir, cosIn, cosOut, len, shadow, size, ell = NO_BEAM) => { if (n >= this.maxLights || r + g + b < 1e-4) return; o.set([x, y, z, range, r, g, b, type, dir[0], dir[1], dir[2], cosIn, cosOut, len, shadow, size, ...ell], n++ * LIGHT_TEXELS * 4); };
     const lin = (c) => { hex.set(c || "#fff1dc"); return hex; };
     lamps.forEach((l, i) => {
-      const k = source.level(l.id, t) * L.lampGain, H = l.H; lin(source.color(l.id, t) || l.color); const p = k * (l.jet >= 0 ? 0.85 + 0.02 * Math.min(H, 40) : 0.55);
+      const k = (l.steady ? 1 : source.level(l.id, t)) * L.lampGain * (l.gain ?? 1), H = l.H; lin((!l.steady && source.color(l.id, t)) || l.color); const p = k * (l.jet >= 0 ? 0.85 + 0.02 * Math.min(H, 40) : 0.55);
       const w = l.jet >= 0 ? jl(jets[l.jet], t) : 0; l.now = [hex.r * p, hex.g * p, hex.b * p]; l.water = w;
       d.set([l.x, l.y, l.z, H, ...l.now, 1, k > 0.003 ? (l.jet >= 0 ? 2.2 + 0.35 * Math.min(H, 14) : 0.9) : 0, Math.min(1.5, w * (0.35 + 0.10 * Math.min(12, H))), l.jet >= 0 ? 1 : 0.55, 0], i * 12);
     });
@@ -225,7 +229,14 @@ export class RenderEngine {
       const h = j.H * w, e = (0.55 + 0.42 * Math.min(h, 22)) * (j.outletCount > 4 ? 1.5 : 1);
       put(j.x, j.y + Math.min(0.25 + h * 0.3, 5), j.z, Math.min(42, 3.5 + 3.1 * h), lp.now[0] * e, lp.now[1] * e, lp.now[2] * e, 0, [0, 1, 0], 0, 0, Math.min(8, h * 0.55), h > 1.2 ? 1 : 0, 0.35);
     });
-    for (const s of spots) { const k = source.level(s.id, t) * L.lampGain; if (k < 0.003) continue; lin(source.color(s.id, t) || s.color); let dir = s.dir; if (s.moving) { const a = (source.pan(s.id, t) * Math.PI) / 180, b = (source.tilt(s.id, t) * Math.PI) / 180; dir = [Math.sin(b) * Math.cos(a + s.rot), Math.cos(b), Math.sin(b) * Math.sin(a + s.rot)]; } const e = k * s.power; put(s.x, s.y, s.z, s.range, hex.r * e, hex.g * e, hex.b * e, 1, dir, Math.cos(s.half * 0.82), Math.cos(s.half), 0, 1, 0.15); }
+    // Spots. A design light (s.design) has power = cd × dimmer × RENDER_PER_CD and an elliptical beam across its right axis.
+    for (const s of spots) {
+      const k = (s.steady ? 1 : source.level(s.id, t)) * L.lampGain; if (k < 0.003) continue; lin((!s.steady && source.color(s.id, t)) || s.color); let dir = s.dir, right = s.right;
+      if (s.moving) { const a = (source.pan(s.id, t) * Math.PI) / 180, b = (source.tilt(s.id, t) * Math.PI) / 180; dir = [Math.sin(b) * Math.cos(a + s.rot), Math.cos(b), Math.sin(b) * Math.sin(a + s.rot)]; right = [-Math.sin(a + s.rot), 0, Math.cos(a + s.rot)]; }
+      const e = k * s.power;
+      if (s.design) put(s.x, s.y, s.z, s.range, hex.r * e, hex.g * e, hex.b * e, 2, dir, Math.cos(s.half * 0.82), Math.cos(s.half), 0, 1, 0.15, [right[0], right[1], right[2], s.tanA, s.tanB, s.soft, 0, 0]);
+      else put(s.x, s.y, s.z, s.range, hex.r * e, hex.g * e, hex.b * e, 1, dir, Math.cos(s.half * 0.82), Math.cos(s.half), 0, 1, 0.15);
+    }
     // Glows: light from something that burns or glows by itself (lava, embers), flickering.
     for (const g of this.sc.glows || []) { const f = 1 + (g.flicker ?? 0.2) * (0.55 * Math.sin(t * 6.1 + g.x * 3) * Math.sin(t * 2.3 + g.z) + 0.45 * Math.sin(t * 13.7 + g.x + g.z * 2)); put(g.x, g.y, g.z, g.range || 8, g.rgb[0] * f, g.rgb[1] * f, g.rgb[2] * f, 0, [0, 1, 0], 0, 0, 0, g.shadow === false ? 0 : 1, g.size ?? 0.5); }
     for (const s of streetLamps) put(s.x, s.y, s.z, s.range || 14, ...s.rgb, s.dir ? 1 : 0, s.dir || [0, -1, 0], 0.75, 0.2, 0, 1, 0.2);

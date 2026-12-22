@@ -292,3 +292,6 @@ export default function WaterFlowPanel({ tool, flows, falls = [], onClose }) {
     </div>
   );
 }
+
+// Shared with the Light panel (LightPanel.jsx).
+export { Num, Choice, Name };

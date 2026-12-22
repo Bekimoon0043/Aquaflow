@@ -54,6 +54,8 @@ import { pyroCuesFromClips } from "../../show/pyro";
 import { createPlanFrame, createStoreSceneHistory } from "./editor/engineeringDraftingBridge";
 import { WaterFlowTool, worldFalls, worldFlows } from "./editor/waterFlowTool";
 import WaterFlowPanel from "./editor/ui/WaterFlowPanel";
+import { LightTool } from "./editor/lightTool";
+import LightPanel from "./editor/ui/LightPanel";
 import { flowsOf } from "../../engineering/waterFlow";
 import { fallsOf } from "../../engineering/waterFalls";
 import { sharedDraftingHistory } from "../../engineering/drafting/commands";
@@ -226,6 +228,15 @@ export default function PreviewPanel() {
   // Water flow tool (running water drawn by clicking the scene): editor/waterFlowTool.js.
   const flowToolRef = useRef(null);
   const [flowPanelOpen, setFlowPanelOpen] = useState(false);
+  // Lighting design tool (lights placed and aimed by clicking the scene, lux meter, lux view): editor/lightTool.js.
+  const lightToolRef = useRef(null);
+  const [lightPanelOpen, setLightPanelOpen] = useState(false);
+  useEffect(() => {
+    if (lightPanelOpen && editMode) return;
+    lightToolRef.current?.cancel();
+    if (lightToolRef.current?.luxView?.on) lightToolRef.current.setLuxView({ on: false });
+    if (lightPanelOpen && !editMode) setLightPanelOpen(false);
+  }, [lightPanelOpen, editMode]);
   const waterFeatures = useEngineeringStore(s => s.waterFeatures);
   const projectFlows = useMemo(() => flowsOf(waterFeatures), [waterFeatures]);
   const projectFalls = useMemo(() => fallsOf(waterFeatures), [waterFeatures]);
@@ -655,6 +666,7 @@ if (sitePreview.active && sitePreview.plan) {
     const flowTool = new WaterFlowTool({ store: useEngineeringStore, editor, layer: scene.waterFlowLayer?.() || null,
       surface: (flow) => scene.surfaceUnderFlow?.(flow) || null });
     flowToolRef.current = flowTool;
+    lightToolRef.current = new LightTool({ editor, scene, layer: scene.waterFlowLayer?.() || null });
     // A click on a flow in the viewport opens it in the panel.
     const offFlowPick = editor.subscribe((reason) => {
       if (reason !== "flow-pick" || !editor.pickedFlowId) return;
@@ -687,6 +699,8 @@ if (sitePreview.active && sitePreview.plan) {
       offFlowPick();
       flowTool.dispose();
       flowToolRef.current = null;
+      lightToolRef.current?.dispose();
+      lightToolRef.current = null;
       clearTimeout(publishTimer);
       editor.dispose();
       sharedSceneHistory.dispose();
@@ -981,15 +995,20 @@ if (sitePreview.active && sitePreview.plan) {
         <button onClick={toggleEdit} title={editMode ? "Return to review mode" : "Edit objects in the viewport"} style={{
           ...btnSm(editMode, "#c9a227"), minWidth:52, padding:"4px 8px", color:editMode?"#e8d5a0":"#9aaa96",
         }}>{editMode ? "✓ Done" : "✎ Edit"}</button>
-        <button onClick={() => { setEditMode(true); setFlowPanelOpen(false); setAddMenuOpen(v => !v); }}
+        <button onClick={() => { setEditMode(true); setFlowPanelOpen(false); setLightPanelOpen(false); setAddMenuOpen(v => !v); }}
           aria-expanded={addMenuOpen} title="Add fixtures and 3D models"
           style={{ ...btnSm(addMenuOpen, "#3ddc84"), padding:"4px 9px", color:addMenuOpen?"#9fffc1":"#9aaa96", fontWeight:800 }}>
           ＋ Add
         </button>
-        <button data-testid="water-flow-button" onClick={() => { setEditMode(true); setAddMenuOpen(false); setFlowPanelOpen(v => !v); }}
+        <button data-testid="water-flow-button" onClick={() => { setEditMode(true); setAddMenuOpen(false); setLightPanelOpen(false); setFlowPanelOpen(v => !v); }}
           aria-expanded={flowPanelOpen} title="Add water anywhere: a stream, a spring, a waterfall or cascade, a spout out of a sculpture, nozzles on an object"
           style={{ ...btnSm(flowPanelOpen, "#58c7ff"), padding:"4px 9px", color:flowPanelOpen?"#bfe9ff":"#9aaa96", fontWeight:800 }}>
           ≋ Water
+        </button>
+        <button data-testid="light-button" onClick={() => { setEditMode(true); setAddMenuOpen(false); setFlowPanelOpen(false); setLightPanelOpen(v => !v); }}
+          aria-expanded={lightPanelOpen} title="Lighting design: put lights anywhere and aim them, real lumens and beams, lux meter and lux view"
+          style={{ ...btnSm(lightPanelOpen, "#ffc45c"), padding:"4px 9px", color:lightPanelOpen?"#ffe3a8":"#9aaa96", fontWeight:800 }}>
+          ✺ Light
         </button>
         <span style={{ width:1, height:16, background:"rgba(26,107,58,0.35)" }} />
         <button onClick={() => sceneRef.current?.fitCameraToDesign?.()} title="Frame all objects" style={{ ...btnSm(false), padding:"4px 7px", color:"#9aaa96" }}>⤢</button>
@@ -1015,8 +1034,16 @@ if (sitePreview.active && sitePreview.plan) {
           style={{ ...btnSm(true, "#58c7ff"), width:"100%", padding:"7px 9px", marginBottom:8, textAlign:"left", fontSize:11 }}>
           ≋ Water — stream, spring, waterfall, spout, nozzles on an object
         </button>
+        <button onClick={() => { setAddMenuOpen(false); setLightPanelOpen(true); }}
+          style={{ ...btnSm(true, "#ffc45c"), width:"100%", padding:"7px 9px", marginBottom:8, textAlign:"left", fontSize:11 }}>
+          ✺ Light — uplights, wall washers, floods, spots, grazers, moving heads; lux meter
+        </button>
         <LibraryPalette editor={editorRef.current} compact />
       </div>}
+
+      {lightPanelOpen && editMode && editorRef.current && lightToolRef.current && (
+        <LightPanel tool={lightToolRef.current} onClose={() => setLightPanelOpen(false)} />
+      )}
 
       {flowPanelOpen && editMode && editorRef.current && flowToolRef.current && (
         <WaterFlowPanel tool={flowToolRef.current} flows={projectFlows} falls={projectFalls} onClose={() => setFlowPanelOpen(false)} />

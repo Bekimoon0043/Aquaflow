@@ -14,7 +14,7 @@
 
 import { NODE_TYPES } from "./sceneGraph";
 import { equipmentAssetForEngineeringType } from "../equipmentAssets";
-import { classifyFixtureType, resolveFixtureType } from "../../../hooks/fixtureTypeMap";
+import { classifyFixtureType, resolveFixtureType, lightConfigOf } from "../../../hooks/fixtureTypeMap";
 import { FIXTURE_LIBRARY } from "../../../data/fixtureLibrary";
 import { engineeringToWorld, worldToEngineering } from "../../../engineering/geometryContract";
 import { aimedEngineering } from "../../../engineering/jetAim";
@@ -101,13 +101,22 @@ export function graphToLights(graph) {
   for (const node of graph.byType(NODE_TYPES.LIGHT)) {
     if (!graph.isVisible(node.id)) continue;
     const p = graph.worldPosition(node.id);
+    // A light carrying engineering data (aim, height, lumens, beams) is drawn exactly as the synced
+    // view draws it (fixtureTypeMap.lightConfigOf); the editor's own colour/level/reach win.
+    const engineering = node.props.engineering || null;
+    const base = engineering
+      ? lightConfigOf({ id: node.id, type: node.props.engineeringType || "light_uw_rgb_18w", color: node.props.color, engineering }, p.x, p.z)
+      : {};
     out.push({
+      ...base,
       id: node.id,
       x: p.x,
       z: p.z,
+      // A light put on an object sits where its node is (the gizmo may have moved it).
+      ...(engineering?.placedOn === "object" ? { mountHeightM: Math.max(0, p.y) } : {}),
       color: node.props.color || "#3aa0ff",
-      intensity: node.props.intensity ?? 0.8,
-      radius: node.props.radius ?? 6,
+      intensity: node.props.intensity ?? (engineering ? base.intensity : 0.8),
+      radius: node.props.radius ?? (engineering ? base.radius : 6),
     });
   }
   return out;

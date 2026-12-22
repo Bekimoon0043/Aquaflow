@@ -1,5 +1,48 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-22 (Lighting design, stage one): a Light tool with real photometry, a lux meter and a lux view; Studio 1.2.118, AquaFlow Render 1.4.0**
+
+- **Asked:** make AquaFlow's lighting better than Depence R4, which people use to design light for many kinds of places (design left to us).
+- **What the user gets:** a **✺ Light** button in the 3D preview (also in the Add menu) opens the LIGHT panel.
+  - **Nine kinds of light**, each with real catalogue numbers: uplight (2,400 lm, 15°), wall washer (4,800 lm, 70×25°), floodlight (12,000 lm, 60°), narrow spot (4,500 lm, 8°), linear grazer (2,200 lm per metre, 60×10°), wash light (6,500 lm, 45°), moving head (14,000 lm, 8°), pole light (5,400 lm, 110°, on a 4 m pole) and underwater light (1,800 lm, 30°).
+  - **Placing:** click any surface (ground, wall, roof, model), then click what the light should hit; it aims there. Each kind can also aim straight up, straight down or out of the wall.
+  - **Light colour:** 2700–6500 K whites or any colour. Whites keep their rated lumens.
+  - **Numbers per light:** lumens, watts, dimmer, beam (round or oval, two angles), soft edge, tilt, pan, height and bar length.
+  - **Lux meter:** click any surface to read lux. Readings are judged against recommended targets, from paths (5–10 lx) and city facades (50–150 lx) to monuments, fountains, sport and stages.
+  - **Lux view:** false colour on every surface on a log scale, with contour lines at 1-2-5 steps and an adjustable top of the scale.
+  - **Totals:** watts, lumens and lm/W for the whole project.
+  - **Preview choice:** "As designed" (every light at its dimmer) or "Follow the show".
+  - **Programmer:** lights are placed in a group ("Lighting" by default) that the Programmer can give a pattern.
+- **Where the light shows:** lights now light buildings, models and the ground (not only the water) in the classic editing view, the Studio look and AquaFlow Render, with the same physics in all three.
+  - The physics: peak intensity is 0.8 × lumens ÷ the beam's solid angle; illuminance is I × beam × cos ÷ d²; the beam is elliptical with a soft edge; a linear bar is one emitter per 0.5 m.
+  - Only "design lights" (lights with `engineering.lightKind` or `lumens`) light surfaces, so older projects look exactly as before.
+- **Studio** (`aquaflow/frontend/src`):
+  - `engineering/lightDesign.js` (new): kinds, photometry, white balance, lux targets, false colour, `lightSpecOf`.
+  - `components/preview/surfaceLighting.js` (new): a clustered surface light field (up to 1,024 emitters, 16 per cell) injected into lit three.js materials. A material may give a real reflectance (`userData.dlAlbedo`); the Studio-look night ground uses 16 %.
+  - `editor/lightTool.js` and `editor/ui/LightPanel.jsx` (new).
+  - Wired in `FountainScene_v6.js` (surface light, lux view, design preview, pole meshes), `sceneLighting.js` (`surfaceLightOf`), `hooks/fixtureTypeMap.js` (`lightConfigOf`), `editor/fixtureBridge.js`, `PreviewPanel_v5.jsx`, `studio/showHistory.js` (`drives`), and `panels/designer/easy/EasyScene.js` with `sceneData.js` (Studio look).
+- **AquaFlow Render 1.4.0** (`aquaflow/render`; most of it by a second agent):
+  - Design lights are drawn from the same `lightDesign.js` maths: elliptical beams in the light pass and in the glow of the air, power = cd × 0.01.
+  - A design light the show has no clips for is always on at its dimmer, in its own colour.
+  - A project with site models and design lights gets a paving floor under them (pools cut out).
+  - Fixed during checks: lights that are always on took the show's white instead of their own colour; site models had no floor, so pole lights lit nothing.
+- **Checked:**
+  - **Tests:** the Studio full suite passes, 249 files and 2,460 tests (new: lightDesign 13, surfaceLighting 6, lightTool 7, LightPanel 3). Render passes 45 tests (12 new).
+  - **Dev Studio, headless, through the real buttons on the sample building at night:** one floodlight, three 4000 K wall washers and two 3000 K pole lights were placed and aimed by clicks.
+    - Meter readings: 722 lx and 432 lx on the facade, and 157 lx on the ground under each pole. The 157 lx is about 101 lx from the pole's own 1,612 cd at 4 m plus about 56 lx from the second pole.
+    - Totals read 6 lights, 468 W, 37,200 lm.
+    - Pictures of the editing view (warm facade, poles drawn), the lux view (false colour and contours) and the Studio look (facade and pole pools).
+  - **Render:** the same project, packaged by the Studio's own `packageProject`, rendered in dev Render with the warm flood oval, the washers and the pole pools on the floor.
+- **In `Desktop\AquaFlow\Installers`:** `AquaFlowSetup-1.2.118.exe` (Studio; 1.2.117 moved to `Older versions`). `AquaFlow Render Setup\` holds 1.4.0 (installer, portable, notes; 1.3.0 moved to `Older versions`). Neither was installed or run; everything was tested in the dev builds.
+- **Not done / limits:**
+  - No shadows: light passes through walls.
+  - No IES/LDT photometry import, no gobos and no GDTF/MVR yet. Lux readings are an estimate from lumens and beam angles.
+  - The pan and tilt of a moving head from the show move its beam in Render only. The Studio views keep it at its designed aim.
+  - The Studio look and Render draw no pole mesh (only the classic view does).
+  - Render shows the same lux about five times darker than the Studio views (Render 0.0032 × albedo per lx, the Studio 0.016) (its exposure can be raised in its Look panel); the two are not calibrated to each other.
+  - Proposed next stages: shadows, IES/LDT import, a lux grid report (min/avg/uniformity per area), GDTF/MVR exchange, moving-head animation in the Studio and gobos.
+- **Bridge report:** not written (manual session, CLAUDE.md rule 3).
+
 **2026-12-22 (Water tool, part two): waterfalls, cascades, spouts, nozzles on an object, and numbers for everything; Studio 1.2.117, AquaFlow Render 1.3.0**
 
 - **Asked:** let users add water falling from objects, mountains or cascades as they want; water flowing out of a sculpture; nozzles on a sculpture that can be given a pattern; and more parameter numbers for patterns and for everything, easy to change (design left to us).
