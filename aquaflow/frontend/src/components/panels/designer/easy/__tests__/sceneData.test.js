@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { showJets, poolShape } from "../sceneData";
+import { showJets, poolShape, sceneItems } from "../sceneData";
 import { outletsOf } from "../EasyScene";
 
 describe("show jets for the Studio renderer", () => {
@@ -77,5 +77,16 @@ describe("the Studio renderer follows the project's site", () => {
     const [jet] = showJets([{ id: "j", type: "nozzle_straight_dn15", x: 0, y: 0, engineering: { jetHeightM: 2, aimTiltDeg: 30 } }]);
     expect(jet.aimAzimuthDeg).toBeNull();
     expect(outletsOf({ ...jet, motion: null }, 0, 1.2)[0].ph).toBe(1.2);
+  });
+});
+
+describe("designed lights in the Studio renderer", () => {
+  it("a projector is a light with its picture beam, not an effect", () => {
+    const f = { id: "light-8", type: "light_video_projector_20k", x: 10, y: 5,
+      engineering: { lightKind: "projector", lumens: 20000, throwRatio: 1.6, aspect: 16 / 9, aim: { x: 12, y: 9, z: 4 }, projection: { mediaId: "m1" } } };
+    const [it] = sceneItems([f], { x: 0, y: 0 });
+    expect(it.role).toBe("light");
+    expect(it.design?.projector).toBe(true);
+    expect(it.design?.mediaId).toBe("m1");
   });
 });

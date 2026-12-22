@@ -1,5 +1,67 @@
 # AquaFlow Studio — Current Status
 
+**2026-12-22 (Lighting design, stage two): shadows, IES/LDT files, projectors, LED screens and a media library; Studio 1.2.119, AquaFlow Render 1.5.0**
+
+- **Asked:** "continue with the next stage add shadows and ies files". Then: users import a building, add lights on it, project any photo or video on it, add LED screens of different types on it (including folding screens), adjust them as they want, play video on them, and get a realistic render with all of it. Reference photos: a facade screen with a vertical banner, a tower wrapped in a flag, LED line bars on a tower, a curved transparent mesh, a curved corner wrap.
+- **What the user gets:**
+  - **Shadows:** design lights now cast shadows from buildings, trees and models. A "Shadows on" switch sits in the Light panel. The lux meter also respects them.
+  - **IES / LDT files:** "Photometry file" in a light's settings loads an IES LM-63 (types A, B, C) or EULUMDAT file. The light then uses the file's real intensity in every direction, its lumens and its watts. The panel shows a polar curve, beam and field angles, or the peak direction for asymmetric (street-light) files.
+  - **Projector** (new light kind, 20,000 lm): aims at a facade and projects a photo, a video or an alignment test chart. Throw ratio and aspect are adjustable, and the readout shows picture size and lux. "＋ Import photo / video" sits in the projector settings.
+  - **▣ Screens** button (also in the Add menu): LED screens on any surface, placed by clicks.
+    - Shapes: flat, curved, corner wrap, folding panels (any number of hinges, each fold angle), column wrap, and a free outline.
+    - LED types, with presets: outdoor P10 and P6, fine P3, flexible P4, transparent mesh P25, glass P7, and LED line bars P50.
+    - Every number is adjustable: size, curve, folds, pixel pitch, LED fill, cabinet size, transparency, bar width and gap, nits, white point, gamma, contrast, viewing angles, mount offset, depth and frame.
+    - Content: test patterns, a colour, or a photo or video from the project's media library. Options: fit, fill, stretch, crop or tile; across the whole face or per panel; offset, scale and rotation; in and out points, speed and loop. Cues switch content on the show clock.
+    - The readout gives the resolution in pixels, the cabinet count, weight, and power (white, typical video, maximum).
+  - **Screens light the scene:** each screen's content colour lights the building and the ground in front of it, in both Studio views and in Render.
+  - **Media library:** photos and videos are stored on this PC and listed in the project. Package Project puts them in the .aquapkg, and opening the package restores them.
+- **Studio** (`aquaflow/frontend/src`):
+  - **New files:**
+    - `engineering/photometry.js`: IES/LDT parser, profile grid, flux, polar curve.
+    - `engineering/mediaSurfaces.js`: the pure screen model and geometry. Render imports it.
+    - `components/preview/mediaLibrary.js`, `projectorMedia.js` and `screenLayer.js`.
+    - `editor/screenTool.js` and `editor/ui/ScreenPanel.jsx`.
+  - **Changed:**
+    - `engineering/lightDesign.js`: profile and projector beams, Lambertian patches, visibility in `illuminanceAt`.
+    - `surfaceLighting.js`: profile atlas; a per-light shadow atlas (2048², 64 lights, 256-px tiles drawn only on change); projector media atlas; Lambertian patches with a near-field disk term d² + A/π.
+    - `lightTool.js` and `LightPanel.jsx`.
+    - `FountainScene_v6.js`, `EasyScene.js`, `StudioShowView.jsx`, `PreviewPanel_v5.jsx`, `sceneEditor.js`.
+    - The store, project, autosave, asset manifest and persistence code, for `media_surfaces` and `media_library`. Unknown project keys are now kept on save.
+    - `hooks/fixtureTypeMap.js` and `sceneData.js`: projectors are lights.
+    - `venueModels.js`: the night venue's lawn and paving take design light.
+  - **Fixed along the way:** the SceneGraph id counter restarted in a reopened project, so new lights replaced light-1 and light-2 (new `_freshId`).
+- **AquaFlow Render 1.5.0** (`aquaflow/render`, by a second agent):
+  - IES/LDT profile beams (type 3) and shadow maps (`engine/lightMaps.js`): 256 px in Draft, 512 px with PCF in Good and Final.
+  - Projectors (type 4) with picture beams on surfaces and in the haze. The haze march of design lights now stays inside the beam, so shafts are smooth.
+  - LED screens (`src/screens.js`):
+    - the face shows LED dots, seams, mesh strips and bars that resolve up close with no moiré;
+    - a hue-keeping shoulder keeps colours saturated at 1,000+ nits;
+    - screen patches (type 5) light the scene.
+  - `src/media.js`: the package's media library, pictures and videos seeked to show time.
+- **Split of the work:** I did the Studio photometry, shadows, projector and Lambertian light. A second agent did the Studio screens, the media library and the panels. A third did everything in Render.
+- **Checked:**
+  - **Tests:** the Studio full suite: 2,541 of 2,542. The one failure is the usual DMX-dialog load timeout, and that file passes alone (18/18). Render: 93 of 93.
+  - **Old projects in Render** (Afar op2 in three views, Lagoon) match the previous build within 1/255.
+  - **Dev Studio, headless, on the sample building:**
+    - a pole light's shadow from Tree 2 in the lux view and in the Studio look;
+    - an asymmetric street-light IES (4,596 lm) loaded through the panel;
+    - the Ethiopian flag projected on the facade, upright;
+    - a flat P10 screen with colour bars and an orange folding screen, both lighting the facade and ground, and the folding screen shadowing a pole light;
+    - an MP4 playing on a screen and through a projector.
+  - **Render stills:** the flag projector and the test chart; a test video projected (frames change, timecode upright); flat, bar, mesh, folding, column, corner and polygon screens; LED dots up close; colours saturated at default nits.
+- **In `Desktop\AquaFlow\Installers`:** `AquaFlowSetup-1.2.119.exe` (Studio; 1.2.118 moved to `Older versions`). `AquaFlow Render Setup\` holds 1.5.0 (1.4.0 moved to `Older versions`). Neither was installed or run; everything was tested in the dev builds.
+- **Not done / limits:**
+  - Shadows have jagged edges at 256 px.
+  - The screens' light casts no shadows in the Studio, and only screen-space shadows in Render.
+  - At most 16 different pictures per view.
+  - No keystone, edge blending or warping for projectors.
+  - Screens are placed in world coordinates and don't follow a model that is moved.
+  - No Programmer clips for screen or projector content yet (screens have their own cues; projector videos loop on show time).
+  - Frame-exact video export with screen and projector videos is covered by code and tests, but was not run live.
+  - In Render, 450-nit and 1,200-nit faces look alike (the throw differs), and a screen's reflection in the pool skips the shoulder.
+  - Studio 1.2.118 and older drop the screens when they save a project.
+- **Bridge report:** not written (manual session, CLAUDE.md rule 3).
+
 **2026-12-22 (Lighting design, stage one): a Light tool with real photometry, a lux meter and a lux view; Studio 1.2.118, AquaFlow Render 1.4.0**
 
 - **Asked:** make AquaFlow's lighting better than Depence R4, which people use to design light for many kinds of places (design left to us).

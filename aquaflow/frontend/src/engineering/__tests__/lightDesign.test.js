@@ -138,3 +138,12 @@ describe("project numbers", () => {
     expect(judgeLux(2, path)).toBe("low"); expect(judgeLux(8, path)).toBe("ok"); expect(judgeLux(60, path)).toBe("high");
   });
 });
+
+describe("projector light spec", () => {
+  it("a projector with no lumens set gets its kind's 20,000 lm and its lens rectangle", () => {
+    const s = lightSpecOf({ id: "p", type: "light_video_projector_20k", x: 0, y: 0, engineering: { lightKind: "projector", throwRatio: 1.6, aspect: 2 } });
+    expect(s.lumens).toBe(20000);
+    expect(s.projector).toBe(true);
+    expect(kindOfFixture({ type: "light_video_projector_20k" })).toBe("projector");
+  });
+});

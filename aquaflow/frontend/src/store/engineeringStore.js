@@ -41,6 +41,20 @@ const mergeEngineeringLayers = (layers = []) => DEFAULT_ENGINEERING_LAYERS.map((
   ...(layers.find((layer) => layer.key === fallback.key) || {}),
 }));
 
+/** Engineering project keys this Studio reads (and their old spellings). Any other key is kept as it is. */
+const KNOWN_PROJECT_KEYS = new Set([
+  "format", "version", "name", "id", "pool_type", "params", "geometry", "basins", "fixtures", "groups", "site_models", "site_surfaces",
+  "cad_underlay", "layers", "measurements", "guide_paths", "water_features", "media_surfaces", "media_library", "depth_zones", "hydraulics",
+  "solved_hydraulics", "bom", "manualPipes", "pipes", "exported_at",
+  "projectName", "projectId", "poolType", "siteModels", "siteSurfaces", "cadUnderlay", "guidePaths", "waterFeatures", "mediaSurfaces",
+  "mediaLibrary", "depthZones", "manual_pipes", "hydraulicSummary", "solvedHydraulics", "bomItems",
+]);
+export function unknownKeysOf(project) {
+  const out = {};
+  for (const [k, v] of Object.entries(project || {})) if (!KNOWN_PROJECT_KEYS.has(k) && v !== undefined) out[k] = v;
+  return out;
+}
+
 const useEngineeringStore = create((set, get) => ({
   // ─── Project metadata ────────────────────────────────────────────────────────
   projectName: "New Pool Project",
@@ -112,6 +126,15 @@ pipes: [],
   // Rivers, falls and water films over walls (engineering.water_features).
   waterFeatures: [],
 
+  // LED screens on buildings (engineering.media_surfaces, engineering/mediaSurfaces.js) and the photos and
+  // videos the project shows (engineering.media_library, components/preview/mediaLibrary.js).
+  mediaSurfaces: [],
+  mediaLibrary: [],
+
+  // Keys of a loaded project this Studio does not know (written by a newer Studio): written back unchanged
+  // on save, so opening and saving a project here never drops what a newer version added.
+  unknownProjectKeys: {},
+
   // ─── Actions ─────────────────────────────────────────────────────────────────
 
   /**
@@ -157,6 +180,9 @@ pipes: [],
       measurements:      normalized.measurements,
       guidePaths:        normalized.guide_paths || [],
       waterFeatures:     normalized.water_features || [],
+      mediaSurfaces:     normalized.media_surfaces || [],
+      mediaLibrary:      normalized.media_library || [],
+      unknownProjectKeys: unknownKeysOf(normalized),
       depthZones:        normalized.depth_zones,
       hydraulicSummary:  normalized.hydraulics || get().hydraulicSummary,
       solvedHydraulics:   normalized.solved_hydraulics,
@@ -179,6 +205,7 @@ pipes: [],
     getProjectPayload: () => {
     const s = get();
     return {
+      ...(s.unknownProjectKeys || {}),
       format:      "AquaFlowPoolGeometry",
       version:     "0.11A",
       name:        s.projectName,
@@ -198,6 +225,8 @@ pipes: [],
       measurements:s.measurements,
       guide_paths: s.guidePaths || [],
       water_features: s.waterFeatures || [],
+      media_surfaces: s.mediaSurfaces || [],
+      media_library: s.mediaLibrary || [],
       depth_zones: s.depthZones,
       hydraulics:  s.hydraulicSummary,
       solved_hydraulics: s.solvedHydraulics,

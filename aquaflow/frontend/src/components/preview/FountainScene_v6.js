@@ -109,6 +109,8 @@ import { SteelFrameMesh } from "./steelFrames3D";
 import { buildVenue, disposeVenue } from "./venueModels";
 import { ModelLayer } from "./modelLibrary";
 import { WaterFlowLayer } from "./waterFlowLayer";
+import { ScreenLayer } from "./screenLayer";   // LED screens on buildings (engineering/mediaSurfaces.js)
+import { createProjectorMedia } from "./projectorMedia";   // projector pictures from the media library
 import { surfaceUnder } from "./flowSurface";
 import { QUALITY_CONFIG, CPU_SAMPLE_FRACTION } from "./sceneQuality";
 import {
@@ -1393,6 +1395,8 @@ export class FountainScene {
     // Water flows the designer drew: they lie on the placed models (engineering/waterFlow.js).
     this._waterFlows = new WaterFlowLayer(this.THREE, this.scene);
     this._waterFlows.setSurfaces(() => this.flowSurfaces());
+    // LED screens on buildings (screenLayer.js; data: engineering/mediaSurfaces.js).
+    this._screens = new ScreenLayer(this.THREE, this.scene, { source: "classic" });
     this._buildWaterSurface();
     this._buildUnderwaterLights();
     this._buildLasers();
@@ -1406,6 +1410,11 @@ export class FountainScene {
     this.scene.add(this._lightMarkers.group);
     // Fixture light on buildings, models and the ground, in lux (surfaceLighting.js).
     this._surfaceLight = new SurfaceLightField(this.THREE);
+    // Projector pictures from the media library (videos on the show clock) and the LED screens' glow
+    // (Lambertian patches, screenLayer.glowEmitters) on the surfaces around them.
+    this._projectorMedia = createProjectorMedia();
+    this._surfaceLight.setMediaResolver(this._projectorMedia.resolve);
+    this.setExtraSurfaceEmitters(() => (this._screens?.count ? this._screens.glowEmitters() : null));
     this._buildNozzles();
     this._filmWater = new FilmWaterLayer(this.THREE, this.scene);
     this._fountainIndirect = new FountainIndirectLights(this.THREE, this.scene);
@@ -1860,6 +1869,25 @@ export class FountainScene {
 
   /** The layer that draws the water flows (the drawing tool shows its draft there). */
   waterFlowLayer() { return this._waterFlows || null; }
+
+  // ── LED screens (screenLayer.js) ──────────────────────────────────────────
+  /** The project's LED screens (engineering/mediaSurfaces.js screensOf, world frame). */
+  setScreens(screens) { this._screens?.sync(screens || []); }
+  /** The layer that draws the screens (tool drafts, picking; light: screenLayer().lightSamples()). */
+  screenLayer() { return this._screens || null; }
+  /** Clock of the screens' videos: () → { t: show time (s) | null, playing }. Without it the show frame's time is used. */
+  setScreenClock(fn) { this._screenClock = typeof fn === "function" ? fn : null; }
+  _updateScreens() {
+    const L = this._screens, P = this._projectorMedia;
+    P?.sweep();
+    if (!L?.count && !P?.active()) return;
+    if (this._baking) { if (L?.count) L.update(Number(this._cameraTime) || 0, { playing: false }); return; }   // bakeVideo seeks them exactly
+    let c = null; try { c = this._screenClock?.() || null; } catch { c = null; }
+    const ms = this._signals?.showFrame?.showTimeMs;
+    const t = c && Number.isFinite(c.t) ? c.t : Number.isFinite(ms) ? ms / 1000 : null;
+    const playing = c ? !!c.playing : Number.isFinite(ms);
+    if (L?.count) L.update(t, { playing }); else P.sync(t, playing, { source: "classic" });   // projector videos
+  }
 
   _refreshParticleColliders() {
     const colliders = [];
@@ -2613,8 +2641,18 @@ export class FountainScene {
     const out = this._dlEmitters || (this._dlEmitters = []);
     out.length = 0;
     for (const L of this._engLights || []) if (L.spec?.design) for (const e of emittersOf(surfaceLightOf(L))) out.push(e);
+    if (typeof this._extraSurfaceEmitters === "function") { try { for (const e of this._extraSurfaceEmitters(elapsed) || []) out.push(e); } catch { /* a source failed: draw without it */ } }
     field.setEmitters(out);
+    // Shadow tiles of lights that moved (a few a frame) and projector pictures (videos every frame).
+    if (this.renderer && !this._quadView) field.updateShadows(this.renderer, this.scene);
+    field.updateMedia();
   }
+
+  /** Extra emitters for the surface light (projectors, the glow of LED screens): fn(elapsed) → emitters, or null. */
+  setExtraSurfaceEmitters(fn) { this._extraSurfaceEmitters = typeof fn === "function" ? fn : null; }
+
+  /** Shadows of design lights on or off (on by default); the lux meter follows. */
+  setLightShadows(on) { return this._surfaceLight ? this._surfaceLight.setShadows(on) : false; }
 
   /** "design": every light on at its colour and dimmer; "show": lights follow the show (default). */
   setLightPreview(mode) { this._lightPreview = mode === "design" ? "design" : "show"; return this._lightPreview; }
@@ -2641,7 +2679,13 @@ export class FountainScene {
   }
 
   /** Illuminance at a world point on a surface of normal n: { lux, rgb } (same numbers as the lux view). */
-  luxAt(p, n = null) { return illuminanceAt(this._surfaceLight?.emitters || [], p, n); }
+  luxAt(p, n = null) {
+    const f = this._surfaceLight;
+    if (!f) return illuminanceAt([], p, n);
+    // Shadows as in the view: a solid thing between the light and the point blocks it.
+    // A projector gives the light of its picture's pixel there.
+    return illuminanceAt(f.emitters, p, n, (e) => (f.shadowsOn ? f.visibleFrom(e, p, n, this.scene) : 1) * (e.projector ? f.mediaShare(e, p) : 1));
+  }
 
   /** Scale of the light on surfaces (lux → display) for the night exposure; 0 turns it off. */
   setSurfaceLightGain(g) { if (this._surfaceLight) this._surfaceLight.uniforms.uDLGain.value = Math.max(0, Number(g) || 0); }
@@ -2670,6 +2714,7 @@ export class FountainScene {
     const I = this._signals || {};
     this._modelLayer?.advance(delta);    // flowing surfaces of placed models (running water)
     this._waterFlows?.advance(delta);
+    this._updateScreens();               // LED screens: content and videos on the show clock
     const breath = 0.72 + Math.sin(elapsed*0.62) * 0.28;
 
         // ─── RGB light field globals (runtime-controlled) ─────────────────────
@@ -3492,6 +3537,9 @@ export class FountainScene {
           if (abort?.aborted) throw new DOMException("Render cancelled", "AbortError");
           if (this.renderer.info.autoReset) this.renderer.info.autoReset = false;
           this.renderer.info.reset();
+          // LED screens: their videos exactly at this frame's show time (screenLayer.js).
+          if (this._screens?.count) await this._screens.prepareFrame(VB_frameShowTime(plan, i));
+          if (this._projectorMedia?.active()) await this._projectorMedia.prepareFrame(VB_frameShowTime(plan, i));
           if (blurAccumulator) {
             const exposure = exposureTimeSeconds(plan.fps, blur.shutterAngle);
             const samples = createSubframeSchedule({
@@ -4003,6 +4051,8 @@ export class FountainScene {
     this._modelLayer = null;
     this._waterFlows?.dispose();
     this._waterFlows = null;
+    this._screens?.dispose(); this._screens = null;
+    this._projectorMedia?.dispose(); this._projectorMedia = null;
     this._fixtureInstances?.dispose?.();
     this._fixtureInstances = null;
     this._steelFrames?.dispose?.();

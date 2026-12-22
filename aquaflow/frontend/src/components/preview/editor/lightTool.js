@@ -14,6 +14,7 @@
  * and its colour in props.color.
  */
 import { NODE_TYPES } from "./sceneGraph";
+import { parsePhotometry, compactPhotometry, profileOf, validPhotometry } from "../../../engineering/photometry";
 import {
   LIGHT_KINDS, LIGHT_LIMITS, LIGHT_DEFAULTS, LUX_TARGETS, lightKind, kindOfFixture, lightSpecOf,
   aimBetween, aimForKind, cctToHex, illuminanceAt, judgeLux, limit, wattsOf, lumensOf,
@@ -51,6 +52,7 @@ export class LightTool {
     this.placed = 0;
     this.preview = "design";        // lights on as designed while the panel is open (setPreview)
     this.luxView = { on: false, minLux: 1, maxLux: 500 };
+    this.shadows = true;
     this.target = null;          // LUX_TARGETS key the meter judges against
     this._listeners = new Set();
   }
@@ -158,6 +160,7 @@ export class LightTool {
           colorMode: "RGBW", dmxChannels: kind.key === "moving" ? 16 : 4,
           placedOn: "object", mountHeightM: Math.max(0, at.y),
           ...(kind.key === "pole" ? { support: "pole", poleBaseM: round(p.y) } : { support: "none" }),
+          ...(kind.projector ? { throwRatio: kind.throwRatio, aspect: round(kind.aspect, 1000), projection: { mediaId: this.settings.mediaId || null } } : {}),
           ...aimForKind(kind.key, n),
         },
       },
@@ -252,6 +255,8 @@ export class LightTool {
         lumens: spec.lumens, watts: spec.watts, beamDeg: spec.beamDeg, beam2Deg: spec.beam2Deg,
         softness: spec.softness, dimmer: spec.dimmer, colorTempK: spec.colorTempK, lengthM: spec.lengthM, rollDeg: spec.rollDeg,
         designed: e.placedOn === "object" && !!e.lightKind,
+        photometry: spec.photometry || null, profile: spec.photometry ? profileOf(spec.photometry) : null,
+        ...(spec.projector ? { projector: true, throwRatio: spec.throwRatio, aspect: spec.aspect, mediaId: spec.mediaId } : {}),
       });
     }
     return out;
@@ -285,7 +290,22 @@ export class LightTool {
       if (k.beam2Deg) eng.beamHeightDeg = k.beam2Deg; else delete eng.beamHeightDeg;
       if (k.lengthM) eng.lengthM = k.lengthM; else delete eng.lengthM;
       eng.dmxChannels = k.key === "moving" ? 16 : 4;
+      if (k.projector) { eng.throwRatio = k.throwRatio; eng.aspect = round(k.aspect, 1000); eng.projection = { mediaId: null, ...(eng.projection || {}) }; }
+      else { delete eng.throwRatio; delete eng.aspect; delete eng.projection; }
     }
+    // Measured light (IES / LDT): the file sets the beam; its flux becomes the lumens (which then scale it).
+    if (patch.photometry !== undefined) {
+      const ph = patch.photometry && validPhotometry(patch.photometry) ? compactPhotometry(patch.photometry) : null;
+      if (ph) {
+        eng.photometry = ph;
+        const prof = profileOf(ph);
+        if (prof && patch.lumens === undefined) eng.lumens = Math.round(prof.lumens);
+        if (ph.watts && patch.watts === undefined) eng.wattage = ph.watts;
+      } else delete eng.photometry;
+    }
+    if (patch.throwRatio !== undefined) eng.throwRatio = round(limit("throwRatio", patch.throwRatio), 1000);
+    if (patch.aspect !== undefined) eng.aspect = round(limit("aspect", patch.aspect), 1000);
+    if (patch.mediaId !== undefined) eng.projection = { ...(eng.projection || {}), mediaId: patch.mediaId || null };
     if (patch.colorTempK !== undefined) {
       if (patch.colorTempK) { eng.colorTempK = limit("colorTempK", patch.colorTempK); props.color = cctToHex(eng.colorTempK); }
       else delete eng.colorTempK;
@@ -300,6 +320,28 @@ export class LightTool {
     props.engineering = eng;
     ed.setNodeProps(id, props, "light-tool");
     if (patch.height !== undefined) ed.setNodeTransform(id, { position: { y: round(limit("height", patch.height)) } });
+    if (this.readings.length) this.refreshReadings(); else this._emit();
+  }
+
+  /**
+   * Read an IES (.ies) or EULUMDAT (.ldt) file into a light: { ok: true, name, lumens, beamDeg } or { ok: false, error }.
+   * text: the file's text; fileName: its name.
+   */
+  loadPhotometry(id, text, fileName = "") {
+    try {
+      const ph = parsePhotometry(text, fileName), prof = profileOf(ph);
+      if (!prof) return { ok: false, error: "The file has no light in it (every value is 0)." };
+      this.update(id, { photometry: ph });
+      return { ok: true, name: ph.name, lumens: Math.round(prof.lumens), beamDeg: prof.beamDeg, fieldDeg: prof.fieldDeg };
+    } catch (err) {
+      return { ok: false, error: String(err?.message || err) };
+    }
+  }
+
+  /** Shadows of the design lights on or off (view and lux meter). */
+  setShadows(on) {
+    this.shadows = !!on;
+    this.scene?.setLightShadows?.(this.shadows);
     if (this.readings.length) this.refreshReadings(); else this._emit();
   }
 

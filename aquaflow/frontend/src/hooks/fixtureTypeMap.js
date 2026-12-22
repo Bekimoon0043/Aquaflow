@@ -145,6 +145,7 @@ const FIXTURE_MAP = {
   "light_moving_head_150w":      { isLight:true, lightType:"moving", color:"#ff99ff", intensity:5.0 },
   "light_moving_head_350w":      { isLight:true, lightType:"moving", color:"#ff66ff", intensity:7.0 },
   "light_projector_framing_5200lm": { isLight:true, lightType:"spot", color:"#44ff66", intensity:6.0 },
+  "light_video_projector_20k":   { isLight:true, lightType:"spot",   color:"#ffffff", intensity:6.0 },
   "laser_rgb_5w":                { isLight:true, lightType:"laser",  color:"#ff00ff", intensity:3.0 },
   "laser_rgb_20w":               { isLight:true, lightType:"laser",  color:"#ff00cc", intensity:5.0 },
   "motion_nozzle_2d_pan_tilt_motor": { nozzleType: NOZZLE_3D.MOTION_2D, tiltX:5, tiltZ:0, scale:1.0, color:"#88ccff", heightMult:1.0 },
@@ -455,6 +456,8 @@ export function classifyFixtureType(typeString) {
   // A framing projector LIGHT (light_projector_*) is a DMX light, not the video-projector
   // equipment the "projector" keyword below means.
   if (k.startsWith("light_projector")) return "light";
+  // The Light tool's video projector (projection mapping): a light whose beam is a picture.
+  if (k.startsWith("light_video_projector")) return "light";
 
   // ─── Equipment ─────────────────────────────────────────────
   const equipmentKeywords = [

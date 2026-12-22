@@ -27,9 +27,13 @@ export function buildVenue(T, { quality = "medium", environment = "night", ...po
   const color = new T.Color();
   // The fountain owns the scene lighting. Keep distant context legible at night
   // without placing bright lamps that would wash out the colored water.
-  const material = (hex, roughness = 0.82, emissive = 0x000000) => day || dusk
-    ? new T.MeshStandardMaterial({ color: hex, roughness, metalness: 0.03, emissive })
-    : new T.MeshBasicMaterial({ color: hex });
+  // albedo: what design lights (surfaceLighting.js) see on the unlit night material: real reflectance.
+  const material = (hex, roughness = 0.82, emissive = 0x000000, albedo = null) => {
+    if (day || dusk) return new T.MeshStandardMaterial({ color: hex, roughness, metalness: 0.03, emissive });
+    const m = new T.MeshBasicMaterial({ color: hex });
+    if (albedo) m.userData.dlAlbedo = albedo;
+    return m;
+  };
   const instance = (geometry, mat, count, name) => {
     const mesh = new T.InstancedMesh(geometry, mat, count);
     mesh.name = name;
@@ -52,7 +56,7 @@ export function buildVenue(T, { quality = "medium", environment = "night", ...po
   promenadeShape.holes.push(...basinOpenings(T, pool));   // every basin (AF-NEXT-010)
   const promenade = new T.Mesh(
     new T.ShapeGeometry(promenadeShape, 96),
-    material(day ? 0x777a72 : 0x252b31, 0.88),
+    material(day ? 0x777a72 : 0x252b31, 0.88, 0x000000, [0.15, 0.15, 0.14]),
   );
   promenade.rotation.x = -Math.PI / 2;
   promenade.position.y = -0.06;
@@ -68,7 +72,7 @@ export function buildVenue(T, { quality = "medium", environment = "night", ...po
 
   // Grass is confined to the outer verge; it never covers engineering fixtures.
   const grassBase = new T.Mesh(new T.RingGeometry(layout.stage + 0.85, layout.landscape + 3.0, 96),
-    material(day ? 0x496b3f : dusk ? 0x233e32 : 0x1b302e, 1));
+    material(day ? 0x496b3f : dusk ? 0x233e32 : 0x1b302e, 1, 0x000000, [0.05, 0.09, 0.04]));
   grassBase.rotation.x = -Math.PI / 2;
   grassBase.position.y = -0.012;
   group.add(grassBase);

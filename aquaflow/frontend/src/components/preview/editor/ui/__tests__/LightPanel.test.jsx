@@ -74,3 +74,36 @@ describe("light panel", () => {
     expect(tool.readings).toHaveLength(1);
   });
 });
+
+describe("light panel: distribution, shadows, projector", () => {
+  it("shows the polar diagram, loads an IES file, switches shadows", async () => {
+    const { tool, editor } = setup();
+    fireEvent.click(screen.getByTestId("light-add-spot"));
+    act(() => { editor.pick.onPoint({ x: 0, y: 4, z: 0, normal: { x: 0, y: -1, z: 0 } }); });
+    act(() => { editor.pick.onPoint({ x: 0, y: 0, z: 2 }); });
+    act(() => { tool.cancel(); tool.select(tool.lights()[0].id); });
+    expect(screen.getByTestId("light-polar")).toBeTruthy();
+    expect(screen.getByTestId("num-light-beam")).toBeTruthy();
+    const v = []; for (let g = 0; g <= 180; g += 5) v.push(g);
+    const text = ["TILT=NONE", `1 -1 1 ${v.length} 1 1 2 0 0 0`, "1 1 10", v.join(" "), "0", v.map((g) => (g < 90 ? 900 * Math.cos(g * Math.PI / 180) : 0)).join(" ")].join("\n");
+    const file = new File([text], "a.ies"); file.text = async () => text;
+    await act(async () => { fireEvent.change(screen.getByTestId("light-ies-file"), { target: { files: [file] } }); });
+    expect(screen.getByTestId("light-ies-msg").textContent).toMatch(/Loaded/);
+    expect(screen.getByTestId("light-ies-info").textContent).toMatch(/IES file/);
+    expect(screen.queryByTestId("num-light-beam")).toBeNull();          // the file sets the beam
+    expect(screen.getByTestId("light-shadows").textContent).toMatch(/on/);
+    fireEvent.click(screen.getByTestId("light-shadows"));
+    expect(tool.shadows).toBe(false);
+  });
+
+  it("a projector shows its lens and picture choices", () => {
+    const { tool, editor } = setup();
+    fireEvent.click(screen.getByTestId("light-add-projector"));
+    act(() => { editor.pick.onPoint({ x: 0, y: 0, z: 0, normal: { x: 0, y: 1, z: 0 } }); });
+    act(() => { editor.pick.onPoint({ x: 0, y: 5, z: 20 }); });
+    act(() => { tool.cancel(); tool.select(tool.lights()[0].id); });
+    expect(screen.getByTestId("light-projector")).toBeTruthy();
+    expect(screen.getByTestId("light-media").value).toBe("");
+    expect(screen.getByTestId("light-projector-readout").textContent).toMatch(/Picture at 10 m: 6.3 × 3.5 m/);
+  });
+});

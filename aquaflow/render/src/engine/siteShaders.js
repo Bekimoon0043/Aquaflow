@@ -254,10 +254,13 @@ void main(){
 /** One lamp or glowing jet: light on the site, and light scattered by the damp air round it. */
 export const LIGHT_VERT = /* glsl */ `
 precision highp float; precision highp sampler2D;
-uniform sampler2D tLights; uniform mat4 uVP; uniform vec3 uCam, uRight, uUp; uniform float uMirror, uMH; uniform int uStride, uPhase;
-flat out vec4 vA, vB, vC, vD, vE, vF;
+uniform sampler2D tLights, tSmInfo; uniform mat4 uVP; uniform vec3 uCam, uRight, uUp; uniform float uMirror, uMH; uniform int uStride, uPhase;
+flat out vec4 vA, vB, vC, vD, vE, vF; flat out mat4 vSM; flat out vec4 vSL;
 void main(){
   int i=gl_InstanceID*uStride+uPhase; vA=texelFetch(tLights,ivec2(0,i),0); vB=texelFetch(tLights,ivec2(1,i),0); vB.rgb*=float(uStride); vC=texelFetch(tLights,ivec2(2,i),0); vD=texelFetch(tLights,ivec2(3,i),0); vE=texelFetch(tLights,ivec2(4,i),0); vF=texelFetch(tLights,ivec2(5,i),0);
+  // A design light with a shadow tile (vF.w = tile + 1): the tile's view-projection and the light's position, texel tangent.
+  vSM=mat4(0.0); vSL=vec4(0.0);
+  if(vF.w>0.5){ int k=int(vF.w+0.5)-1; vSM=mat4(texelFetch(tSmInfo,ivec2(0,k),0),texelFetch(tSmInfo,ivec2(1,k),0),texelFetch(tSmInfo,ivec2(2,k),0),texelFetch(tSmInfo,ivec2(3,k),0)); vSL=texelFetch(tSmInfo,ivec2(4,k),0); }
   vec3 c=vA.xyz; if(uMirror>0.5) c.y=2.0*uMH-c.y; float R=vA.w;
   vec4 k=uVP*vec4(c,1.0);
   if(k.w<R*1.05){ gl_Position = k.w<-R?vec4(2,2,2,1):vec4(position.xy,0.0,1.0); return; }
@@ -266,19 +269,61 @@ void main(){
 }`;
 export const LIGHT_FRAG = /* glsl */ `
 precision highp float; precision highp sampler2D;
-uniform sampler2D tPos, tNor, tAlb; uniform mat4 uVP, uInvVP; uniform vec3 uCam; uniform vec2 uRes; uniform float uMirror, uMH, uAir, uSeed, uShadow;
-flat in vec4 vA, vB, vC, vD, vE, vF;   // pos,range | colour,type | dir,cosInner | cosOuter,height,shadow,size | right,tanA | tanB,soft
+uniform sampler2D tPos, tNor, tAlb, tProf, tSmap, tMedia; uniform mat4 uVP, uInvVP; uniform vec3 uCam; uniform vec2 uRes; uniform float uMirror, uMH, uAir, uSeed, uShadow;
+uniform float uProfH, uSmN, uSmTile, uSmPcf;   // profile atlas height (texels); shadow atlas: tiles a row, texels a tile, 2×2 PCF on/off
+uniform float uMediaN;                          // projector pictures: tiles a row of the media atlas
+flat in vec4 vA, vB, vC, vD, vE, vF;   // pos,range | colour,type | dir,cosInner | cosOuter,height,shadow,size | right,tanA | tanB,soft,profile or picture slot,shadow tile+1
+flat in mat4 vSM; flat in vec4 vSL;    // shadow tile: view-projection | light position (a bar's centre), tangent a texel spans
 out vec4 outC;
 float hh(vec2 p){ vec3 q=fract(vec3(p.xyx)*0.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+#define PROF_NG 64.0
+#define PROF_NC 32.0
 // Share of a spot's peak toward unit direction ld (from the lamp). Type 1: the old round cone. Type 2: a design light's
 // beam as lightDesign.beamFactor: tangents across the right axis (tanA) and in the aim's vertical plane (tanB), r = 1 the
-// edge at half intensity, soft either side. Round when tanA = tanB.
+// edge at half intensity, soft either side. Round when tanA = tanB. Type 3: a measured light (IES / LDT), its profile
+// in slot vF.z of the atlas as photometry.profileFactor: x = sqrt(gamma/180°) over NG, y = C/360° over NC rows (linear).
+// Type 4: a projector, as lightDesign.beamFactor: 1 inside its picture's rectangle (|a/c| < tanA, |b/c| < tanB), else 0.
+// Type 5: a patch of an LED screen (screens.js), a Lambertian area: cos about its normal, nothing behind it.
 float beamOf(vec3 ld){
   float cs=dot(ld,vC.xyz);
+  if(vB.w>4.5) return max(cs,0.0);
   if(vB.w<1.5) return smoothstep(vD.x,vC.w,cs);
+  if(vB.w>3.5){
+    if(cs<=1e-4) return 0.0;
+    vec3 up=cross(vE.xyz,vC.xyz); vec2 t=vec2(dot(ld,vE.xyz),dot(ld,up))/cs;
+    return abs(t.x)<vE.w&&abs(t.y)<vF.x?1.0:0.0;
+  }
+  if(vB.w>2.5){
+    vec3 up=cross(vE.xyz,vC.xyz); float a=dot(ld,vE.xyz), b=dot(ld,up); if(abs(a)+abs(b)<1e-7) a=1.0;
+    float gx=sqrt(acos(clamp(cs,-1.0,1.0))/3.14159265)*(PROF_NG-1.0)+0.5, gy=vF.z*(PROF_NC+1.0)+fract(atan(b,a)/6.28318531)*PROF_NC+0.5;
+    return texture(tProf,vec2(gx/PROF_NG,gy/uProfH)).r;
+  }
   if(cs<=1e-4) return 0.0;
   vec3 up=cross(vE.xyz,vC.xyz); vec2 t=vec2(dot(ld,vE.xyz),dot(ld,up))/cs;
   float r=length(t/vec2(vE.w,vF.x)); return 1.0-smoothstep(1.0-vF.y,1.0+vF.y,r);
+}
+// A projector's picture toward ld (linear colour; white = the full light), its slot vF.z of the media atlas, upright:
+// uv = q·0.5 + 0.5 with q = (a/(c·tanA), b/(c·tanB)), u along right, v along up (as the Studio's surfaceLighting dlOne).
+// lod < 0: filtered by the screen (surfaces); else that mip level (the blurry glow in the air).
+vec3 picOf(vec3 ld, float lod){
+  float cs=dot(ld,vC.xyz); if(cs<=1e-4) return vec3(0.0);
+  vec3 up=cross(vE.xyz,vC.xyz); vec2 q=vec2(dot(ld,vE.xyz)/(cs*vE.w),dot(ld,up)/(cs*vF.x));
+  if(abs(q.x)>=1.0||abs(q.y)>=1.0) return vec3(0.0);
+  vec2 uv=(vec2(mod(vF.z,uMediaN),floor(vF.z/uMediaN))+clamp(q*0.5+0.5,0.002,0.998))/uMediaN;
+  return lod<0.0?texture(tMedia,uv).rgb:textureLod(tMedia,uv,lod).rgb;
+}
+// Shadow map of a design light: 1 lit, 0 in shadow, -1 outside its tile's camera (no answer). p: world point,
+// bias: metres. Each tile keeps the distance from the light to the nearest solid surface; pcf: 2×2 bilinear taps.
+float smapAt(vec3 p, float bias, bool pcf){
+  vec4 k=vSM*vec4(p,1.0); if(k.w<=1e-4) return -1.0;
+  vec2 uv=k.xy/k.w*0.5+0.5; if(uv.x<0.0||uv.x>1.0||uv.y<0.0||uv.y>1.0) return -1.0;
+  float idx=vF.w-1.0; vec2 cell=vec2(mod(idx,uSmN),floor(idx/uSmN))*uSmTile; float d=length(p-vSL.xyz)-bias, hi=uSmTile-1.0;
+  vec2 t=uv*uSmTile-0.5;
+  if(!pcf){ vec2 i=clamp(floor(t+0.5),0.0,hi); return texelFetch(tSmap,ivec2(cell+i),0).r<d?0.0:1.0; }
+  vec2 i0=floor(t), f=t-i0, i1=clamp(i0+1.0,0.0,hi); i0=clamp(i0,0.0,hi);
+  float s00=texelFetch(tSmap,ivec2(cell+i0),0).r<d?0.0:1.0, s10=texelFetch(tSmap,ivec2(cell+vec2(i1.x,i0.y)),0).r<d?0.0:1.0;
+  float s01=texelFetch(tSmap,ivec2(cell+vec2(i0.x,i1.y)),0).r<d?0.0:1.0, s11=texelFetch(tSmap,ivec2(cell+i1),0).r<d?0.0:1.0;
+  return mix(mix(s00,s10,f.x),mix(s01,s11,f.x),f.y);
 }
 void main(){
   // Surfaces are lit at full size (uAir = 0); the smooth glow of the air in a small pass of its own.
@@ -295,16 +340,25 @@ void main(){
     float w=clamp(1.0-pow(d/vA.w,4.0),0.0,1.0); w*=w;
     float nl=max(0.0,dot(N,l)); float at=w/(d2+vD.w*vD.w);
     if(spot) at*=beamOf(-l);
+    vec3 lc=vB.rgb; if(vB.w>3.5&&vB.w<4.5) lc*=picOf(-l,-1.0);   // a projector: coloured by its picture
     if(at*nl>1e-5){
       float sh=1.0;
-      if(uShadow>0.5&&vD.z>0.5){
-        vec3 o=P.xyz+N*0.05; float ml=min(d*0.96,9.0);
-        for(int i=0;i<8;i++){ vec3 q=o+l*ml*(float(i)+jit)/8.0; vec3 qq=q; if(uMirror>0.5) qq.y=2.0*uMH-qq.y; vec4 k=uVP*vec4(qq,1.0); vec2 s=k.xy/k.w*0.5+0.5;
+      if(vF.w>0.5){
+        // its shadow map: offset along the normal and a bias that grow with the texel's size at this distance
+        float tw=d*vSL.w; float m=smapAt(P.xyz+N*(0.02+1.5*tw),0.03+1.5*tw,uSmPcf>0.5); if(m>=0.0) sh=m;
+      } else if(uShadow>0.5&&vD.z>0.5){
+        vec3 o=P.xyz+N*0.05; float ml=min(d*0.96,9.0); vec3 sl=l;
+        if(vB.w>4.5){
+          // a screen patch (vE.w, vF.x: its half width and height): toward a point spread over it, a soft shadow over the sub-frames
+          float j2=hh(gl_FragCoord.yx+uSeed*13.1); vec3 q=vA.xyz+vE.xyz*(jit-0.5)*2.0*vE.w+cross(vE.xyz,vC.xyz)*(j2-0.5)*2.0*vF.x-o;
+          ml=min(length(q)*0.96,9.0); sl=normalize(q);
+        }
+        for(int i=0;i<8;i++){ vec3 q=o+sl*ml*(float(i)+jit)/8.0; vec3 qq=q; if(uMirror>0.5) qq.y=2.0*uMH-qq.y; vec4 k=uVP*vec4(qq,1.0); vec2 s=k.xy/k.w*0.5+0.5;
           if(k.w<0.1||s.x<0.0||s.x>1.0||s.y<0.0||s.y>1.0) break; float sd=texture(tPos,s).w; if(sd<k.w-0.06&&sd>k.w-1.3){ sh=0.0; break; } }
       }
       vec3 h=normalize(l-V); float a=ro*ro, nh=max(0.0,dot(N,h)); float dn=nh*nh*(a*a-1.0)+1.0; float D=a*a/(3.1416*dn*dn);
       float F=0.04+0.96*pow(1.0-max(0.0,dot(h,l)),5.0);
-      c+=vB.rgb*at*nl*sh*(A.rgb*0.3183+min(D*F*0.25,3.0));
+      c+=lc*at*nl*sh*(A.rgb*0.3183+min(D*F*0.25,3.0));
     }
   }
   // In-scattered light of a lamp in damp air, integrated exactly along the view ray.
@@ -315,9 +369,31 @@ void main(){
       c+=vB.rgb*uAir*I*w*w*0.0796;
     } else {
       // a beam: 10 jittered steps through the part of the ray near the lamp
-      float t0=max(0.0,-b-vA.w), t1=min(dist,-b+vA.w); if(t1>t0){ float st=(t1-t0)/10.0, acc=0.0;
+      float t0=max(0.0,-b-vA.w), t1=min(dist,-b+vA.w);
+      if((vB.w>1.5&&vB.w<2.5)||(vB.w>3.5&&vB.w<4.5)){
+        // a design beam (type 2) or a projector (type 4) lies inside the pyramid |a| <= kA c, |b| <= kB c: march only
+        // the part of the ray inside it, so the steps land in the beam however long its reach
+        float kA=vE.w*(1.0+vF.y), kB=vF.x*(1.0+vF.y); vec3 up=cross(vE.xyz,vC.xyz), o=cam-vA.xyz;
+        float a0=dot(o,vE.xyz), av=dot(V,vE.xyz), b0=dot(o,up), bv=dot(V,up), c0=dot(o,vC.xyz), cv=dot(V,vC.xyz);
+        vec4 P4=vec4(kA*c0-a0,kA*c0+a0,kB*c0-b0,kB*c0+b0), Q4=vec4(kA*cv-av,kA*cv+av,kB*cv-bv,kB*cv+bv);
+        for(int k=0;k<4;k++){ float p=P4[k], qk=Q4[k]; if(abs(qk)<1e-7){ if(p<0.0) t1=t0-1.0; } else if(qk>0.0) t0=max(t0,-p/qk); else t1=min(t1,-p/qk); }
+      }
+      if(t1>t0&&vB.w<1.5){ float st=(t1-t0)/10.0, acc=0.0;
         for(int i=0;i<10;i++){ vec3 x=cam+V*(t0+(float(i)+jit)*st)-vA.xyz; float d=length(x); acc+=beamOf(x/d)/(d*d+0.25)*pow(clamp(1.0-d/vA.w,0.0,1.0),2.0); }
-        c+=vB.rgb*uAir*acc*st*0.0796*2.0; }
+        c+=vB.rgb*uAir*acc*st*0.0796*2.0;
+      } else if(t1>t0){
+        // A design light: steps spread evenly in the angle seen from the light (equiangular sampling), so they crowd
+        // where the light is strong, and the 1/(d² + 0.25) of the old march is integrated exactly: weight (th1 - th0)/h.
+        // With a shadow map every step asks it, so what stands in the beam cuts it (light shafts), in 20 steps.
+        // A projector's beam in the haze takes the colours of its picture. A screen patch (type 5): its soft halo.
+        bool sm=vF.w>0.5, pic=vB.w>3.5&&vB.w<4.5; int n=sm?20:10;
+        float h=sqrt(max(cc-b*b,0.0)+(vB.w>4.5?vD.w*vD.w:0.25)), th0=atan((t0+b)/h), th1=atan((t1+b)/h), acc=0.0; vec3 accC=vec3(0.0);
+        for(int i=0;i<20;i++){ if(i>=n) break; float th=th0+(float(i)+jit)/float(n)*(th1-th0); vec3 x=cam+V*(h*tan(th)-b)-vA.xyz; float d=length(x), g=1.0, a0=acc;
+          if(sm){ vec3 w=x+vA.xyz; float m=smapAt(w,0.05+2.0*length(w-vSL.xyz)*vSL.w,false); if(m>=0.0) g=m; }
+          acc+=beamOf(x/d)*g*pow(clamp(1.0-d/vA.w,0.0,1.0),2.0);
+          if(pic) accC+=(acc-a0)*picOf(x/d,2.0); }
+        c+=vB.rgb*uAir*(pic?accC:vec3(acc))*(th1-th0)/(h*float(n))*0.0796*2.0;
+      }
     }
   }
   outC=vec4(max(c,vec3(0.0)),0.0);
@@ -430,6 +506,97 @@ void main(){
   outC=vec4(c,w*0.35);
 }`;
 
+/**
+ * LED screen face (screens.js) into the G-buffer: a dark glossy face whose emission is the content at the screen's
+ * luminance (uLevel = brightnessNits × 0.01, the units of the design lights), as the Studio's screenLayer.js draws it:
+ * round LEDs at the pixel pitch and cabinet seams up close, averaged to the plain content where an LED cell is smaller
+ * than a pixel (no moiré); each LED shows the content at its centre up close. Mesh strips and line bars have real
+ * gaps: where they are finer than a pixel a sample is kept in the share of the sub-frames the structure covers (stratified
+ * per pixel), and the sub-frames average that out to the see-through face.
+ * Brightness falls with the viewing angle (cos^m across and up the face), white point, gamma, black level 1/contrast.
+ */
+export const LED_VERT = /* glsl */ `
+precision highp float;
+uniform mat4 uVP; uniform float uMirror, uMH;
+in vec2 uvPanel, metres; in float panelLength;
+out vec3 vP, vN; out vec2 vUv, vUvP, vM; out float vPL, vW;
+void main(){
+  vec4 w=modelMatrix*vec4(position,1.0); vP=w.xyz; vN=mat3(modelMatrix)*normal; vUv=uv; vUvP=uvPanel; vM=metres; vPL=panelLength;
+  if(uMirror>0.5) w.y=2.0*uMH-w.y;
+  gl_Position=uVP*w; vW=gl_Position.w;
+}`;
+export const LED_FRAG = /* glsl */ `
+precision highp float; precision highp sampler2D;
+uniform sampler2D uMap; uniform float uHasMap, uRepeat, uSpanPanel, uLevel, uGammaAdj, uBlack, uFill, uSeam, uOn, uSee, uCabVar, uMirror, uMH, uSub, uSubN, uAlbedo;
+uniform vec3 uColor, uXu, uXv, uWhite, uUp, uCam; uniform vec2 uFace, uCell, uStruct, uCab, uViewM;
+uniform float uShK, uShW, uShTop, uShA;   // the face's shoulder (screens.js shoulderOf): knee, white, top, a; a = 0: none
+in vec3 vP, vN; in vec2 vUv, vUvP, vM; in float vPL, vW;
+#ifdef FIX
+uniform sampler2D tPos; uniform float uFixK; out vec4 oF;
+#else
+layout(location=0) out vec4 oP; layout(location=1) out vec4 oN; layout(location=2) out vec4 oA; layout(location=3) out vec4 oE;
+#endif
+// screens.js faceShoulder: hue and saturation kept, the brightest channel rolled from the knee to white at the top
+vec3 shoulder(vec3 e){
+  float m=max(e.r,max(e.g,e.b)); if(uShA<=0.0||m<=uShK) return e;
+  float m2=uShK+(uShW-uShK)*log(1.0+uShA*(m-uShK))/log(1.0+uShA*(uShTop-uShK));
+  return mix(e/m,vec3(1.0),smoothstep(0.9,1.0,m/uShTop))*m2;
+}
+float hh(vec2 p){ vec3 q=fract(vec3(p.xyx)*0.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+void main(){
+  vec2 uv=mix(vUv,vUvP,uSpanPanel);
+  // LED cells in metres along / up the face; far: 0 cells several pixels wide, 1 below a pixel
+  vec2 cell=vM/uCell, fw=max(fwidth(cell),vec2(1e-5));
+  float far=smoothstep(0.22,0.7,max(fw.x,fw.y));
+  vec2 f=fract(cell)-0.5;
+  // mesh strips and line bars cover uStruct of the cell on each axis (1: all of it); each axis averages out on its own
+  // (bars 30 cm apart stay bars where their LEDs, 5 cm apart along them, are already finer than a pixel)
+  vec2 inStrip=1.0-smoothstep(uStruct*0.5-fw,uStruct*0.5+fw,abs(f));
+  inStrip=mix(inStrip,uStruct,smoothstep(0.22,0.7,fw)); inStrip=mix(inStrip,vec2(1.0),step(0.999,uStruct));
+  float alpha=inStrip.x*inStrip.y, cover=uStruct.x*uStruct.y;
+  // stratified over the sub-frames: of N sub-frames a pixel keeps round(alpha·N), so the average is exact, not noisy
+  if(uSee>0.5&&fract(hh(gl_FragCoord.xy)+(uSub+0.5)/uSubN)>=alpha) discard;
+  // round LEDs filling uFill of the lit part of the cell; the mean over a cell stays 1
+  vec2 p=f/max(uStruct,vec2(1e-3)); float rr=sqrt(uFill/3.14159265), pw=max(fw.x/uStruct.x,fw.y/uStruct.y);
+  float dm=1.0-smoothstep(rr-pw,rr+pw,length(p));
+  float dots=mix(dm/min(1.0,3.14159265*rr*rr),1.0,max(far,step(0.999,uFill)));
+  // cabinet seams up close, and cabinets a little unlike each other (calibration)
+  vec2 cm=abs(fract(vM/uCab+0.5)-0.5)*uCab, cfw=max(fwidth(vM),vec2(1e-6));
+  float seam=1.0-0.6*(1.0-smoothstep(uSeam,uSeam+cfw.x*1.5,min(cm.x,cm.y)))*(1.0-far);
+  float cab=1.0+uCabVar*(hh(floor(vM/uCab)+vec2(3.1,7.7))-0.5);
+  // each LED shows the content at its centre up close; far away the content is filtered
+  vec2 snapped=(floor(cell)+0.5)*uCell-vM;
+  vec2 uvQ=uv+snapped*vec2(1.0/max(1e-4,mix(uFace.x,vPL,uSpanPanel)),1.0/max(1e-4,uFace.y))*(1.0-far);
+  vec2 muvC=vec2(dot(uXu,vec3(uv,1.0)),dot(uXv,vec3(uv,1.0))), muv=vec2(dot(uXu,vec3(uvQ,1.0)),dot(uXv,vec3(uvQ,1.0)));
+  vec3 c=uColor;
+  if(uHasMap>0.5){
+    vec2 tuv=uRepeat>0.5?fract(muv):muv;
+    float inside=uRepeat>0.5?1.0:step(0.0,muv.x)*step(muv.x,1.0)*step(0.0,muv.y)*step(muv.y,1.0);
+    c=textureGrad(uMap,tuv,dFdx(muvC),dFdy(muvC)).rgb*inside;
+  }
+  c=pow(max(c,vec3(0.0)),vec3(uGammaAdj))*uWhite; c=uBlack+(1.0-uBlack)*c;
+  // brightness by the angle it is seen at, across and up the face
+  vec3 cam=uCam; if(uMirror>0.5) cam.y=2.0*uMH-cam.y;
+  vec3 n=normalize(vN), v=normalize(cam-vP); float dw=dot(v,n);
+  vec3 sd=normalize(cross(uUp,n)); float ds=dot(v,sd), dt=dot(v,uUp);
+  float view=dw>0.0?pow(dw/max(1e-4,length(vec2(ds,dw))),uViewM.x)*pow(dw/max(1e-4,length(vec2(dt,dw))),uViewM.y):0.0;
+  vec3 base=c*uLevel*uOn*view*seam*cab;                        // the content as the camera sees it, averaged over the LEDs
+  float ic=uSee>0.5?1.0/max(cover,1e-3):1.0;                    // strips and bars shine brighter by 1/coverage
+  vec3 e=base*dots*ic;
+#ifdef FIX
+  // The second draw of the face: what the shoulder takes off, for the film (the G-buffer keeps the true luminance for
+  // the glare). The shoulder works on what a pixel shows: dots and strips the camera resolves count, the share of the
+  // structure the sub-frames average out (stratified gaps) is applied after it, so the average stays linear.
+  if(abs(texelFetch(tPos,ivec2(gl_FragCoord.xy),0).w-vW)>1e-4*vW+1e-4) discard;
+  float farS=max(uStruct.x<0.999?smoothstep(0.22,0.7,fw.x):0.0,uStruct.y<0.999?smoothstep(0.22,0.7,fw.y):0.0), icR=pow(ic,1.0-farS);
+  // (the sub-frames are summed clamped at 60, COPY_FRAG: a bright LED dot up close counts at most that)
+  oF=vec4((shoulder(base*dots*icR)*(ic/icR)-min(e,vec3(60.0)))*uFixK,0.0);
+#else
+  vec3 N=dw<0.0?-n:n;
+  oP=vec4(vP,vW); oN=vec4(N,0.55); oA=vec4(vec3(uAlbedo),0.0); oE=vec4(e,1.0);
+#endif
+}`;
+
 export const COPY_FRAG = /* glsl */ `precision highp float; precision highp sampler2D; in vec2 vUv; out vec4 outC; uniform sampler2D tSrc; uniform float uK;
 void main(){ vec3 c=texture(tSrc,vUv).rgb; if(any(isnan(c))||any(isinf(c))) c=vec3(0.0); outC=vec4(min(c,vec3(60.0))*uK,1.0); }`;
 
@@ -443,10 +610,11 @@ void main(){ outC=vec4((s(0.,0.)*4.0+(s(-1.,0.)+s(1.,0.)+s(0.,-1.)+s(0.,1.))*2.0
 /** Film: exposure, glare, a curve that keeps the hue and lets only the hottest light go white. */
 export const FILM_FRAG = /* glsl */ `
 precision highp float; precision highp sampler2D; in vec2 vUv; out vec4 outC;
-uniform sampler2D tSrc, tBloom, tWide, tLogo; uniform float uExp, uBloom, uWide, uGrain, uVig, uFrame, uLogo; uniform vec2 uRes; uniform vec4 uLogoBox;
+uniform sampler2D tSrc, tBloom, tWide, tLogo, tFix; uniform float uExp, uBloom, uWide, uGrain, uVig, uFrame, uLogo; uniform vec2 uRes; uniform vec4 uLogoBox;
 float hh(vec2 p){ vec3 q=fract(vec3(p.xyx)*0.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 void main(){
-  vec3 c=texture(tSrc,vUv).rgb+texture(tBloom,vUv).rgb*uBloom+texture(tWide,vUv).rgb*uWide;
+  // tFix: LED faces' shoulder (screens.js), black without screens; the glare above comes from the true light
+  vec3 c=texture(tSrc,vUv).rgb+texture(tFix,vUv).rgb+texture(tBloom,vUv).rgb*uBloom+texture(tWide,vUv).rgb*uWide;
   vec2 v=vUv-0.5; c*=uExp*(1.0-uVig*dot(v,v)*1.6);
   float p=max(c.r,max(c.g,c.b)); vec3 r=c/max(p,1e-5); float t=1.0-exp(-p*1.12);
   r=mix(r,vec3(1.0),smoothstep(1.1,6.5,p)*0.93);
@@ -516,3 +684,19 @@ void main(){
   float F=0.03+0.97*pow(1.0-abs(dot(N,V)),5.0); col+=uSite*F*0.8*(1.0-s);
   outC=vec4(col*a,a);
 }`;
+
+/** Shadow casters (site models, env meshes, the design ground) into a design light's tile: world distance to the light. */
+export const SHADOW_VERT = /* glsl */ `
+precision highp float;
+uniform mat4 uSVP; uniform mat3 uUvM; out vec3 vP; out vec2 vT;
+void main(){
+  mat4 m=modelMatrix;
+  #ifdef USE_INSTANCING
+  m=m*instanceMatrix;
+  #endif
+  vec4 w=m*vec4(position,1.0); vP=w.xyz; vT=(uUvM*vec3(uv,1.0)).xy; gl_Position=uSVP*w;
+}`;
+export const SHADOW_FRAG = /* glsl */ `
+precision highp float; precision highp sampler2D;
+uniform vec3 uLP; uniform float uHasMap, uCut; uniform sampler2D map; in vec3 vP; in vec2 vT; out vec4 oD;
+void main(){ if(uHasMap>0.5&&texture(map,vT).a<uCut) discard; oD=vec4(length(vP-uLP),0.0,0.0,1.0); }`;

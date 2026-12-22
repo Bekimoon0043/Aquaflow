@@ -9,9 +9,10 @@
  *     projectPath: absolute path at save time (informational) | null,
  *     assets: [{
  *       id:           stable key, e.g. "audio:programmer", "model:custom:<uuid>", "cad_underlay"
- *       role:         "audio" | "model" | "texture" | "site_model" | "cad_underlay"
+ *       role:         "audio" | "model" | "texture" | "site_model" | "cad_underlay" | "media"
  *       source:       "file"     — a file on disk (path / relativePath)
- *                     "library"  — an imported GLB held in this PC's model library (IndexedDB)
+ *                     "library"  — an imported GLB held in this PC's model library (IndexedDB), or a photo /
+ *                                  video of engineering.media_library held in its media library (role "media")
  *                     "embedded" — data stored inside the project itself (CAD underlay)
  *       name, type,   original file name / MIME type
  *       path:         absolute path at save time | null (browser builds cannot see paths)
@@ -111,6 +112,15 @@ export function collectAssetRefs(data) {
     refs.push({ id: `model:${assetId}`, role: "site_model", source: "library", name: model.props?.assetName || model.name || assetId,
       type: "model/gltf-binary", path: null, locator: { assetId }, usedBy: model.id });
   }
+  // Photos and videos the project shows (LED screens, projectors): components/preview/mediaLibrary.js.
+  const seenMedia = new Set();
+  for (const m of Array.isArray(engineering.media_library) ? engineering.media_library : []) {
+    const mediaId = m?.id;
+    if (!mediaId || seenMedia.has(mediaId) || !String(mediaId).startsWith("media:")) continue;
+    seenMedia.add(mediaId);
+    refs.push({ id: mediaId, role: "media", source: "library", name: m.name || mediaId, type: m.mime || "",
+      path: null, size: Number(m.size) || null, locator: { mediaId } });
+  }
   const underlay = engineering.cad_underlay;
   if (underlay && Array.isArray(underlay.items)) {
     refs.push({ id: "cad_underlay", role: "cad_underlay", source: "embedded", name: underlay.filename || "CAD underlay",
@@ -148,7 +158,7 @@ export async function buildAssetManifest(data, { projectPath = null, describe = 
       } else if (ref.source === "library") {
         const bytes = readLibrary ? await readLibrary(ref) : null;
         if (bytes) Object.assign(entry, { size: bytes.length, sha256: await sha256Hex(bytes) });
-        else entry.note = "Model is not in this PC's library.";
+        else entry.note = ref.role === "media" ? "Media is not in this PC's library." : "Model is not in this PC's library.";
       } else {
         const d = described.get(ref.id);
         const file = liveFile(ref.id);

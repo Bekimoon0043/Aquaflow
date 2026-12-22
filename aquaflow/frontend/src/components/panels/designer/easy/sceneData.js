@@ -34,7 +34,8 @@ export function basinPolygon(pool) {
 export function sceneItems(fixtures, center, live = {}) {
   return fixtures.filter((f) => f.visible !== false).map((f) => {
     const w = engineeringToWorld(f, center);
-    const role = roleOf(f);
+    // A designed light (a lightKind or a photometry file) is a light whatever the library calls its type (a projector).
+    const role = isDesignLight(f) ? "light" : roleOf(f);
     const e = f.engineering || {};
     const laser = effectOf(f) === "laser";
     return { id: f.id, label: f.label || f.type, role, modelKind: modelKindOf(f), x: w.x, z: w.z,
@@ -53,7 +54,9 @@ export function designLightOf(f, w) {
   const s = lightSpecOf(f), aim = aimOf(f), e = f.engineering || {};
   const y = e.placedOn === "object" ? Math.max(0, Number(f.z) || 0) : (mountHeightOf(f) || Number(f.z) || 0);
   return { id: f.id, x: w.x, y, z: w.z, lumens: s.lumens, beamDeg: s.beamDeg, beam2Deg: s.beam2Deg, softness: s.softness,
-    lengthM: s.lengthM, rollDeg: s.rollDeg, dimmer: s.dimmer, aimDeg: aim ? aim.aimDeg : 0, aimAzimuthDeg: aim ? aim.azimuthDeg : 0 };
+    lengthM: s.lengthM, rollDeg: s.rollDeg, dimmer: s.dimmer, aimDeg: aim ? aim.aimDeg : 0, aimAzimuthDeg: aim ? aim.azimuthDeg : 0,
+    ...(s.photometry ? { photometry: s.photometry } : {}),
+    ...(s.projector ? { projector: true, throwRatio: s.throwRatio, aspect: s.aspect, mediaId: s.mediaId } : {}) };
 }
 
 /**

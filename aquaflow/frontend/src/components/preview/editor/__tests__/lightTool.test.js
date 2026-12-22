@@ -138,3 +138,45 @@ describe("light tool", () => {
     expect(editor.graph.get(f.id).type).toBe(NODE_TYPES.LIGHT);
   });
 });
+
+const IES = (() => {
+  const v = []; for (let g = 0; g <= 180; g += 2.5) v.push(g);
+  const c = v.map((g) => (g < 90 ? 2000 * Math.cos(g * Math.PI / 180) : 0));
+  return ["IESNA:LM-63-2002", "[MANUFAC] Acme", "[LUMCAT] DL-2", "TILT=NONE", `1 -1 1 ${v.length} 1 1 2 0 0 0`, "1 1 25", v.join(" "), "0", c.join(" ")].join("\n");
+})();
+
+describe("light tool: files, shadows, projectors", () => {
+  let editor, layer, scene, tool;
+  beforeEach(() => { editor = makeEditor(); layer = makeLayer(); scene = makeScene(editor); tool = new LightTool({ editor, scene, layer }); });
+  const put = (kind, at = { x: 0, y: 4, z: 0, normal: { x: 0, y: -1, z: 0 } }) => { tool.start(kind); tool.setPlacing({ aimMode: "surface" }); editor.pick.onPoint(at); tool.cancel(); return tool.lights().at(-1); };
+
+  it("loads an IES file into a light: flux, watts and beam from the file; lux follows it", () => {
+    const l = put("spot");
+    const r = tool.loadPhotometry(l.id, IES, "dl2.ies");
+    expect(r).toMatchObject({ ok: true, name: "Acme · DL-2" }); expect(r.lumens).toBeCloseTo(Math.PI * 2000, -1);
+    const m = tool.lights()[0];
+    expect(m.photometry.format).toBe("IES"); expect(m.profile.beamDeg).toBeCloseTo(120, 0); expect(m.watts).toBe(25); expect(m.beamDeg).toBeCloseTo(120, 0);
+    expect(tool.loadPhotometry(l.id, "nonsense", "x.txt")).toMatchObject({ ok: false });
+    tool.update(l.id, { photometry: null });
+    expect(tool.lights()[0].photometry).toBeNull();
+  });
+
+  it("the shadows switch reaches the scene", () => {
+    let on = null; scene.setLightShadows = (v) => { on = v; return v; };
+    tool.setShadows(false); expect(on).toBe(false); expect(tool.shadows).toBe(false);
+    tool.setShadows(true); expect(on).toBe(true);
+  });
+
+  it("a projector: lens numbers, a picture, and the picture's size from the throw ratio", () => {
+    const l = put("projector", { x: 0, y: 0, z: 0, normal: { x: 0, y: 1, z: 0 } });
+    expect(l).toMatchObject({ kind: "projector", projector: true, throwRatio: 1.6, mediaId: null, lumens: 20000 });
+    tool.update(l.id, { throwRatio: 2, aspect: 4 / 3, mediaId: "media-1" });
+    const m = tool.lights()[0];
+    expect(m).toMatchObject({ throwRatio: 2, mediaId: "media-1" }); expect(m.aspect).toBeCloseTo(4 / 3, 3);
+    const [e] = emittersOf(surfaceLightOf(graphToLights(editor.graph)[0]));
+    expect(e.projector).toBe(true); expect(e.mediaId).toBe("media-1"); expect(e.tanA).toBeCloseTo(0.25, 6); expect(e.tanB).toBeCloseTo(0.1875, 3);
+    // the kind can be changed back to an ordinary light: the lens numbers go
+    tool.update(l.id, { kind: "flood" });
+    expect(tool.lights()[0].projector).toBeUndefined();
+  });
+});

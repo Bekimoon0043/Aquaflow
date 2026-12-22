@@ -144,7 +144,7 @@ export class SceneGraph {
 
   // ── layers ────────────────────────────────────────────────────────────────
   addLayer(name, id = null) {
-    const layer = { id: id || nextId("layer"), name: name || "Layer", visible: true, locked: false };
+    const layer = { id: id || this._freshId("layer"), name: name || "Layer", visible: true, locked: false };
     this.layers.set(layer.id, layer);
     this._emit("layers");
     return layer;
@@ -154,13 +154,22 @@ export class SceneGraph {
     if (l) { l.visible = !!visible; this._emit("layers"); }
   }
 
+  /** nextId(prefix) that is not taken by a node or a layer of this graph. */
+  _freshId(prefix) {
+    let id;
+    do id = nextId(prefix); while (this.nodes?.has?.(id) || this.layers?.has?.(id));
+    return id;
+  }
+
   // ── nodes ─────────────────────────────────────────────────────────────────
   /**
    * @param {object} spec { id?, name, type, parentId?, position?, rotation?, scale?, props? }
    */
   add(spec = {}) {
     const node = {
-      id: spec.id || nextId(spec.type || "node"),
+      // A new id never repeats one the graph holds: a reopened project keeps ids like "light-1"
+      // while the counter starts again at 1, and a repeated id would replace that node.
+      id: spec.id || this._freshId(spec.type || "node"),
       name: spec.name || spec.type || "Object",
       type: spec.type || NODE_TYPES.MODEL,
       parentId: null,

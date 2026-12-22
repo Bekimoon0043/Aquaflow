@@ -32,6 +32,10 @@ export function createDefaultEngineeringProject() {
     guide_paths: [],
     // Rivers, falls and water films (render/src/waterFeatures.js).
     water_features: [],
+    // LED screens on buildings (engineering/mediaSurfaces.js) and the photos / videos the project shows
+    // (components/preview/mediaLibrary.js: [{ id: "media:…", name, kind, mime, width, height, duration, size }]).
+    media_surfaces: [],
+    media_library: [],
     depth_zones: DEFAULT_DEPTH_ZONES.map((zone) => ({ ...zone, points: [] })),
     manualPipes: [],
     pipes: [],
@@ -82,6 +86,8 @@ export function normalizeEngineeringProject(project = {}) {
     measurements: Array.isArray(project.measurements) ? project.measurements : [],
     guide_paths: Array.isArray(project.guide_paths || project.guidePaths) ? (project.guide_paths || project.guidePaths) : [],
     water_features: Array.isArray(project.water_features || project.waterFeatures) ? (project.water_features || project.waterFeatures) : [],
+    media_surfaces: Array.isArray(project.media_surfaces || project.mediaSurfaces) ? (project.media_surfaces || project.mediaSurfaces) : [],
+    media_library: Array.isArray(project.media_library || project.mediaLibrary) ? (project.media_library || project.mediaLibrary) : [],
     depth_zones: scoped.depthZones,
     manualPipes: pipes,
     pipes,

@@ -16,6 +16,8 @@
  * aimAzimuthDeg in plan degrees from +x toward +y (world +z).
  */
 
+import { profileOf, profileFactor, validPhotometry } from "./photometry.js";
+
 export const DEG = Math.PI / 180;
 
 /** Share of the flux inside the beam (the rest is the soft edge and spill). */
@@ -61,12 +63,27 @@ export const LIGHT_KINDS = [
     type: "light_flood_light_rgbw_54w", watts: 54, lumens: 5400, beamDeg: 110, beam2Deg: null, aim: "down", lift: 4 },
   { key: "underwater", label: "Underwater light", hint: "in a pool or a basin, aimed at the water",
     type: "light_underwater_par_rgbw_36w", watts: 36, lumens: 1800, beamDeg: 30, beam2Deg: null, aim: "up", lift: 0 },
+  { key: "projector", label: "Projector", hint: "projects a photo or a video on a building (projection mapping)",
+    type: "light_video_projector_20k", watts: 1500, lumens: 20000, beamDeg: projectorBeamDeg(1.6), beam2Deg: projectorBeamDeg(1.6, 16 / 9, true),
+    aim: "target", lift: 1.2, projector: true, throwRatio: 1.6, aspect: 16 / 9 },
 ];
+
+/** Full beam angle of a projector lens: across the picture (throw ratio = distance / picture width), or up the picture. */
+export function projectorBeamDeg(throwRatio, aspect = 16 / 9, vertical = false) {
+  const tanA = 1 / (2 * Math.max(0.2, Number(throwRatio) || 1.6));
+  const t = vertical ? tanA / Math.max(0.2, Number(aspect) || 16 / 9) : tanA;
+  return Math.round(2 * Math.atan(t) / DEG * 10) / 10;
+}
+
+/** Solid angle (sr) of a rectangular picture of half tangents tanA × tanB (exact). */
+export function rectSolidAngle(tanA, tanB) {
+  return 4 * Math.asin(Math.sin(Math.atan(tanA)) * Math.sin(Math.atan(tanB)));
+}
 
 export const LIGHT_LIMITS = {
   lumens: [10, 300000], watts: [1, 5000], beamDeg: [2, 170], beam2Deg: [2, 170], softness: [0.02, 0.8],
   dimmer: [0, 1], aimDeg: [0, 180], aimAzimuthDeg: [-180, 180], height: [-20, 400], lift: [0, 60],
-  lengthM: [0.1, 30], colorTempK: [1800, 10000], luxMax: [1, 100000],
+  lengthM: [0.1, 30], colorTempK: [1800, 10000], luxMax: [1, 100000], throwRatio: [0.3, 8], aspect: [0.5, 4],
 };
 
 export const LIGHT_DEFAULTS = { softness: 0.25, dimmer: 1, color: "#ffffff", colorTempK: 3000 };
@@ -95,6 +112,7 @@ export function kindOfFixture(f) {
   const e = f?.engineering || f?.props?.engineering || {};
   if (lightKind(e.lightKind)) return e.lightKind;
   const t = String(f?.type || f?.engineeringType || f?.props?.engineeringType || "").toLowerCase();
+  if (t.includes("video_projector")) return "projector";
   if (t.includes("moving")) return "moving";
   if (t.includes("wall_washer")) return "wallwasher";
   if (t.includes("linear")) return "linear";
@@ -213,26 +231,33 @@ function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b
  */
 export function emittersOf(light) {
   const level = Math.max(0, num(light.level, 1));
-  const lm = Math.max(0, num(light.lumens)) * level;
+  // A measured light (IES / LDT): its own distribution; lumens, when given, scale the file's flux.
+  const prof = light.profile || (light.photometry ? profileOf(light.photometry) : null);
+  const lm = Math.max(0, num(light.lumens) > 0 ? num(light.lumens) : (prof ? prof.lumens : 0)) * level;
   if (!(lm > 0)) return [];
-  const beamA = clampTo(num(light.beamDeg, 30), LIGHT_LIMITS.beamDeg);
-  const beamB = light.beam2Deg ? clampTo(num(light.beam2Deg), LIGHT_LIMITS.beam2Deg) : beamA;
+  // A projector: its picture is a rectangle of tanA × tanB (lens throw ratio, aspect); its lumens (ANSI) all land in it.
+  const pj = light.projector ? { tanA: 1 / (2 * limit("throwRatio", light.throwRatio ?? 1.6)) } : null;
+  if (pj) pj.tanB = pj.tanA / limit("aspect", light.aspect ?? 16 / 9);
+  const beamA = pj ? 2 * Math.atan(pj.tanA) / DEG : prof ? Math.min(170, Math.max(1, prof.beamC0)) : clampTo(num(light.beamDeg, 30), LIGHT_LIMITS.beamDeg);
+  const beamB = pj ? 2 * Math.atan(pj.tanB) / DEG : prof ? Math.min(170, Math.max(1, prof.beamC90)) : light.beam2Deg ? clampTo(num(light.beam2Deg), LIGHT_LIMITS.beam2Deg) : beamA;
   const dir = Array.isArray(light.dir) ? normalize(light.dir) : aimVector(light.aimDeg, light.aimAzimuthDeg);
   const right = Array.isArray(light.right) ? normalize(light.right) : orthoRight(dir, rightVector(num(light.aimDeg), num(light.rightAzimuthDeg ?? light.aimAzimuthDeg), light.rollDeg));
   const rgbLin = whiteBalanced(Array.isArray(light.color) ? light.color : hexToLinear(light.color));
   const len = num(light.lengthM) > 0 ? clampTo(num(light.lengthM), LIGHT_LIMITS.lengthM) : 0;
   const parts = len > 0 ? Math.min(MAX_LINEAR_PARTS, Math.max(1, Math.ceil(len / LINEAR_STEP_M))) : 1;
-  const cd = peakCandela(lm / parts, beamA, light.beam2Deg ? beamB : null);
+  const cd = pj ? lm / rectSolidAngle(pj.tanA, pj.tanB) : prof ? prof.peakCd * (lm / prof.lumens) / parts : peakCandela(lm / parts, beamA, light.beam2Deg ? beamB : null);
   const peakLum = cd * (rgbLin[0] * LUMA[0] + rgbLin[1] * LUMA[1] + rgbLin[2] * LUMA[2]);
   const range = Math.min(MAX_RANGE_M, Math.max(1, Math.sqrt(Math.max(cd, peakLum) / MIN_LUX)));
-  const soft = clampTo(num(light.softness, LIGHT_DEFAULTS.softness), LIGHT_LIMITS.softness);
+  const soft = prof || pj ? 0 : clampTo(num(light.softness, LIGHT_DEFAULTS.softness), LIGHT_LIMITS.softness);
   const out = [];
   for (let i = 0; i < parts; i++) {
     const t = parts > 1 ? (i + 0.5) / parts - 0.5 : 0;
     out.push({
       id: light.id, x: num(light.x) + right[0] * t * len, y: num(light.y) + right[1] * t * len, z: num(light.z) + right[2] * t * len,
-      dir, right, tanA: Math.tan(Math.min(85, beamA / 2) * DEG), tanB: Math.tan(Math.min(85, beamB / 2) * DEG), soft,
+      dir, right, tanA: pj ? pj.tanA : Math.tan(Math.min(85, beamA / 2) * DEG), tanB: pj ? pj.tanB : Math.tan(Math.min(85, beamB / 2) * DEG), soft,
       cd, rgb: [cd * rgbLin[0], cd * rgbLin[1], cd * rgbLin[2]], range,
+      ...(prof && !pj ? { profile: prof } : {}),
+      ...(pj ? { projector: true, ...(light.mediaId ? { mediaId: String(light.mediaId) } : {}) } : {}),
     });
   }
   return out;
@@ -267,8 +292,19 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / ((b - 
 /** Relative intensity of an emitter toward unit direction ld (from the light): 1 inside, soft edge, 0 behind. */
 export function beamFactor(e, ld) {
   const c = ld[0] * e.dir[0] + ld[1] * e.dir[1] + ld[2] * e.dir[2];
-  if (c <= 1e-4) return 0;
   const up = cross(e.right, e.dir);
+  if (e.projector) {
+    // a projector lights the rectangle of its picture (the picture's colours are the scene's business)
+    if (c <= 1e-4) return 0;
+    const tx = (ld[0] * e.right[0] + ld[1] * e.right[1] + ld[2] * e.right[2]) / c, ty = (ld[0] * up[0] + ld[1] * up[1] + ld[2] * up[2]) / c;
+    return Math.abs(tx) < e.tanA && Math.abs(ty) < e.tanB ? 1 : 0;
+  }
+  if (e.lambert) return Math.max(c, 0); // Lambertian area patch (an LED screen's glow): cd·cos
+  if (e.profile) {
+    // measured: the file's intensity toward ld, in the fixture frame (right = C 0°, up = C 90°, dir = γ 0°)
+    return profileFactor(e.profile, ld[0] * e.right[0] + ld[1] * e.right[1] + ld[2] * e.right[2], ld[0] * up[0] + ld[1] * up[1] + ld[2] * up[2], c);
+  }
+  if (c <= 1e-4) return 0;
   const tx = (ld[0] * e.right[0] + ld[1] * e.right[1] + ld[2] * e.right[2]) / c;
   const ty = (ld[0] * up[0] + ld[1] * up[1] + ld[2] * up[2]) / c;
   const r = Math.hypot(tx / e.tanA, ty / e.tanB);
@@ -279,8 +315,9 @@ export function beamFactor(e, ld) {
 /**
  * Illuminance at world point p on a surface of unit normal n (null = facing the light):
  * { lux, rgb } with rgb the per-channel lux (rgb luminance-weighted = lux). Mirrors the shader.
+ * visible(e, p, d), optional: share of emitter e's light that reaches p (shadows).
  */
-export function illuminanceAt(emitters, p, n = null) {
+export function illuminanceAt(emitters, p, n = null, visible = null) {
   const rgb = [0, 0, 0];
   for (const e of emitters) {
     const lx = e.x - p.x, ly = e.y - p.y, lz = e.z - p.z;
@@ -289,8 +326,12 @@ export function illuminanceAt(emitters, p, n = null) {
     const l = [lx / d, ly / d, lz / d];
     const ndl = n ? l[0] * n.x + l[1] * n.y + l[2] * n.z : 1;
     if (ndl <= 0) continue;
-    const k = beamFactor(e, [-l[0], -l[1], -l[2]]) * ndl * rangeWindow(d, e.range) / Math.max(d2, NEAR_D2);
+    // A Lambertian patch of area A is a disk near by: d² + A/π keeps E under π·L (exact on its axis).
+    const near = e.lambert ? d2 + (Number(e.areaM2) || 0) / Math.PI : d2;
+    let k = beamFactor(e, [-l[0], -l[1], -l[2]]) * ndl * rangeWindow(d, e.range) / Math.max(near, NEAR_D2);
     if (k <= 0) continue;
+    // visible(e, p, d): share of the light that reaches p (0 in a shadow); null = nothing blocks light.
+    if (visible) { k *= Math.max(0, Math.min(1, Number(visible(e, p, d)) || 0)); if (k <= 0) continue; }
     rgb[0] += e.rgb[0] * k; rgb[1] += e.rgb[1] * k; rgb[2] += e.rgb[2] * k;
   }
   return { lux: rgb[0] * LUMA[0] + rgb[1] * LUMA[1] + rgb[2] * LUMA[2], rgb };
@@ -361,27 +402,36 @@ export function lightTotals(fixtures = [], isLight = (f) => /^light_/i.test(Stri
  */
 export function isDesignLight(f) {
   const e = f?.engineering || f?.props?.engineering || {};
-  return !!(lightKind(e.lightKind) || num(e.lumens) > 0);
+  return !!(lightKind(e.lightKind) || num(e.lumens) > 0 || validPhotometry(e.photometry));
 }
 
 /**
  * The design numbers of a light fixture, with defaults from its kind:
- * { kind, lumens, watts, beamDeg, beam2Deg, softness, dimmer, colorTempK, lengthM, rollDeg }.
+ * { kind, design, photometry (IES / LDT, or null), lumens, watts, beamDeg, beam2Deg, softness, dimmer, colorTempK, lengthM, rollDeg }.
+ * With a photometric file the lumens default to the file's flux (engineering.lumens scales it).
  */
 export function lightSpecOf(f) {
   const e = f?.engineering || f?.props?.engineering || {};
   const k = lightKind(kindOfFixture(f)) || LIGHT_KINDS[0];
+  const photometry = validPhotometry(e.photometry);
+  const prof = photometry ? profileOf(photometry) : null;
   return {
     kind: k.key,
     design: isDesignLight(f),
-    lumens: num(e.lumens) > 0 ? num(e.lumens) : lumensOf({ ...f, engineering: e }),
+    photometry: prof ? photometry : null,
+    // A projector's type name carries no wattage ("_20k" is lumens): with no lumens set it is the kind's own.
+    lumens: num(e.lumens) > 0 ? num(e.lumens) : prof ? Math.round(prof.lumens) : k.projector ? k.lumens : lumensOf({ ...f, engineering: e }),
     watts: num(e.wattage) || k.watts,
-    beamDeg: num(e.beamAngleDeg) > 0 ? num(e.beamAngleDeg) : k.beamDeg,
-    beam2Deg: num(e.beamHeightDeg) > 0 ? num(e.beamHeightDeg) : k.beam2Deg,
+    beamDeg: k.projector ? projectorBeamDeg(e.throwRatio ?? k.throwRatio) : prof ? Math.round(prof.beamC0 * 10) / 10 : num(e.beamAngleDeg) > 0 ? num(e.beamAngleDeg) : k.beamDeg,
+    beam2Deg: k.projector ? projectorBeamDeg(e.throwRatio ?? k.throwRatio, e.aspect ?? k.aspect, true) : prof ? (Math.abs(prof.beamC0 - prof.beamC90) > 0.5 ? Math.round(prof.beamC90 * 10) / 10 : null) : num(e.beamHeightDeg) > 0 ? num(e.beamHeightDeg) : k.beam2Deg,
     softness: num(e.beamSoftness, LIGHT_DEFAULTS.softness),
     dimmer: e.dimmer == null ? 1 : clampTo(num(e.dimmer), LIGHT_LIMITS.dimmer),
     colorTempK: num(e.colorTempK) || null,
     lengthM: num(e.lengthM) > 0 ? num(e.lengthM) : (k.lengthM || 0),
     rollDeg: num(e.rollDeg),
+    ...(k.projector ? {
+      projector: true, throwRatio: limit("throwRatio", e.throwRatio ?? k.throwRatio), aspect: limit("aspect", e.aspect ?? k.aspect),
+      mediaId: e.projection?.mediaId || null,
+    } : {}),
   };
 }

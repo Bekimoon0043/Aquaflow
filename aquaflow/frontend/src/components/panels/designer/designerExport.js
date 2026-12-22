@@ -8,7 +8,7 @@ import { HYD_NOT_CALCULATED, hydFmt } from "./DesignerSidebar";
 export const buildProjectPayload = ({
   projectId, projectName, primaryBasin, basins, fixtures, siteModels, siteSurfaces, cadUnderlay, manualPipes,
   measurements, layers, depthZones, solvedHydraulics, poolMetrics, arraySettings, hydraulicSummary, pipework,
-  baseBomItems, groups, guidePaths, waterFeatures,
+  baseBomItems, groups, guidePaths, waterFeatures, mediaSurfaces, mediaLibrary,
 }) => ({
     id: projectId,
     format:"AquaFlowPoolGeometry",
@@ -26,6 +26,8 @@ export const buildProjectPayload = ({
    measurements,
    guide_paths: guidePaths || [],
    water_features: waterFeatures || [],
+   media_surfaces: mediaSurfaces || [],
+   media_library: mediaLibrary || [],
    layers,
    depth_zones: depthZones,
    solved_hydraulics: solvedHydraulics,

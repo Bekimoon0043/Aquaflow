@@ -18,6 +18,11 @@ import { poolCenter } from "../../../engineering/geometryContract";
 import { useICANPreviewStore } from "../../../store/icanPreviewStore";
 import { useShowStore } from "../../../store/showStore";
 import useEngineeringStore from "../../../store/engineeringStore";
+// LED screens and projector pictures (screenLayer.js, projectorMedia.js, mediaLibrary.js).
+import { ScreenLayer } from "../screenLayer";
+import { createProjectorMedia } from "../projectorMedia";
+import { rememberProjectMedia } from "../mediaLibrary";
+import { screensOf } from "../../../engineering/mediaSurfaces";
 
 const now = () => performance.now();
 const btn = { padding: "4px 9px", borderRadius: 5, border: "1px solid #24405e", background: "rgba(11,18,32,0.9)", color: "#cde", fontSize: 11, cursor: "pointer" };
@@ -42,6 +47,9 @@ const StudioShowView = forwardRef(function StudioShowView({ cameraTrack, followC
   const waterFeatures = useEngineeringStore((s) => s.waterFeatures);
   const modelsRef = useRef(null);
   const flowsRef = useRef(null);
+  const screensRef = useRef(null);                       // LED screens
+  const mediaSurfaces = useEngineeringStore((s) => s.mediaSurfaces);
+  const mediaLibraryList = useEngineeringStore((s) => s.mediaLibrary);
   const plan = useICANPreviewStore((s) => s.plan);
   const timelineTracks = useShowStore((s) => s.timelineTracks);
   const [job, setJob] = useState(null);
@@ -67,8 +75,23 @@ const StudioShowView = forwardRef(function StudioShowView({ cameraTrack, followC
     // Water flows the designer drew (engineering/waterFlow.js), lying on those models.
     flowsRef.current = new WaterFlowLayer(THREE, scene.scene);
     flowsRef.current.setSurfaces(() => modelsRef.current?.root.children || []);
-    scene.onFrame = (dt) => { modelsRef.current?.advance(dt); flowsRef.current?.advance(dt); };
-    return () => { flowsRef.current?.dispose(); flowsRef.current = null; modelsRef.current?.dispose(); modelsRef.current = null; scene.dispose(); sceneRef.current = null; };
+    // LED screens on the buildings and projector pictures: content and videos on the show clock (scene.time).
+    const screens = new ScreenLayer(THREE, scene.scene, { source: "studio" });
+    const projectors = createProjectorMedia();
+    screensRef.current = screens;
+    const glow = () => (screens.count ? screens.glowEmitters() : null);
+    const mediaFrame = () => {
+      if (scene.surfaceLight && scene.surfaceLight.mediaResolver !== projectors.resolve) scene.surfaceLight.setMediaResolver(projectors.resolve);
+      if (!!screens.count !== (scene.extraSurfaceEmitters === glow)) scene.setExtraSurfaceEmitters(screens.count ? glow : null);
+      projectors.sweep();
+      if (scene.baking) { if (screens.count) screens.update(scene.time, { playing: false }); return; }
+      const site = useICANPreviewStore.getState();
+      const playing = site.active && site.plan ? site.playback === "playing" : useShowStore.getState().playbackState === "playing";
+      if (screens.count) screens.update(scene.time, { playing }); else projectors.sync(scene.time, playing, { source: "studio" });
+    };
+    scene.__prepareMediaFrame = async (t) => { await screens.prepareFrame(t); if (projectors.active()) await projectors.prepareFrame(t); };
+    scene.onFrame = (dt) => { modelsRef.current?.advance(dt); flowsRef.current?.advance(dt); try { mediaFrame(); } catch { /* draw without screens */ } };
+    return () => { projectors.dispose(); screens.dispose(); screensRef.current = null; flowsRef.current?.dispose(); flowsRef.current = null; modelsRef.current?.dispose(); modelsRef.current = null; scene.dispose(); sceneRef.current = null; };
   }, []);
 
   useEffect(() => {
@@ -84,6 +107,12 @@ const StudioShowView = forwardRef(function StudioShowView({ cameraTrack, followC
     flowsRef.current?.sync(worldFlows({ waterFeatures, geometry, params, poolType }));
     flowsRef.current?.syncFalls(worldFalls({ waterFeatures, geometry, params, poolType }));
   }, [waterFeatures, geometry, params, poolType]);
+
+  // LED screens of the project (engineering.media_surfaces), with the media they show.
+  useEffect(() => {
+    rememberProjectMedia(Array.isArray(mediaLibraryList) ? mediaLibraryList : []);
+    screensRef.current?.sync(screensOf(mediaSurfaces));
+  }, [mediaSurfaces, mediaLibraryList]);
 
   // A saved camera view chosen in the panel moves this camera too.
   useEffect(() => { if (namedView) sceneRef.current?.setView(namedView); }, [namedView]);
@@ -153,6 +182,7 @@ const StudioShowView = forwardRef(function StudioShowView({ cameraTrack, followC
       if (!destination) { await encoder.cancel?.(); throw Object.assign(new Error("cancelled"), { name: "AbortError" }); }
       for (let i = 0; i < bake.frames; i++) {
         if (abort.aborted) { encoder.cancel?.(); throw Object.assign(new Error("cancelled"), { name: "AbortError" }); }
+        await scene.__prepareMediaFrame?.(frameShowTime(bake, i));   // LED screen / projector videos exactly at this frame
         scene.renderAt(frameShowTime(bake, i), 1 / bake.fps);
         capture?.capture();
         await encoder.addFrame(frameTimestamp(bake, i), 1 / bake.fps);

@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import { Num, Choice, Name } from "./WaterFlowPanel";
 import { aimModeFor } from "../lightTool";
-import { LIGHT_KINDS, LIGHT_LIMITS, LUX_TARGETS, lightKind, peakCandela, luxLegend } from "../../../../engineering/lightDesign";
+import { LIGHT_KINDS, LIGHT_LIMITS, LUX_TARGETS, lightKind, peakCandela, luxLegend, emittersOf, beamFactor, rectSolidAngle } from "../../../../engineering/lightDesign";
 
 const C = { line: "rgba(255,196,92,0.32)", text: "#cfe0f0", dim: "#8ea4b8", faint: "#5f7488", light: "#ffc45c", warn: "#ff8a7a", ok: "#5be49b" };
 const box = { position: "absolute", top: 54, left: 12, zIndex: 30, width: 348, maxWidth: "calc(100% - 24px)", maxHeight: "min(720px, calc(100% - 76px))",
@@ -37,10 +37,119 @@ function ColorRow({ color, colorTempK, onColor, onTemp }) {
   );
 }
 
+/** Relative intensity (0..1) in the plane across the fixture (C 0–180) and along it (C 90–270): [[angleDeg, r]]. */
+export function polarOf(l) {
+  const [e] = emittersOf({ id: "polar", x: 0, y: 0, z: 0, aimDeg: 180, aimAzimuthDeg: 0, lumens: 1000, color: "#ffffff",
+    beamDeg: l.beamDeg, beam2Deg: l.beam2Deg, softness: l.softness, photometry: l.photometry || undefined,
+    projector: l.projector, throwRatio: l.throwRatio, aspect: l.aspect });
+  if (!e) return { c0: [], c90: [] };
+  const up = [e.right[1] * e.dir[2] - e.right[2] * e.dir[1], e.right[2] * e.dir[0] - e.right[0] * e.dir[2], e.right[0] * e.dir[1] - e.right[1] * e.dir[0]];
+  const plane = (ax) => {
+    const pts = [];
+    for (let s = -180; s <= 180; s += 2) {
+      const g = s * Math.PI / 180, c = Math.cos(g), k = Math.sin(g);
+      pts.push([s, beamFactor(e, [e.dir[0] * c + ax[0] * k, e.dir[1] * c + ax[1] * k, e.dir[2] * c + ax[2] * k])]);
+    }
+    const m = Math.max(1e-9, ...pts.map((p) => p[1]));
+    return pts.map(([a, r]) => [a, r / m]);
+  };
+  return { c0: plane(e.right), c90: plane(up) };
+}
+
+/** Polar intensity diagram as photometric reports draw it: the beam's axis points down. */
+function Polar({ l }) {
+  const { c0, c90 } = polarOf(l), R = 58, cx = 70, cy = 70;
+  const path = (pts) => pts.map(([a, r], i) => `${i ? "L" : "M"}${(cx + R * r * Math.sin(a * Math.PI / 180)).toFixed(1)},${(cy + R * r * Math.cos(a * Math.PI / 180)).toFixed(1)}`).join(" ");
+  return (
+    <svg width="140" height="140" viewBox="0 0 140 140" data-testid="light-polar" style={{ display: "block", margin: "6px auto 0" }} aria-label="Polar intensity diagram">
+      {[0.25, 0.5, 0.75, 1].map((k) => <circle key={k} cx={cx} cy={cy} r={R * k} fill="none" stroke="rgba(255,255,255,0.12)" />)}
+      {[0, 30, 60, 90, 120, 150].map((a) => { const t = a * Math.PI / 180; return <line key={a} x1={cx - R * Math.sin(t)} y1={cy - R * Math.cos(t)} x2={cx + R * Math.sin(t)} y2={cy + R * Math.cos(t)} stroke="rgba(255,255,255,0.08)" />; })}
+      <path d={path(c0)} fill="rgba(255,196,92,0.12)" stroke={C.light} strokeWidth="1.5" />
+      <path d={path(c90)} fill="none" stroke="#7cc8ff" strokeWidth="1.2" strokeDasharray="3 2" />
+      <text x="4" y="12" fill={C.light} fontSize="9">across (C0–180)</text>
+      <text x="4" y="134" fill="#7cc8ff" fontSize="9">along (C90–270)</text>
+    </svg>
+  );
+}
+
+/** Measured light: load an IES / LDT file for this light, or go back to the beam numbers. */
+function Photometry({ tool, l }) {
+  const [msg, setMsg] = useState(null);
+  const read = async (file) => {
+    if (!file) return;
+    const text = await file.text();
+    const r = tool.loadPhotometry(l.id, text, file.name);
+    setMsg(r.ok ? { ok: true, text: `Loaded: ${r.name}` } : { ok: false, text: r.error });
+  };
+  const p = l.profile;
+  return (
+    <div style={{ marginTop: 8 }} data-testid="light-photometry">
+      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+        <span style={{ color: C.dim, marginRight: "auto" }}>Light distribution</span>
+        <label style={{ ...btn(!!p), display: "inline-block" }}>
+          {p ? "Other file…" : "Load IES / LDT…"}
+          <input type="file" accept=".ies,.IES,.ldt,.LDT" data-testid="light-ies-file" style={{ display: "none" }} onChange={(e) => { read(e.target.files?.[0]); e.target.value = ""; }} />
+        </label>
+        {p && <button style={btn(false, C.warn)} data-testid="light-ies-remove" onClick={() => { tool.update(l.id, { photometry: null }); setMsg(null); }}>Remove</button>}
+      </div>
+      {p ? (
+        <div style={{ color: C.dim, marginTop: 5, lineHeight: 1.5 }} data-testid="light-ies-info">
+          <div style={{ color: C.text }}>{l.photometry.name || l.photometry.file}</div>
+          {l.photometry.format} file · {fmt(p.lumens)} lm in the file · peak {fmt(p.peakCd)} cd
+          {p.symmetric ? ` · beam ${p.beamC0}° × ${p.beamC90}° (50 %) · field ${p.fieldC0}° × ${p.fieldC90}° (10 %).`
+            : ` toward ${p.peakGammaDeg}° from the axis, C ${p.peakCDeg}° (asymmetric, e.g. a street light) · spread to 10 %: ${p.fieldC0}° × ${p.fieldC90}°.`}
+          The light output below scales the file; turn the file with Roll if its C 0° runs the other way.
+        </div>
+      ) : <div style={{ color: C.faint, marginTop: 4 }}>Beam from the numbers below; load the maker's photometric file for the real light.</div>}
+      {msg && <div style={{ marginTop: 4, color: msg.ok ? C.ok : C.warn }} data-testid="light-ies-msg">{msg.text}</div>}
+      <Polar l={l} />
+    </div>
+  );
+}
+
+const ASPECTS = [{ value: 16 / 9, label: "16:9" }, { value: 16 / 10, label: "16:10" }, { value: 4 / 3, label: "4:3" }, { value: 2.39, label: "2.39:1" }, { value: 1, label: "1:1" }];
+
+/** Projector lens and picture: throw ratio, aspect, the picture's size and brightness at a distance. */
+function ProjectorSettings({ tool, l }) {
+  const set = (patch) => tool.update(l.id, patch);
+  const tanA = 1 / (2 * l.throwRatio), tanB = tanA / l.aspect, cd = (l.lumens * l.dimmer) / rectSolidAngle(tanA, tanB);
+  const media = typeof tool.mediaList === "function" ? tool.mediaList() : [];
+  const at = (d) => `${fmt(2 * d * tanA)} × ${fmt(2 * d * tanB)} m, ${fmt(cd / (d * d))} lx`;
+  return (
+    <div style={{ marginTop: 8 }} data-testid="light-projector">
+      <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, color: C.dim }}>
+        <span>Picture</span>
+        <select value={l.mediaId || ""} onChange={(e) => set({ mediaId: e.target.value || null })} aria-label="Picture" data-testid="light-media" style={{ ...field, background: "#0a1626", maxWidth: 190 }}>
+          <option value="">Test grid (alignment chart)</option>
+          {media.map((m) => <option key={m.id} value={m.id}>{m.kind === "video" ? "▶ " : ""}{m.name}</option>)}
+        </select>
+      </label>
+      {!media.length && <div style={{ color: C.faint, marginTop: 3 }}>Photos and videos imported in the Screens panel appear here.</div>}
+      {typeof tool.importMedia === "function" && (
+        // A photo or video for this projector: into the project's media library (mediaLibrary.js), then picked.
+        <label style={{ display: "inline-block", marginTop: 4, color: "#ffc45c", cursor: "pointer" }} data-testid="light-media-import">
+          ＋ Import photo / video
+          <input type="file" accept="image/*,video/*" style={{ display: "none" }} data-testid="light-media-import-file"
+            onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; const info = await tool.importMedia(f); if (info?.id) set({ mediaId: info.id }); }} />
+        </label>
+      )}
+      <Num id="light-throw" label="Throw ratio (distance ÷ picture width)" value={l.throwRatio} limits={LIGHT_LIMITS.throwRatio} range={[0.3, 4]} step={0.05} digits={2} low="wide lens" high="long lens" onChange={(v) => set({ throwRatio: v })} />
+      <Choice label="Picture shape" value={ASPECTS.find((a) => Math.abs(a.value - l.aspect) < 0.01)?.value ?? l.aspect}
+        options={ASPECTS} onChange={(v) => set({ aspect: Number(v) })} />
+      <div style={{ marginTop: 6, color: C.dim, lineHeight: 1.5 }} data-testid="light-projector-readout">
+        Picture at 10 m: {at(10)} (white). At 25 m: {at(25)}. At 50 m: {at(50)}.
+      </div>
+    </div>
+  );
+}
+
 function LightSettings({ tool, l }) {
   const set = (patch) => tool.update(l.id, patch);
   const kind = lightKind(l.kind);
-  const cd = peakCandela(l.lumens * l.dimmer, l.beamDeg, l.beam2Deg);
+  const cd = l.profile ? l.profile.peakCd * (l.lumens * l.dimmer) / Math.max(1, l.profile.lumens)
+    : l.projector ? (l.lumens * l.dimmer) / rectSolidAngle(1 / (2 * l.throwRatio), 1 / (2 * l.throwRatio * l.aspect))
+      : peakCandela(l.lumens * l.dimmer, l.beamDeg, l.beam2Deg);
+  const shaped = !l.profile && !l.projector;
   return (
     <div style={card} data-testid="light-settings">
       <Name value={l.name} onChange={(v) => set({ name: v })} />
@@ -54,6 +163,8 @@ function LightSettings({ tool, l }) {
       <Num id="light-lumens" label="Light output" value={l.lumens} limits={LIGHT_LIMITS.lumens} range={[100, 40000]} step={50} digits={0} unit="lm" onChange={(v) => set({ lumens: v })} />
       <Num id="light-watts" label="Power" value={l.watts} limits={LIGHT_LIMITS.watts} range={[1, 1000]} step={1} digits={0} unit="W" onChange={(v) => set({ watts: v })} />
       <Num id="light-dimmer" label="Dimmer" value={l.dimmer} limits={LIGHT_LIMITS.dimmer} step={0.01} scale={100} digits={0} unit="%" onChange={(v) => set({ dimmer: v })} />
+      {l.projector ? <ProjectorSettings tool={tool} l={l} /> : <Photometry tool={tool} l={l} />}
+      {shaped && <>
       <Num id="light-beam" label={l.beam2Deg ? "Beam, across" : "Beam angle"} value={l.beamDeg} limits={LIGHT_LIMITS.beamDeg} range={[2, 120]} step={1} digits={1} unit="°"
         low="narrow spot" high="wide flood" onChange={(v) => set({ beamDeg: v })} />
       <Choice label="Beam shape" value={l.beam2Deg ? "oval" : "round"}
@@ -61,6 +172,7 @@ function LightSettings({ tool, l }) {
         onChange={(v) => set({ beam2Deg: v === "oval" ? Math.max(2, Math.round(l.beamDeg / 3)) : null })} />
       {l.beam2Deg ? <Num id="light-beam2" label="Beam, up and down" value={l.beam2Deg} limits={LIGHT_LIMITS.beam2Deg} range={[2, 120]} step={1} digits={1} unit="°" onChange={(v) => set({ beam2Deg: v })} /> : null}
       <Num id="light-soft" label="Edge of the beam" value={l.softness} limits={LIGHT_LIMITS.softness} step={0.01} digits={2} low="sharp" high="soft" onChange={(v) => set({ softness: v })} />
+      </>}
       <Num id="light-tilt" label="Tilt (0 up, 90 level, 180 down)" value={l.aimDeg} limits={LIGHT_LIMITS.aimDeg} step={1} digits={1} unit="°" onChange={(v) => set({ aimDeg: v })} />
       <Num id="light-pan" label="Direction" value={l.aimAzimuthDeg} limits={LIGHT_LIMITS.aimAzimuthDeg} step={1} digits={1} unit="°" onChange={(v) => set({ aimAzimuthDeg: v })} />
       <Num id="light-height" label="Height above the ground" value={l.height} limits={LIGHT_LIMITS.height} range={[0, 30]} step={0.05} unit="m" onChange={(v) => set({ height: v })} />
@@ -113,13 +225,15 @@ function LuxTools({ tool }) {
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
         <button style={btn(lv.on)} data-testid="lux-view" aria-pressed={lv.on} onClick={() => tool.setLuxView({ on: !lv.on })}>▦ Lux view</button>
         <button style={btn(tool.mode === "meter")} data-testid="lux-meter" aria-pressed={tool.mode === "meter"} onClick={() => (tool.mode === "meter" ? tool.cancel() : tool.meter())}>⌖ Lux meter</button>
+        <button style={btn(tool.shadows !== false)} data-testid="light-shadows" aria-pressed={tool.shadows !== false} title="Walls, models and trees block light (the 64 brightest lights)"
+          onClick={() => tool.setShadows(tool.shadows === false)}>◐ Shadows {tool.shadows === false ? "off" : "on"}</button>
       </div>
       {lv.on && <>
         <Num id="lux-max" label="Top of the scale" value={lv.maxLux} limits={LIGHT_LIMITS.luxMax} range={[10, 3000]} step={10} digits={0} unit="lx" onChange={(v) => tool.setLuxView({ maxLux: v })} />
         <div style={{ display: "flex", marginTop: 6, borderRadius: 3, overflow: "hidden" }} data-testid="lux-legend">
           {legend.map((s) => <span key={s.lux} title={`${s.lux} lx`} style={{ flex: 1, background: s.hex, color: "#000", fontSize: 9, textAlign: "center", padding: "2px 0" }}>{fmt(s.lux)}</span>)}
         </div>
-        <div style={{ color: C.faint, marginTop: 3 }}>Lux on every surface (log scale); thin lines at 1-2-5 steps. Light passes through walls (no shadows yet).</div>
+        <div style={{ color: C.faint, marginTop: 3 }}>Lux on every surface (log scale); thin lines at 1-2-5 steps.</div>
       </>}
       <label style={{ marginTop: 8, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, color: C.dim }}>
         <span>Target</span>

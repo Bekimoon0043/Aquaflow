@@ -6,12 +6,18 @@ import { WATER_VERT, WATER_FRAG, CHUNK, CHUNK_TEX_W, OUTLET_TEXELS } from "./wat
 import * as S from "./siteShaders.js";
 import { createWavePatch } from "./waves.js";
 import { buildFlowMap, flowBounds } from "@af/engineering/waterFlow.js";
+import { mediaLayout, mediaKey, slotRect, drawTestGrid, isVideo, MEDIA_ATLAS } from "../media.js";
+import { screenGeometry, contentAt, contentTransform, mediaTimeAt } from "@af/engineering/mediaSurfaces.js";
+import { ledNumbers, ledPatches, patchLights, patchColor, contentKey, patternSize, drawPattern, linearPixels, linearHex, panelWidthOf, shoulderOf, FACE_ALBEDO, SAMPLE_W, SAMPLE_H } from "../screens.js";
+import { profileAtlas, planShadowTiles, shadowMatrix, texelTangent, tileKey, SHADOW_ATLAS, SHADOW_INFO_TEXELS, MAX_PROFILES } from "./lightMaps.js";
 
+// shadow: the screen-space shadow march of lamps and old spots. smTile: texels a side of a design light's shadow-map tile
+// (0 = no shadow maps; 512 halves to 256 when more than 16 lights want one), smPcf: 2×2 filtered taps on surfaces.
 export const QUALITY = {
-  live:  { sub: 1,  stem: 90000,  drops: 30000,  mist: 5000,  mirror: 0.4, shadow: false, ao: false },
-  draft: { sub: 4, share: 2,  stem: 160000, drops: 50000,  mist: 9000,  mirror: 0.5, shadow: false, ao: true },
-  good:  { sub: 10, share: 5, stem: 190000, drops: 70000,  mist: 11000,  mirror: 0.6, shadow: true,  ao: true },
-  final: { sub: 24, share: 4, stem: 220000, drops: 90000,  mist: 13000,  mirror: 0.75, shadow: true, ao: true },
+  live:  { sub: 1,  stem: 90000,  drops: 30000,  mist: 5000,  mirror: 0.4, shadow: false, ao: false, smTile: 0,   smPcf: false },
+  draft: { sub: 4, share: 2,  stem: 160000, drops: 50000,  mist: 9000,  mirror: 0.5, shadow: false, ao: true, smTile: 256, smPcf: false },
+  good:  { sub: 10, share: 5, stem: 190000, drops: 70000,  mist: 11000,  mirror: 0.6, shadow: true,  ao: true, smTile: 512, smPcf: true },
+  final: { sub: 24, share: 4, stem: 220000, drops: 90000,  mist: 13000,  mirror: 0.75, shadow: true, ao: true, smTile: 512, smPcf: true },
 };
 export const LOOK = { exposure: 1, bloom: 0.075, wide: 0.03, air: 0.0035, mist: 1, reflect: 1, chop: 1, grain: 0.012, vignette: 0.35,
   site: [0.16, 0.15, 0.138], skyTop: [0.0012, 0.0016, 0.0024], skyLow: [0.0038, 0.0042, 0.0052], ground: [0.006, 0.005, 0.004],
@@ -99,7 +105,10 @@ export class RenderEngine {
     const over = { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
     const M = () => new THREE.Matrix4(), no = this.noise;
     this.base = this._full(S.BASE_FRAG, { tPos: null, tNor: null, tAlb: null, tEmi: null, tNoise: no, uVP: M(), uInvVP: M(), uCam: v3(), uSite: v3(), uSiteDir: v3([0.35, 0.65, 0.67]).normalize(), uGround: v3(), uSkyTop: v3(), uSkyLow: v3(), uStars: 0, uTime: 0, uSeed: 0, uAO: 1, uEmisGain: 1, uRes: v2() });
-    this.lightPass = this._inst(S.LIGHT_VERT, S.LIGHT_FRAG, { tLights: null, tPos: null, tNor: null, tAlb: null, uVP: M(), uInvVP: M(), uCam: v3(), uRight: v3(), uUp: v3(), uMirror: 0, uMH: 0, uRes: v2(), uAir: 0, uSeed: 0, uShadow: 1, uStride: 1, uPhase: 0 }, add);
+    this.lightPass = this._inst(S.LIGHT_VERT, S.LIGHT_FRAG, { tLights: null, tPos: null, tNor: null, tAlb: null, tProf: null, tSmap: null, tSmInfo: null, uVP: M(), uInvVP: M(), uCam: v3(), uRight: v3(), uUp: v3(), uMirror: 0, uMH: 0, uRes: v2(), uAir: 0, uSeed: 0, uShadow: 1, uStride: 1, uPhase: 0, uProfH: 1, uSmN: 1, uSmTile: 1, uSmPcf: 0, tMedia: this.black, uMediaN: 1 }, add);
+    // Design-light shadow maps: casters drawn with SHADOW_VERT/FRAG into one float atlas, a tile a light (see _shadowMaps).
+    this.smVP = M(); this.smLP = v3(); this.smSkip = new THREE.MeshBasicMaterial({ visible: false }); this.smDrawn = new Map(); this.smAim = new Map(); this.smLast = new Map(); this.smPlan = null; this.smInfo = dataTexture(SHADOW_INFO_TEXELS, 64);
+    this.noProf = halfTexture(new Uint16Array(1), 1, 1); this.noSmap = dataTexture(1, 1, 1e9);
     this.glowPass = this._inst(S.GLOW_VERT, S.GLOW_FRAG, { tLamp: null, uBox: new THREE.Vector4() }, add);
     this.water = this._inst(WATER_VERT, WATER_FRAG, { tChunk: null, tOutlet: null, tHist: null, tLamp: null, tPos: null, tNoise: no, uVP: M(), uCam: v3(), uRes: v2(), uTime: 0, uShutter: 0.02, uHistRate: HIST_RATE, uHistW: HIST_W, uMirror: 0, uMH: 0, uSub: 0, uSubN: 1, uMistGain: 1, uWorkLight: 0.25, uWind: v3(), uAmbient: v3(), uBase: 0 }, over);
     this.lens = this._inst(LENS_VERT, LENS_FRAG, { tLamp: null, tPos: null, tWaveB: this.tWaveB, uVP: M(), uRes: v2(), uSeed: 0, uGain: 1 }, add);
@@ -107,7 +116,7 @@ export class RenderEngine {
     this.copy = this._full(S.COPY_FRAG, { tSrc: null, uK: 1 }, add);
     this.down = this._full(S.DOWN_FRAG, { tSrc: null, uPx: v2() });
     this.up = this._full(S.UP_FRAG, { tSrc: null, uPx: v2(), uK: 1 }, add);
-    this.film = this._full(S.FILM_FRAG, { tSrc: null, tBloom: null, tWide: null, tLogo: this.black, uExp: 1, uBloom: 0, uWide: 0, uGrain: 0, uVig: 0, uFrame: 0, uLogo: 0, uRes: v2(), uLogoBox: new THREE.Vector4() });
+    this.film = this._full(S.FILM_FRAG, { tSrc: null, tBloom: null, tWide: null, tLogo: this.black, tFix: this.black, uExp: 1, uBloom: 0, uWide: 0, uGrain: 0, uVig: 0, uFrame: 0, uLogo: 0, uRes: v2(), uLogoBox: new THREE.Vector4() });
     this.tHist = dataTexture(HIST_W, 1); this.glowRT = rt(768, 768); this.lights = dataTexture(LIGHT_TEXELS, 1); this.histK = new Int32Array(HIST_W).fill(-1);
   }
 
@@ -117,8 +126,8 @@ export class RenderEngine {
     const g = (W, H) => { const d = new THREE.DepthTexture(W, H, THREE.UnsignedIntType), geo = new THREE.WebGLRenderTarget(W, H, { count: 4, type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: d }); geo.textures[0].type = THREE.FloatType; const hdr = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, depthTexture: d }); return { geo, hdr, W, H, air: rt(Math.ceil(W / 4), Math.ceil(H / 4)) }; };
     this.main = g(w, h); this.mir = g(Math.max(64, Math.round(w * ms)), Math.max(64, Math.round(h * ms)));
     this.accum = rt(w, h, THREE.FloatType); this.mips = []; for (let i = 1; i <= 7; i++) this.mips.push(rt(Math.max(2, w >> i), Math.max(2, h >> i)));
-    this.ups = this.mips.map((m) => rt(m.width, m.height)); this.sceneCopy = rt(w, h);
-    this._rts = [this.sceneCopy, this.main.geo, this.main.hdr, this.mir.geo, this.mir.hdr, this.main.air, this.mir.air, this.accum, ...this.mips, ...this.ups];
+    this.ups = this.mips.map((m) => rt(m.width, m.height)); this.sceneCopy = rt(w, h); this.ledFix = rt(w, h);
+    this._rts = [this.ledFix, this.sceneCopy, this.main.geo, this.main.hdr, this.mir.geo, this.mir.hdr, this.main.air, this.mir.air, this.accum, ...this.mips, ...this.ups];
   }
 
   /** scene: see project.js buildRenderScene(). */
@@ -126,12 +135,21 @@ export class RenderEngine {
     this.sc = sc; this.histK.fill(-1);
     this.tHist.dispose(); this.tHist = dataTexture(HIST_W, Math.max(1, sc.rows.length));
     this.tLamp?.dispose(); this.tLamp = dataTexture(3, Math.max(1, sc.lamps.length + (sc.stirs || []).length));
-    this.lights.dispose(); this.maxLights = Math.max(8, sc.lamps.length + sc.jets.length + sc.spots.length + sc.streetLamps.length + sc.flames.length + (sc.glows || []).length); this.lights = dataTexture(LIGHT_TEXELS, this.maxLights);
+    // Measured lights: one block of rows a distinct profile (photometry.profileOf), sampled by LIGHT_FRAG beamOf() type 3.
+    if (this.tProf !== this.noProf) this.tProf?.dispose(); const pa = profileAtlas(sc.spots, MAX_PROFILES); this.profSlots = pa.slots; this.tProf = pa.slots.size ? halfTexture(pa.data, pa.width, pa.height) : this.noProf; this.profH = pa.height;
+    this.smPlan = null; this.smDrawn.clear(); this.smAim.clear(); this.smLast.clear();
+    // Projector pictures: one tile each of the media atlas (media.js mediaLayout), drawn by _projections().
+    this.media = mediaLayout(sc.spots); this.media.list.forEach((m) => { m.drawn = null; });
+    // LED screens light the scene from patches of their face (screens.js ledPatches), a light each.
+    const ledPatchList = (sc.leds || []).map((s) => ledPatches(s)), ledN = ledPatchList.reduce((a, l) => a + l.length, 0);
+    this.lights.dispose(); this.maxLights = Math.max(8, sc.lamps.length + sc.jets.length + sc.spots.length + sc.streetLamps.length + sc.flames.length + (sc.glows || []).length + ledN); this.lights = dataTexture(LIGHT_TEXELS, this.maxLights);
     // Water drawn over the site: every site material reads the flow map and wets what lies under a flow.
     this.flowMap?.a.dispose(); this.flowMap?.b.dispose(); this.flowMap?.k.dispose(); this.flowMap = flowMapTextures(sc.flows, Math.min(8192, this.renderer.capabilities.maxTextureSize));
     this.models.clear(); if (sc.models) this.models.add(sc.models); this.models.traverse((o) => { if (o.isMesh) this._siteMaterial(o); });
     for (const o of [...(this.env || [])]) this.geoScene.remove(o); this.env = [];
     for (const m of sc.envMeshes || []) { this._siteMaterial(m); this.geoScene.add(m); this.env.push(m); }
+    for (const e of this.ledList || []) { e.tex?.dispose(); e.mat.dispose(); e.fix.dispose(); e.face.geometry.dispose(); e.body.geometry.dispose(); }
+    this.ledFixScene = new THREE.Scene(); this.ledList = (sc.leds || []).map((s, i) => this._led(s, ledPatchList[i]));
     // Every pool at its own water level, every river as its sloping ribbon; reflections are about the main pool.
     this.poolScene.clear(); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, big = -1, lo = 1e9; this.mirrorH = 0;
     const surface = (g, outline) => {
@@ -179,6 +197,33 @@ export class RenderEngine {
     m.frustumCulled = false; return m;
   }
 
+  /**
+   * An LED screen (screens.js): its face drawn by LED_VERT/LED_FRAG into the G-buffer (a material of its own, kept
+   * in the entry, not in geoMats), its back box or rails a site material of the frame colour. Both are site meshes:
+   * the cabinet face and the body cast design-light shadows; mesh and bar faces let the light through.
+   */
+  _led(s, patches) {
+    const g = screenGeometry(s), n = ledNumbers(s), sh = shoulderOf(s.maxNits), F = g.face, fg = new THREE.BufferGeometry();
+    fg.setAttribute("position", new THREE.Float32BufferAttribute(F.positions, 3)); fg.setAttribute("normal", new THREE.Float32BufferAttribute(F.normals, 3));
+    fg.setAttribute("uv", new THREE.Float32BufferAttribute(F.uvs, 2)); fg.setAttribute("uvPanel", new THREE.Float32BufferAttribute(F.uvPanels, 2));
+    fg.setAttribute("metres", new THREE.Float32BufferAttribute(F.metres, 2)); fg.setAttribute("panelLength", new THREE.Float32BufferAttribute(F.panelLengths, 1)); fg.setIndex(F.indices);
+    const mat = this._mat(S.LED_VERT, S.LED_FRAG, { uVP: new THREE.Matrix4(), uCam: v3(), uMirror: 0, uMH: 0, uSub: 0, uSubN: 1, uMap: this.black, uHasMap: 0, uRepeat: 0, uSpanPanel: 0,
+      uLevel: n.level, uGammaAdj: n.gammaAdj, uBlack: n.black, uFill: n.fill, uSeam: n.seam, uOn: 1, uSee: n.see ? 1 : 0, uCabVar: s.led === "cabinet" ? 0.03 : 0.015, uAlbedo: FACE_ALBEDO,
+      uColor: v3(), uXu: v3([1, 0, 0]), uXv: v3([0, 1, 0]), uWhite: v3(n.white), uUp: v3(n.up), uFace: v2(...n.face), uCell: v2(...n.cell), uStruct: v2(...n.struct), uCab: v2(...n.cab), uViewM: v2(...n.viewM),
+      uShK: sh.knee, uShW: sh.white, uShTop: sh.top, uShA: sh.a, tPos: this.black, uFixK: 1 }, { depthTest: true, depthWrite: true });
+    // The same face again, after each sub-frame, into ledFix: what its shoulder takes off (the film adds it; the glare keeps the true light).
+    const fix = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: S.LED_VERT, fragmentShader: S.LED_FRAG, uniforms: mat.uniforms, defines: { FIX: 1 }, depthTest: false, depthWrite: false, side: THREE.DoubleSide, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation });
+    mat.userData.cast = n.see ? null : this._mat(S.SHADOW_VERT, S.SHADOW_FRAG, { uSVP: this.smVP, uLP: this.smLP, uUvM: new THREE.Matrix3(), map: this.black, uHasMap: 0, uCut: 0 }, { depthTest: true, depthWrite: true });
+    const face = new THREE.Mesh(fg, mat); face.name = `${s.name} (LED face)`; face.frustumCulled = false; face.userData.afr = true;
+    const fm = new THREE.Mesh(fg, fix); fm.frustumCulled = false; this.ledFixScene.add(fm);
+    const bg = new THREE.BufferGeometry(); bg.setAttribute("position", new THREE.Float32BufferAttribute(g.body.positions, 3)); bg.setIndex(g.body.indices);
+    if (g.body.normals?.length === g.body.positions.length) bg.setAttribute("normal", new THREE.Float32BufferAttribute(g.body.normals, 3)); else bg.computeVertexNormals();
+    const bm = new THREE.MeshStandardMaterial({ color: s.frameColor, roughness: 0.55, metalness: 0.35 }); bm.name = "led screen frame";
+    const body = new THREE.Mesh(bg, bm); body.name = `${s.name} (frame)`; this._siteMaterial(body);
+    for (const m of [face, body]) { this.geoScene.add(m); this.env.push(m); }
+    return { s, n, mat, fix, face, body, patches, key: null, stamp: null, lights: [] };
+  }
+
   _siteMaterial(o) {
     if (o.userData.afr) return; o.userData.afr = true; o.frustumCulled = false; o.castShadow = o.receiveShadow = false;
     // A see-through water film a model carries for the Studio's 3D view (material extras.aquaflowFilm): left out here, this engine draws that water itself (props.waterFlow).
@@ -193,7 +238,11 @@ export class RenderEngine {
       const lavaKind = m.userData?.aquaflowLava || (/lava lake/i.test(m.name) ? "lake" : /lava (flow|fissure|stream)/i.test(m.name) ? "flow" : null), lavaC = v3();
       if (lavaKind === "lake") { const bb = new THREE.Box3().setFromObject(o); lavaC.set((bb.min.x + bb.max.x) / 2, (bb.min.z + bb.max.z) / 2, Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2); }
       const mat = this._mat(S.GEO_VERT, S.GEO_FRAG, { uVP: new THREE.Matrix4(), uCam: v3(), uMirror: 0, uMH: 0, uClip: 0, uWet: 0, uFlowSpeed: wf ? wf.speed : 0, uFlowC: wf?.radial ? v3([wf.radial.x, wf.radial.z, 1]) : v3(), uLava: lavaKind === "lake" ? 1 : lavaKind === "flow" ? 2 : 0, uPool: wf?.pools?.includes(m.name) ? 1 : 0, uLavaC: lavaC, uTime: 0, uUvM: uvM, uColor: b, uEmis: fill ? v3() : e, uRough: m.roughness ?? 0.8, uKind: kind, uHasMap: m.map ? 1 : 0, uHasEm: !fill && m.emissiveMap ? 1 : 0, uHasN: m.normalMap ? 1 : 0, uNScale: m.normalScale?.x ?? 1, uCut: m.alphaTest || (m.transparent && m.map ? 0.4 : 0.02), map: m.map || this.black, emap: m.emissiveMap || this.black, nmap: m.normalMap || this.black, tNoise: this.noise, tFlowA: this.flowMap?.a || this.black, tFlowB: this.flowMap?.b || this.black, tFlowK: this.flowMap?.k || this.black, uFlowBox: this.flowMap?.box || NO_FLOW }, { depthTest: true, depthWrite: true, defines: o.geometry.attributes.color ? { VCOL: 1 } : {}, vertexColors: !!o.geometry.attributes.color });
-      (this.geoMats || (this.geoMats = new Set())).add(mat); if (wf) mat.userData.wet = wf; return mat;
+      (this.geoMats || (this.geoMats = new Set())).add(mat); if (wf) mat.userData.wet = wf;
+      // What casts a design light's shadow: solid surfaces, not water surfaces (kind 9) or glass. Cut-outs (leaves) keep their holes.
+      const glass = /glass|glazing/i.test(m.name || "") || (m.transmission ?? 0) > 0.2 || (m.transparent && (m.opacity ?? 1) < 0.7 && !m.map);
+      mat.userData.cast = kind === 9 || glass ? null : this._mat(S.SHADOW_VERT, S.SHADOW_FRAG, { uSVP: this.smVP, uLP: this.smLP, uUvM: uvM, map: m.map || this.black, uHasMap: m.map ? 1 : 0, uCut: mat.uniforms.uCut.value }, { depthTest: true, depthWrite: true });
+      return mat;
     };
     if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
     if (!o.geometry.attributes.uv) o.geometry.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(o.geometry.attributes.position.count * 2), 2));
@@ -234,13 +283,22 @@ export class RenderEngine {
       const k = (s.steady ? 1 : source.level(s.id, t)) * L.lampGain; if (k < 0.003) continue; lin((!s.steady && source.color(s.id, t)) || s.color); let dir = s.dir, right = s.right;
       if (s.moving) { const a = (source.pan(s.id, t) * Math.PI) / 180, b = (source.tilt(s.id, t) * Math.PI) / 180; dir = [Math.sin(b) * Math.cos(a + s.rot), Math.cos(b), Math.sin(b) * Math.sin(a + s.rot)]; right = [-Math.sin(a + s.rot), 0, Math.cos(a + s.rot)]; }
       const e = k * s.power;
-      if (s.design) put(s.x, s.y, s.z, s.range, hex.r * e, hex.g * e, hex.b * e, 2, dir, Math.cos(s.half * 0.82), Math.cos(s.half), 0, 1, 0.15, [right[0], right[1], right[2], s.tanA, s.tanB, s.soft, 0, 0]);
+      if (s.design) {
+        // type 3: a measured light, its profile in slot `slot` of the profile atlas; tile: its shadow-map tile + 1 (0 = none)
+        // type 4: a projector, its picture in slot `slot` of the media atlas
+        const pic = s.projector ? this.media?.slots.get(mediaKey(s.mediaId)) ?? 0 : -1;
+        const slot = pic >= 0 ? pic : s.profile ? this.profSlots?.get(s.profile.key) ?? -1 : -1, tile = this.smPlan?.byId.get(s.id);
+        if (tile && !this.smAim.has(s.id)) this.smAim.set(s.id, [dir, right]);
+        put(s.x, s.y, s.z, s.range, hex.r * e, hex.g * e, hex.b * e, pic >= 0 ? 4 : slot >= 0 ? 3 : 2, dir, Math.cos(s.half * 0.82), Math.cos(s.half), 0, 1, 0.15, [right[0], right[1], right[2], s.tanA, s.tanB, s.soft, Math.max(0, slot), tile ? tile.index + 1 : 0]);
+      }
       else put(s.x, s.y, s.z, s.range, hex.r * e, hex.g * e, hex.b * e, 1, dir, Math.cos(s.half * 0.82), Math.cos(s.half), 0, 1, 0.15);
     }
     // Glows: light from something that burns or glows by itself (lava, embers), flickering.
     for (const g of this.sc.glows || []) { const f = 1 + (g.flicker ?? 0.2) * (0.55 * Math.sin(t * 6.1 + g.x * 3) * Math.sin(t * 2.3 + g.z) + 0.45 * Math.sin(t * 13.7 + g.x + g.z * 2)); put(g.x, g.y, g.z, g.range || 8, g.rgb[0] * f, g.rgb[1] * f, g.rgb[2] * f, 0, [0, 1, 0], 0, 0, 0, g.shadow === false ? 0 : 1, g.size ?? 0.5); }
     for (const s of streetLamps) put(s.x, s.y, s.z, s.range || 14, ...s.rgb, s.dir ? 1 : 0, s.dir || [0, -1, 0], 0.75, 0.2, 0, 1, 0.2);
     for (const f of flames) { const k = source.level(f.id, t); if (k < 0.01) continue; const fl = 0.8 + 0.2 * Math.sin(t * 23 + f.x * 7) * Math.sin(t * 37.1 + f.z); const e = 5 * f.H * k * fl; put(f.x, f.y + 0.5 * f.H * k, f.z, 5 + 5 * f.H, e, e * 0.38, e * 0.08, 0, [0, 1, 0], 0, 0, f.H * k * 0.6, 1, 0.4); }
+    // LED screens (type 5): a Lambertian patch, right axis and half sizes in the beam texels, its content's colour now (_ledContent)
+    for (const e of this.ledList || []) for (const p of e.lights) put(p.x, p.y, p.z, p.range, p.rgb[0], p.rgb[1], p.rgb[2], 5, p.dir, 0, 0, 0, 1, p.size, [p.right[0], p.right[1], p.right[2], p.halfW, p.halfH, 0, 0, 0]);
     (this.sc.stirs || []).forEach((s, k) => d.set([s.x, 0, s.z, 1, 0, 0, 0, 1, s.r, s.k * Math.max(0, Math.min(1, s.level01(t))), 0, 0], (lamps.length + k) * 12));
     this.tLamp.needsUpdate = true; this.lights.needsUpdate = true; this.nLights = n;
   }
@@ -278,6 +336,7 @@ export class RenderEngine {
     const L = this.look, r = this.renderer, inv = vp.clone().invert(), res = v2(set.W, set.H), g = set.geo.textures;
     const fm = this.flowMap;
     for (const m of this.geoMats || []) { const u = m.uniforms; u.uVP.value = vp; u.uCam.value = cam; u.uMirror.value = mirror; u.uMH.value = this.mirrorH; u.uClip.value = this.clipY; u.uTime.value = t; u.tFlowA.value = fm?.a || this.black; u.tFlowB.value = fm?.b || this.black; u.tFlowK.value = fm?.k || this.black; u.uFlowBox.value = fm?.box || NO_FLOW; if (m.userData.wet) u.uWet.value = m.userData.wet.amount * Math.max(0, Math.min(1, m.userData.wet.level(t))); }
+    for (const e of this.ledList || []) { const u = e.mat.uniforms; u.uVP.value = vp; u.uCam.value = cam; u.uMirror.value = mirror; u.uMH.value = this.mirrorH; u.uSub.value = mirror ? i / 2 : i; u.uSubN.value = mirror ? Math.ceil(q.sub / 2) : q.sub; }
     r.setRenderTarget(set.geo); const gl = r.getContext(); r.state.buffers.depth.setMask(true); r.state.buffers.color.setMask(true);
     r.setClearColor(0, 0); r.clear(true, true, false); gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 1e4]); r.render(this.geoScene, this.cam);
     const set4 = (u) => { u.tPos.value = g[0]; u.tNor && (u.tNor.value = g[1]); u.tAlb && (u.tAlb.value = g[2]); u.tEmi && (u.tEmi.value = g[3]); u.uVP.value = vp; u.uCam.value = cam; u.uRes.value = res; u.uSeed && (u.uSeed.value = seed); };
@@ -301,6 +360,131 @@ export class RenderEngine {
     // In slices: one long submission on a slow card makes Windows reset the graphics driver.
     const gl2 = r.getContext(); for (let at = 0; at < this.nWater; at += SLICE) { w.uBase.value = at; this.water.g.instanceCount = Math.min(SLICE, this.nWater - at); this._draw(this.water, set.hdr); gl2.flush(); }
   }
+  /**
+   * Projector pictures into the media atlas at show time t: each from scene.mediaFor(mediaId, t) (media.js), or the
+   * test grid. A still picture is drawn once; a video again whenever t changes (its frame at t).
+   */
+  async _projections(t) {
+    const M = this.media, l = this.lightPass.u;
+    if (!M?.list.length) { l.tMedia.value = this.black; l.uMediaN.value = 1; return; }
+    if (!this.mediaCanvas) {
+      this.mediaCanvas = document.createElement("canvas"); this.mediaCanvas.width = this.mediaCanvas.height = MEDIA_ATLAS; this.mediaCtx = this.mediaCanvas.getContext("2d");
+      const tx = this.mediaTex = new THREE.CanvasTexture(this.mediaCanvas); tx.colorSpace = THREE.SRGBColorSpace; tx.minFilter = THREE.LinearMipmapLinearFilter; tx.magFilter = THREE.LinearFilter; tx.generateMipmaps = true; tx.anisotropy = 4;
+    }
+    let dirty = false;
+    for (const [k, m] of M.list.entries()) {
+      let src = null;
+      if (m.id && this.sc.mediaFor) { try { src = await this.sc.mediaFor(m.id, t); } catch { src = null; } }
+      const stamp = src ? (isVideo(src) ? `v${t}` : src) : "grid";
+      if (m.drawn === stamp && m.layout === M.perRow) continue;
+      const r = slotRect(k, M.perRow), g = this.mediaCtx;
+      try { if (src) { g.clearRect(r.x, r.y, r.w, r.h); g.drawImage(src, r.x, r.y, r.w, r.h); } else drawTestGrid(g, r.x, r.y, r.w, r.h); m.drawn = stamp; m.layout = M.perRow; dirty = true; } catch { /* not ready: the grid next time */ }
+    }
+    if (dirty) this.mediaTex.needsUpdate = true;
+    l.tMedia.value = this.mediaTex; l.uMediaN.value = M.perRow;
+  }
+
+  /**
+   * What every LED screen shows at show time t (mediaSurfaces.contentAt: content and cues): a test pattern, a colour,
+   * or a picture or video from scene.mediaFor (a video at its time in the media, mediaTimeAt), drawn into the screen's
+   * own canvas texture; where it sits on the face (contentTransform); and the colour of its light patches, the mean of
+   * the content over each patch from a small copy of the picture.
+   */
+  async _ledContent(t) {
+    for (const e of this.ledList || []) {
+      const s = e.s, u = e.mat.uniforms, { content: c } = contentAt(s, t), key = contentKey(c); let visible = true;
+      if (key !== e.key) { e.key = key; e.stamp = null; e.xKey = null; e.size = null; e.sample = null; }
+      if (c.source === "pattern") {
+        if (!e.stamp) { const z = patternSize(e.n.res); this._ledCanvas(e, z.w, z.h, (g) => drawPattern(g, c.pattern, s, e.n.res, z.w, z.h)); e.stamp = key; }
+      } else if (c.source === "color") {
+        e.colorLin = linearHex(c.color); u.uColor.value.fromArray(e.colorLin); u.uHasMap.value = 0; e.stamp = key;
+      } else {
+        const info = this.sc.mediaFor?.info?.(c.mediaId) || null, ask = async (r) => { try { return this.sc.mediaFor ? await this.sc.mediaFor(c.mediaId, r.time) : null; } catch { return null; } };
+        let r = mediaTimeAt(c, t, info?.duration ?? null), src = await ask(r);
+        // a video's length when the library does not give it; the last frame rather than the loop's first at its end
+        if (src && isVideo(src) && Number.isFinite(src.duration) && src.duration > 0) { const r2 = mediaTimeAt(c, t, info?.duration ?? src.duration); r2.time = Math.min(r2.time, src.duration - 0.02); if (Math.abs(r2.time - src.currentTime) > 1e-3) src = await ask(r2); r = r2; }
+        visible = r.visible;
+        const stamp = src ? (isVideo(src) ? `v${r.time}` : `i${c.mediaId}`) : "none";
+        if (stamp !== e.stamp) {
+          const w0 = src ? src.videoWidth || src.naturalWidth || src.width || 16 : 16, h0 = src ? src.videoHeight || src.naturalHeight || src.height || 16 : 16, k = Math.min(1, 2048 / Math.max(w0, h0));
+          const w = Math.max(1, Math.round(w0 * k)), h = Math.max(1, Math.round(h0 * k));
+          this._ledCanvas(e, w, h, (g) => { g.fillStyle = "#000"; g.fillRect(0, 0, w, h); if (src) g.drawImage(src, 0, 0, w, h); });
+          e.stamp = stamp;
+        }
+      }
+      // where the picture sits on the face
+      const panelM = panelWidthOf(s), xKey = JSON.stringify([c.fit, c.span, c.offsetU, c.offsetV, c.scale, c.rotationDeg, e.size, panelM]);
+      if (c.source !== "color" && xKey !== e.xKey) {
+        e.xKey = xKey; const tr = e.tr = contentTransform(s, c, e.size, { panelM });
+        u.uXu.value.set(tr.m[0], tr.m[1], tr.m[2]); u.uXv.value.set(tr.m[3], tr.m[4], tr.m[5]); u.uRepeat.value = tr.repeat ? 1 : 0; u.uSpanPanel.value = c.span === "panel" ? 1 : 0;
+        if (e.tex) { const wr = tr.repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; if (e.tex.wrapS !== wr) { e.tex.wrapS = e.tex.wrapT = wr; e.tex.needsUpdate = true; } }
+      }
+      u.uOn.value = s.on && visible ? 1 : 0;
+      // the light it throws: the content's mean colour over each patch (span "panel": the patch's place on its panel)
+      const np = c.span === "panel" && s.shape === "folding" ? s.panels.length : 1;
+      const colorOf = c.source === "color" ? () => e.colorLin : e.sample && e.tr ? (p) => patchColor(e.sample, e.tr, np > 1 ? { u: (p.uv.u * np) % 1, v: p.uv.v } : p.uv, p.du * np, p.dv) : () => [0, 0, 0];
+      e.lights = patchLights(e.patches, e.n, u.uOn.value ? e.n.level : 0, colorOf);
+    }
+  }
+  /** Draws a screen's picture into its canvas (w × h) and uploads it; keeps a small colour copy for its light. */
+  _ledCanvas(e, w, h, draw) {
+    const u = e.mat.uniforms;
+    if (!e.canvas) { e.canvas = document.createElement("canvas"); e.small = document.createElement("canvas"); e.small.width = SAMPLE_W; e.small.height = SAMPLE_H; }
+    if (e.canvas.width !== w || e.canvas.height !== h || !e.tex) {
+      e.canvas.width = w; e.canvas.height = h; e.tex?.dispose();
+      const tx = e.tex = new THREE.CanvasTexture(e.canvas); tx.colorSpace = THREE.SRGBColorSpace; tx.minFilter = THREE.LinearMipmapLinearFilter; tx.magFilter = THREE.LinearFilter; tx.generateMipmaps = true; tx.anisotropy = 8;
+      e.xKey = null;
+    }
+    const g = e.canvas.getContext("2d"); draw(g); e.tex.needsUpdate = true; e.size = { width: w, height: h };
+    const sg = e.small.getContext("2d", { willReadFrequently: true }); sg.imageSmoothingEnabled = true; sg.imageSmoothingQuality = "high"; sg.drawImage(e.canvas, 0, 0, SAMPLE_W, SAMPLE_H);
+    e.sample = linearPixels(sg.getImageData(0, 0, SAMPLE_W, SAMPLE_H).data);
+    u.uMap.value = e.tex; u.uHasMap.value = 1;
+  }
+
+  /** Which design lights get a shadow tile at this quality (the plan changes only with the scene or the tile size). */
+  _plan(q) {
+    const tile = q.smTile || 0, key = `${tile}`; this.smAim.clear();
+    if (this.smPlan && this.smPlan.key === key) return;
+    this.smPlan = Object.assign(planShadowTiles(this.sc.spots, { tile, atlas: SHADOW_ATLAS }), { key }); this.smDrawn.clear();
+  }
+
+  /**
+   * Draws the shadow-map tiles whose light moved (or all after a scene or quality change): the casters' distance to the
+   * light, through a camera at the light along its aim. A still or a film of fixed lights draws them once.
+   */
+  _shadowMaps(q) {
+    const plan = this.smPlan, l = this.lightPass.u, r = this.renderer;
+    l.tProf.value = this.tProf; l.uProfH.value = this.profH || 1; l.tSmInfo.value = this.smInfo; l.uSmPcf.value = q.smPcf ? 1 : 0;
+    if (!plan?.list.length) { l.tSmap.value = this.noSmap; l.uSmN.value = 1; l.uSmTile.value = 1; this.shadowStats = null; return; }
+    if (!this.smRT) { this.smRT = new THREE.WebGLRenderTarget(SHADOW_ATLAS, SHADOW_ATLAS, { type: THREE.FloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true, generateMipmaps: false }); this.smDrawn.clear(); }
+    l.tSmap.value = this.smRT.texture; l.uSmN.value = plan.perRow; l.uSmTile.value = plan.tile;
+    if (this.smInfo.image.height < plan.list.length) { this.smInfo.dispose(); this.smInfo = dataTexture(SHADOW_INFO_TEXELS, plan.list.length); l.tSmInfo.value = this.smInfo; }
+    const info = this.smInfo.image.data, todo = [];
+    for (const e of plan.list) {
+      const [dir, right] = this.smAim.get(e.id) || this.smLast.get(e.id) || [e.dir, e.right], key = tileKey(e, dir, right, plan.tile), m = shadowMatrix(e, dir, right);
+      info.set(m.elements, e.index * SHADOW_INFO_TEXELS * 4); info.set([e.x, e.y, e.z, texelTangent(e, plan.tile)], (e.index * SHADOW_INFO_TEXELS + 4) * 4);
+      this.smLast.set(e.id, [dir, right]); if (this.smDrawn.get(e.id) !== key) todo.push([e, m, key]);
+    }
+    this.smInfo.needsUpdate = true; this.shadowStats = { tiles: plan.list.length, drawn: todo.length, tile: plan.tile };
+    if (!todo.length) return;
+    // Casters only: every site mesh gets its shadow material (or none), then its own back.
+    const kept = [];
+    this.geoScene.traverse((o) => { if (!o.isMesh || !o.visible) return; kept.push([o, o.material]); o.material = Array.isArray(o.material) ? o.material.map((x) => x?.userData?.cast || this.smSkip) : o.material?.userData?.cast || this.smSkip; });
+    const rt = this.smRT, gl = r.getContext();
+    try {
+      for (const [e, m, key] of todo) {
+        const x = (e.index % plan.perRow) * plan.tile, y = Math.floor(e.index / plan.perRow) * plan.tile;
+        rt.viewport.set(x, y, plan.tile, plan.tile); rt.scissor.set(x, y, plan.tile, plan.tile); rt.scissorTest = true;
+        r.setRenderTarget(rt); r.state.buffers.depth.setMask(true); r.state.buffers.color.setMask(true);
+        gl.clearBufferfv(gl.COLOR, 0, [1e9, 0, 0, 1]); r.clear(false, true, false);
+        this.smVP.copy(m); this.smLP.set(e.x, e.y, e.z); r.render(this.geoScene, this.cam);
+        this.smDrawn.set(e.id, key);
+      }
+    } finally {
+      for (const [o, mat] of kept) o.material = mat;
+      rt.scissorTest = false; rt.viewport.set(0, 0, SHADOW_ATLAS, SHADOW_ATLAS); rt.scissor.set(0, 0, SHADOW_ATLAS, SHADOW_ATLAS); r.setRenderTarget(null);
+    }
+  }
   _sky(u) { const L = this.look; u.uSkyTop.value.fromArray(L.skyTop); u.uSkyLow.value.fromArray(L.skyLow); u.uStars.value = L.stars; u.uTime.value = this._t; }
 
   /**
@@ -310,19 +494,20 @@ export class RenderEngine {
   async renderFrame(t, camera, { width, height, quality = "good", frame = 0, pause = null } = {}) {
     const q = typeof quality === "string" ? QUALITY[quality] : quality, r = this.renderer, L = this.look; this._t = t; r.info.reset();
     r.setPixelRatio(1); r.setSize(width, height, false); this._resize(width, height, q.mirror);
-    this._history(t); this._lamps(t); this._emitters(t, q);
+    this._history(t); this._plan(q); await this._ledContent(t); this._lamps(t); this._emitters(t, q); this._shadowMaps(q); await this._projections(t);
     this.waveA.update(t); this.waveB.update(t); this.tWaveA.needsUpdate = this.tWaveB.needsUpdate = true;
     const gp = this.glowPass.u; gp.tLamp.value = this.tLamp; gp.uBox.value = this.box; this.glowPass.g.instanceCount = this.sc.lamps.length + (this.sc.stirs || []).length; this._draw(this.glowPass, this.glowRT, {});
     const pc = new THREE.PerspectiveCamera(camera.fov || 50, width / height, 0.15, 2000), pos = v3([camera.position.x, camera.position.y, camera.position.z]);
     pc.position.copy(pos); pc.lookAt(camera.target.x, camera.target.y, camera.target.z); if (camera.roll) pc.rotateZ((camera.roll * Math.PI) / 180); pc.updateMatrixWorld(true);
     const view = pc.matrixWorldInverse.clone(), e = pc.matrixWorld.elements; this._axes = { r: v3([e[0], e[1], e[2]]), u: v3([e[4], e[5], e[6]]) };
-    this._draw(this.copy.empty || (this.copy.empty = new THREE.Scene()), this.accum, {});
+    this._draw(this.copy.empty || (this.copy.empty = new THREE.Scene()), this.accum, {}); const leds = (this.ledList || []).length > 0;
     for (let i = 0; i < q.sub; i++) {
       const jx = halton(i + 1, 2) - 0.5, jy = halton(i + 1, 3) - 0.5, P = pc.projectionMatrix.clone(); P.elements[8] += (jx * 2) / width; P.elements[9] += (jy * 2) / height;
       const mirror = i % 2 === 0, vp = P.clone().multiply(view), M = pc.projectionMatrix.clone(); M.elements[0] /= 1.15; M.elements[5] /= 1.15; const vpm = M.multiply(view); this._vpm = vpm;
       const seed = (i * 0.7548 + frame * 0.569) % 61 + i;
       // The mirrored scene is seen through the waves: a new one every second sub-frame is plenty.
       if (mirror) this._view(this.mir, vpm, pos, 1, q, t, seed, i); this._view(this.main, vp, pos, 0, q, t, seed, i);
+      if (leds) { for (const e of this.ledList) { const u = e.mat.uniforms; u.tPos.value = this.main.geo.textures[0]; u.uFixK.value = 1 / q.sub; } this._draw(this.ledFixScene, this.ledFix, i === 0 ? {} : null); }
       this.copy.u.tSrc.value = this.main.hdr.texture; this.copy.u.uK.value = 1 / q.sub; this._draw(this.copy, this.accum);
       if (pause) await pause(i);
     }
@@ -330,13 +515,13 @@ export class RenderEngine {
     for (const m of this.mips) { this.down.u.tSrc.value = src; this.down.u.uPx.value.set(1 / sw, 1 / sh); this._draw(this.down, m, {}); src = m.texture; sw = m.width; sh = m.height; }
     const pyr = (from, to, ks) => { for (let i = from; i >= to; i--) { const tgt = this.ups[i]; this.copy.u.tSrc.value = this.mips[i].texture; this.copy.u.uK.value = ks(i); this._draw(this.copy, tgt, {}); if (i < from) { this.up.u.tSrc.value = this.ups[i + 1].texture; this.up.u.uPx.value.set(1 / this.ups[i + 1].width, 1 / this.ups[i + 1].height); this.up.u.uK.value = 1; this._draw(this.up, tgt); } } };
     pyr(6, 0, (i) => [1, 0.9, 0.7, 0.45, 0.25, 0.14, 0.08][i]);
-    const f = this.film.u; f.tSrc.value = this.accum.texture; f.tBloom.value = this.ups[0].texture; f.tWide.value = this.mips[5].texture; f.uExp.value = L.exposure; f.uBloom.value = L.bloom; f.uWide.value = L.wide; f.uGrain.value = L.grain; f.uVig.value = L.vignette; f.uFrame.value = frame % 97; f.uRes.value.set(width, height);
+    const f = this.film.u; f.tSrc.value = this.accum.texture; f.tBloom.value = this.ups[0].texture; f.tWide.value = this.mips[5].texture; f.uExp.value = L.exposure; f.uBloom.value = L.bloom; f.uWide.value = L.wide; f.uGrain.value = L.grain; f.uVig.value = L.vignette; f.uFrame.value = frame % 97; f.uRes.value.set(width, height); f.tFix.value = leds ? this.ledFix.texture : this.black;
     if (this.logo) { f.tLogo.value = this.logo.texture; f.uLogo.value = 1; const lh = this.logo.height ?? 0.09, lw = (lh * this.logo.aspect * height) / width; f.uLogoBox.value.set(1 - lw - 0.02, 0.03, lw, lh); } else f.uLogo.value = 0;
     r.setRenderTarget(null); r.render(this.film, this.cam);
     return this.stats;
   }
   setLogo(image) { if (!image) { this.logo = null; return; } const t = new THREE.Texture(image); t.needsUpdate = true; t.premultiplyAlpha = false; this.logo = { texture: t, aspect: image.width / image.height }; }
-  dispose() { for (const t of this._rts || []) t.dispose(); this.renderer.dispose(); }
+  dispose() { for (const t of this._rts || []) t.dispose(); this.smRT?.dispose(); this.mediaTex?.dispose(); for (const e of this.ledList || []) e.tex?.dispose(); this.renderer.dispose(); }
 }
 
 const LENS_VERT = /* glsl */ `precision highp float; precision highp sampler2D; uniform sampler2D tLamp, tWaveB; uniform mat4 uVP; uniform vec2 uRes; uniform float uSeed; out vec2 vQ; flat out vec3 vC; out float vW;
@@ -349,6 +534,10 @@ void main(){ vec4 a=texelFetch(tLamp,ivec2(0,gl_InstanceID),0), c=texelFetch(tLa
 const LENS_FRAG = /* glsl */ `precision highp float; precision highp sampler2D; uniform sampler2D tPos; in vec2 vQ; flat in vec3 vC; in float vW; out vec4 outC;
 void main(){ float r=dot(vQ,vQ); if(r>1.0||texelFetch(tPos,ivec2(gl_FragCoord.xy),0).w<vW-0.35) discard; outC=vec4(vC*exp(-r*4.5),0.0); }`;
 
+/** Half-float red texture, linearly filtered (core WebGL2): the profile atlas. */
+function halfTexture(data, w, h) {
+  const t = new THREE.DataTexture(data, w, h, THREE.RedFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.generateMipmaps = false; t.needsUpdate = true; return t;
+}
 function tri() { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); return g; }
 function rt(w, h, type = THREE.HalfFloatType) { return new THREE.WebGLRenderTarget(w, h, { type, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); }
 /**

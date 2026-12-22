@@ -43,9 +43,9 @@ group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over 
   *Falling water: Hide*) loses its water within about 0.35 s past the top of the arc: no water falls
   back through the moving jets, and none lands.
 - **Light** (`siteShaders.js`): every lamp and every lit jet lights the site, with screen-space shadows
-  and glow in the damp air. Lamps under water light the pool from below.
-- **Design lights** (the Studio's lighting tool; a light fixture with `engineering.lumens` or
-  `engineering.lightKind`) are drawn in real units, with the maths of `frontend/src/engineering/lightDesign.js`:
+  (design lights: shadow maps, below) and glow in the damp air. Lamps under water light the pool from below.
+- **Design lights** (the Studio's lighting tool; a light fixture with `engineering.lumens`,
+  `engineering.lightKind` or a valid `engineering.photometry`) are drawn in real units, with the maths of `frontend/src/engineering/lightDesign.js`:
   peak intensity `cd = 0.8 · lumens / beam solid angle`, times `dimmer` (0–1, default 1), times the linear
   colour (`color`, "#rrggbb"; `colorTempK` is information only). Fields read: `lightKind`, `lumens`, `wattage`,
   `beamAngleDeg` (across the fixture, along a bar), `beamHeightDeg` (optional: an elliptical beam in the aim's
@@ -60,6 +60,91 @@ group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over 
   are drawn exactly as before. A project with site models and at least one design light gets plain paving
   (`designGround`, about 16 % reflectance, pools cut out) just under level 0, so pole lights and floods have a
   floor to land on, as in the Studio; projects without design lights are unchanged.
+- **Measured lights (IES / LDT)**: a design light whose fixture carries `engineering.photometry` (an IES LM-63 or
+  EULUMDAT file as the Studio stores it, `frontend/src/engineering/photometry.js`) shines with that file's
+  distribution instead of the elliptical beam. Its parts carry the resampled profile (`profileOf`) and
+  `cd = file peak × lumens / file flux` (`lumens` defaults to the file's flux, `engineering.lumens` scales it;
+  `dimmer` as above). The engine packs one block of 33 × 64 half floats per distinct profile (up to 64) into a
+  profile atlas (`engine/lightMaps.js profileAtlas`); such a light is type 3 in the light table, and `beamOf()`
+  reads its slot with linear filtering exactly as `profileFactor` does, for the surface light and the glow in
+  the air, including light behind the fixture. A file that does not parse lights as a plain beam.
+- **Projectors** (projection mapping; `lightKind: "projector"`, type `light_video_projector_*`, a light for Render
+  even though the fixture library does not file it as lighting): one spot whose beam is the picture's rectangle,
+  `tanA = 1 / (2 · throwRatio)` across `right`, `tanB = tanA / aspect` along `up = cross(right, dir)`, all of its
+  lumens (ANSI) inside it: `cd = lumens / rectSolidAngle` (`lightDesign.emittersOf`). In the light table it is
+  type 4; `picOf()` colours its light by the picture's texel at `uv = q · 0.5 + 0.5`,
+  `q = (a / (c · tanA), b / (c · tanB))`, upright, as the Studio's surface light does: a white pixel gets the full
+  light. Its beam in the haze takes the picture's colours too, and it has a shadow tile of exactly its rectangle.
+  The picture is `engineering.projection.mediaId`; without one the Studio's test chart (dark ground, 32 px grid,
+  circle, centre cross) is projected. Pictures go into one 2048² media atlas (`src/media.js`; 1 picture: the whole
+  atlas, up to 4: 1024² each, up to 16: 512² each, stretched to the rectangle). `scene.mediaFor(mediaId, t)` finds
+  them (see *Media* below). A video shows its frame at the frame's show time (looping); a picture is drawn once.
+  A missing picture projects the test chart and adds a warning.
+- **Media** (`src/media.js`): the Studio's media library lists a project's photos and videos in
+  `engineering.media_library` (`{ id: "media:<uuid>", name, kind: "image" | "video", mime, width, height,
+  duration }`); a package carries their bytes as asset-manifest entries (role `media`, source `library`,
+  `locator { mediaId }`) at `assets/<id sanitised>--<name sanitised>` (often without a file extension: the kind or
+  mime says what it is). `mediaCatalog(raw)` reads that and `createMediaResolver({ catalog })` loads a media id
+  from it: a picture decoded once, a video seeked to the time asked. An older project that names a file in the
+  package (`flag.png`) still works: the file name is the fallback. Projectors and LED screens share the resolver.
+- **LED screens** (`engineering.media_surfaces`, the Studio's `engineering/mediaSurfaces.js`; `src/screens.js`):
+  flat, curved, corner wrap, folding, column and free-outline screens on the buildings, of LED cabinets,
+  see-through mesh or LED line bars. Each is drawn from `screenGeometry`: the face, and the back box with its
+  frame (cabinets) or rails (mesh, bars) and the brackets to the wall (`mountOffsetM`), a site material of
+  `frameColor` that takes light and casts design-light shadows. The face (`LED_VERT` / `LED_FRAG`) writes the
+  G-buffer: a dark glossy surface (2 % albedo) whose emission is the content at the screen's luminance,
+  `brightnessNits × 0.01` render units, the units of the design lights (a 450 cd/m² screen is as bright as a
+  white wall under 1400 lx). The content is a test pattern (the Studio's grid, colour bars, grey ramp, checker,
+  black), a colour or a picture or video of the media library, placed by `contentTransform` (fit, span over the
+  whole face or each panel, offset, scale, rotation, tile), switched by its cues at show time (`contentAt`), a
+  video at its time in the media (`mediaTimeAt`: start, speed, in and out, loop, black before the start). Then,
+  as the Studio draws it: display gamma, white point (`whiteRgb`), black level `1 / contrast`, brightness falling
+  with the viewing angle across and up the face (`viewFalloff`). Up close the round LEDs (`pixelPitchMm`,
+  `ledFill`, as bright as the face's luminance over their share) and the cabinet seams show, each LED showing
+  the content at its centre, and cabinets differ by ±1.5 %; where an LED cell is under a pixel the face averages
+  to the plain content (no moiré). Mesh strips and line bars (`barDir`, `barWidthMm`, `barGapMm`) have real gaps
+  you see the wall through; where they are finer than a pixel, a pixel keeps the face in the share of its
+  sub-frames the LEDs cover (stratified), so the average is the see-through face. `brightnessNits` is the
+  luminance averaged over the whole face, so the strips shine brighter by 1 / coverage.
+
+  So a screen at its kind's default luminance (900–1200 cd/m²) shows its colours through the film, only its face
+  gets a shoulder (`screens.js faceShoulder`, the same in `LED_FRAG`): on the brightest channel, unchanged up to
+  1 render unit (100 cd/m²), then a logarithmic roll (slope 1 at the knee) to 2 (the film's near-white) at the
+  kind's `maxNits`; the colour is scaled, not mixed, so hue and saturation stay, and only above 0.9 of `maxNits`
+  does it go toward white (full white still clips white). The G-buffer keeps the true luminance: the glare (bloom,
+  wide glow) and the haze come from it, and the screen lights the scene with it. The face is drawn a second time
+  after each sub-frame into a target of what the shoulder takes off (`engine.ledFix`), which the film adds before
+  its curve; dots and strips the camera resolves count in the shoulder, gaps averaged by the sub-frames after it.
+
+  Their light: each screen is cut into at most 16 patches (`screenLightSamples`, about 2 m) that light the scene
+  as Lambertian area lights (light type 5: `cos` about the patch's normal, nothing behind it), of the content's
+  mean colour over the patch (from a 32 × 18 copy of the picture, through gamma, white point and black level) ×
+  `brightnessNits × area × 0.01`. A patch of area A lights with `E = I·cos·cosθ / (d² + A/π)` (its size² = A/π,
+  as the Studio): exact on the axis of a disk of that area, never above π·L, so a screen standing on the ground
+  puts no hot spot at its foot; far away it is `screenIlluminanceAt` (lux) × 0.01. Its halo in the haze uses the
+  same offset. They reach to where a white
+  patch gives 0.3 lx (at most 80 m), have screen-space shadows marched toward a point spread over the patch
+  (soft over the sub-frames), and a soft halo in the haze. A video's patches change colour with its frames.
+- **Shadows of design lights**: every design light gets a shadow map, one tile per fixture (a bar's parts share
+  one from its centre), brightest first, in one 2048² float atlas (`engine/lightMaps.js planShadowTiles`,
+  `engine.js _shadowMaps`). A tile holds the distance from the light to the nearest solid surface (site models,
+  environment meshes, the design ground; not water surfaces, jets, mist, particles or glass, i.e. materials
+  named glass/glazing, transmissive, or transparent below 70 % opacity without a texture; cut-out textures keep
+  their holes), seen through a camera at the light along its aim: x = right, y = cross(right, dir), the whole
+  beam out to its soft edge or, for a measured light, every direction with more than 2 % of its peak, at most
+  75° from the axis; near 0.25 m, so the fixture's own housing casts nothing. Surfaces test it with a bias and a
+  normal offset that grow with the texel size at that distance, and the glow in the air tests it at each of its
+  20 steps, so a building in a beam cuts it into light shafts. The glow of a design light marches only the part of
+  the view ray inside its beam's pyramid (types 2 and 4) and spaces its steps evenly in the angle seen from the
+  light (equiangular sampling), so even a 250 m reach gives a smooth beam. A point outside the tile's camera is lit. The
+  maps are drawn when the scene, the quality's tile size or a light's position or aim changes (a moving head in
+  a film), not every frame. Lamps, old spots and design lights without a tile keep the screen-space march.
+
+  | Quality | Shadow maps |
+  |---|---|
+  | Live | none (the preview; design lights unshadowed, as before) |
+  | Draft | 256² tiles (up to 64 lights), one tap |
+  | Good, Final | 512² tiles for up to 16 lights, 256² for up to 64; 2×2 filtered taps on surfaces |
 - **Height of a light**: `z + mountHeightM` (default 0.15), except `placedOn: "object"`, where the Studio writes
   the same height to both: it is used once.
 - **Pool**: wind waves by FFT, a mirrored scene, and slope statistics for waves finer than a pixel.
@@ -95,7 +180,7 @@ group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over 
   `props.waterFeatures` is read when the project's own are missing. Design scripts should write both.
 - A model material with glTF `extras.aquaflowFilm` (a see-through running-water film made for the Studio's 3D
   view, see `frontend/scripts/afar_water_film.py`) is left out here: this engine draws that water itself.
-- The window title shows the version ("AquaFlow Render 1.4.0"), so the copy on another PC can be checked.
+- The window title shows the version ("AquaFlow Render 1.5.0"), so the copy on another PC can be checked.
 - A pool's `holes` are islands: fixtures there stand on the ground, not on the water level.
 - A fall under 20 L/s per metre is a thin veil and only lightly stirs the water where it lands.
 
@@ -148,7 +233,21 @@ water over its bowls, a water wall in the plaza, and a lake with fountains; 20 b
 ## Limits
 
 - Waves do not react to single jets; stirred water and foam round a jet are drawn from the jet's power.
-- Shadows only come from what the camera sees.
+- Shadows of lamps, old spots and jets only come from what the camera sees. Design lights have shadow maps,
+  but only within 75° of their aim: light a measured light sends further out (an uplight share, light behind a
+  street light) is not shadowed. Lights past the 64th design light fall back to the screen-space march. The
+  glow in the air samples its shadow map with one tap, so shaft edges are soft and a little noisy in Draft.
+  A moving head's map follows its aim per frame, not per sub-frame.
+- Projectors: at most 16 different pictures (more projectors share the first); a picture is stretched to the
+  lens's aspect; no keystone, edge blending or warping. A video is seeked for every frame, which is slow in the
+  preview.
+- LED screens: the face's shoulder compresses the screen's brightness range (a 450 and a 1200 cd/m² screen look
+  much alike; their glare and light differ). Very close to a big bright screen the glare, which keeps the true
+  luminance, covers the face and pales its colours. Mirrored views (reflections in the pool) draw the face at its
+  true luminance, without the shoulder. A screen's light is 16 patches at most, so the colours it
+  throws are coarse (a 2 m patch has one colour), its shadows come only from what the camera sees, and the
+  folding screen's "panel" span uses equal panels for the light. In Live and Draft (1 and 4 sub-frames) mesh and
+  bars finer than a pixel show their stratified pattern as a fine grain.
 - Reflections show on water only, not on wet paving or glass. Water off the mirror plane reflects only
   what the camera itself sees (no jets in those reflections).
 - The Studio's water tool draws flows (`type: "flow"`) and falls (`type: "fall"`: waterfalls, cascades,

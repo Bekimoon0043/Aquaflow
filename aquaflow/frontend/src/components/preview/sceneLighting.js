@@ -338,6 +338,8 @@ export function surfaceLightOf(L) {
     beamDeg: Number(s.beamDeg) || Number(L.beamAngleDeg) || Number(L.beamAngle) || 40,
     beam2Deg: Number(s.beam2Deg) || null,
     softness: s.softness, lengthM: s.lengthM, rollDeg: s.rollDeg,
+    ...(s.photometry ? { photometry: s.photometry } : {}),
+    ...(s.projector ? { projector: true, throwRatio: s.throwRatio, aspect: s.aspect, mediaId: s.mediaId } : {}),
     ...(dir ? { dir } : {}),
     aimDeg: Number(L.aimDeg) || 0, aimAzimuthDeg: Number(L.aimAzimuthDeg) || 0,
     // A right axis that follows the azimuth even when the aim is given as a vector.

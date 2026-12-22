@@ -22,6 +22,9 @@ import { importSiteModels } from "@af/components/preview/editor/fixtureBridge.js
 import { isFlow, flowInWorld, drapeFlow } from "@af/engineering/waterFlow.js";
 import { surfaceGrid } from "@af/components/preview/flowSurface.js";
 import { lightSpecOf, emittersOf } from "@af/engineering/lightDesign.js";
+import { validPhotometry } from "@af/engineering/photometry.js";
+import { createMediaResolver, mediaCatalog } from "./media.js";
+import { ledScreensOf } from "./screens.js";
 
 const RAD = Math.PI / 180, num = (v, d = 0) => (Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v) : d);
 
@@ -56,8 +59,14 @@ export const RENDER_PER_CD = 0.01;
 /** Lumens of the catalogue underwater light (lightDesign LIGHT_KINDS): an underwater design lamp of this flux is as bright as an old pool lamp. */
 export const UW_REF_LM = 1800;
 
-/** A light from the Studio's lighting-design tool: it carries real photometric data. */
-export const isDesignLight = (f) => { const e = f?.engineering || {}; return num(e.lumens) > 0 || !!e.lightKind; };
+/** A light from the Studio's lighting-design tool: it carries real photometric data (lumens, a kind, or a measured IES / LDT file). */
+export const isDesignLight = (f) => { const e = f?.engineering || {}; return num(e.lumens) > 0 || !!e.lightKind || !!validPhotometry(e.photometry); };
+
+/**
+ * A light for Render: what the show reads as a light, or a light_* fixture with design data (the Studio's video
+ * projector, light_video_projector_*, which the fixture library does not file as lighting).
+ */
+export const isRenderLight = (f) => roleOf(f) === "light" || (/^light_/i.test(String(f?.type || "")) && isDesignLight(f));
 
 /** Height of a light: a fixture put on an object has its height once (z = mountHeightM); others stand mountHeightM above z. */
 export function lightHeight(f) {
@@ -78,10 +87,14 @@ export function siteLights(f, p, steady = false) {
     return [{ id: f.id, x: p.x, y, z: p.z, rot: num(f.rotation) * RAD, moving, color: lightColorOf(f), half, dir: [Math.sin(tilt) * Math.cos(az), Math.cos(tilt), Math.sin(tilt) * Math.sin(az)], range: num(e.throwM, 10 + watts * 0.12), power: (watts * 0.9) / Math.max(0.25, half * 2) }];
   }
   const s = lightSpecOf(f), aimDeg = tilt / RAD, azDeg = az / RAD;
-  const parts = emittersOf({ id: f.id, x: p.x, y, z: p.z, lumens: s.lumens, level: 1, beamDeg: s.beamDeg, beam2Deg: s.beam2Deg, softness: s.softness, aimDeg, aimAzimuthDeg: azDeg, rollDeg: s.rollDeg, lengthM: s.lengthM, color: [1, 1, 1] });
-  return parts.map((m) => ({ id: f.id, x: m.x, y: m.y, z: m.z, rot: num(f.rotation) * RAD, moving, color: lightColorOf(f), design: true, steady, kind: s.kind,
+  // A measured light (s.photometry, IES / LDT): its parts carry the profile and cd = the file's peak × lumens / file flux.
+  const parts = emittersOf({ id: f.id, x: p.x, y, z: p.z, lumens: s.lumens, level: 1, beamDeg: s.beamDeg, beam2Deg: s.beam2Deg, softness: s.softness, aimDeg, aimAzimuthDeg: azDeg, rollDeg: s.rollDeg, lengthM: s.lengthM, color: [1, 1, 1], photometry: s.photometry,
+    ...(s.projector ? { projector: true, throwRatio: s.throwRatio, aspect: s.aspect, mediaId: s.mediaId } : {}) });
+  // A projector (lightKind "projector"): a rectangle tanA × tanB holding its picture (mediaId; none = the test grid), white unless coloured.
+  const color = s.projector && !/^#[0-9a-f]{6}$/i.test(String(f.color || e.color || "")) ? "#ffffff" : lightColorOf(f);
+  return parts.map((m) => ({ id: f.id, x: m.x, y: m.y, z: m.z, rot: num(f.rotation) * RAD, moving, color, design: true, steady, kind: s.kind,
     half: Math.atan(Math.max(m.tanA, m.tanB)), dir: m.dir, right: m.right, tanA: m.tanA, tanB: m.tanB, soft: m.soft, cd: m.cd, dimmer: s.dimmer,
-    range: num(e.throwM, m.range), power: m.cd * s.dimmer * RENDER_PER_CD }));
+    range: num(e.throwM, m.range), power: m.cd * s.dimmer * RENDER_PER_CD, ...(m.profile ? { profile: m.profile } : {}), ...(m.projector ? { projector: true, mediaId: m.mediaId || null } : {}) }));
 }
 
 /** Pure part: engineering data + show source → what the engine draws. */
@@ -125,7 +138,7 @@ export function buildRenderScene({ fixtures, geometry, params, poolType, basins,
   // options.showFixtures: ids the show has clips for. A design light outside it is architectural light: always on.
   const driven = (f) => !options.showFixtures || (options.showFixtures.has ? options.showFixtures.has(f.id) : options.showFixtures.includes(f.id));
   for (const f of visible) {
-    if (roleOf(f) !== "light") continue; const p = at(f), ji = jetOfLight.has(f.id) ? jetOfLight.get(f.id) : -1, design = isDesignLight(f);
+    if (!isRenderLight(f)) continue; const p = at(f), ji = jetOfLight.has(f.id) ? jetOfLight.get(f.id) : -1, design = isDesignLight(f);
     // A design light is a site light, except an underwater one in the water or paired with a jet: that stays a pool lamp
     // (it colours its jet's water and glows through the surface), as bright as its lumens against the catalogue's 1800 lm.
     const uwLamp = design && lightSpecOf(f).kind === "underwater" && (ji >= 0 || inWater(p));
@@ -143,9 +156,11 @@ export function buildRenderScene({ fixtures, geometry, params, poolType, basins,
   const screens = visible.filter(isScreen).map((f) => { const p = at(f), e = f.engineering || {}, h = num(e.jetHeightM, num(e.screenHeightM, 8)), w = num(e.screenWidthM, h * 2); return { id: f.id, x: p.x, z: p.z, y: baseY(f, p), rotation: -num(f.rotation) * RAD, width: w, height: h, level: (t) => source.level(f.id, t), tint: [1, 0.6, 0.14] }; });
   // Site models stand on nothing of their own unless they bring a terrain. A project lit with design lights (pole lights,
   // floods on a plaza) needs a floor to land on, as the Studio has: plain paving just under level 0, under the models.
-  const designFloor = hasModels && options.environment !== false && spots.some((s) => s.design);
+  // LED screens on the buildings (engineering.media_surfaces, screens.js) light that floor too.
+  const leds = ledScreensOf(options.leds);
+  const designFloor = hasModels && options.environment !== false && (spots.some((s) => s.design) || leds.length > 0);
   const env = [...(options.environment === false ? [] : hasModels ? (designFloor ? [designGround(outlines)] : []) : defaultSite(outlines)), ...water.banks];
-  return { center, pool, jets: Object.assign(jets, {}), rows, lamps, spots, flames, screens, basins: outlines, rivers: water.surfaces, sheets: water.sheets, stirs: water.stirs, flows, levelAt, streetLamps: options.streetLamps || [], glows: options.glows || [], envMeshes: env, models: null, source, outletsFor: (j, t) => outletsFor(j, t, source) };
+  return { center, pool, jets: Object.assign(jets, {}), rows, lamps, spots, flames, screens, basins: outlines, rivers: water.surfaces, sheets: water.sheets, stirs: water.stirs, flows, leds, levelAt, streetLamps: options.streetLamps || [], glows: options.glows || [], envMeshes: env, models: null, source, outletsFor: (j, t) => outletsFor(j, t, source) };
 }
 
 /**
@@ -209,16 +224,19 @@ export async function loadRenderProject(bytes, name = "project.aquapkg") {
   // which every Studio keeps: props.renderStudio and props.waterFeatures.
   const kept = (key) => (eng.siteModels || []).map((m) => m?.props?.[key]).find((v) => v && (!Array.isArray(v) || v.length));
   const studio = raw?.renderStudio || kept("renderStudio") || {};
-  const scene = buildRenderScene({ fixtures: eng.fixtures, geometry: eng.geometry, params: eng.params, poolType: eng.poolType, basins: eng.basins, source: history, hasModels: layer.instances.size > 0, waterFeatures: withKept([eng.waterFeatures, raw?.engineering?.water_features].find((v) => Array.isArray(v) && v.length) || [], kept("waterFeatures")), options: { streetLamps: studio.streetLamps, glows: studio.glows, showFixtures: new Set(clips.map((c) => c.fixtureId)) } });
+  const scene = buildRenderScene({ fixtures: eng.fixtures, geometry: eng.geometry, params: eng.params, poolType: eng.poolType, basins: eng.basins, source: history, hasModels: layer.instances.size > 0, waterFeatures: withKept([eng.waterFeatures, raw?.engineering?.water_features].find((v) => Array.isArray(v) && v.length) || [], kept("waterFeatures")), options: { streetLamps: studio.streetLamps, glows: studio.glows, showFixtures: new Set(clips.map((c) => c.fixtureId)), leds: [raw?.engineering?.media_surfaces, eng.mediaSurfaces].find((v) => Array.isArray(v) && v.length) || [] } });
   // Water running over a model (sculpture, rocks, a wall): its surfaces get a flowing water film.
   for (const [id, entry] of layer.instances) { const m = (eng.siteModels || []).find((x) => x.id === id), wf = m?.props?.waterFlow; if (!wf || !(num(wf.amount, 1) > 0)) continue; const lv = wf.fixtureId ? (t) => history.level(wf.fixtureId, t) : () => 1; entry.object.traverse((o) => { if (o.isMesh && (!wf.materials || [].concat(o.material).some((mt) => wf.materials.includes(mt.name)))) o.userData.waterFlow = { amount: num(wf.amount, 1), speed: num(wf.speed, 1), level: lv, materials: wf.materials || null, pools: Array.isArray(wf.pools) ? wf.pools : null, radial: wf.radial && Number.isFinite(wf.radial.x) && Number.isFinite(wf.radial.z) ? { x: wf.radial.x, z: wf.radial.z } : null }; }); }
   scene.envMeshes.push(...flowBeds(scene.flows, [layer.root, ...scene.envMeshes]));
   scene.models = layer.instances.size ? layer.root : null;
   await attachPictures(scene, studio, files, warnings);
+  // Pictures and videos of projectors and LED screens: the media library's bytes in the package (engineering.media_library,
+  // assetManifest role "media"), else files in the package by name (media.js).
+  scene.mediaFor = createMediaResolver({ files, warnings, catalog: mediaCatalog(raw) });
   const track = normalizeCameraTrack(doc.render?.cameraTrack), song = await takeAttachedAudio(raw, files);
   const swing = swingGroups(scene.jets, [...(raw?.programmer?.studio?.groups || []), ...(eng.groups || []), ...(raw?.engineering?.groups || [])]);
   return { name: raw?.show?.name || name, scene, history, swing, duration: Math.max(duration, song ? Math.min(song.duration || 0, duration + 5) : 0), track, song, studio, layer, warnings,
-    views: studio.views || [], cameraAt: (t) => (track.enabled && track.keys.length ? sampleCameraTrack(track, t) : null), counts: { jets: scene.jets.length, lamps: scene.lamps.length, clips: clips.length, models: layer.instances.size } };
+    views: studio.views || [], cameraAt: (t) => (track.enabled && track.keys.length ? sampleCameraTrack(track, t) : null), counts: { jets: scene.jets.length, lamps: scene.lamps.length, clips: clips.length, models: layer.instances.size, screens: scene.leds.length } };
 }
 
 async function attachPictures(scene, studio, files, warnings) {

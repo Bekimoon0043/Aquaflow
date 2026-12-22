@@ -1241,7 +1241,7 @@ export class EasyScene {
   _updateSurfaceLight() {
     const items = this.data?.items || [];
     if (!this.surfaceLight) {
-      if (!items.some((it) => it.design)) return;
+      if (!items.some((it) => it.design) && !this.extraSurfaceEmitters) return;
       this.surfaceLight = new SurfaceLightField(THREE);
       this._dlPatchedAt = -1e9;
     }
@@ -1256,8 +1256,14 @@ export class EasyScene {
       const color = (driven && src.color?.(it.id, t)) || it.color || "#ffffff";
       for (const e of emittersOf({ ...it.design, level, color })) out.push(e);
     }
+    if (typeof this.extraSurfaceEmitters === "function") { try { for (const e of this.extraSurfaceEmitters(t) || []) out.push(e); } catch { /* draw without it */ } }
     this.surfaceLight.setEmitters(out);
+    this.surfaceLight.updateShadows(this.renderer, this.scene);
+    this.surfaceLight.updateMedia();
   }
+
+  /** Extra emitters for the surface light (projectors, the glow of LED screens): fn(showTime) → emitters, or null. */
+  setExtraSurfaceEmitters(fn) { this.extraSurfaceEmitters = typeof fn === "function" ? fn : null; }
 
   /** Show time source for live playback (seconds); null returns to design mode. */
   setClock(fn) { this.clockFn = typeof fn === "function" ? fn : null; }

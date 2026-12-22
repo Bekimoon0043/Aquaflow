@@ -56,6 +56,11 @@ import { WaterFlowTool, worldFalls, worldFlows } from "./editor/waterFlowTool";
 import WaterFlowPanel from "./editor/ui/WaterFlowPanel";
 import { LightTool } from "./editor/lightTool";
 import LightPanel from "./editor/ui/LightPanel";
+// LED screens and media (engineering/mediaSurfaces.js, editor/screenTool.js, mediaLibrary.js).
+import { ScreenTool } from "./editor/screenTool";
+import ScreenPanel from "./editor/ui/ScreenPanel";
+import { screensOf } from "../../engineering/mediaSurfaces";
+import { rememberProjectMedia } from "./mediaLibrary";
 import { flowsOf } from "../../engineering/waterFlow";
 import { fallsOf } from "../../engineering/waterFalls";
 import { sharedDraftingHistory } from "../../engineering/drafting/commands";
@@ -237,6 +242,17 @@ export default function PreviewPanel() {
     if (lightToolRef.current?.luxView?.on) lightToolRef.current.setLuxView({ on: false });
     if (lightPanelOpen && !editMode) setLightPanelOpen(false);
   }, [lightPanelOpen, editMode]);
+  // LED screens tool (screens of any shape on the buildings, pictures and videos on them): editor/screenTool.js.
+  const screenToolRef = useRef(null);
+  const [screenPanelOpen, setScreenPanelOpen] = useState(false);
+  const mediaSurfaces = useEngineeringStore(s => s.mediaSurfaces);
+  const mediaLibraryList = useEngineeringStore(s => s.mediaLibrary);
+  useEffect(() => {
+    if (screenPanelOpen && editMode) return;
+    screenToolRef.current?.cancel();
+    if (screenToolRef.current?.playing) screenToolRef.current.play(false);
+    if (screenPanelOpen && !editMode) setScreenPanelOpen(false);
+  }, [screenPanelOpen, editMode]);
   const waterFeatures = useEngineeringStore(s => s.waterFeatures);
   const projectFlows = useMemo(() => flowsOf(waterFeatures), [waterFeatures]);
   const projectFalls = useMemo(() => fallsOf(waterFeatures), [waterFeatures]);
@@ -670,7 +686,37 @@ if (sitePreview.active && sitePreview.plan) {
     // A click on a flow in the viewport opens it in the panel.
     const offFlowPick = editor.subscribe((reason) => {
       if (reason !== "flow-pick" || !editor.pickedFlowId) return;
-      flowTool.select(editor.pickedFlowId); setAddMenuOpen(false); setFlowPanelOpen(true);
+      flowTool.select(editor.pickedFlowId); setAddMenuOpen(false); setScreenPanelOpen(false); setFlowPanelOpen(true);
+    });
+    // LED screens: drawn from the project, videos on the show clock (audition plan or show playhead).
+    const syncScreens = (st) => { rememberProjectMedia(st.mediaLibrary || []); scene.setScreens?.(screensOf(st.mediaSurfaces)); };
+    try { syncScreens(useEngineeringStore.getState()); } catch (e) { console.warn("[PreviewPanel] screens", e); }
+    const offScreens = useEngineeringStore.subscribe((next, previous) => {
+      if (next.mediaSurfaces === previous.mediaSurfaces && next.mediaLibrary === previous.mediaLibrary) return;
+      try { syncScreens(next); } catch (e) { console.warn("[PreviewPanel] screens", e); }
+    });
+    const screenClock = () => {
+      const site = useICANPreviewStore.getState();
+      if (site.active && site.plan) {
+        const playing = site.playback === "playing";
+        const t = playing ? Math.min(site.plan.duration, site.anchorPosition + (performance.now() - site.anchorTime) / 1000) : site.position;
+        return { t: Number(t) || 0, playing };
+      }
+      const show = useShowStore.getState();
+      return { t: Number(show.playhead) || 0, playing: show.playbackState === "playing" };
+    };
+    scene.setScreenClock?.(screenClock);
+    screenToolRef.current = new ScreenTool({ store: useEngineeringStore, editor, layer: scene.screenLayer?.() || null,
+      marks: scene.waterFlowLayer?.() || null, clock: () => screenClock().t });
+    // Projectors pick their picture from the same media library (LightPanel "Picture"; import there too).
+    if (lightToolRef.current) {
+      const lt = lightToolRef.current;
+      lt.mediaList = () => (Array.isArray(useEngineeringStore.getState().mediaLibrary) ? useEngineeringStore.getState().mediaLibrary : []);
+      lt.importMedia = async (file) => { const r = await screenToolRef.current?.importMedia(file); lt._emit?.(); return r; };
+    }
+    const offScreenPick = editor.subscribe((reason) => {
+      if (reason !== "screen-pick" || !editor.pickedScreenId) return;
+      screenToolRef.current?.select(editor.pickedScreenId); setAddMenuOpen(false); setFlowPanelOpen(false); setLightPanelOpen(false); setScreenPanelOpen(true);
     });
 
     // VR Walkthrough (AQ-S3-006): probe headset availability for the toolbar.
@@ -701,6 +747,9 @@ if (sitePreview.active && sitePreview.plan) {
       flowToolRef.current = null;
       lightToolRef.current?.dispose();
       lightToolRef.current = null;
+      offScreens(); offScreenPick();                       // LED screens
+      screenToolRef.current?.dispose(); screenToolRef.current = null;
+      scene.setScreenClock?.(null);
       clearTimeout(publishTimer);
       editor.dispose();
       sharedSceneHistory.dispose();
@@ -995,20 +1044,26 @@ if (sitePreview.active && sitePreview.plan) {
         <button onClick={toggleEdit} title={editMode ? "Return to review mode" : "Edit objects in the viewport"} style={{
           ...btnSm(editMode, "#c9a227"), minWidth:52, padding:"4px 8px", color:editMode?"#e8d5a0":"#9aaa96",
         }}>{editMode ? "✓ Done" : "✎ Edit"}</button>
-        <button onClick={() => { setEditMode(true); setFlowPanelOpen(false); setLightPanelOpen(false); setAddMenuOpen(v => !v); }}
+        <button onClick={() => { setEditMode(true); setFlowPanelOpen(false); setLightPanelOpen(false); setScreenPanelOpen(false); setAddMenuOpen(v => !v); }}
           aria-expanded={addMenuOpen} title="Add fixtures and 3D models"
           style={{ ...btnSm(addMenuOpen, "#3ddc84"), padding:"4px 9px", color:addMenuOpen?"#9fffc1":"#9aaa96", fontWeight:800 }}>
           ＋ Add
         </button>
-        <button data-testid="water-flow-button" onClick={() => { setEditMode(true); setAddMenuOpen(false); setLightPanelOpen(false); setFlowPanelOpen(v => !v); }}
+        <button data-testid="water-flow-button" onClick={() => { setEditMode(true); setAddMenuOpen(false); setLightPanelOpen(false); setScreenPanelOpen(false); setFlowPanelOpen(v => !v); }}
           aria-expanded={flowPanelOpen} title="Add water anywhere: a stream, a spring, a waterfall or cascade, a spout out of a sculpture, nozzles on an object"
           style={{ ...btnSm(flowPanelOpen, "#58c7ff"), padding:"4px 9px", color:flowPanelOpen?"#bfe9ff":"#9aaa96", fontWeight:800 }}>
           ≋ Water
         </button>
-        <button data-testid="light-button" onClick={() => { setEditMode(true); setAddMenuOpen(false); setFlowPanelOpen(false); setLightPanelOpen(v => !v); }}
+        <button data-testid="light-button" onClick={() => { setEditMode(true); setAddMenuOpen(false); setFlowPanelOpen(false); setScreenPanelOpen(false); setLightPanelOpen(v => !v); }}
           aria-expanded={lightPanelOpen} title="Lighting design: put lights anywhere and aim them, real lumens and beams, lux meter and lux view"
           style={{ ...btnSm(lightPanelOpen, "#ffc45c"), padding:"4px 9px", color:lightPanelOpen?"#ffe3a8":"#9aaa96", fontWeight:800 }}>
           ✺ Light
+        </button>
+        {/* LED screens: editor/ui/ScreenPanel.jsx */}
+        <button data-testid="screen-button" onClick={() => { setEditMode(true); setAddMenuOpen(false); setFlowPanelOpen(false); setLightPanelOpen(false); setScreenPanelOpen(v => !v); }}
+          aria-expanded={screenPanelOpen} title="LED screens on the buildings: flat, curved, corner wrap, folding, cylinder, mesh, LED bars; pictures and videos on them"
+          style={{ ...btnSm(screenPanelOpen, "#b48cff"), padding:"4px 9px", color:screenPanelOpen?"#e2d2ff":"#9aaa96", fontWeight:800 }}>
+          ▣ Screens
         </button>
         <span style={{ width:1, height:16, background:"rgba(26,107,58,0.35)" }} />
         <button onClick={() => sceneRef.current?.fitCameraToDesign?.()} title="Frame all objects" style={{ ...btnSm(false), padding:"4px 7px", color:"#9aaa96" }}>⤢</button>
@@ -1038,11 +1093,19 @@ if (sitePreview.active && sitePreview.plan) {
           style={{ ...btnSm(true, "#ffc45c"), width:"100%", padding:"7px 9px", marginBottom:8, textAlign:"left", fontSize:11 }}>
           ✺ Light — uplights, wall washers, floods, spots, grazers, moving heads; lux meter
         </button>
+        <button onClick={() => { setAddMenuOpen(false); setScreenPanelOpen(true); }}
+          style={{ ...btnSm(true, "#b48cff"), width:"100%", padding:"7px 9px", marginBottom:8, textAlign:"left", fontSize:11 }}>
+          ▣ LED screen — flat, curved, corner wrap, folding, cylinder, mesh, LED bars; pictures and videos
+        </button>
         <LibraryPalette editor={editorRef.current} compact />
       </div>}
 
       {lightPanelOpen && editMode && editorRef.current && lightToolRef.current && (
         <LightPanel tool={lightToolRef.current} onClose={() => setLightPanelOpen(false)} />
+      )}
+
+      {screenPanelOpen && editMode && editorRef.current && screenToolRef.current && (
+        <ScreenPanel tool={screenToolRef.current} screens={mediaSurfaces} media={mediaLibraryList} onClose={() => setScreenPanelOpen(false)} />
       )}
 
       {flowPanelOpen && editMode && editorRef.current && flowToolRef.current && (

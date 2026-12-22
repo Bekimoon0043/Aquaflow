@@ -373,3 +373,14 @@ describe("change notification", () => {
     expect(seen).toEqual(["external-sync"]);
   });
 });
+
+describe("new ids", () => {
+  it("never repeat an id the graph already holds (a reopened project)", () => {
+    __resetIds();
+    const g = new SceneGraph();
+    g.add({ id: "light-1", type: "light", name: "Flood 1" }); g.add({ id: "light-2", type: "light", name: "Washer 2" });
+    const n = g.add({ type: "light", name: "New" });
+    expect(n.id).toBe("light-3");
+    expect(g.get("light-1").name).toBe("Flood 1"); expect(g.get("light-2").name).toBe("Washer 2");
+  });
+});

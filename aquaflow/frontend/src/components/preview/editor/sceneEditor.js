@@ -391,6 +391,19 @@ export class SceneEditor {
         }
       }
 
+      // An LED screen in front of the building it hangs on opens in the Screens panel (screenLayer.js).
+      const screenHit = this._viewportSource?.screenLayer?.()?.pickHit?.(this.raycaster) || null;
+      if (screenHit) {
+        const solid = [...[...this.proxies.values()].filter((m) => m.visible), ...(this._viewportSource?.pickableModels?.() || [])];
+        const near = this.raycaster.intersectObjects(solid, true)[0];
+        if (!near || near.distance > screenHit.distance - 0.05) {
+          this.graph.clearSelection();
+          this.pickedScreenId = screenHit.id; this._emit("screen-pick");
+          this._repaintAll(); this._updateGizmo(); this._emit("selection");
+          return;
+        }
+      }
+
       const id = this._pickNode(true);
       if (id) {
         this.graph.select([id], { additive: mods.snap || mods.duplicate });

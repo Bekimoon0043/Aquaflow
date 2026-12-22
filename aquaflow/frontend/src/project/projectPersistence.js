@@ -75,9 +75,21 @@ function makeFile(bytes, name, type, path) {
 }
 
 async function readLibraryModel(ref) {
+  // Photos and videos (role "media") are in the media library; models in the model library.
+  if (ref?.role === "media") {
+    const { getMediaRecord } = await import("../components/preview/mediaLibrary.js");
+    const rec = await getMediaRecord(ref.locator?.mediaId || ref.id);
+    return rec?.blob ? new Uint8Array(await rec.blob.arrayBuffer()) : null;
+  }
   const { getImportedModelRecord } = await import("../components/preview/modelLibrary.js");
   const rec = await getImportedModelRecord(ref.locator?.assetId);
   return rec?.blob ? new Uint8Array(await rec.blob.arrayBuffer()) : null;
+}
+
+/** Put a packaged photo or video back into this PC's media library under its own id. */
+async function restoreLibraryMedia(asset, bytes) {
+  const { restoreMedia } = await import("../components/preview/mediaLibrary.js");
+  return restoreMedia({ id: asset.locator?.mediaId || asset.id, name: asset.name, mime: asset.type || "", bytes });
 }
 
 async function manifestFor(data, projectPath) {
@@ -288,12 +300,15 @@ export function parsePackage(bytes) {
  * Resolver used by verifyAssetManifest: packaged bytes → this PC's disk (desktop) → model
  * library. Returns bytes where available so verified assets can be attached immediately.
  */
-export function createAssetResolver({ projectPath = null, packageFiles = null, bridge = desktopProjectBridge(), readLibrary = readLibraryModel, restoreModel = null } = {}) {
+export function createAssetResolver({ projectPath = null, packageFiles = null, bridge = desktopProjectBridge(), readLibrary = readLibraryModel, restoreModel = null, restoreMedia = null } = {}) {
   return async (asset) => {
     if (packageFiles && asset.packaged && packageFiles.has(asset.packaged)) {
       const bytes = packageFiles.get(asset.packaged);
       const sha256 = await sha256Hex(bytes);
-      if (asset.source === "library" && restoreModel) {
+      if (asset.source === "library" && asset.role === "media") {
+        const existing = restoreMedia ? await readLibrary(asset).catch(() => null) : true;
+        if (!existing) await restoreMedia(asset, bytes);
+      } else if (asset.source === "library" && restoreModel) {
         const existing = await readLibrary(asset).catch(() => null);
         if (!existing) await restoreModel({ id: asset.locator.assetId, name: asset.name, bytes });
       }
@@ -342,7 +357,7 @@ export async function loadProjectData(data, { path = null, kind = "aqua", packag
   if (hasManifest(data)) {
     const { restoreImportedModel } = await import("../components/preview/modelLibrary.js").catch(() => ({}));
     report = await verifyAssetManifest(data, {
-      resolve: createAssetResolver({ projectPath: path, packageFiles, bridge, restoreModel: restoreImportedModel }),
+      resolve: createAssetResolver({ projectPath: path, packageFiles, bridge, restoreModel: restoreImportedModel, restoreMedia: restoreLibraryMedia }),
     });
   }
   const state = applyProjectState(data);
@@ -422,7 +437,8 @@ export async function restoreSnapshot(id) {
 /** Relink one asset from the report. Desktop: OS picker; browser: <input type=file>. */
 export async function relinkAsset(item, { pickBrowserFile = null } = {}) {
   const bridge = desktopProjectBridge();
-  const ext = item.role === "site_model" ? ["glb"] : item.role === "audio" ? ["mp3", "wav", "ogg", "flac", "m4a", "aac", "opus"] : ["png", "jpg", "jpeg", "webp", "ktx2", "hdr", "exr"];
+  const ext = item.role === "site_model" ? ["glb"] : item.role === "audio" ? ["mp3", "wav", "ogg", "flac", "m4a", "aac", "opus"]
+    : item.role === "media" ? ["png", "jpg", "jpeg", "webp", "gif", "bmp", "mp4", "m4v", "webm", "mov", "ogv"] : ["png", "jpg", "jpeg", "webp", "ktx2", "hdr", "exr"];
   let bytes, path = null, sha256;
   if (bridge) {
     const picked = unwrap(await bridge.pickAsset({ title: `Locate ${item.name}`, label: item.role, extensions: ext }), "Relink");
@@ -438,6 +454,8 @@ export async function relinkAsset(item, { pickBrowserFile = null } = {}) {
   if (item.role === "site_model") {
     const { restoreImportedModel } = await import("../components/preview/modelLibrary.js");
     await restoreImportedModel({ id: item.locator.assetId, name: item.name, bytes });
+  } else if (item.role === "media") {
+    await restoreLibraryMedia(item, bytes);
   } else if (item.id === "audio:programmer") {
     const file = makeFile(bytes, item.name, item.type, path);
     attachAsset(item.id, file);
