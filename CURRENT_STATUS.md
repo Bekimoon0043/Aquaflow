@@ -1,5 +1,22 @@
 # AquaFlow Studio — Current Status
 
+## 2026-12-23 — Realistic water from reference photos; easy water and daylight settings (Render 1.8.0, Studio 1.2.122)
+
+- **Clear water:** rivers and natural basins show the modelled bed through the water, with refraction, colour absorbed by depth, in-scatter, and caustics lit by the sun. Fountain basins stay as before; a basin can be set to Clear water Auto / On / Off.
+- **White water:** river foam is carried by the current. There is foam round stones, bow waves and wakes behind stones in the current; fast water gets streaks. Coverage is capped, so rapids never turn into one solid white sheet.
+- **Falls:** a core and two spray veils, long strands, a glassy lip, rock gaps (columns), frayed sides and a ragged foot. Lit by the day sky and the real sun; balanced for daylight.
+- **Daylight:** overcast, sunny and golden-hour skies with a sun shadow map. Water, spray and falls are lit by the sky.
+- **Settings for users (Studio and Render):**
+  - per fall: rock gaps, glassy lip, spray veils, foam and mist at the foot, plus presets;
+  - per river: white water, foam round stones, wakes, plus presets (calm to white-water);
+  - for the whole look: sky, sun, clouds, haze, water colour (clear / green / glacial / peat), clarity, caustics, wet ground.
+  - Guide: Desktop\AquaFlow\Guides\Water and daylight settings.md
+- **Studio fix:** the first basin no longer loses its water level and clear-water flag when it is rebuilt from geometry.
+- **River Study scene** (curtain fall, basalt steps, pebble river, rapids, mossy chute): Desktop\AquaFlow\Shows\River Study (package + stills).
+- **Limits:** falls still read as stiff white bands up close, and the top of a fall is thin; no cloud shadows; refraction only uses what is on screen; the River Study basalt steps look built and the moss is too even.
+- **Tests:** Render 155 pass. Studio 2643/2644: the DMX dialog test timed out under load and passes alone (18/18).
+- Bridge report: not written (manual session, CLAUDE.md rule 3).
+
 ## 2026-12-23 — Water meets stones, River tool, Fallowmere river town (Studio 1.2.121, AquaFlow Render 1.7.0)
 
 - **Render 1.7.0: stones in the water.** Any model face that breaks a water surface (stone, rock, pier, bank) now meets the water: a thin broken collar of froth, a bow wave on the upstream side, a wake of white streaks and standing waves downstream (longer the faster the river), and the stone dark and glossy at the waterline. Found automatically once per scene (`_contact` in `render/src/engine/engine.js`, contact shaders in `siteShaders.js`); tests in `render/tests/contact.test.js` (126 Render tests pass).
