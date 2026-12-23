@@ -194,7 +194,10 @@ export function reconcileBasins({ basins, geometry, poolType, params, depthZones
       id: head?.id || "basin-1", name: head?.name || "Basin 1",
       poolType: poolType || head?.poolType, params: params || head?.params, depthZones: head?.depthZones || [],
     });
-    if (primary) list = [primary, ...list.slice(1).filter((b) => b.id !== primary.id)];
+    // The outline comes from geometry; the pool's own settings (water level, floor, clear water, ...) stay.
+    const SHAPE = ["type", "points", "outer", "holes", "center", "radius", "radiusX", "radiusY", "rx", "ry", "closed", "segments"];
+    const keep = head && primary && head.id === primary.id ? Object.fromEntries(Object.entries(head).filter(([k]) => !(k in geometry) && !SHAPE.includes(k))) : {};
+    if (primary) list = [{ ...keep, ...primary }, ...list.slice(1).filter((b) => b.id !== primary.id)];
   }
   if (Array.isArray(depthZones)) return scopeDepthZones(list, depthZones).basins;
   return list;

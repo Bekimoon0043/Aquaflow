@@ -304,3 +304,13 @@ describe("AF-NEXT-010 3D: every basin rendered and in the shared mask", () => {
     water.dispose(); deck.dispose();
   });
 });
+
+describe("the primary basin keeps its own settings when geometry rebuilds it", () => {
+  it("water level and clear water survive, the outline comes from geometry", async () => {
+    const { reconcileBasins } = await import("../basins.js");
+    const geometry = { type: "polygon", closed: true, points: [{ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 5, y: 5 }, { x: 0, y: 5 }] };
+    const basins = [{ id: "basin-plunge", name: "Plunge pool", type: "polygon", closed: true, outer: [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 4 }], waterLevel: 11.4, clearWater: true }];
+    const [b] = reconcileBasins({ basins, geometry, poolType: "polygon" });
+    expect(b.waterLevel).toBe(11.4); expect(b.clearWater).toBe(true); expect(b.outer.length).toBe(4);
+  });
+});

@@ -781,20 +781,20 @@ void main(){
     // faded into each other, so it never smears): dense where the water is torn up (below a step, round a stone, behind it), a few
     // rafts on calm stretches, and thin lines drawn out along fast smooth water.
     vec2 cr2=vec2(1.6,0.0)/uBox.zw; float cw=(texture(tChurn,g+cr2).r+texture(tChurn,g-cr2).r+texture(tChurn,g+cr2.yx*uBox.z/uBox.w).r+texture(tChurn,g-cr2.yx*uBox.z/uBox.w).r)*0.25;   // where a fall lands the white water spreads out
-    float cov=clamp(0.42*(1.0-exp(-1.0*churn0))+0.22*(1.0-exp(-0.8*cw))+0.85*vFoam+cEdge*(0.22+0.5*min(spd,1.5)/1.5)+0.32*wake*min(spd,1.6)+0.85*bow+0.08*smoothstep(0.6,2.2,spd),0.0,0.9);   // never one solid sheet
+    float cov=clamp(0.42*(1.0-exp(-1.0*churn0))+0.22*(1.0-exp(-0.8*cw))+0.45*vFoam+cEdge*(0.22+0.5*min(spd,1.5)/1.5)+0.32*wake*min(spd,1.6)+0.85*bow+0.08*smoothstep(0.6,2.2,spd),0.0,0.62);   // never one solid sheet
     vec2 p0=vP.xz, p1=vP.xz+vec2(3.7,1.9); float w0=1.0;
     if(spd>0.01){ float ph0=fract(uTime*0.25), ph1=fract(uTime*0.25+0.5); w0=1.0-abs(2.0*ph0-1.0); p0-=fv*ph0*4.0; p1-=fv*ph1*4.0; }
     float fA=lace(p0,cov,uTime); foam=spd>0.01?mix(lace(p1,cov,uTime),fA,w0):fA;
     if(spd>0.6){ vec2 dir=fv/spd, per=vec2(-dir.y,dir.x); float al=dot(vP.xz,dir)-uTime*spd, ac=dot(vP.xz,per);
       float st=texture(tNoise,vec2(ac*0.9,al*0.05)).r*0.6+texture(tNoise,vec2(ac*3.1+3.1,al*0.16+0.5)).r*0.4;
-      foam=max(foam,smoothstep(0.84,0.97,st)*0.55*smoothstep(0.8,2.2,spd)); }
+      foam=max(foam,smoothstep(0.88,0.98,st)*0.45*smoothstep(0.8,2.2,spd)); }
   }
   // Foam is lit by the site and by the lamps under it, not by its own colour.
   gs+=(uSiteK*1.1+0.008)*foam;
   if(clr>0.5){   // the whole colour: it replaces the bed drawn under it
     // froth has body: bright tops, grey hollows between the bubbles
-    float fsh=0.70+0.30*texture(tNoise,(vP.xz-fv*uTime*0.5)*1.7+0.21).r*(0.6+0.4*texture(tNoise,vP.xz*5.3).r);
-    vec3 c=mix(under*(1.0-F)+refl*F*uReflect,(amb*1.15+gs*0.5)*fsh,clamp(foam*0.92,0.0,1.0)); outC=vec4(c,1.0);
+    float fsh=0.58+0.42*texture(tNoise,(vP.xz-fv*uTime*0.5)*1.7+0.21).r*(0.6+0.4*texture(tNoise,vP.xz*5.3).r);
+    vec3 c=mix(under*(1.0-F)+refl*F*uReflect,(amb*(uDay>0.5?0.5:1.15)+gs*0.5)*fsh,clamp(foam*0.92,0.0,1.0)); outC=vec4(c,1.0);
   } else {      // added to the pool surface's black
     vec3 fo=gs*0.5+(uDay>0.5?amb*0.9:vec3(0.0));
     vec3 c=mix(under*(1.0-F),fo,foam*(uDay>0.5?0.85:0.55))+refl*F*uReflect*(1.0-0.5*foam); outC=vec4(c,0.0);
@@ -1091,6 +1091,7 @@ void main(){
   if(uKind<0.5) white*=(0.6+0.8*smoothstep(0.25,0.8,packet))*(0.8+0.4*smoothstep(0.35,0.8,nz(vec2(u*14.0+0.4+vL*3.0,tau*0.6))));
   white+=uKind<0.5?pow(nz(vec2(u*3.7+0.3,tau*0.5)),7.0)*2.0:pow(nz(vec2(u*9.0+0.3,tau*3.0)),9.0)*7.0;   // threads that catch the light
   col*=mix(white,0.10,glass);
+  if(uDay>0.5) col*=0.3;   // by day: white water is a bright surface (about 80 % of the light on it), not a lamp
   // A smooth sheet near the lip mirrors the sky and the lights: a glassy edge.
   float F=0.03+0.97*pow(1.0-abs(dot(N,V)),5.0); vec3 R=reflect(-V,N); R.y=abs(R.y)+0.01;
   vec3 gl=sky(R)*(F*0.9+0.06)+uSite*F*0.8;
