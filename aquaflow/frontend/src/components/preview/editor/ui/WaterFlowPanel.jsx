@@ -1,10 +1,11 @@
 // "Water" panel of the 3D view: add water anywhere by clicking the scene: a stream, a spring,
-// a waterfall over an edge, a spout out of a sculpture, nozzles on an object. Every value has a
+// a waterfall over an edge, a spout out of a sculpture, a river over a river bed, nozzles on an object. Every value has a
 // slider and a number field. The logic is in ../waterFlowTool.js; the water itself in
-// engineering/waterFlow.js and waterFalls.js.
+// engineering/waterFlow.js, waterFalls.js and waterRivers.js.
 import { useEffect, useState } from "react";
 import { FLOW_LIMITS } from "../../../../engineering/waterFlow";
 import { FALL_LIMITS, fallReach, fallRun, fallSpeed, lipWidth, stepRunOf, weirSpeed } from "../../../../engineering/waterFalls";
+import { RIVER_LIMITS, STEP_MIN, heldPoints, riverLength, riverWidth, stepCandidates } from "../../../../engineering/waterRivers";
 import { NOZZLE_LIMITS, OBJECT_NOZZLES } from "../waterFlowTool";
 
 const C = { line: "rgba(88,199,255,0.30)", text: "#cfe0f0", dim: "#8ea4b8", faint: "#5f7488", water: "#58c7ff", warn: "#ff8a7a" };
@@ -152,6 +153,83 @@ function FallSettings({ tool, f }) {
   );
 }
 
+/** The points of a river: where it lies, its water level and width there, a new place by a click, or out. */
+function RiverPoints({ tool, f }) {
+  const points = f.path, cell = { ...field, width: 52, textAlign: "right" };
+  const set = (i, key, text) => { const v = Number(text); if (text === "" || !Number.isFinite(v)) return; tool.update(f.id, { path: points.map((p, k) => (k === i ? { ...p, [key]: v } : p)) }); };
+  return (
+    <details style={{ marginTop: 8 }} data-testid="river-points">
+      <summary style={{ cursor: "pointer", color: C.dim }}>Points ({points.length}): position, water level and width in metres</summary>
+      <div style={{ color: C.faint, marginTop: 4, lineHeight: 1.4 }}>Point 1 is where the water comes from. ⌖ puts a point somewhere else: click the bed there.</div>
+      <div style={{ display: "grid", gridTemplateColumns: "16px repeat(4, 1fr) 22px 22px", gap: 3, alignItems: "center", marginTop: 5, color: C.faint }}>
+        <span /><span>X</span><span>Y</span><span>Water</span><span>Width</span><span /><span />
+        {points.map((p, i) => (
+          <div key={i} style={{ display: "contents" }}>
+            <span style={{ color: C.dim }}>{i + 1}</span>
+            <input type="number" step={0.1} aria-label={`Point ${i + 1} X`} value={p.x} onChange={(e) => set(i, "x", e.target.value)} style={cell} />
+            <input type="number" step={0.1} aria-label={`Point ${i + 1} Y`} value={p.y} onChange={(e) => set(i, "y", e.target.value)} style={cell} />
+            <input type="number" step={0.05} aria-label={`Point ${i + 1} water level`} value={p.level} onChange={(e) => set(i, "level", e.target.value)} style={cell} />
+            <input type="number" step={0.1} aria-label={`Point ${i + 1} width`} value={p.width} onChange={(e) => set(i, "width", e.target.value)} style={cell} />
+            <button aria-label={`Move point ${i + 1}`} data-testid={`river-move-${i + 1}`} title="Click a new place for this point" onClick={() => tool.movePoint(f.id, i)} style={{ ...btn(), padding: "1px 4px" }}>⌖</button>
+            <button aria-label={`Remove point ${i + 1}`} title="Take this point out" disabled={points.length <= 2} onClick={() => tool.update(f.id, { path: points.filter((_, k) => k !== i) })}
+              style={{ ...btn(), padding: "1px 5px", opacity: points.length <= 2 ? 0.35 : 1 }}>×</button>
+          </div>
+        ))}
+      </div>
+    </details>
+  );
+}
+
+function RiverSettings({ tool, f }) {
+  const set = (patch) => tool.update(f.id, patch);
+  const width = riverWidth(f), even = f.path.every((p) => Math.abs(p.width - f.path[0].width) < 0.01);
+  const held = heldPoints(f), offered = stepCandidates(f.path), steps = f.path.map((p, i) => ({ i, drop: p.drop })).filter((s) => s.drop > 0);
+  const fall = f.path[0].level - f.path.at(-1).level;
+  return (
+    <div data-testid="river-settings" style={card}>
+      <Name value={f.name} onChange={(name) => set({ name })} />
+      <div style={{ color: C.faint, marginTop: 4 }}>{riverLength(f).toFixed(1)} m long, the water falls {Math.max(0, fall).toFixed(2)} m from point 1 to point {f.path.length}.</div>
+      <Num id="river-width" label={even ? "Width" : "Width (all points; now they differ)"} low="narrow" high="wide" unit="m" value={width} limits={RIVER_LIMITS.width} range={[RIVER_LIMITS.width[0], 20]} onChange={(v) => set({ width: v })} />
+      <Num id="river-depth" label="Water depth above the bed" low="shallow" high="deep" unit="m" step={0.05} value={f.depth} limits={RIVER_LIMITS.depth} range={[0.05, 2]} onChange={(v) => set({ depth: v })} />
+      <Num id="river-speed" label="Speed" low="slow" high="fast" unit="m/s" step={0.05} value={f.speed} limits={RIVER_LIMITS.speed} range={[0.05, 3]} onChange={(v) => set({ speed: v })} />
+      <Num id="river-flow" label="Amount of water" low="little" high="a lot" unit="L/s" digits={0} step={5} value={f.flow ?? 90} limits={RIVER_LIMITS.flow} range={[5, 1000]} onChange={(v) => set({ flow: v })} />
+      <Choice label="Stone banks" value={f.banks ? "on" : "off"} options={[{ value: "off", label: "No (the model has them)" }, { value: "on", label: "Yes" }]} onChange={(v) => set({ banks: v === "on" })} />
+      <div style={{ color: C.faint, marginTop: 3, lineHeight: 1.4 }}>With stone banks AquaFlow Render builds simple banks and a bed under the water. A river bed you imported has its own: stones in it stand out of the water where they are higher than the water level.</div>
+      {held.length > 0 && (
+        <div data-testid="river-held" style={{ ...hintBox, borderColor: C.warn, background: "rgba(255,138,122,0.07)" }}>
+          Water does not run uphill: at {held.length === 1 ? "point" : "points"} {held.map((h) => h.index + 1).join(", ")} the bed is higher than the water before it, so the water there is held at the level before ({held.map((h) => `${h.level.toFixed(2)} m`).join(", ")}).
+        </div>
+      )}
+      {offered.length > 0 && (
+        <div data-testid="river-offer-steps" style={hintBox}>
+          {offered.map((o) => (
+            <div key={o.index} style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 3 }}>
+              <span style={{ marginRight: "auto" }}>From point {o.index + 1} to {o.index + 2} the water drops {o.drop.toFixed(2)} m.</span>
+              <button data-testid={`river-step-${o.index + 1}`} style={btn()} onClick={() => tool.setRiverStep(f.id, o.index, true)}>Make it a fall</button>
+            </div>
+          ))}
+          {offered.length > 1 && <div style={{ marginTop: 6 }}><button data-testid="river-steps-all" style={btn()} onClick={() => tool.setRiverSteps(f.id, offered.map((o) => o.index))}>Make all {offered.length} falls</button></div>}
+          <div style={{ color: C.dim, marginTop: 4 }}>A drop of more than {STEP_MIN} m can be a step: the water falls over it across the river. Left as it is, the water runs down it as a rapid.</div>
+        </div>
+      )}
+      {steps.length > 0 && (
+        <div style={{ marginTop: 8 }}>
+          {steps.map((s) => (
+            <div key={s.i} style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 3, color: C.dim }}>
+              <span style={{ marginRight: "auto" }}>Fall of {s.drop.toFixed(2)} m after point {s.i + 1}</span>
+              <button data-testid={`river-unstep-${s.i + 1}`} style={btn()} onClick={() => tool.setRiverStep(f.id, s.i, false)}>No fall here</button>
+            </div>
+          ))}
+        </div>
+      )}
+      <RiverPoints tool={tool} f={f} />
+      <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
+        <button data-testid="river-delete" style={{ ...btn(false), color: C.warn, marginLeft: "auto" }} onClick={() => tool.remove(f.id)}>Delete</button>
+      </div>
+    </div>
+  );
+}
+
 function NozzleSettings({ tool, n }) {
   const set = (patch) => tool.updateNozzle(n.id, patch);
   return (
@@ -197,6 +275,13 @@ function DrawingHint({ tool }) {
       </div>
     );
   }
+  if (d.shape === "move") return (
+    <div data-testid="flow-drawing" style={hintBox}>
+      <div><strong>Click the river bed where point {d.index + 1} should be.</strong></div>
+      <div style={{ color: C.dim }}>The water stands its depth above the bed there. Esc keeps the point where it is.</div>
+      <div style={{ marginTop: 6 }}><button style={btn()} onClick={() => tool.cancel()}>Cancel</button></div>
+    </div>
+  );
   if (d.shape === "spread") return (
     <div data-testid="flow-drawing" style={hintBox}>
       <div><strong>Click the spot the water comes out of.</strong></div>
@@ -215,7 +300,10 @@ function DrawingHint({ tool }) {
     <div data-testid="flow-drawing" style={hintBox}>
       <div><strong>{d.shape === "fall"
         ? line("Click one end of the edge the water falls over.", "Now click along the edge.", "Keep clicking along the edge, or double-click its end.")
-        : line("Click where the water starts.", "Now click along the way the water runs.", "Keep clicking, or double-click where it ends.")}</strong></div>
+        : d.shape === "river"
+          ? line("Click the river bed where the water comes from.", "Now click along the bed, down the river.", "Keep clicking along the bed, or double-click where the river ends.")
+          : line("Click where the water starts.", "Now click along the way the water runs.", "Keep clicking, or double-click where it ends.")}</strong></div>
+      {d.shape === "river" && <div style={{ color: C.dim }}>Click the bottom of the river (between the stones): the water stands {tool.riverSettings.depth.toFixed(2)} m above what you click, {tool.riverSettings.width.toFixed(1)} m wide. Depth, width and falls can be changed afterwards.</div>}
       {d.shape === "fall" && <div style={{ color: C.dim }}>The side it falls to and the height are read from the ground; both can be changed afterwards.</div>}
       <div style={{ color: C.dim }}>{keys}</div>
       <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
@@ -233,7 +321,7 @@ function DrawingHint({ tool }) {
  * @param falls   the project's waterfalls and spouts (normalised)
  * @param onClose close the panel
  */
-export default function WaterFlowPanel({ tool, flows, falls = [], onClose }) {
+export default function WaterFlowPanel({ tool, flows, falls = [], rivers = [], onClose }) {
   const [, setTick] = useState(0);
   useEffect(() => tool?.subscribe(() => setTick((n) => n + 1)), [tool]);
   // Nozzles are objects of the scene: moved, renamed or deleted there too.
@@ -241,7 +329,8 @@ export default function WaterFlowPanel({ tool, flows, falls = [], onClose }) {
   if (!tool) return null;
   const drawing = tool.drawing, nozzles = tool.objectNozzles();
   const flow = flows.find((f) => f.id === tool.selectedId), fall = falls.find((f) => f.id === tool.selectedId), nozzle = nozzles.find((n) => n.id === tool.selectedId);
-  const total = flows.length + falls.length + nozzles.length;
+  const river = rivers.find((f) => f.id === tool.selectedId);
+  const total = flows.length + falls.length + rivers.length + nozzles.length;
   const row = (id, icon, name, note) => (
     <button key={id} data-testid={`flow-row-${id}`} style={{ ...btn(id === tool.selectedId), textAlign: "left", display: "flex", justifyContent: "space-between", gap: 6 }}
       onClick={() => tool.select(id === tool.selectedId ? null : id)}>
@@ -270,7 +359,10 @@ export default function WaterFlowPanel({ tool, flows, falls = [], onClose }) {
         <button data-testid="flow-add-spout" style={big(drawing?.shape === "spout")} onClick={() => tool.start("spout")}>
           <strong>＋ Spout</strong><br /><span style={{ color: C.dim }}>water pouring out of a sculpture</span>
         </button>
-        <button data-testid="flow-add-nozzle" style={{ ...big(drawing?.shape === "nozzle"), gridColumn: "1 / 3" }} onClick={() => tool.start("nozzle")}>
+        <button data-testid="flow-add-river" style={big(drawing?.shape === "river")} onClick={() => tool.start("river")}>
+          <strong>＋ River</strong><br /><span style={{ color: C.dim }}>water over a river bed, around its stones; steps make falls</span>
+        </button>
+        <button data-testid="flow-add-nozzle" style={big(drawing?.shape === "nozzle")} onClick={() => tool.start("nozzle")}>
           <strong>＋ Nozzles on an object</strong><br /><span style={{ color: C.dim }}>jets on a sculpture, a rock or a wall, in a group you give a pattern</span>
         </button>
       </div>
@@ -282,11 +374,13 @@ export default function WaterFlowPanel({ tool, flows, falls = [], onClose }) {
       <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 5 }}>
         {flows.map((f) => row(f.id, f.shape === "spread" ? "◎" : "〰", f.name, f.shape === "spread" ? `${(f.radius * 2).toFixed(1)} m across` : `${f.width.toFixed(1)} m wide`))}
         {falls.map((f) => row(f.id, f.spout ? "⤵" : "▥", f.name, `${f.drop.toFixed(1)} m ${f.steps > 1 ? `in ${f.steps} steps` : "fall"}`))}
+        {rivers.map((f) => row(f.id, "≋", f.name, `${riverWidth(f).toFixed(1)} m wide${f.path.some((p) => p.drop > 0) ? `, ${f.path.filter((p) => p.drop > 0).length} falls` : ""}`))}
         {nozzles.map((n) => row(n.id, "⇡", n.name, `${n.height.toFixed(1)} m up`))}
       </div>
 
       {flow && <FlowSettings tool={tool} f={flow} />}
       {fall && <FallSettings tool={tool} f={fall} />}
+      {river && <RiverSettings tool={tool} f={river} />}
       {nozzle && <NozzleSettings tool={tool} n={nozzle} />}
       <div style={{ color: C.faint, marginTop: 10, lineHeight: 1.4 }}>Saved with the project. Shown here, in the Studio look and in AquaFlow Render.</div>
     </div>

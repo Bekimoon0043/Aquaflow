@@ -133,7 +133,7 @@ export class RenderEngine {
     this.glowPass = this._inst(S.GLOW_VERT, S.GLOW_FRAG, { tLamp: null, uBox: new THREE.Vector4() }, add);
     this.water = this._inst(WATER_VERT, WATER_FRAG, { tChunk: null, tOutlet: null, tHist: null, tLamp: null, tPos: null, tNoise: no, uVP: M(), uCam: v3(), uRes: v2(), uTime: 0, uShutter: 0.02, uHistRate: HIST_RATE, uHistW: HIST_W, uMirror: 0, uMH: 0, uSub: 0, uSubN: 1, uMistGain: 1, uWorkLight: 0.25, uWind: v3(), uAmbient: v3(), uBase: 0 }, over);
     this.lens = this._inst(LENS_VERT, LENS_FRAG, { tLamp: null, tPos: null, tWaveB: this.tWaveB, uVP: M(), uRes: v2(), uSeed: 0, uGain: 1 }, add);
-    this.poolMat = this._mat(S.POOL_VERT, S.POOL_FRAG, { tMir: null, tMirPos: null, tWaveA: this.tWaveA, tWaveB: this.tWaveB, tGlow: null, tChurn: null, tNoise: no, tScene: null, tPos: null, uVP: M(), uVPM: M(), uCam: v3(), uWater: v3(), uFloor: v3(), uBox: new THREE.Vector4(), uPatch: v2(this.waveA.size, this.waveB.size), uMH: 0, uSiteK: v3(), uTime: 0, uSeed: 0, uReflect: 1, uChop: 1, uDepth: 0.6, uSkyTop: v3(), uSkyLow: v3(), uStars: 0 }, { ...add, depthTest: true, depthFunc: THREE.LessEqualDepth, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+    this.poolMat = this._mat(S.POOL_VERT, S.POOL_FRAG, { tMir: null, tMirPos: null, tWaveA: this.tWaveA, tWaveB: this.tWaveB, tGlow: null, tChurn: null, tNoise: no, tScene: null, tPos: null, tContact: null, uCBox: new THREE.Vector4(), uVP: M(), uVPM: M(), uCam: v3(), uWater: v3(), uFloor: v3(), uBox: new THREE.Vector4(), uPatch: v2(this.waveA.size, this.waveB.size), uMH: 0, uSiteK: v3(), uTime: 0, uSeed: 0, uReflect: 1, uChop: 1, uDepth: 0.6, uSkyTop: v3(), uSkyLow: v3(), uStars: 0 }, { ...add, depthTest: true, depthFunc: THREE.LessEqualDepth, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
     this.refl = this._full(S.REFL_FRAG, { tPos: null, tNor: null, tAlb: null, tEmi: null, tScene: null, tMir: null, tMirPos: null, tNoise: no, uVP: M(), uVPM: M(), uCam: v3(), uSite: v3(), uGround: v3(), uRes: v2(), uSkyTop: v3(), uSkyLow: v3(), uStars: 0, uTime: 0, uSeed: 0, uMH: 0, uMirror: 0, uPlanar: 0, uReflect: 1, uSteps: 0 }, add);
     this.copy = this._full(S.COPY_FRAG, { tSrc: null, uK: 1 }, add);
     this.down = this._full(S.DOWN_FRAG, { tSrc: null, uPx: v2() });
@@ -154,6 +154,7 @@ export class RenderEngine {
 
   /** scene: see project.js buildRenderScene(). */
   setScene(sc) {
+    this._contact(sc);
     this.sc = sc; this.histK.fill(-1);
     this.tHist.dispose(); this.tHist = dataTexture(HIST_W, Math.max(1, sc.rows.length));
     this.tLamp?.dispose(); this.tLamp = dataTexture(3, Math.max(1, sc.lamps.length + (sc.stirs || []).length));
@@ -202,6 +203,48 @@ export class RenderEngine {
     for (const sh of sc.sheets || []) { const mesh = this._sheet(sh, sc.lamps); this.sheetScene.add(mesh); this.sheets.push({ ...sh, mesh }); }
     // lamps that each jet's spray catches besides its own: the 4 nearest
     for (const j of sc.jets) j.near = sc.lamps.map((l, i) => [i, Math.hypot(l.x - j.x, l.z - j.z)]).filter(([i, d]) => i !== j.lamp && d < 7).sort((a, b) => a[1] - b[1]).slice(0, 4).map(([i]) => i);
+  }
+
+  /**
+   * Where something solid breaks a water surface: stones in a river, rocks under a fall, the foot of a pier or a bank
+   * (CONTACT shaders in siteShaders.js). Seen from above over the water's box: the water level map, then every site face
+   * near that level, blurred to a near and a wide halo. POOL_FRAG draws a collar of foam, a bow wave and a wake from it;
+   * GEO_FRAG wets the stone at the waterline.
+   */
+  _contact(sc) {
+    for (const k of ["level", "map"]) this.contact?.[k]?.dispose(); this.contact = null;
+    const r = this.renderer, waters = [];
+    for (const b of sc.basins || []) {
+      const sh = new THREE.Shape(b.outer.map((p) => v2(p.x, -p.z))); for (const h of b.holes || []) sh.holes.push(new THREE.Path(h.map((p) => v2(p.x, -p.z))));
+      const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); g.translate(0, b.level || 0, 0); waters.push(g);
+    }
+    for (const rv of sc.rivers || []) waters.push(rv.geometry);
+    if (!waters.length || (!sc.models && !(sc.envMeshes || []).length)) return;
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (const g of waters) { g.computeBoundingBox(); const bb = g.boundingBox; x0 = Math.min(x0, bb.min.x); x1 = Math.max(x1, bb.max.x); z0 = Math.min(z0, bb.min.z); z1 = Math.max(z1, bb.max.z); }
+    const box = new THREE.Vector4(x0 - 1, z0 - 1, x1 - x0 + 2, z1 - z0 + 2), n = Math.min(2048, Math.max(256, Math.ceil(Math.max(box.z, box.w) / 0.045))), texel = Math.max(box.z, box.w) / n;
+    const level = rt(n, n, THREE.FloatType); level.texture.minFilter = level.texture.magFilter = THREE.NearestFilter;
+    const a = rt(n, n), b = rt(n, n), cam = this.cam;
+    // the water surfaces' level
+    const ls = new THREE.Scene(), lm = this._mat(S.LEVEL_VERT, S.LEVEL_FRAG, { uBox: box });
+    for (const g of waters) { const m = new THREE.Mesh(g, lm); m.frustumCulled = false; ls.add(m); }
+    r.setRenderTarget(level); r.setClearColor(0, 0); r.clear(true, false, false); r.render(ls, cam);
+    // the site near that level
+    const cs = new THREE.Scene(), cm = this._mat(S.CONTACT_VERT, S.CONTACT_FRAG, { uBox: box, uPush: texel * 1.5, tLevel: level.texture });
+    const parts = [sc.models, ...(sc.envMeshes || [])].filter(Boolean), home = parts.map((o) => o.parent);
+    for (const o of parts) cs.add(o);
+    cs.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); } });
+    cs.updateMatrixWorld(true); cs.overrideMaterial = cm;
+    r.setRenderTarget(a); r.clear(true, false, false); r.render(cs, cam); cs.overrideMaterial = null;
+    parts.forEach((o, i) => { cs.remove(o); if (home[i]) home[i].add(o); });
+    // near halo about 0.18 m, wide halo about 0.6 m
+    const bl = this.cblur || (this.cblur = this._full(S.CBLUR_FRAG, { tSrc: null, uStep: v2(), uSs: 4, uSl: 13, uFirst: 1 })), u = bl.u;
+    u.uSs.value = Math.min(5, Math.max(1, 0.18 / texel)); u.uSl.value = Math.min(40, Math.max(2, 0.6 / texel));
+    u.tSrc.value = a.texture; u.uStep.value.set(1, 0); u.uFirst.value = 1; this._draw(bl, b, {});
+    u.tSrc.value = b.texture; u.uStep.value.set(0, 1); u.uFirst.value = 0; this._draw(bl, a, {});
+    b.dispose(); lm.dispose(); cm.dispose(); for (const g of waters) if (!(sc.rivers || []).some((rv) => rv.geometry === g)) g.dispose();
+    this.contact = { level, map: a, box };
+    r.setRenderTarget(null);
   }
 
   /** A fall or a wall film: lip points × rows down the drop, shaped in the vertex shader. */
@@ -272,7 +315,7 @@ export class RenderEngine {
         (this.glassMats || (this.glassMats = new Set())).add(mul); panes.push([mul, add]); return this.smSkip;
       }
       panes.push(null);
-      const mat = this._mat(S.GEO_VERT, S.GEO_FRAG, { uVP: new THREE.Matrix4(), uCam: v3(), uMirror: 0, uMH: 0, uClip: 0, uWet: 0, uFlowSpeed: wf ? wf.speed : 0, uFlowC: wf?.radial ? v3([wf.radial.x, wf.radial.z, 1]) : v3(), uLava: lavaKind === "lake" ? 1 : lavaKind === "flow" ? 2 : 0, uPool: wf?.pools?.includes(m.name) ? 1 : 0, uLavaC: lavaC, uTime: 0, uUvM: uvM, uColor: b, uEmis: fill ? v3() : e, uRough: su.rough, uMetal: su.metal, uOpacity: su.opacity, uBlend: su.blend ? 1 : 0, uSub: 0, uSubN: 1, uLevel: 0, uRain: 0, uKind: kind, uHasMap: m.map ? 1 : 0, uHasEm: !fill && m.emissiveMap ? 1 : 0, uHasN: m.normalMap ? 1 : 0, uNS: v2(m.normalScale?.x ?? 1, m.normalScale?.y ?? 1), uCut: su.cut, uHasRM: m.roughnessMap ? 1 : 0, uHasMM: m.metalnessMap ? 1 : 0, uHasAO: ao ? 1 : 0, uAoK: m.aoMapIntensity ?? 1, map: m.map || this.black, emap: m.emissiveMap || this.black, nmap: m.normalMap || this.black, rmap: m.roughnessMap || this.black, mmap: m.metalnessMap || this.black, aomap: ao || this.black, tNoise: this.noise, tFlowA: this.flowMap?.a || this.black, tFlowB: this.flowMap?.b || this.black, tFlowK: this.flowMap?.k || this.black, uFlowBox: this.flowMap?.box || NO_FLOW }, { depthTest: true, depthWrite: true, defines: o.geometry.attributes.color ? { VCOL: 1 } : {}, vertexColors: !!o.geometry.attributes.color });
+      const mat = this._mat(S.GEO_VERT, S.GEO_FRAG, { uVP: new THREE.Matrix4(), uCam: v3(), uMirror: 0, uMH: 0, uClip: 0, uWet: 0, uFlowSpeed: wf ? wf.speed : 0, uFlowC: wf?.radial ? v3([wf.radial.x, wf.radial.z, 1]) : v3(), uLava: lavaKind === "lake" ? 1 : lavaKind === "flow" ? 2 : 0, uPool: wf?.pools?.includes(m.name) ? 1 : 0, uLavaC: lavaC, uTime: 0, uUvM: uvM, uColor: b, uEmis: fill ? v3() : e, uRough: su.rough, uMetal: su.metal, uOpacity: su.opacity, uBlend: su.blend ? 1 : 0, uSub: 0, uSubN: 1, uLevel: 0, uRain: 0, uKind: kind, uHasMap: m.map ? 1 : 0, uHasEm: !fill && m.emissiveMap ? 1 : 0, uHasN: m.normalMap ? 1 : 0, uNS: v2(m.normalScale?.x ?? 1, m.normalScale?.y ?? 1), uCut: su.cut, uHasRM: m.roughnessMap ? 1 : 0, uHasMM: m.metalnessMap ? 1 : 0, uHasAO: ao ? 1 : 0, uAoK: m.aoMapIntensity ?? 1, map: m.map || this.black, emap: m.emissiveMap || this.black, nmap: m.normalMap || this.black, rmap: m.roughnessMap || this.black, mmap: m.metalnessMap || this.black, aomap: ao || this.black, tNoise: this.noise, tFlowA: this.flowMap?.a || this.black, tFlowB: this.flowMap?.b || this.black, tFlowK: this.flowMap?.k || this.black, uFlowBox: this.flowMap?.box || NO_FLOW, tCLevel: this.black, uCBox: NO_FLOW }, { depthTest: true, depthWrite: true, defines: o.geometry.attributes.color ? { VCOL: 1 } : {}, vertexColors: !!o.geometry.attributes.color });
       (this.geoMats || (this.geoMats = new Set())).add(mat); if (wf) mat.userData.wet = wf; mat.userData.polished = su.rough * (m.roughnessMap ? 0.5 : 1) < 0.45;
       // What casts a design light's shadow: solid surfaces, not water surfaces (kind 9) or glass. Cut-outs (leaves) keep their holes.
       mat.userData.cast = kind === 9 || !su.cast ? null : this._mat(S.SHADOW_VERT, S.SHADOW_FRAG, { uSVP: this.smVP, uLP: this.smLP, uUvM: uvM, map: m.map || this.black, uHasMap: m.map ? 1 : 0, uCut: su.shadowCut }, { depthTest: true, depthWrite: true });
@@ -386,7 +429,7 @@ export class RenderEngine {
   _view(set, vp, cam, mirror, q, t, seed, i) {
     const L = this.look, r = this.renderer, inv = vp.clone().invert(), res = v2(set.W, set.H), g = set.geo.textures;
     const fm = this.flowMap;
-    for (const m of this.geoMats || []) { const u = m.uniforms; u.uVP.value = vp; u.uCam.value = cam; u.uMirror.value = mirror; u.uMH.value = this.mirrorH; u.uClip.value = this.clipY; u.uTime.value = t; u.tFlowA.value = fm?.a || this.black; u.tFlowB.value = fm?.b || this.black; u.tFlowK.value = fm?.k || this.black; u.uFlowBox.value = fm?.box || NO_FLOW; u.uSub.value = mirror ? i / 2 : i; u.uSubN.value = mirror ? Math.ceil(q.sub / 2) : q.sub; u.uRain.value = L.wet || 0; u.uLevel.value = this.levelMirror || L.wet > 0.02 ? 1 : 0; if (m.userData.wet) u.uWet.value = m.userData.wet.amount * Math.max(0, Math.min(1, m.userData.wet.level(t))); }
+    for (const m of this.geoMats || []) { const u = m.uniforms; u.uVP.value = vp; u.uCam.value = cam; u.uMirror.value = mirror; u.uMH.value = this.mirrorH; u.uClip.value = this.clipY; u.uTime.value = t; u.tFlowA.value = fm?.a || this.black; u.tFlowB.value = fm?.b || this.black; u.tFlowK.value = fm?.k || this.black; u.uFlowBox.value = fm?.box || NO_FLOW; u.uSub.value = mirror ? i / 2 : i; u.uSubN.value = mirror ? Math.ceil(q.sub / 2) : q.sub; u.uRain.value = L.wet || 0; u.tCLevel.value = this.contact?.level.texture || this.black; u.uCBox.value = this.contact?.box || NO_FLOW; u.uLevel.value = this.levelMirror || L.wet > 0.02 ? 1 : 0; if (m.userData.wet) u.uWet.value = m.userData.wet.amount * Math.max(0, Math.min(1, m.userData.wet.level(t))); }
     for (const e of this.ledList || []) { const u = e.mat.uniforms; u.uVP.value = vp; u.uCam.value = cam; u.uMirror.value = mirror; u.uMH.value = this.mirrorH; u.uSub.value = mirror ? i / 2 : i; u.uSubN.value = mirror ? Math.ceil(q.sub / 2) : q.sub; }
     r.setRenderTarget(set.geo); const gl = r.getContext(); r.state.buffers.depth.setMask(true); r.state.buffers.color.setMask(true);
     r.setClearColor(0, 0); r.clear(true, true, false); gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 1e4]); r.render(this.geoScene, this.cam);
@@ -406,7 +449,7 @@ export class RenderEngine {
       rf.uPlanar.value = mirror ? 0 : 1; rf.uSteps.value = mirror ? 0 : q.ssr ?? 30; this._draw(this.refl, set.hdr);
     }
     if (!mirror) {
-      const p = this.poolMat.uniforms; p.tScene.value = this.sceneCopy.texture; p.tPos.value = g[0]; p.tMir.value = this.mir.hdr.texture; p.tMirPos.value = this.mir.geo.textures[0]; p.tGlow.value = this.glowRT.textures[0]; p.tChurn.value = this.glowRT.textures[1]; p.uVP.value = vp; p.uVPM.value = this._vpm; p.uCam.value = cam; p.uMH.value = this.mirrorH; p.uSiteK.value.fromArray(L.site); p.uWater.value.fromArray(L.water); p.uFloor.value.fromArray(L.floor); p.uBox.value = this.box; p.uTime.value = t; p.uSeed.value = seed; p.uReflect.value = L.reflect; p.uChop.value = L.chop; p.uDepth.value = L.depth; this._sky(p); this._draw(this.poolScene, set.hdr);
+      const p = this.poolMat.uniforms; p.tScene.value = this.sceneCopy.texture; p.tPos.value = g[0]; p.tMir.value = this.mir.hdr.texture; p.tMirPos.value = this.mir.geo.textures[0]; p.tGlow.value = this.glowRT.textures[0]; p.tContact.value = this.contact?.map.texture || this.black; p.uCBox.value = this.contact?.box || NO_FLOW; p.tChurn.value = this.glowRT.textures[1]; p.uVP.value = vp; p.uVPM.value = this._vpm; p.uCam.value = cam; p.uMH.value = this.mirrorH; p.uSiteK.value.fromArray(L.site); p.uWater.value.fromArray(L.water); p.uFloor.value.fromArray(L.floor); p.uBox.value = this.box; p.uTime.value = t; p.uSeed.value = seed; p.uReflect.value = L.reflect; p.uChop.value = L.chop; p.uDepth.value = L.depth; this._sky(p); this._draw(this.poolScene, set.hdr);
       const e = this.lens.u; e.tLamp.value = this.tLamp; e.tPos.value = g[0]; e.uVP.value = vp; e.uRes.value = res; e.uSeed.value = seed; this.lens.g.instanceCount = this.sc.lamps.length; this._draw(this.lens, set.hdr);
     }
     if (this.nGlass) {

@@ -1864,6 +1864,9 @@ export class FountainScene {
   /** Waterfalls and spouts of the project, in the world frame (engineering/waterFalls.js fallInWorld). */
   setWaterFalls(falls) { this._waterFlows?.syncFalls(falls); }
 
+  /** Rivers of the project, in the world frame (engineering/waterRivers.js riverInWorld). */
+  setRivers(rivers) { this._waterFlows?.syncRivers(rivers); }
+
   /** (x, z) → height of the models under a world-frame flow, or null when nothing lies there. */
   surfaceUnderFlow(flow) { return surfaceUnder(this.THREE, flow, this.flowSurfaces()); }
 

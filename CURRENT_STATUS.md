@@ -1,5 +1,13 @@
 # AquaFlow Studio — Current Status
 
+## 2026-12-23 — Water meets stones, River tool, Fallowmere river town (Studio 1.2.121, AquaFlow Render 1.7.0)
+
+- **Render 1.7.0: stones in the water.** Any model face that breaks a water surface (stone, rock, pier, bank) now meets the water: a thin broken collar of froth, a bow wave on the upstream side, a wake of white streaks and standing waves downstream (longer the faster the river), and the stone dark and glossy at the waterline. Found automatically once per scene (`_contact` in `render/src/engine/engine.js`, contact shaders in `siteShaders.js`); tests in `render/tests/contact.test.js` (126 Render tests pass).
+- **Studio 1.2.121: River tool.** "＋ River" in the water tool: click along a model's river bed; width, depth, speed, flow and stone banks; "Make it a fall" for drops; point table; undo for all water kinds (`engineering/waterRivers.js`, `waterFlowTool.js`, `WaterFlowPanel.jsx`, `waterFlowLayer.js`).
+- **Fallowmere river town** (`Desktop\AquaFlow\Shows\Fallowmere\`): cliff with three waterfalls, plunge pool, river with two weirs and 219 boulders, 11 buildings with real CC0 textures (ambientCG), arched bridge, plaza fountain, LED screen, design lights; six stills rendered at Good. Rebuild scripts: `frontend/scripts/make-rivertown.sh` and the `rivertown-*` files.
+- Limits: no spray off stones; the current does not bend around a stone; boulders are rounded shapes; the plaza show has no music file.
+- Bridge report: not written (manual session, CLAUDE.md rule 3).
+
 **2026-12-22 (Lighting design, stage three): models from any program with their materials, lights and screens that stay on their building, and a Render that shows metal, glass and mirror images; Studio 1.2.120, AquaFlow Render 1.6.0**
 
 - **Asked:** continue with the lights and LED screens; let AquaFlow import 3D models from any software with their original textures; make the rendering engine better than other 3D engines (Depence R4 was named) on lighting, water, LED screens and texture.

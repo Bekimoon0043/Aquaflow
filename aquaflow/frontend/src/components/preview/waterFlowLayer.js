@@ -1,9 +1,12 @@
 // Water flow in the Studio's 3D views: a see-through sheet with white lines and wave fronts
 // travelling downstream, lying on whatever surface is under it (engineering/waterFlow.js).
 // One layer per scene (classic view, Studio look). AquaFlow Render draws the same flows by
-// wetting the surfaces themselves.
+// wetting the surfaces themselves. Rivers (engineering/waterRivers.js) are a body of water: a
+// ribbon at their levels, sloped, with a fall at each step; what stands above the level (the
+// stones of the bed) shows through it.
 import { drapeFlow, FLOW_LIFT } from "../../engineering/waterFlow";
 import { fallSheet } from "../../engineering/waterFalls";
+import { riverRibbons, riverRuns } from "../../engineering/waterRivers";
 import { surfaceUnder } from "./flowSurface";
 
 const VERT = /* glsl */ `
@@ -18,7 +21,7 @@ void main(){
 // pattern is drawn out along the flow. Everything is a function of (place, time): any frame of
 // a video render shows the same water.
 const FRAG = /* glsl */ `
-uniform sampler2D tNoise; uniform float uTime, uSpeed, uAmount, uAround, uGlow, uFoam, uWaves;
+uniform sampler2D tNoise; uniform float uTime, uSpeed, uAmount, uAround, uGlow, uFoam, uWaves, uBody;
 varying vec2 vUv; varying float vFade; varying float vSteep; varying float vY;
 float nz(vec2 p){ return texture2D(tNoise,p).r; }
 void main(){
@@ -38,7 +41,7 @@ void main(){
   float white=clamp(uFoam*(0.62*lace+0.85*foam)+uWaves*0.30*crest+0.12*smoothstep(0.50,0.85,st),0.0,1.0);
   if(uAround>0.5) white*=smoothstep(0.05,0.7,vUv.y);      // calm where a spring wells up
   float edge=smoothstep(0.0,0.30,vFade-0.24*nz(vec2(X*1.7,vUv.y*0.06)));
-  float a=edge*uAmount*clamp(0.20+0.20*st+0.85*white,0.0,0.95);
+  float a=edge*uAmount*clamp(0.20+uBody+0.20*st+0.85*white,0.0,0.95);
   if(a<0.004) discard;
   gl_FragColor=vec4(mix(vec3(0.22,0.40,0.47),vec3(0.80,0.88,0.93),white)*uGlow,a);
   #include <tonemapping_fragment>
@@ -118,6 +121,8 @@ export class WaterFlowLayer {
     this.flows = [];
     this.fallEntries = new Map();      // id -> { mesh, key, fall }
     this.falls = [];
+    this.riverEntries = new Map();     // id -> { mesh (the water), steps: [Mesh] (its falls), key, river }
+    this.rivers = [];
     this.surfaces = () => [];
     this.time = { value: 0 };
     this.glow = glow;
@@ -143,7 +148,7 @@ export class WaterFlowLayer {
       vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: T.DoubleSide,
       polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
       uniforms: { tNoise: { value: this.noise }, uTime: this.time, uSpeed: { value: flow.speed }, uAmount: { value: flow.amount },
-        uAround: { value: 0 }, uGlow: { value: this.glow }, uFoam: { value: flow.foam ?? 1 }, uWaves: { value: flow.waves ?? 1 } },
+        uAround: { value: 0 }, uGlow: { value: this.glow }, uFoam: { value: flow.foam ?? 1 }, uWaves: { value: flow.waves ?? 1 }, uBody: { value: 0 } },
     });
     m.userData.aquaflowWaterFlow = true;
     return m;
@@ -213,31 +218,85 @@ export class WaterFlowLayer {
     for (const fall of this.falls) {
       let e = this.fallEntries.get(fall.id);
       if (!e) {
-        const material = new T.ShaderMaterial({
-          vertexShader: FALL_VERT, fragmentShader: FALL_FRAG, transparent: true, depthWrite: false, side: T.DoubleSide,
-          uniforms: { tNoise: { value: this.noise }, uTime: this.time, uDrop: { value: 1 }, uT: { value: 1 }, uStyle: { value: 0 }, uAmount: { value: 1 },
-            uLen: { value: 1 }, uGlow: { value: this.glow }, uFoam: { value: 1 } },
-        });
-        material.userData.aquaflowWaterFlow = true;
-        e = { mesh: new T.Mesh(new T.BufferGeometry(), material), key: null, fall };
+        e = { mesh: new T.Mesh(new T.BufferGeometry(), this._fallMaterial()), key: null, fall };
         e.mesh.name = fall.name || "Waterfall"; e.mesh.userData.flowId = fall.id; e.mesh.renderOrder = 5; e.mesh.frustumCulled = false;
         this.root.add(e.mesh); this.fallEntries.set(fall.id, e);
       }
       const key = JSON.stringify([fall.lip, fall.level, fall.drop, fall.side, fall.speed ?? null, fall.flow, fall.steps ?? 1, fall.stepRun ?? 0]);
-      if (e.key !== key) {
-        const sh = fallSheet(fall), g = new T.BufferGeometry();
-        g.setAttribute("position", new T.BufferAttribute(sh.positions, 3));
-        g.setAttribute("uv", new T.BufferAttribute(sh.uvs, 2));
-        g.setIndex(new T.BufferAttribute(sh.indices, 1));
-        e.mesh.geometry.dispose(); e.mesh.geometry = g; e.key = key;
-        const u = e.mesh.material.uniforms; u.uLen.value = sh.length; u.uT.value = sh.T; u.uDrop.value = sh.drop;
-      }
-      const u = e.mesh.material.uniforms;
-      u.uStyle.value = fall.style === "rain" ? 1 : 0;
-      u.uAmount.value = Math.min(1, 0.45 + 0.55 * Math.sqrt(Math.max(0, fall.flow) / 60)); u.uFoam.value = fall.foam ?? 1;
+      if (e.key !== key) { this._fallGeometry(e.mesh, fall); e.key = key; }
+      this._fallLook(e.mesh, fall);
       e.fall = fall;
     }
     this._outline();
+  }
+
+  _fallMaterial() {
+    const T = this.T, material = new T.ShaderMaterial({
+      vertexShader: FALL_VERT, fragmentShader: FALL_FRAG, transparent: true, depthWrite: false, side: T.DoubleSide,
+      uniforms: { tNoise: { value: this.noise }, uTime: this.time, uDrop: { value: 1 }, uT: { value: 1 }, uStyle: { value: 0 }, uAmount: { value: 1 },
+        uLen: { value: 1 }, uGlow: { value: this.glow }, uFoam: { value: 1 } },
+    });
+    material.userData.aquaflowWaterFlow = true;
+    return material;
+  }
+
+  _fallGeometry(mesh, fall) {
+    const T = this.T, sh = fallSheet(fall), g = new T.BufferGeometry();
+    g.setAttribute("position", new T.BufferAttribute(sh.positions, 3));
+    g.setAttribute("uv", new T.BufferAttribute(sh.uvs, 2));
+    g.setIndex(new T.BufferAttribute(sh.indices, 1));
+    mesh.geometry.dispose(); mesh.geometry = g;
+    const u = mesh.material.uniforms; u.uLen.value = sh.length; u.uT.value = sh.T; u.uDrop.value = sh.drop;
+  }
+
+  _fallLook(mesh, fall) {
+    const u = mesh.material.uniforms;
+    u.uStyle.value = fall.style === "rain" ? 1 : 0;
+    u.uAmount.value = Math.min(1, 0.45 + 0.55 * Math.sqrt(Math.max(0, fall.flow) / 60)); u.uFoam.value = fall.foam ?? 1;
+  }
+
+  /**
+   * Show these rivers (world frame: engineering/waterRivers.js riverInWorld): the water at its levels,
+   * the same water as a stream but with a body, and a fall at every step.
+   */
+  syncRivers(rivers) {
+    const T = this.T;
+    this.rivers = (rivers || []).filter(Boolean);
+    const wanted = new Set(this.rivers.map((r) => r.id));
+    for (const [id, e] of this.riverEntries) if (!wanted.has(id)) { this._dropRiver(e); this.riverEntries.delete(id); }
+    for (const river of this.rivers) {
+      let e = this.riverEntries.get(river.id);
+      if (!e) {
+        const mesh = new T.Mesh(new T.BufferGeometry(), this._material({ speed: river.speed, amount: 1, foam: 0.6, waves: 0.5 }));
+        mesh.name = river.name || "River"; mesh.userData.flowId = river.id; mesh.renderOrder = 4; mesh.frustumCulled = false;
+        mesh.material.polygonOffset = false;     // a body of water at its own level, not a film on a surface
+        this.root.add(mesh);
+        e = { mesh, steps: [], key: null, river }; this.riverEntries.set(river.id, e);
+      }
+      const key = JSON.stringify([river.path, river.flow ?? null]);
+      if (e.key !== key) {
+        const parts = riverRibbons(river), pos = [], uv = [], fade = [], idx = [];
+        for (const r of parts) { const base = pos.length / 3; for (const v of r.positions) pos.push(v); for (const v of r.uvs) uv.push(v); for (const v of r.fades) fade.push(v); for (const i of r.indices) idx.push(i + base); }
+        const g = new T.BufferGeometry();
+        g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+        g.setAttribute("aFade", new T.Float32BufferAttribute(fade, 1)); g.setIndex(idx); g.computeVertexNormals();
+        e.mesh.geometry.dispose(); e.mesh.geometry = g;
+        for (const m of e.steps) { this.root.remove(m); m.geometry.dispose(); m.material.dispose(); }
+        e.steps = riverRuns(river).steps.map((fall) => {
+          const m = new T.Mesh(new T.BufferGeometry(), this._fallMaterial());
+          m.name = `${river.name || "River"}: step`; m.userData.flowId = river.id; m.renderOrder = 5; m.frustumCulled = false;
+          this._fallGeometry(m, fall); this._fallLook(m, fall); this.root.add(m); return m;
+        });
+        e.key = key;
+      }
+      const u = e.mesh.material.uniforms; u.uSpeed.value = river.speed; u.uBody.value = 0.32;
+      e.mesh.name = river.name || "River"; e.river = river;
+    }
+    this._outline();
+  }
+
+  _dropRiver(e) {
+    for (const m of [e.mesh, ...e.steps]) { this.root.remove(m); m.geometry.dispose(); m.material.dispose(); }
   }
 
   /** The surfaces moved or finished loading: lay every flow again. */
@@ -265,9 +324,18 @@ export class WaterFlowLayer {
   _outline() {
     if (this.outline) { this._clear(this.outline); this.root.remove(this.outline); this.outline = null; }
     const f = this.flows.find((x) => x.id === this.selectedId), w = f ? null : this.falls.find((x) => x.id === this.selectedId);
-    if (!f && !w) return;
+    const r = f || w ? null : this.rivers.find((x) => x.id === this.selectedId);
+    if (!f && !w && !r) return;
     this.outline = new this.T.Group(); this.outline.name = "selected water";
-    if (w) this.outline.add(this._line(w.lip.map((p) => ({ x: p.x, y: w.level + 0.05, z: p.z })), 0xffb020));
+    if (r) {
+      // the river's line at its levels (down each step), and its points, numbered from where the water comes from
+      const line = []; for (const p of r.path) { line.push({ x: p.x, y: p.level + 0.05, z: p.z }); if (p.drop > 0) line.push({ x: p.x, y: p.level - p.drop + 0.05, z: p.z }); }
+      this.outline.add(this._line(line, 0xffb020));
+      for (const [i, p] of r.path.entries()) {
+        const dot = new this.T.Mesh(new this.T.SphereGeometry(0.11, 12, 8), new this.T.MeshBasicMaterial({ color: i === 0 ? 0xffffff : 0xffb020, depthTest: false, toneMapped: false }));
+        dot.position.set(p.x, p.level + 0.05, p.z); dot.renderOrder = 9101; this.outline.add(dot);
+      }
+    } else if (w) this.outline.add(this._line(w.lip.map((p) => ({ x: p.x, y: w.level + 0.05, z: p.z })), 0xffb020));
     else if (f.shape === "spread") this.outline.add(this._ring(f.path[0], f.radius, f.path[0].level + 0.05, 0xffb020));
     else this.outline.add(this._line(f.path.map((p) => ({ x: p.x, y: p.level + 0.05, z: p.z })), 0xffb020));
     this.root.add(this.outline);
@@ -299,7 +367,9 @@ export class WaterFlowLayer {
 
   /** The flow under a ray (picking in the viewport), or null. */
   pick(raycaster) {
-    const hit = raycaster.intersectObjects([...this.entries.values(), ...this.fallEntries.values()].map((e) => e.mesh), false)[0];
+    const meshes = [...this.entries.values(), ...this.fallEntries.values()].map((e) => e.mesh);
+    for (const e of this.riverEntries.values()) meshes.push(e.mesh, ...e.steps);
+    const hit = raycaster.intersectObjects(meshes, false)[0];
     return hit ? hit.object.userData.flowId : null;
   }
 
@@ -308,6 +378,8 @@ export class WaterFlowLayer {
     for (const e of this.entries.values()) { e.mesh.geometry.dispose(); e.mesh.material.dispose(); }
     for (const e of this.fallEntries.values()) { e.mesh.geometry.dispose(); e.mesh.material.dispose(); }
     this.fallEntries.clear();
+    for (const e of this.riverEntries.values()) this._dropRiver(e);
+    this.riverEntries.clear();
     this.entries.clear(); this._clear(this.draftRoot); if (this.outline) this._clear(this.outline);
     this.root.parent?.remove(this.root); this.draftRoot.parent?.remove(this.draftRoot);
     this.noise.dispose();

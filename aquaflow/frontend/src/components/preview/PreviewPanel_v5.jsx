@@ -52,7 +52,7 @@ import { poolCenter, engineeringToWorld } from "../../engineering/geometryContra
 import { pyroCuesFromClips } from "../../show/pyro";
 // AF-CAD-031..033: shared 2D/3D command history + plan frame for snapping and drafting.
 import { createPlanFrame, createStoreSceneHistory } from "./editor/engineeringDraftingBridge";
-import { WaterFlowTool, worldFalls, worldFlows } from "./editor/waterFlowTool";
+import { WaterFlowTool, worldFalls, worldFlows, worldRivers } from "./editor/waterFlowTool";
 import WaterFlowPanel from "./editor/ui/WaterFlowPanel";
 import { LightTool } from "./editor/lightTool";
 import LightPanel from "./editor/ui/LightPanel";
@@ -65,6 +65,7 @@ import { Attachments } from "./editor/attachments";
 import { rememberProjectMedia } from "./mediaLibrary";
 import { flowsOf } from "../../engineering/waterFlow";
 import { fallsOf } from "../../engineering/waterFalls";
+import { riversOf } from "../../engineering/waterRivers";
 import { sharedDraftingHistory } from "../../engineering/drafting/commands";
 import {
   EditorToolbar, LibraryPalette, SceneTree, Inspector, ShortcutHint, useLibraryDrop,
@@ -258,6 +259,7 @@ export default function PreviewPanel() {
   const waterFeatures = useEngineeringStore(s => s.waterFeatures);
   const projectFlows = useMemo(() => flowsOf(waterFeatures), [waterFeatures]);
   const projectFalls = useMemo(() => fallsOf(waterFeatures), [waterFeatures]);
+  const projectRivers = useMemo(() => riversOf(waterFeatures), [waterFeatures]);
   useEffect(() => {
     // Leaving the panel or Edit ends a drawing and clears the mark on the selected flow.
     if (flowPanelOpen && editMode) return;
@@ -687,7 +689,7 @@ if (sitePreview.active && sitePreview.plan) {
     });
 
     // Water flows the designer drew lie on the placed models; the tool draws new ones by clicks.
-    const syncWaterFlows = (st) => { scene.setWaterFlows?.(worldFlows(st)); scene.setWaterFalls?.(worldFalls(st)); };
+    const syncWaterFlows = (st) => { scene.setWaterFlows?.(worldFlows(st)); scene.setWaterFalls?.(worldFalls(st)); scene.setRivers?.(worldRivers(st)); };
     try { syncWaterFlows(useEngineeringStore.getState()); } catch (e) { console.warn("[PreviewPanel] water flows", e); }
     const offFlows = useEngineeringStore.subscribe((next, previous) => {
       if (next.waterFeatures === previous.waterFeatures && next.geometry === previous.geometry
@@ -1125,7 +1127,7 @@ if (sitePreview.active && sitePreview.plan) {
       )}
 
       {flowPanelOpen && editMode && editorRef.current && flowToolRef.current && (
-        <WaterFlowPanel tool={flowToolRef.current} flows={projectFlows} falls={projectFalls} onClose={() => setFlowPanelOpen(false)} />
+        <WaterFlowPanel tool={flowToolRef.current} flows={projectFlows} falls={projectFalls} rivers={projectRivers} onClose={() => setFlowPanelOpen(false)} />
       )}
 
       {/* ── Editing workspace chrome ── */}

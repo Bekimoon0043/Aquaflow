@@ -4,15 +4,22 @@
 //   Waterfall  click along the edge the water goes over; double-click ends it. Which way it pours
 //              and how far it falls are read from the ground on both sides.
 //   Spout      click where the water comes out, then where it lands.
+//   River      click along the river bed (an imported model with its stones, or the ground), from where
+//              the water comes from; double-click (or Enter) ends it. The water stands its depth above
+//              the bed clicked and never runs uphill; a drop of more than 0.3 m can be made a step (a fall).
 //   Nozzle     every click puts a nozzle on the surface there (on a sculpture, a rock, a wall);
 //              the nozzles go into one group, which a show pattern is given to.
-// Flows, falls and spouts live in the project's water features (engineering/waterFlow.js,
-// waterFalls.js); nozzles are ordinary fixtures. This class turns clicks into them and edits
+// Flows, falls, spouts and rivers live in the project's water features (engineering/waterFlow.js,
+// waterFalls.js, waterRivers.js); every change is one step of the shared undo history; nozzles are ordinary fixtures. This class turns clicks into them and edits
 // them. No React and no three.js here.
 import { createFlow, flowInWorld, flowsOf, isFlow, normalizeFlow, reverseFlow, FLOW_DEFAULTS } from "../../../engineering/waterFlow";
 import {
   createFall, createSpout, fallInWorld, fallsOf, isFall, normalizeFall, probeFall, withLipWidth, FALL_DEFAULTS, SPOUT_DEFAULTS,
 } from "../../../engineering/waterFalls";
+import {
+  createRiver, isRiver, normalizeRiver, relevel, riverInWorld, riversOf, setStep, RIVER_DEFAULTS, RIVER_LIMITS,
+} from "../../../engineering/waterRivers";
+import { sharedDraftingHistory } from "../../../engineering/drafting/commands";
 import { engineeringToWorld, poolCenter, worldToEngineering } from "../../../engineering/geometryContract";
 import { changeNozzleKind, paletteSpec } from "./fixtureBridge";
 
@@ -36,6 +43,15 @@ export function worldFalls(state) {
   const c = centerOf(state);
   return fallsOf(state.waterFeatures).map((f) => fallInWorld(f, (p) => engineeringToWorld({ x: p.x, y: p.y }, c)));
 }
+
+/** The project's rivers in the world frame of the 3D views. */
+export function worldRivers(state) {
+  const c = centerOf(state);
+  return riversOf(state.waterFeatures).map((f) => riverInWorld(f, (p) => engineeringToWorld({ x: p.x, y: p.y }, c)));
+}
+
+/** Water features changed within this time (ms) by the same kind of edit are one undo step (a slider drag). */
+const COALESCE_MS = 750;
 
 /** Nozzle kinds offered for an object, by the key of the fixture library (fixtureBridge FIXTURE_PALETTE). */
 export const OBJECT_NOZZLES = [
@@ -66,15 +82,18 @@ export class WaterFlowTool {
    * @param layer   WaterFlowLayer of the editing view (draft and selection marks), may be attached later
    * @param surface (flow) → (x, z) → height of what lies under that world-frame flow, or null (the scene's models)
    * @param nozzleSpec (kind key, index) → node spec for the fixture library entry (fixtureBridge paletteSpec)
+   * @param history the undo history the water edits go into (the 2D/3D shared one); null for none
    */
-  constructor({ store, editor = null, layer = null, surface = null, nozzleSpec = paletteSpec }) {
-    this.store = store; this.editor = editor; this.layer = layer; this.surface = surface; this.nozzleSpec = nozzleSpec;
+  constructor({ store, editor = null, layer = null, surface = null, nozzleSpec = paletteSpec, history = sharedDraftingHistory }) {
+    this.store = store; this.editor = editor; this.layer = layer; this.surface = surface; this.nozzleSpec = nozzleSpec; this.history = history;
+    this._gesture = { key: null, at: 0, seq: 0 };
     this.drawing = null;               // { shape, points: [{x, y, z}] } in the world frame
     this.hover = null;
     this.selectedId = null;
     this.settings = { ...FLOW_DEFAULTS };   // what the next flow starts with: the last values used
     this.fallSettings = { flow: FALL_DEFAULTS.flow, style: FALL_DEFAULTS.style };
     this.spoutSettings = { flow: SPOUT_DEFAULTS.flow, width: SPOUT_DEFAULTS.width };
+    this.riverSettings = { width: RIVER_DEFAULTS.width, depth: RIVER_DEFAULTS.depth, speed: RIVER_DEFAULTS.speed, flow: RIVER_DEFAULTS.flow };
     this.nozzle = { ...NOZZLE_DEFAULTS };
     this.placed = 0;                   // nozzles put down since "Nozzle" was chosen
     this._listeners = new Set();
@@ -88,15 +107,27 @@ export class WaterFlowTool {
   /** The project's flows and falls (plan frame), normalised. */
   flows() { return flowsOf(this.store.getState().waterFeatures); }
   falls() { return fallsOf(this.store.getState().waterFeatures); }
+  rivers() { return riversOf(this.store.getState().waterFeatures); }
 
-  _write(features) { this.store.getState().updateEngineering({ waterFeatures: features }); }
+  /**
+   * Write the project's water features: one undo step, or part of the last one when the same kind of edit
+   * (`kind`, e.g. a slider of one river) follows within COALESCE_MS.
+   */
+  _write(features, { label = "Edit water", kind = null } = {}) {
+    const s = this.store.getState(), before = s.waterFeatures || [], now = Date.now(), g = this._gesture;
+    if (!(kind && g.key === kind && now - g.at <= COALESCE_MS)) g.seq++;
+    g.key = kind; g.at = now;
+    try { this.history?.record({ label, source: "3d", before: { waterFeatures: before }, after: { waterFeatures: features }, keys: ["waterFeatures"], coalesceKey: `water:${g.seq}` }); }
+    catch { /* the edit is made even if it cannot be undone */ }
+    s.updateEngineering({ waterFeatures: features });
+  }
   _plan(p) { const q = worldToEngineering({ x: p.x, y: 0, z: p.z }, centerOf(this.store.getState())); return { x: round(q.x), y: round(q.y), level: round(p.y) }; }
 
   // ── drawing ──────────────────────────────────────────────────────────────
-  /** Start: "path" (stream), "spread" (spring), "fall" (waterfall), "spout", "nozzle". */
+  /** Start: "path" (stream), "spread" (spring), "fall" (waterfall), "spout", "river", "nozzle". */
   start(shape) {
     this.cancel();
-    this.drawing = { shape: ["spread", "fall", "spout", "nozzle"].includes(shape) ? shape : "path", points: [] };
+    this.drawing = { shape: ["spread", "fall", "spout", "river", "nozzle"].includes(shape) ? shape : "path", points: [] };
     this.hover = null; this.placed = 0;
     this.select(null);
     this.editor?.beginSurfacePick({
@@ -111,6 +142,7 @@ export class WaterFlowTool {
   /** A click on the scene: {x, y, z, normal?} in the world frame (y = height of the surface there). */
   point(p, { double = false } = {}) {
     const d = this.drawing; if (!d || !p) return;
+    if (d.shape === "move") { this._moveTo(d, p); return; }
     if (d.shape === "nozzle") { this.placeNozzle(p); return; }
     if (d.shape === "spread") { d.points = [p]; this.finish(); return; }
     const last = d.points.at(-1), same = last && Math.hypot(p.x - last.x, p.z - last.z) < SAME_POINT;
@@ -119,7 +151,7 @@ export class WaterFlowTool {
       if (d.points.length >= 2) { this.finish(); return; }
       this._draft(); this._emit(); return;
     }
-    if (!same && !(double && d.points.length >= 2)) d.points.push({ x: p.x, y: p.y, z: p.z, normal: p.normal, view: p.view });
+    if (!same && !(double && d.points.length >= 2)) d.points.push({ x: p.x, y: p.y, z: p.z, normal: p.normal, view: p.view, onSurface: !!p.onSurface });
     if (double && d.points.length >= 2) { this.finish(); return; }
     this._draft(); this._emit();
   }
@@ -133,7 +165,7 @@ export class WaterFlowTool {
     return false;
   }
 
-  canFinish() { const d = this.drawing; return !!d && d.shape !== "nozzle" && d.points.length >= (d.shape === "spread" ? 1 : 2); }
+  canFinish() { const d = this.drawing; return !!d && d.shape !== "nozzle" && d.shape !== "move" && d.points.length >= (d.shape === "spread" ? 1 : 2); }
 
   undoPoint() { if (this.drawing?.points.length) { this.drawing.points.pop(); this._draft(); this._emit(); } }
 
@@ -149,10 +181,14 @@ export class WaterFlowTool {
       // On level ground there is nothing to fall from: the water hangs as a curtain above the line clicked.
       made = createFall(points, features, { ...this.fallSettings, side, ...(found ? { drop } : { drop: CURTAIN, level: round(level + CURTAIN) }) });
     } else if (d.shape === "spout") made = createSpout(points[0], points[1], features, this.spoutSettings);
+    else if (d.shape === "river") {
+      // Points whose water would stand higher than the water before them are held down (heldPoints tells the panel).
+      made = createRiver(points.map((q, i) => ({ ...q, onSurface: d.points[i].onSurface })), features, this.riverSettings);
+    }
     else made = createFlow(d.shape, points, features, this.settings);
     this._end();
     if (!made) { this._emit(); return null; }
-    this._write([...features, made]);
+    this._write([...features, made], { label: `Add ${made.name}` });
     this.select(made.id);
     return made;
   }
@@ -172,7 +208,10 @@ export class WaterFlowTool {
 
   _draft() {
     const d = this.drawing;
-    this.layer?.setDraft(d ? { shape: d.shape, points: d.points, hover: this.hover, width: this.settings.width, radius: this.settings.radius } : null);
+    if (d?.shape === "move") { this.layer?.setDraft(this.hover ? { shape: "nozzle", points: [], hover: this.hover } : null); return; }
+    // A river is drawn like a stream, with the river's width.
+    this.layer?.setDraft(d ? { shape: d.shape === "river" ? "path" : d.shape, points: d.points, hover: this.hover,
+      width: d.shape === "river" ? this.riverSettings.width : this.settings.width, radius: this.settings.radius } : null);
   }
 
   // ── nozzles on an object ─────────────────────────────────────────────────
@@ -266,10 +305,94 @@ export class WaterFlowTool {
         if (n.spout && width !== undefined) keep.width = Number(width);
         return n;
       }
+      if (isRiver(f)) {
+        const n = this._riverPatch(f, patch); if (!n) return f;
+        changed = true;
+        for (const k of ["width", "depth", "speed", "flow"]) if (k in patch && Number.isFinite(Number(patch[k]))) this.riverSettings[k] = Number(patch[k]);
+        return n;
+      }
       return f;
     });
-    if (changed) this._write(next);
+    if (changed) this._write(next, { label: "Edit water", kind: `edit:${id}:${Object.keys(patch).sort().join()}` });
     this._emit();
+  }
+
+  /**
+   * A river with a change: { name, width (every point), depth (the water stands that much above the beds clicked),
+   * speed, flow, banks, path (points moved or typed; a typed water level moves the bed under it) }.
+   * The water never runs uphill afterwards.
+   */
+  _riverPatch(f, patch) {
+    const old = normalizeRiver(f); if (!old) return null;
+    const lim = (k, v) => Math.min(RIVER_LIMITS[k][1], Math.max(RIVER_LIMITS[k][0], Number(v)));
+    let n = { ...old };
+    if (patch.name !== undefined) n.name = String(patch.name);
+    if (patch.speed !== undefined && Number.isFinite(Number(patch.speed))) n.speed = lim("speed", patch.speed);
+    if (patch.flow !== undefined && Number.isFinite(Number(patch.flow))) n.flow = lim("flow", patch.flow);
+    if (patch.banks !== undefined) n.banks = !!patch.banks;
+    let levels = false;
+    if (Array.isArray(patch.path)) {
+      n.path = patch.path.map((p, i) => {
+        const was = old.path[i], q = { ...p };
+        if (was && Number.isFinite(was.bed) && Number(q.level) !== was.level && q.bed === was.bed) q.bed = round(Number(q.level) - old.depth);
+        return q;
+      });
+      levels = true;
+    }
+    if (patch.width !== undefined && Number.isFinite(Number(patch.width))) n.path = n.path.map((p) => ({ ...p, width: round(lim("width", patch.width), 100) }));
+    if (patch.depth !== undefined && Number.isFinite(Number(patch.depth))) {
+      const depth = lim("depth", patch.depth), dd = depth - old.depth;
+      // Points with a clicked bed stand `depth` above it; those of a river written by a script move with the depth.
+      n.path = n.path.map((p) => (Number.isFinite(p.bed) ? p : { ...p, level: round(Number(p.level) + dd) }));
+      n.depth = depth; levels = true;
+    }
+    n = normalizeRiver(n); if (!n) return null;
+    return levels ? relevel(n) : n;
+  }
+
+  /** A step (a fall across the river) after point `index` (0-based), as high as the water drops there; on = false takes it away. */
+  setRiverStep(id, index, on = true) {
+    const features = this.store.getState().waterFeatures || [];
+    this._write(features.map((f) => (f?.id === id && isRiver(f) ? setStep(normalizeRiver(f) || f, index, on) : f)), { label: on ? "Add a step to a river" : "Take a step out of a river" });
+    this._emit();
+  }
+
+  /** Every drop of more than 0.3 m along a river made a step. */
+  setRiverSteps(id, indices) {
+    const features = this.store.getState().waterFeatures || [];
+    this._write(features.map((f) => {
+      if (f?.id !== id || !isRiver(f)) return f;
+      let n = normalizeRiver(f) || f; for (const i of indices) n = setStep(n, i, true); return n;
+    }), { label: "Add steps to a river" });
+    this._emit();
+  }
+
+  /** Click a new place for point `index` of a river (on the bed); Esc keeps it where it is. */
+  movePoint(id, index) {
+    const r = this.rivers().find((f) => f.id === id); if (!r || !r.path[index]) return;
+    this.cancel();
+    this.drawing = { shape: "move", points: [], id, index };
+    this.hover = null;
+    this.editor?.beginSurfacePick({
+      onPoint: (p, o) => this.point(p, o),
+      onMove: (p) => { this.hover = p; this._draft(); },
+      onKey: (key) => this.key(key),
+      hoverLevel: () => r.path[index].bed ?? r.path[index].level,
+    });
+    this._draft(); this._emit();
+  }
+
+  _moveTo(d, p) {
+    const features = this.store.getState().waterFeatures || [], q = this._plan(p);
+    const next = features.map((f) => {
+      if (f?.id !== d.id || !isRiver(f)) return f;
+      const n = normalizeRiver(f); if (!n?.path[d.index]) return f;
+      const path = n.path.map((pt, i) => (i === d.index ? { ...pt, x: q.x, y: q.y, bed: q.level, level: round(q.level + n.depth) } : pt));
+      return relevel({ ...n, path });
+    });
+    this._end();
+    this._write(next, { label: "Move a point of a river" });
+    this.select(d.id);
   }
 
   /** Make a stream run the other way, or a waterfall pour to the other side. */
@@ -280,13 +403,13 @@ export class WaterFlowTool {
       if (isFlow(f)) return reverseFlow(normalizeFlow(f) || f);
       if (isFall(f)) { const n = normalizeFall(f); return n ? { ...n, side: n.side === "right" ? "left" : "right" } : f; }
       return f;
-    }));
+    }), { label: "Turn water round" });
     this._emit();
   }
 
   remove(id) {
     const features = this.store.getState().waterFeatures || [];
-    this._write(features.filter((f) => !((isFlow(f) || isFall(f)) && f.id === id)));
+    this._write(features.filter((f) => !((isFlow(f) || isFall(f) || isRiver(f)) && f.id === id)), { label: "Delete water" });
     if (this.selectedId === id) this.select(null); else this._emit();
   }
 

@@ -173,6 +173,12 @@ group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over 
   carries its waves and foam with the current; falls are sheets thrown from the lip at the speed the flow
   gives them (or at their own `speed`: a spout, a fall thrown further), smooth at the lip and white with air
   lower down; they stir the water where they land. A fall with `steps` is a cascade: one fall per step.
+- **Stones in the water** (`_contact` in `engine.js`, `CONTACT_*` in `siteShaders.js`): wherever a model's stone, rock,
+  pier or bank breaks a water surface (a river, a pool, a plunge pool), the water meets it: a collar of froth hugging it, a
+  bow wave heaped on the side the current comes from, and behind it a wake of white streaks and standing waves, longer the
+  faster the river runs (1.2 m + 2.6 m per m/s). In still water only a thin lapping collar. The stone is dark and glossy
+  under the water and a hand's width above it. Nothing has to be marked: the engine finds, once a scene, every face within
+  0.2 m below and 1.6 m above the water there, seen from above at about 4.5 cm a texel (6 cm on a site wider than 90 m).
 - **Water over a model**: a site model with `props.waterFlow` (`amount` 0–1, `speed`, optional `materials`
   names, optional `fixtureId` that switches it) looks wet and carries running streaks. With
   `radial: { x, z }` the water runs outward from that point (a cone, a dome, a terraced mound) as a thin
@@ -199,7 +205,7 @@ group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over 
   `props.waterFeatures` is read when the project's own are missing. Design scripts should write both.
 - A model material with glTF `extras.aquaflowFilm` (a see-through running-water film made for the Studio's 3D
   view, see `frontend/scripts/afar_water_film.py`) is left out here: this engine draws that water itself.
-- The window title shows the version ("AquaFlow Render 1.6.0"), so the copy on another PC can be checked.
+- The window title shows the version ("AquaFlow Render 1.7.0"), so the copy on another PC can be checked.
 - A pool's `holes` are islands: fixtures there stand on the ground, not on the water level.
 - A fall under 20 L/s per metre is a thin veil and only lightly stirs the water where it lands.
 
@@ -297,9 +303,13 @@ water over its bowls, a water wall in the plaza, and a lake with fountains; 20 b
 - On a site with polished level ground or with *Wet ground* on, the mirrored view leaves the ground out so
   the pool and the ground can share it; a pool on such a site now reflects jets that the ground hid before
   1.6.0 (the Lagoon example changed that way).
+- Stones in the water: no spray is thrown off them (only white water on the surface); a stone smaller than about 10 cm,
+  or a thin pier seen exactly edge-on, may be missed. The water does not flow around a stone (the current keeps its direction);
+  only the foam and waves show it. A stone under a fall does not split the falling sheet.
 - Wet ground needs level faces: paving modelled stone by stone shows little of it at a low angle.
 - The Studio's water tool draws flows (`type: "flow"`) and falls (`type: "fall"`: waterfalls, cascades,
-  spouts) and shows them in its 3D views. Rivers and water walls come from the project file only
+  spouts) and shows them in its 3D views. Since Studio 1.2.121 it also draws rivers (`type: "river"`, clicked along the river
+  bed of a model; `bed` per point is the Studio's own and ignored here). Water walls come from the project file only
   (`water_features`) and the Studio does not draw them. A fall's `foam` (the Studio's "White water") changes
   the Studio's picture only.
 - A drawn flow wets what is there; it is not a body of water: no depth, no mirror image, no spray, and it
