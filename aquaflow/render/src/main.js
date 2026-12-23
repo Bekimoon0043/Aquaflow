@@ -1,5 +1,5 @@
 // AquaFlow Render: open a project, choose the picture, render stills and video.
-import { RenderEngine, LOOK } from "./engine/engine.js";
+import { RenderEngine, LOOK, SKIES, skyLook } from "./engine/engine.js";
 import { loadRenderProject, defaultView } from "./project.js";
 import { audioFile } from "./audio.js";
 import { applyFallingWater, applyJobFallingWater } from "./swing.js";
@@ -12,6 +12,8 @@ app.append($(`<header><b>AquaFlow Render</b><span class="name"></span><button da
   $(`<div id="view"><canvas width="960" height="540" hidden></canvas><div class="empty"><div>Open an AquaFlow project (.aquapkg or .aqua), or drop it here.</div><button class="main" data-a="open">Open project…</button></div><div id="busy"></div></div>`),
   $(`<aside>
     <h2>Camera</h2><label>View<select name="view"></select></label><label>Lens<input type="range" name="fov" min="15" max="90" step="1" value="45"><output></output></label><p class="note">Drag to turn, right-drag to move, wheel to come closer.</p>
+    <h2>Sky</h2><label>Sky<select name="sky"><option value="night">Night</option><option value="overcast">Overcast</option><option value="sunny">Sunny</option><option value="golden">Golden hour</option></select></label>
+    <div class="daysky" hidden>${[["sunEl", "Sun height", 1, 90, 1], ["sunAz", "Sun direction", 0, 360, 5], ["clouds", "Clouds", 0, 1, .05], ["haze", "Haze", 0, 1, .05]].map(([k, l, a, b, s]) => `<label>${l}<input type="range" name="${k}" min="${a}" max="${b}" step="${s}" value="${a}" data-day><output></output></label>`).join("")}</div>
     <h2>Light and water</h2>
     ${[["exposure", "Exposure", .3, 2.5, .05], ["site", "Site light", 0, 3, .05], ["lampGain", "Show lights", .2, 2.5, .05], ["bloom", "Glow", 0, 3, .05], ["air", "Damp air", 0, 4, .05], ["mist", "Spray mist", 0, 2.5, .05], ["chop", "Waves", .1, 2.5, .05], ["reflect", "Reflections", 0, 2, .05], ["wet", "Wet ground", 0, 1, .05, 0], ["windK", "Wind", 0, 4, .1]].map(([k, l, a, b, s, v = 1]) => `<label>${l}<input type="range" name="${k}" min="${a}" max="${b}" step="${s}" value="${v}"><output></output></label>`).join("")}
     <div class="row"><button data-a="reset">Reset</button><button data-a="logo">Logo…</button></div>
@@ -29,10 +31,19 @@ const q = (s) => app.querySelector(s), canvas = q("canvas"), msg = (t, bad) => {
 
 let engine = null, prj = null, cam = null, t = 0, playing = null, job = null, dirty = 0, drawing = false;
 const base = structuredClone(LOOK), K = ["exposure", "lampGain", "bloom", "air", "mist", "chop", "reflect"];
+const DAY = ["sunEl", "sunAz", "clouds", "haze"];
+/** The day controls to the chosen sky: its preset, or the project's own sun and clouds when the project has that sky. */
+function syncSky() {
+  const sky = q("[name=sky]").value, own = prj?.studio?.look || {}, p = { ...SKIES[sky] }; q(".daysky").hidden = !SKIES[sky]; if (!SKIES[sky]) return;
+  if (own.sky === sky) for (const k of DAY) if (Number.isFinite(own[k])) p[k] = own[k];
+  for (const k of DAY) q(`[name=${k}]`).value = p[k];
+}
 function applyLook() {
-  if (!engine) return; const L = engine.look, own = prj?.studio?.look || {}, b = { ...base, ...own }, v = (n) => Number(q(`[name=${n}]`).value);
+  if (!engine) return; const own = prj?.studio?.look || {}, v = (n) => Number(q(`[name=${n}]`).value), sky = q("[name=sky]").value;
+  // the sky preset first (skyLook), then the sliders scale what it gives
+  const L = engine.look, b = skyLook({ ...base, ...own, sky, ...(SKIES[sky] ? Object.fromEntries(DAY.map((k) => [k, v(k)])) : {}) });
   Object.assign(L, structuredClone(b)); for (const k of K) L[k] = b[k] * v(k); L.wide = b.wide * v("bloom"); L.site = b.site.map((x) => x * v("site")); L.wind = b.wind.map((x) => x * v("windK")); L.wet = Math.max(Number(b.wet) || 0, v("wet"));
-  for (const i of app.querySelectorAll("aside input[type=range]")) i.parentElement.querySelector("output").textContent = i.name === "fov" ? `${i.value}°` : `${Math.round(i.value * 100)} %`;
+  for (const i of app.querySelectorAll("aside input[type=range]")) i.parentElement.querySelector("output").textContent = ["fov", "sunEl", "sunAz"].includes(i.name) ? `${i.value}°` : `${Math.round(i.value * 100)} %`;
 }
 const cameraNow = (time) => { const f = q("[name=view]").value === "track" ? prj.cameraAt(time) : null; if (f) { cam = { position: { ...f.position }, target: { ...f.target }, fov: f.fov, roll: f.roll }; return cam; } return { ...cam, fov: Number(q("[name=fov]").value) }; };
 const settle = () => { const gl = engine.renderer.getContext(), p = new Uint8Array(4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); };
@@ -69,7 +80,7 @@ function play() { if (!prj) return; if (playing) return stop(); if (t >= prj.dur
 async function load(bytes, name) {
   if (playing) stop(); busy("Opening project…"); msg("");
   try {
-    engine ||= new RenderEngine({ canvas }); const next = await loadRenderProject(bytes, name); prj?.layer.dispose(); prj = next; engine.setScene(prj.scene); applyLook(); setupSwing();
+    engine ||= new RenderEngine({ canvas }); const next = await loadRenderProject(bytes, name); prj?.layer.dispose(); prj = next; engine.setScene(prj.scene); q("[name=sky]").value = SKIES[prj.studio?.look?.sky] ? prj.studio.look.sky : "night"; syncSky(); applyLook(); setupSwing();
     cam = defaultView(prj.scene); const views = [...(prj.track.enabled && prj.track.keys.length ? [["track", "Camera track of the show"]] : []), ["free", "Free view"], ...prj.views.map((v, i) => [`v${i}`, v.name])];
     q("[name=view]").innerHTML = views.map(([k, l]) => `<option value="${k}"></option>`).join(""); views.forEach(([, l], i) => { q("[name=view]").options[i].textContent = l; });
     q(".name").textContent = `${prj.name}: ${prj.counts.jets} jets, ${prj.counts.lamps} lights${prj.song ? `, ${prj.song.name}` : ""}`; q("[name=time]").max = prj.duration; q("[name=to]").value = prj.duration.toFixed(1); t = 0; canvas.hidden = false; q(".empty").hidden = true; showTime(); touch();
@@ -108,10 +119,10 @@ async function video() {
 }
 async function logo() { const i = $(`<input type="file" accept="image/png,image/webp">`); i.onchange = async () => { if (i.files[0] && engine) { engine.setLogo(await createImageBitmap(i.files[0], { imageOrientation: "flipY" })); touch(); } }; i.click(); }
 
-const acts = { open, play, still, video, logo, cancel: () => { if (job) job.stop = true; }, reset: () => { for (const i of app.querySelectorAll("aside input[type=range]")) i.value = i.name === "fov" ? 45 : 1; applyLook(); touch(); } };
+const acts = { open, play, still, video, logo, cancel: () => { if (job) job.stop = true; }, reset: () => { for (const i of app.querySelectorAll("aside input[type=range]:not([data-day])")) i.value = i.name === "fov" ? 45 : 1; syncSky(); applyLook(); touch(); } };
 app.addEventListener("click", (e) => { const a = e.target.closest("[data-a]"); if (a && !a.disabled) acts[a.dataset.a]?.(); });
 app.addEventListener("input", (e) => { const n = e.target.name; if (n === "time") { t = Number(e.target.value); if (playing) { playing = { t0: t, at: performance.now() }; if (prj.song) prj.song.el.currentTime = t; } showTime(); touch(); } else if (e.target.type === "range") { applyLook(); touch(); } });
-app.addEventListener("change", (e) => { if (e.target.name === "fall" || e.target.dataset.g !== undefined) applyFall(); });
+app.addEventListener("change", (e) => { if (e.target.name === "fall" || e.target.dataset.g !== undefined) applyFall(); if (e.target.name === "sky") { syncSky(); applyLook(); touch(); } });
 q("[name=view]").addEventListener("change", (e) => { const v = /^v(\d+)/.exec(e.target.value); if (v) { const w = prj.views[Number(v[1])]; cam = { position: { ...w.position }, target: { ...w.target }, fov: w.fov || 45 }; } if (e.target.value === "free") cam = { ...cam, roll: 0 }; q("[name=fov]").value = cam.fov || 45; applyLook(); touch(); });
 let drag = null; canvas.addEventListener("pointerdown", (e) => { if (!prj || job) return; drag = { x: e.clientX, y: e.clientY, pan: e.button === 2 || e.shiftKey }; canvas.setPointerCapture(e.pointerId); }); canvas.addEventListener("contextmenu", (e) => e.preventDefault()); canvas.addEventListener("pointerup", () => { drag = null; });
 const free = () => { if (q("[name=view]").value === "track") { q("[name=fov]").value = Math.round(cam.fov || 45); q("[name=view]").value = "free"; applyLook(); } };

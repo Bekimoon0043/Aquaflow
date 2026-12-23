@@ -22,8 +22,56 @@ export const QUALITY = {
 };
 export const LOOK = { exposure: 1, bloom: 0.075, wide: 0.03, air: 0.0035, mist: 1, reflect: 1, chop: 1, grain: 0.012, vignette: 0.35,
   site: [0.16, 0.15, 0.138], skyTop: [0.0012, 0.0016, 0.0024], skyLow: [0.0038, 0.0042, 0.0052], ground: [0.006, 0.005, 0.004],
-  stars: 0.10, wind: [0.55, 0, 0.2], water: [0.030, 0.085, 0.095], floor: [0.10, 0.12, 0.12], depth: 0.6, absorb: [0.42, 0.13, 0.10], scatter: [0.018, 0.036, 0.032], caustics: 1, shutter: 1 / 48, waterGain: 1, lampGain: 1, wet: 0 };   // wet: 0..1, ground after rain (glossy, with puddles)
+  stars: 0.10, wind: [0.55, 0, 0.2], water: [0.030, 0.085, 0.095], floor: [0.10, 0.12, 0.12], depth: 0.6, absorb: [0.42, 0.13, 0.10], scatter: [0.018, 0.036, 0.032], caustics: 1, shutter: 1 / 48, waterGain: 1, lampGain: 1, wet: 0,   // wet: 0..1, ground after rain (glossy, with puddles)
+  sky: "night", sunAz: null, sunEl: null, clouds: null, haze: null };   // sky: "night" | "overcast" | "sunny" | "golden" (SKIES); null: the preset's
 
+/**
+ * Daylight presets (look.sky). Each gives the sun's place (sunAz: degrees from north, -z, toward east, +x; sunEl: degrees
+ * above the horizon), the clouds (0 clear .. 0.65 broken cumulus .. 1 a closed grey deck), the haze (0..1) the exposure, and how bright the show's own lights are against the day (lampGain).
+ * The sun's and the sky's colours follow from those (daylight()).
+ */
+export const SKIES = {
+  overcast: { sunAz: 160, sunEl: 40, clouds: 1, haze: 0.35, exposure: 1.1, lampGain: 0.3 },
+  sunny: { sunAz: 125, sunEl: 48, clouds: 0.35, haze: 0.15, exposure: 0.9, lampGain: 0.12 },
+  golden: { sunAz: 250, sunEl: 9, clouds: 0.3, haze: 0.25, exposure: 1.35, lampGain: 0.4 },
+};
+const DAY_KEYS = ["site", "skyTop", "skyLow", "ground", "stars", "exposure", "lampGain"];
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const mix3 = (a, b, k) => a.map((x, i) => x + (b[i] - x) * k);
+/** Unit vector toward the sun: az degrees from north (-z) toward east (+x), el degrees above the horizon. */
+export function sunDirOf(az, el) { const a = (az * Math.PI) / 180, e = (el * Math.PI) / 180; return [Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)]; }
+/**
+ * The light of a day sky (linear, the engine's units: a white wall in full sun ≈ 2.6). sun = the sun's direct light, its
+ * colour × strength (reddened by the air it crosses, Kasten–Young air mass; nearly gone under a closed deck); site = the
+ * site light the other shaders use (the sun's, under a deck the grey sky's); skyTop / skyLow = zenith and horizon,
+ * ground = the bounce from the ground. Pure.
+ */
+export function daylight({ sunEl = 45, clouds = 0, haze = 0 } = {}) {
+  const ed = Math.max(1, Math.min(90, sunEl)), s = Math.sin((ed * Math.PI) / 180), m = 1 / (s + 0.50572 * (ed + 6.07995) ** -1.6364);
+  const deck = smooth(0.65, 1, clouds), hz = Math.max(0, Math.min(1, haze)), k = 0.3 + 0.7 * smooth(0, 0.45, s);
+  const sun = [0.045, 0.085, 0.2].map((t) => 2.6 * Math.exp(-t * m)), g = 0.35 + 0.85 * smooth(0, 0.7, s);
+  const site = mix3(sun, [0.95, 0.97, 1.0].map((x) => x * g), deck);
+  const hor = mix3([0.55, 0.7, 0.95], [1.0, 0.62, 0.36], 1 - smooth(0.04, 0.35, s)).map((x) => x * k * (1 + 0.2 * hz));
+  const zen = mix3([0.05, 0.16, 0.6], hor, hz * 0.3).map((x) => x * k);
+  const oHor = [0.6, 0.62, 0.64].map((x) => x * g), oZen = [0.78, 0.8, 0.83].map((x) => x * g);
+  const skyTop = mix3(zen, oZen, deck), skyLow = mix3(hor, oHor, deck), avg = mix3(skyLow, skyTop, 0.4);
+  const ground = [0.16, 0.15, 0.12].map((a, i) => a * (sun[i] * (1 - 0.94 * deck) * s + avg[i] * 0.7) * 0.6);
+  return { site, sun: sun.map((x) => x * (1 - 0.94 * deck)), skyTop, skyLow, ground };
+}
+/**
+ * The look with its sky preset applied (look.sky; "night" or none: the look itself, unchanged). A preset fills the sun's
+ * place, clouds and haze where they are null, and replaces site, skyTop, skyLow, ground, stars, exposure and lampGain only where they
+ * still hold the night defaults (LOOK): any value a project or the controls set stays. Pure.
+ */
+export function skyLook(look) {
+  const P = SKIES[look?.sky]; if (!P) return look;
+  const L = { ...look }; for (const k of ["sunAz", "sunEl", "clouds", "haze"]) if (!Number.isFinite(L[k])) L[k] = P[k];
+  const d = { ...daylight(L), stars: 0, exposure: P.exposure, lampGain: P.lampGain };
+  for (const k of DAY_KEYS) if (JSON.stringify(L[k]) === JSON.stringify(LOOK[k])) L[k] = d[k];
+  return L;
+}
+
+const NIGHT_SKY = { day: 0, sunDir: [0.35, 0.65, 0.67], sunC: [0, 0, 0], clouds: 0, haze: 0 }, SUN_REACH = 130;
 const HIST_W = 256, HIST_RATE = 20, KEEP_S = 11.5;
 /** Texels a light takes in the light table (LIGHT_VERT reads them); NO_BEAM: the last two of a light without an elliptical beam. */
 export const LIGHT_TEXELS = 6;
@@ -136,6 +184,9 @@ export class RenderEngine {
     this.poolMat = this._mat(S.POOL_VERT, S.POOL_FRAG, { tMir: null, tMirPos: null, tWaveA: this.tWaveA, tWaveB: this.tWaveB, tGlow: null, tChurn: null, tNoise: no, tScene: null, tPos: null, tContact: null, uCBox: new THREE.Vector4(), uAbsorb: v3(), uScat: v3(), uCaustic: 1, uVP: M(), uVPM: M(), uCam: v3(), uWater: v3(), uFloor: v3(), uBox: new THREE.Vector4(), uPatch: v2(this.waveA.size, this.waveB.size), uMH: 0, uSiteK: v3(), uTime: 0, uSeed: 0, uReflect: 1, uChop: 1, uDepth: 0.6, uSkyTop: v3(), uSkyLow: v3(), uStars: 0 }, { ...over, depthTest: true, depthFunc: THREE.LessEqualDepth, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
     this.refl = this._full(S.REFL_FRAG, { tPos: null, tNor: null, tAlb: null, tEmi: null, tScene: null, tMir: null, tMirPos: null, tNoise: no, uVP: M(), uVPM: M(), uCam: v3(), uSite: v3(), uGround: v3(), uRes: v2(), uSkyTop: v3(), uSkyLow: v3(), uStars: 0, uTime: 0, uSeed: 0, uMH: 0, uMirror: 0, uPlanar: 0, uReflect: 1, uSteps: 0 }, add);
     this.copy = this._full(S.COPY_FRAG, { tSrc: null, uK: 1 }, add);
+    // Daylight: distant air over the finished view (dst × transmittance + haze), and the sun's shadow map (_sunMap).
+    this.hazePass = this._full(S.HAZE_FRAG, { tPos: null, tNoise: no, uCam: v3(), uTime: 0, uHaze: 0, uMirror: 0, uMH: 0 }, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor });
+    this.sunVP = M(); this.sunLP = v3(); this.sunKey = null;
     this.down = this._full(S.DOWN_FRAG, { tSrc: null, uPx: v2() });
     this.up = this._full(S.UP_FRAG, { tSrc: null, uPx: v2(), uK: 1 }, add);
     this.film = this._full(S.FILM_FRAG, { tSrc: null, tBloom: null, tWide: null, tLogo: this.black, tFix: this.black, uExp: 1, uBloom: 0, uWide: 0, uGrain: 0, uVig: 0, uFrame: 0, uLogo: 0, uRes: v2(), uLogoBox: new THREE.Vector4() });
@@ -154,6 +205,7 @@ export class RenderEngine {
 
   /** scene: see project.js buildRenderScene(). */
   setScene(sc) {
+    this.sunKey = null;   // the sun's shadow map is drawn again for the new site
     this._contact(sc);
     this.sc = sc; this.histK.fill(-1);
     this.tHist.dispose(); this.tHist = dataTexture(HIST_W, Math.max(1, sc.rows.length));
@@ -444,7 +496,7 @@ export class RenderEngine {
     r.setRenderTarget(set.geo); const gl = r.getContext(); r.state.buffers.depth.setMask(true); r.state.buffers.color.setMask(true);
     r.setClearColor(0, 0); r.clear(true, true, false); gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 1e4]); r.render(this.geoScene, this.cam);
     const set4 = (u) => { u.tPos.value = g[0]; u.tNor && (u.tNor.value = g[1]); u.tAlb && (u.tAlb.value = g[2]); u.tEmi && (u.tEmi.value = g[3]); u.uVP.value = vp; u.uCam.value = cam; u.uRes.value = res; u.uSeed && (u.uSeed.value = seed); };
-    const b = this.base.u; set4(b); b.uInvVP.value = inv; b.uSite.value.fromArray(L.site); b.uGround.value.fromArray(L.ground); b.uTime.value = t; b.uAO.value = q.ao && !mirror ? 1 : 0; this._sky(b);
+    const b = this.base.u; set4(b); b.uInvVP.value = inv; b.uSite.value.fromArray(L.site); b.uGround.value.fromArray(L.ground); b.uTime.value = t; b.uAO.value = q.ao && !mirror ? 1 : 0; this._seed = seed; this._sky(b); this._sun(b);
     if (mirror) b.uVP.value = vp; this._draw(this.base, set.hdr);
     const l = this.lightPass.u; set4(l); l.tLights.value = this.lights; l.uInvVP.value = inv; l.uMirror.value = mirror; l.uMH.value = this.mirrorH; l.uAir.value = 0; l.uShadow.value = q.shadow && !mirror ? 1 : 0; const f = this._axes; l.uRight.value = f.r; l.uUp.value = f.u; 
     // Every sub-frame takes another share of the lamps, that much brighter: the average is exact, the work a fraction.
@@ -479,6 +531,7 @@ export class RenderEngine {
     
     // In slices: one long submission on a slow card makes Windows reset the graphics driver.
     const gl2 = r.getContext(); for (let at = 0; at < this.nWater; at += SLICE) { w.uBase.value = at; this.water.g.instanceCount = Math.min(SLICE, this.nWater - at); this._draw(this.water, set.hdr); gl2.flush(); }
+    if (this._day?.day && L.haze > 0) { const hz = this.hazePass.u; hz.tPos.value = g[0]; hz.uCam.value = cam; hz.uHaze.value = L.haze * 0.008; hz.uMirror.value = mirror; hz.uMH.value = this.mirrorH; this._sky(hz); this._draw(this.hazePass, set.hdr); }
     if (!mirror && L.reflect > 0) { this.copy.u.tSrc.value = set.hdr.texture; this.copy.u.uK.value = 1; this._draw(this.copy, this.prev, {}); }   // the finished picture, for the next sub-frame's reflections
   }
   /**
@@ -606,13 +659,66 @@ export class RenderEngine {
       rt.scissorTest = false; rt.viewport.set(0, 0, SHADOW_ATLAS, SHADOW_ATLAS); rt.scissor.set(0, 0, SHADOW_ATLAS, SHADOW_ATLAS); r.setRenderTarget(null);
     }
   }
-  _sky(u) { const L = this.look; u.uSkyTop.value.fromArray(L.skyTop); u.uSkyLow.value.fromArray(L.skyLow); u.uStars.value = L.stars; u.uTime.value = this._t; }
+  /** The SKY chunk's uniforms (siteShaders.js): creates the ones a material lacks, so call it before every draw that includes SKY. */
+  _sky(u) {
+    const L = this.look, D = this._day || NIGHT_SKY, f = (k, v) => (u[k] ??= { value: v });
+    f("uSkyTop", v3()).value.fromArray(L.skyTop); f("uSkyLow", v3()).value.fromArray(L.skyLow); f("uStars", 0).value = L.stars; f("uTime", 0).value = this._t;
+    f("uDay", 0).value = D.day; f("uSunDir", v3()).value.fromArray(D.sunDir); f("uSunC", v3()).value.fromArray(D.sunC); f("uCloud", 0).value = D.clouds; f("uHazeK", 0).value = D.haze;
+  }
+  /**
+   * The SUN chunk's uniforms (siteShaders.js: tSunMap, uSunVP, uSunL, uSunLP, uSunOn, uSunTexel, uSunSeed), created where
+   * missing. Call before every draw of a material that includes SUN, after _view has set this._seed (the sub-frame's seed).
+   * Without daylight or a map: uSunOn 0 (sunVis = 1).
+   */
+  _sun(u) {
+    const D = this._day || NIGHT_SKY, on = D.day && this.sunRT && this.sunKey ? 1 : 0, f = (k, v) => (u[k] ??= { value: v });
+    f("tSunMap", null).value = on ? this.sunRT.texture : this.noSmap; f("uSunVP", new THREE.Matrix4()).value.copy(this.sunVP); f("uSunL", v3()).value.fromArray(D.sunDir);
+    f("uSunLP", v3()).value.copy(this.sunLP); f("uSunOn", 0).value = on; f("uSunTexel", 0.05).value = this.sunTexel || 0.05; f("uSunSeed", 0).value = this._seed || 0;
+  }
+  /**
+   * The sun's shadow map: the site's casters (models, env meshes, LED frames; not water or glass) seen along the sun's
+   * direction through one orthographic view over the site, at most ±SUN_REACH m round its middle. Drawn once a scene and
+   * again only when the sun moves or the size changes (4096², 2048² for the live preview).
+   */
+  _sunMap(q) {
+    const D = this._day; if (!D?.day || !this.sc) return;
+    const size = q.smTile ? 4096 : 2048, key = `${size}|${D.sunDir.map((x) => x.toFixed(4))}`; if (key === this.sunKey) return;
+    const r = this.renderer, box = new THREE.Box3(), bb = new THREE.Box3(); this.geoScene.updateMatrixWorld(true);
+    this.geoScene.traverse((o) => { if (!o.isMesh || !o.visible || ![].concat(o.material).some((m) => m?.userData?.cast)) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); box.union(bb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); });
+    if (box.isEmpty()) { this.sunKey = null; return; }
+    const c = box.getCenter(new THREE.Vector3()), w = this.box && this.box.z > 0 ? new THREE.Vector3(this.box.x + this.box.z / 2, c.y, this.box.y + this.box.w / 2) : c;
+    for (const k of ["x", "z"]) { box.min[k] = Math.max(box.min[k], w[k] - SUN_REACH); box.max[k] = Math.min(box.max[k], w[k] + SUN_REACH); }
+    box.getCenter(c); const rad = Math.max(1, box.getSize(new THREE.Vector3()).length() / 2), L = new THREE.Vector3().fromArray(D.sunDir);
+    const cam = new THREE.OrthographicCamera(-rad, rad, rad, -rad, 0.1, rad * 2 + 20); cam.up.set(0, L.y > 0.98 ? 0 : 1, L.y > 0.98 ? -1 : 0);
+    cam.position.copy(c).addScaledVector(L, rad + 10); cam.lookAt(c); cam.updateMatrixWorld(true);
+    // the box's corners seen from the sun: the view just holds them (square texels: the longer side sets both)
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; const p = new THREE.Vector3();
+    for (let i = 0; i < 8; i++) { p.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).applyMatrix4(cam.matrixWorldInverse); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+    const half = Math.max(x1 - x0, y1 - y0) / 2 + 0.5, mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+    Object.assign(cam, { left: mx - half, right: mx + half, bottom: my - half, top: my + half }); cam.updateProjectionMatrix();
+    this.sunVP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.sunLP.copy(c).addScaledVector(L, 1000); this.sunTexel = (2 * half) / size;
+    if (this.sunRT?.width !== size) { this.sunRT?.dispose(); this.sunRT = new THREE.WebGLRenderTarget(size, size, { type: THREE.FloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true, generateMipmaps: false }); }
+    const kept = []; this.geoScene.traverse((o) => { if (!o.isMesh || !o.visible) return; kept.push([o, o.material]); o.material = Array.isArray(o.material) ? o.material.map((x) => x?.userData?.cast || this.smSkip) : o.material?.userData?.cast || this.smSkip; });
+    try {
+      r.setRenderTarget(this.sunRT); r.state.buffers.depth.setMask(true); r.state.buffers.color.setMask(true); const gl = r.getContext();
+      gl.clearBufferfv(gl.COLOR, 0, [1e9, 0, 0, 1]); r.clear(false, true, false); this.smVP.copy(this.sunVP); this.smLP.copy(this.sunLP); r.render(this.geoScene, this.cam);
+      this.sunKey = key;
+    } finally { for (const [o, m] of kept) o.material = m; r.setRenderTarget(null); }
+  }
 
   /**
    * Render show time t into the canvas. camera: { position, target, fov, roll? }.
    * `yieldEvery` lets the window stay responsive between sub-frames.
    */
-  async renderFrame(t, camera, { width, height, quality = "good", frame = 0, pause = null } = {}) {
+  async renderFrame(t, camera, opt = {}) {
+    // The look of this frame with its sky preset (skyLook): the engine's own look object is not changed.
+    const own = this.look, L = skyLook(own); this.look = L;
+    const dl = SKIES[L.sky] ? daylight(L) : null;   // the direct sun follows the site light (its slider): sun × site / preset site
+    this._day = dl ? { day: 1, sunDir: sunDirOf(L.sunAz, L.sunEl), sunC: dl.sun.map((x, i) => (x * L.site[i]) / Math.max(1e-6, dl.site[i])), clouds: Math.max(0, Math.min(1, L.clouds)), haze: Math.max(0, Math.min(1, L.haze)) } : null;
+    try { if (this._day && this.sc) this._sunMap(typeof opt.quality === "string" || !opt.quality ? QUALITY[opt.quality || "good"] : opt.quality); return await this._renderFrame(t, camera, opt); }
+    finally { this.look = own; }
+  }
+  async _renderFrame(t, camera, { width, height, quality = "good", frame = 0, pause = null } = {}) {
     const q = typeof quality === "string" ? QUALITY[quality] : quality, r = this.renderer, L = this.look; this._t = t; r.info.reset();
     r.setPixelRatio(1); r.setSize(width, height, false); this._resize(width, height, q.mirror);
     this._history(t); this._plan(q); await this._ledContent(t); this._lamps(t); this._emitters(t, q); this._shadowMaps(q); await this._projections(t);
@@ -642,7 +748,7 @@ export class RenderEngine {
     return this.stats;
   }
   setLogo(image) { if (!image) { this.logo = null; return; } const t = new THREE.Texture(image); t.needsUpdate = true; t.premultiplyAlpha = false; this.logo = { texture: t, aspect: image.width / image.height }; }
-  dispose() { for (const t of this._rts || []) t.dispose(); this.smRT?.dispose(); this.mediaTex?.dispose(); for (const e of this.ledList || []) e.tex?.dispose(); this.renderer.dispose(); }
+  dispose() { for (const t of this._rts || []) t.dispose(); this.smRT?.dispose(); this.sunRT?.dispose(); this.mediaTex?.dispose(); for (const e of this.ledList || []) e.tex?.dispose(); this.renderer.dispose(); }
 }
 
 const LENS_VERT = /* glsl */ `precision highp float; precision highp sampler2D; uniform sampler2D tLamp, tWaveB; uniform mat4 uVP; uniform vec2 uRes; uniform float uSeed; out vec2 vQ; flat out vec3 vC; out float vW;

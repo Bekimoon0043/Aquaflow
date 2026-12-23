@@ -265,10 +265,41 @@ void main(){
   oP=vec4(vP,vW); oN=vec4(N,ro); oA=vec4(c.rgb,uKind+0.45*(1.0-clamp(occ,0.0,1.0))); oE=vec4(e,me);
 }`;
 
+/**
+ * The sky in direction d, linear light. Night (uDay 0): dark gradient, faint clouds, stars, exactly as before.
+ * Day (uDay 1, engine skyLook): a gradient from uSkyTop (zenith) to uSkyLow (horizon), the sun (uSunDir, uSunC) as a disc
+ * and a glow round it, cumulus from tNoise lit from the sun's side (uCloud 0..0.65), closing to a grey deck (uCloud 1),
+ * and haze toward the horizon (uHazeK 0..1). skyHaze(d): the same without clouds and sun disc, the colour of distant air.
+ * The including shader declares tNoise and uTime.
+ */
 export const SKY = /* glsl */ `
 uniform vec3 uSkyTop, uSkyLow; uniform float uStars;
+uniform float uDay, uCloud, uHazeK; uniform vec3 uSunDir, uSunC;
 float skn(vec2 p){ return texture(tNoise,p).r; }
+vec3 skyHaze(vec3 d){
+  float h=max(d.y,0.0), mu=max(dot(d,uSunDir),0.0), deck=smoothstep(0.65,1.0,uCloud); vec3 c=mix(uSkyLow,uSkyTop,pow(h,0.4));
+  c+=uSunC*((0.025*pow(mu,5.0)+0.09*pow(mu,40.0))*(1.0-0.8*deck)+0.25*deck*pow(mu,3.0));
+  return mix(c,uSkyLow*1.06+uSunC*0.02*pow(mu,3.0),exp(-h*mix(14.0,4.0,uHazeK))*(0.35+0.65*uHazeK));
+}
+float skyCl(vec2 q){ return skn(q)*0.6+skn(q*2.37+vec2(0.31,0.17))*0.27+skn(q*5.9+vec2(0.67,0.41))*0.13; }
+vec3 skyDay(vec3 d){
+  vec3 c=skyHaze(d); float y=d.y, mu=dot(d,uSunDir), den=0.0;
+  if(y>0.0&&uCloud>0.0){
+    float deck=smoothstep(0.65,1.0,uCloud);
+    vec2 q=d.xz/(y+0.10)*0.085+vec2(uTime*0.0016,uTime*0.0007);
+    float n=skyCl(q), th=mix(0.78,0.36,clamp(uCloud/0.75,0.0,1.0)); den=smoothstep(th,th+0.12,n);
+    // lit from the sun's side: denser cloud toward the sun means shade
+    vec2 ts=normalize(uSunDir.xz+vec2(1e-4))*0.010*(1.2-uSunDir.y); float lit=clamp(0.6+(n-skyCl(q+ts))*7.0,0.0,1.0);
+    vec3 cc=mix(uSkyLow*0.6+uSunC*0.05,uSunC*0.5+uSkyTop*0.3,lit)*(1.0+0.8*pow(max(mu,0.0),10.0)*(1.0-den));
+    vec3 dc=c*(0.78+0.4*skyCl(q*0.6+0.13));   // the grey deck, mottled
+    c=mix(c,mix(cc,dc,deck),max(den,deck)*smoothstep(0.0,0.12,y)); den=max(den,deck);
+  }
+  // the sun: a disc and its aureole, as bright as the cap allows, so water and glass glint
+  float open=1.0-den; c+=uSunC*open*(45.0*smoothstep(0.99995,0.999975,mu)+2.0*pow(max(mu,0.0),1800.0));
+  return c;
+}
 vec3 sky(vec3 d){
+  if(uDay>0.5) return skyDay(d);
   float h=max(d.y,0.0); vec3 c=mix(uSkyLow,uSkyTop,pow(h,0.45));
   vec2 q=d.xz/(d.y+0.22)*0.06; float cl=skn(q+vec2(0.01*uTime*0.02,0.0))*0.6+skn(q*2.7)*0.28+skn(q*6.1)*0.12;
   cl=smoothstep(0.46,0.80,cl); c+=uSkyLow*cl*1.1*smoothstep(0.0,0.25,d.y);
@@ -277,12 +308,46 @@ vec3 sky(vec3 d){
   return c;
 }`;
 
+/**
+ * Sun shadows (engine._sunMap, _sun): one map seen from the sun over the site, distance to a point far up the sun's
+ * direction (uSunLP) as SHADOW_FRAG writes it. sunVis(P, N): 0 in shade .. 1 in sun, soft (taps turned per sub-frame by
+ * uSunSeed, the average of the sub-frames is the soft edge); 1 outside the map or without one (uSunOn 0).
+ * uSunL: toward the sun. Call engine._sun(material.uniforms) before drawing a material that includes it.
+ */
+export const SUN = /* glsl */ `
+uniform sampler2D tSunMap; uniform mat4 uSunVP; uniform vec3 uSunL, uSunLP; uniform float uSunOn, uSunTexel, uSunSeed;
+float sunVis(vec3 P, vec3 N){
+  if(uSunOn<0.5) return 1.0;
+  float ndl=dot(N,uSunL); if(ndl<=0.0) return 0.0;
+  vec3 Q=P+N*uSunTexel*1.6+uSunL*uSunTexel; vec4 c=uSunVP*vec4(Q,1.0); vec2 uv=c.xy/c.w*0.5+0.5;
+  if(uv.x<0.0||uv.y<0.0||uv.x>1.0||uv.y>1.0) return 1.0;
+  float d=length(Q-uSunLP)-uSunTexel*(0.8+1.5*min(4.0,sqrt(max(0.0,1.0-ndl*ndl))/ndl));
+  vec2 sz=vec2(textureSize(tSunMap,0)); float a=6.2832*fract(sin(dot(floor(uv*sz*4.0),vec2(12.9898,78.233))+uSunSeed*7.31)*43758.5453), v=0.0;
+  for(int i=0;i<6;i++){ float r=1.9*sqrt((float(i)+0.5)/6.0), t=a+float(i)*2.39996; ivec2 p=ivec2(clamp(uv*sz+r*vec2(cos(t),sin(t)),vec2(0.0),sz-1.0));
+    v+=step(d,texelFetch(tSunMap,p,0).r); }
+  return v/6.0;
+}`;
+
+/** Daylight's distant air (aerial perspective): what lies far is faded toward the horizon's haze. Blended dst·a + src. */
+export const HAZE_FRAG = /* glsl */ `
+precision highp float; precision highp sampler2D;
+in vec2 vUv; out vec4 outC;
+uniform sampler2D tPos, tNoise; uniform vec3 uCam; uniform float uTime, uHaze, uMirror, uMH;
+${SKY}
+void main(){
+  vec4 P=texture(tPos,vUv); if(P.w>9000.0) discard;
+  vec3 cam=uCam; if(uMirror>0.5) cam.y=2.0*uMH-cam.y;
+  vec3 v=P.xyz-cam; float dist=length(v); vec3 d=v/max(dist,1e-3);
+  float T=exp(-dist*uHaze); outC=vec4(skyHaze(vec3(d.x,max(d.y,0.0)*0.35,d.z))*(1.0-T),T);
+}`;
+
 /** Base light: emission, night sky, site floodlight, ambient occlusion from the position buffer. */
 export const BASE_FRAG = /* glsl */ `
 precision highp float; precision highp sampler2D;
 in vec2 vUv; out vec4 outC;
 uniform sampler2D tPos, tNor, tAlb, tEmi, tNoise; uniform mat4 uVP, uInvVP; uniform vec3 uCam, uSite, uSiteDir, uGround; uniform float uTime, uSeed, uAO, uEmisGain; uniform vec2 uRes;
 ${SKY}
+${SUN}
 ${SURFACE}
 float hh(vec2 p){ vec3 q=fract(vec3(p.xyx)*0.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 void main(){
@@ -302,10 +367,19 @@ void main(){
     }
     ao=1.0-occ/6.0*0.95;
   }
+  vec4 E=texture(tEmi,vUv); float mocc=1.0-clamp((A.a-floor(A.a+0.02))/0.45,0.0,1.0);   // the material's own occlusion picture
+  vec3 c;
+  if(uDay>0.5){
+    // Daylight: the sky's light from above, the ground's bounce from below (uGround), occluded more deeply than at night;
+    // the sun's direct light (uSunC toward uSunL) where the sun map sees it.
+    vec3 amb=mix(uGround,mix(uSkyLow,uSkyTop,0.4)*mix(0.55,0.9,smoothstep(0.65,1.0,uCloud)),N.y*0.5+0.5);
+    vec3 sun=uSunC*max(0.0,dot(N,uSunL))*sunVis(P.xyz,N)*mix(1.0,ao,0.35);
+    c=A.rgb*diffuseOf(E.a,Nr.w)*(amb*ao*ao*ao+sun)*mocc+E.rgb*uEmisGain;
+  } else {
   vec3 amb=mix(uGround,uSkyLow*2.2+uSkyTop,N.y*0.5+0.5);
   float fl=max(0.0,dot(N,uSiteDir))*0.85+0.28*(0.6+0.4*N.y);
-  vec4 E=texture(tEmi,vUv); float mocc=1.0-clamp((A.a-floor(A.a+0.02))/0.45,0.0,1.0);   // the material's own occlusion picture
-  vec3 c=A.rgb*diffuseOf(E.a,Nr.w)*(amb+uSite*fl)*ao*ao*mocc+E.rgb*uEmisGain;
+  c=A.rgb*diffuseOf(E.a,Nr.w)*(amb+uSite*fl)*ao*ao*mocc+E.rgb*uEmisGain;
+  }
   outC=vec4(c,1.0);
 }`;
 
