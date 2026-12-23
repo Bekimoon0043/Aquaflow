@@ -1,6 +1,6 @@
 # AquaFlow Render
 
-A separate Windows program that turns an AquaFlow project into realistic night pictures and films.
+A separate Windows program that turns an AquaFlow project into realistic night (and day) pictures and films.
 It opens the same `.aquapkg` / `.aqua` files as the Studio and plays the same show code, so the
 water does what the Studio and the PLC do. It cannot edit a show.
 
@@ -32,7 +32,7 @@ Without a window, for batches: `"AquaFlow Render.exe" --job job.json`
 ```
 
 `kind` can also be `still` with `t` (seconds). `view` names a saved view; `look` overrides the values
-of `LOOK` in `src/engine/engine.js`. `fallingWater` is `"project"` (default), `"show"`, `"hide"`, or per
+of `LOOK` in `src/engine/engine.js` (`"look": { "sky": "sunny" }` for daylight, see below). `fallingWater` is `"project"` (default), `"show"`, `"hide"`, or per
 group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over its group).
 
 ## How it works
@@ -247,6 +247,33 @@ STL, PLY, 3MF, USDZ, or a ZIP with the model and its pictures. Program files tha
 
 `frontend/scripts/import-model.mjs` does the same without a window.
 
+## Daylight
+
+*Sky* (Night, Overcast, Sunny, Golden hour) turns the night engine into a day one. Night is the default and
+looks exactly as before. A day sky shows four more sliders: *Sun height* (degrees above the horizon), *Sun
+direction* (degrees from north, the plan's -y / the scene's -z, toward east, +x), *Clouds* and *Haze* (0 to 100 %).
+
+| Sky | Sun height | Direction | Clouds | Haze | Exposure | Show lights |
+|---|---|---|---|---|---|---|
+| Overcast | 40° | 160° | 100 % (a closed grey deck) | 35 % | 1.1 | 30 % |
+| Sunny | 48° | 125° | 35 % (cumulus) | 15 % | 0.9 | 12 % |
+| Golden hour | 9° | 250° | 30 % | 25 % | 1.35 | 40 % |
+
+- **Sun**: its colour follows from its height (the air it crosses reddens it), its strength from the clouds:
+  under a closed deck (clouds 65 % and more close it) there is practically no direct sun, only the soft light of
+  the grey sky, and no hard shadows. *Site light* scales the sun.
+- **Sun shadows**: one 4096² map over the site (2048² in the live preview), drawn once for a scene and again only
+  when the sun moves; soft edges from six taps turned every sample. Models, ground and LED frames cast; water and
+  glass do not.
+- **Sky**: blue toward the zenith, pale at the horizon, the sun's disc and glow (water and glass glint in it),
+  cumulus lit from the sun's side; overcast a mottled grey deck. *Haze* also fades what lies far toward the
+  horizon's colour (aerial perspective), so distant hills go pale.
+- **Sky light**: light from the whole sky above, the ground's bounce below, deeper corner shading than at night.
+- In a project: `renderStudio.look` takes `sky`, `sunAz`, `sunEl`, `clouds`, `haze`. A preset fills only what the
+  project leaves at the night defaults; any value the project sets (exposure, site, ...) stays.
+- For shaders: `SUN` in `siteShaders.js` gives `float sunVis(vec3 P, vec3 N)` (1 = in the sun); the engine's
+  `_sun(uniforms)` fills its uniforms, `_sky(uniforms)` those of `SKY`, both before each draw.
+
 ## Build and test
 
 ```bash
@@ -272,6 +299,12 @@ stepped rill down a slope, a sculpture (made as FBX with textures, brought in th
 water over its bowls, a water wall in the plaza, and a lake with fountains; 20 bars at 120 BPM.
 
 ## Limits
+
+- Daylight: the sun map covers at most 260 m × 260 m round the water (about 5 cm a texel on a 200 m site);
+  outside it everything is in the sun. Cloud shadows are not drawn. Mirror images on glossy stone and glass are
+  not shadowed (a glossy surface in the shade can still show the sun). The haze is laid over the finished picture
+  by the depth of the site behind, so spray in front of a far hill fades with the hill. Spray particles, falls
+  and the pool surface are lit by the site light only (no sun shadows on the water yet). One sun, no moon.
 
 - Waves do not react to single jets; stirred water and foam round a jet are drawn from the jet's power.
   The waves are stirred metres round a jet, but white water lies only where the jet's water lands (a patch
