@@ -136,7 +136,7 @@ export function PoolTypeSection({ d }) {
     <div style={{ padding:"8px 10px", borderBottom:"1px solid #0a2030" }}>
       <BasinListPanel basins={basins} activeIndex={activeBasinIndex} onSelect={basinState.selectBasin}
         onAdd={() => { pushUndo(); basinState.addBasin(); }} onRemove={(i) => { pushUndo(); basinState.removeBasin(i); }}
-        onRename={basinState.renameBasin} disabled={isLayerLocked("pool_outline")} />
+        onRename={basinState.renameBasin} onSetProps={(i, patch) => { pushUndo(); basinState.setBasinProps(i, patch); }} disabled={isLayerLocked("pool_outline")} />
       <div style={{ color:"#556677", fontSize:9, marginBottom:5 }}>POOL TYPE{basins.length > 1 ? ` — ${activeBasin?.name || ""}` : ""}</div>
       <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:3 }}>
         {safePoolTypes.map(t => (

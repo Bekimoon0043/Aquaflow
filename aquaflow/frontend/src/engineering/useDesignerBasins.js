@@ -7,7 +7,7 @@
  *   - basins       the full list with the active basin composed from the editing state;
  *   - primary      the legacy view for the store/3D/export: basins[0] as geometry/poolType/params
  *                  (identical to the editing state while basin 1 is active);
- *   - selectBasin / addBasin / removeBasin / renameBasin / loadBasins.
+ *   - selectBasin / addBasin / removeBasin / renameBasin / setBasinProps / loadBasins.
  * Logic lives here (not in the .jsx) so the drafting-kernel extraction (AF-CAD-030) stays easy.
  */
 import { useCallback, useMemo, useState } from "react";
@@ -61,6 +61,17 @@ export function useDesignerBasins({ initialBasins = [], geometry, setGeometry, p
     setStored(basins.map((b, i) => (i === index ? { ...b, name: String(name || b.id) } : b)));
   }, [basins]);
 
+  /**
+   * Set or clear (undefined / null) plain properties of one basin, e.g. { clearWater: true } (AquaFlow Render's clear water).
+   * The active basin is composed from the editing geometry, so it carries them too.
+   */
+  const setBasinProps = useCallback((index, patch) => {
+    const apply = (b) => { const n = { ...b }; for (const [k, v] of Object.entries(patch || {})) { if (v === undefined || v === null) delete n[k]; else n[k] = v; } return n; };
+    if (index < 0 || index >= basins.length) return;
+    if (index === activeBasinIndex && geometry) setGeometry(apply(geometry));
+    setStored(basins.map((b, i) => (i === index ? apply(b) : b)));
+  }, [basins, activeBasinIndex, geometry, setGeometry]);
+
   /** Replace every basin (project load, CAD import, undo) without touching the editing state. */
   const loadBasins = useCallback((list = [], index = 0) => {
     setStored(Array.isArray(list) ? list : []);
@@ -72,7 +83,7 @@ export function useDesignerBasins({ initialBasins = [], geometry, setGeometry, p
 
   return {
     basins, activeBasinIndex, activeBasin: basins[activeBasinIndex] || null, primary,
-    selectBasin, addBasin, removeBasin, renameBasin, loadBasins, basinIndexAt,
+    selectBasin, addBasin, removeBasin, renameBasin, setBasinProps, loadBasins, basinIndexAt,
   };
 }
 

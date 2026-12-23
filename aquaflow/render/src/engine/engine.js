@@ -6,6 +6,7 @@ import { WATER_VERT, WATER_FRAG, CHUNK, CHUNK_TEX_W, OUTLET_TEXELS } from "./wat
 import * as S from "./siteShaders.js";
 import { createWavePatch } from "./waves.js";
 import { buildFlowMap, flowBounds } from "@af/engineering/waterFlow.js";
+import { waterOptics, WATER_COLOURS } from "@af/engineering/waterLooks.js";
 import { mediaLayout, mediaKey, slotRect, drawTestGrid, isVideo, MEDIA_ATLAS } from "../media.js";
 import { screenGeometry, contentAt, contentTransform, mediaTimeAt } from "@af/engineering/mediaSurfaces.js";
 import { ledNumbers, ledPatches, patchLights, patchColor, contentKey, patternSize, drawPattern, linearPixels, linearHex, panelWidthOf, shoulderOf, FACE_ALBEDO, SAMPLE_W, SAMPLE_H } from "../screens.js";
@@ -69,6 +70,16 @@ export function skyLook(look) {
   const d = { ...daylight(L), stars: 0, exposure: P.exposure, lampGain: P.lampGain };
   for (const k of DAY_KEYS) if (JSON.stringify(L[k]) === JSON.stringify(LOOK[k])) L[k] = d[k];
   return L;
+}
+
+/**
+ * The look with its water colour and clarity applied (look.waterColour: a WATER_COLOURS preset, used where absorb / scatter
+ * still hold LOOK's; look.clarity: the absorption is divided by it). Neither set: the look itself, unchanged. Pure.
+ */
+export function waterLook(look) {
+  const k = Number(look?.clarity);
+  if (!WATER_COLOURS[look?.waterColour] && !(Number.isFinite(k) && k > 0 && k !== 1)) return look;
+  return { ...look, ...waterOptics(look, LOOK) };
 }
 
 const NIGHT_SKY = { day: 0, sunDir: [0.35, 0.65, 0.67], sunC: [0, 0, 0], clouds: 0, haze: 0 }, SUN_REACH = 130;
@@ -237,6 +248,7 @@ export class RenderEngine {
       const sh = new THREE.Shape(b.outer.map((p) => v2(p.x, -p.z))); for (const h of b.holes || []) sh.holes.push(new THREE.Path(h.map((p) => v2(p.x, -p.z))));
       const lv = b.level || 0, g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); g.translate(0, lv, 0);
       const n = g.attributes.position.count; g.setAttribute("aFlow", new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute("aFoam", new THREE.BufferAttribute(new Float32Array(n), 1));
+      g.setAttribute("aLook", new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));   // a pool: the river look settings at 1 (POOL_VERT)
       const area = Math.abs(THREE.ShapeUtils.area(sh.getPoints())); if (area > big) { big = area; this.mirrorH = lv; } lo = Math.min(lo, lv);
       surface(g, b.outer);
     }
@@ -321,7 +333,7 @@ export class RenderEngine {
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("aN", new THREE.Float32BufferAttribute(N, 2)); g.setAttribute("aUS", new THREE.Float32BufferAttribute(US, 2)); g.setAttribute("aL", new THREE.Float32BufferAttribute(LA, 1)); g.setIndex(idx);
     // the lamps that light it: nearest to any lip point, under or beside the falling water
     const near = lamps.map((l, i) => [i, Math.min(...P.map((p) => Math.hypot(l.x - p.x, l.z - p.z)))]).filter(([, d]) => d < 9).sort((a, b) => a[1] - b[1]).slice(0, 8).map(([i]) => i);
-    const m = new THREE.Mesh(g, this._mat(S.SHEET_VERT, S.SHEET_FRAG, { tPos: null, tNoise: this.noise, tLamp: null, uVP: new THREE.Matrix4(), uCam: v3(), uSite: v3(), uMirror: 0, uMH: 0, uKind: sh.kind, uStyle: sh.style, uDrop: sh.drop, uV0: sh.v, uLevel: 1, uTime: 0, uLen: u, uSkyTop: v3(), uSkyLow: v3(), uStars: 0, uLampIdx: [0, 1, 2, 3, 4, 5, 6, 7].map((k) => near[k] ?? -1) }, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }));
+    const m = new THREE.Mesh(g, this._mat(S.SHEET_VERT, S.SHEET_FRAG, { tPos: null, tNoise: this.noise, tLamp: null, uVP: new THREE.Matrix4(), uCam: v3(), uSite: v3(), uMirror: 0, uMH: 0, uKind: sh.kind, uStyle: sh.style, uDrop: sh.drop, uV0: sh.v, uLevel: 1, uTime: 0, uLen: u, uCols: sh.look?.columns ?? -1, uGlass: sh.look?.glassyLip ?? 1, uVeils: sh.look?.veils ?? 1, uSkyTop: v3(), uSkyLow: v3(), uStars: 0, uLampIdx: [0, 1, 2, 3, 4, 5, 6, 7].map((k) => near[k] ?? -1) }, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }));
     m.frustumCulled = false; return m;
   }
 
@@ -712,7 +724,7 @@ export class RenderEngine {
    */
   async renderFrame(t, camera, opt = {}) {
     // The look of this frame with its sky preset (skyLook): the engine's own look object is not changed.
-    const own = this.look, L = skyLook(own); this.look = L;
+    const own = this.look, L = waterLook(skyLook(own)); this.look = L;
     const dl = SKIES[L.sky] ? daylight(L) : null;   // the direct sun follows the site light (its slider): sun × site / preset site
     this._day = dl ? { day: 1, sunDir: sunDirOf(L.sunAz, L.sunEl), sunC: dl.sun.map((x, i) => (x * L.site[i]) / Math.max(1e-6, dl.site[i])), clouds: Math.max(0, Math.min(1, L.clouds)), haze: Math.max(0, Math.min(1, L.haze)) } : null;
     try { if (this._day && this.sc) this._sunMap(typeof opt.quality === "string" || !opt.quality ? QUALITY[opt.quality || "good"] : opt.quality); return await this._renderFrame(t, camera, opt); }

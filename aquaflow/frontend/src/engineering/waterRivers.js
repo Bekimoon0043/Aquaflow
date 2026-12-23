@@ -12,7 +12,11 @@
 //     speed  surface speed on flat stretches (m/s)
 //     flow   amount of water (L/s; Render pours it over the steps)
 //     banks  Render builds simple stone banks and a bed (for a river on bare ground)
+//     whiteWater, stoneFoam, wakes; and for its steps columns, glassyLip, veils, footFoam, footMist
+//            how it looks in AquaFlow Render (waterLooks.js); absent = as before
 // Pure geometry: no three.js, no DOM. World frame here is {x, z} metres with level up, as in waterFlow.js.
+
+import { FALL_LOOK_KEYS, RIVER_LOOK_KEYS, withLookKeys } from "./waterLooks.js";
 
 const num = (v, d = 0) => (v !== null && v !== "" && v !== undefined && Number.isFinite(Number(v)) ? Number(v) : d);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -47,6 +51,7 @@ export function normalizeRiver(f) {
   if (path.length < 2) return null;
   const out = { ...f, type: RIVER_TYPE, path, depth: clamp(num(f.depth, 0.6), ...RIVER_LIMITS.depth), speed: clamp(num(f.speed, 0.6), ...RIVER_LIMITS.speed), banks: !!f.banks };
   if (f.flow !== undefined && f.flow !== null) out.flow = clamp(num(f.flow, 90), ...RIVER_LIMITS.flow);
+  withLookKeys(out, f, [...RIVER_LOOK_KEYS, ...FALL_LOOK_KEYS]);   // how it and its steps look in AquaFlow Render (waterLooks.js)
   return out;
 }
 

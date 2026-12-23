@@ -17,10 +17,15 @@
 //     { type: "flow", ... }   water drawn over the site in the Studio: not built here. It has no geometry of its own;
 //         project.js passes it on (scene.flows) and the engine wets the surfaces under it (frontend engineering/waterFlow.js).
 //   ]
+//   Look settings (all optional, frontend engineering/waterLooks.js): a fall, and a river for its steps, may carry
+//     columns (0..1, rock gaps; absent = automatic), glassyLip, veils, footFoam, footMist (0..2, × the usual);
+//     a river whiteWater, stoneFoam, wakes (0..2). Sheets carry `look` {columns, glassyLip, veils} (engine uniforms), river
+//     surfaces `look` [whiteWater, stoneFoam, wakes] (the aLook attribute of their geometry, POOL_VERT).
 //   site_models[i].props.waterFlow = { amount: 0..1, speed?, fixtureId? }   water runs over that model
 //   Fixtures nozzle_cascade_weir / nozzle_cascade_curtain become falls the show switches.
 import * as THREE from "three";
 import { fallTiers } from "@af/engineering/waterFalls.js";
+import { FALL_LOOK_KEYS, lookValue } from "@af/engineering/waterLooks.js";
 
 const G = 9.81, num = (v, d = 0) => (Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v) : d);
 const RAD = Math.PI / 180;
@@ -53,13 +58,14 @@ export function buildWaterFeatures(features, { weirs = [], source = null } = {})
     const T = Math.sqrt((2 * drop) / G), reach = v * T;
     // A thin veil (under 20 L/s per metre) barely stirs the pool; above that it churns it fully.
     const thin = Math.min(1, 0.25 + (0.75 * q) / 0.02);
-    sheets.push({ id: f.id, kind: 0, style: style === "rain" ? 1 : 0, lip: pts.map((p) => ({ x: p.x, z: p.z })), level, drop, v, thick: hc, side: sideSign, level01: levelOf(fid) });
+    const look = fallLook(f), foamK = look.footFoam, mistK = look.footMist;
+    sheets.push({ id: f.id, kind: 0, style: style === "rain" ? 1 : 0, lip: pts.map((p) => ({ x: p.x, z: p.z })), level, drop, v, thick: hc, side: sideSign, level01: levelOf(fid), look: { columns: look.columns, glassyLip: look.glassyLip, veils: look.veils } });
     // Where it lands: stirred, foaming water; on tall falls a cloud of spray.
     for (const [k, p] of resample(lip, 1.0).entries()) {
       const n = normalOf(lip, p, sideSign), x = p.x + n.x * reach, z = p.z + n.z * reach;
-      stirs.push({ x, z, r: (0.9 + 0.25 * drop) * thin, k: Math.min(1.6, 0.6 + 0.35 * drop) * thin, level01: levelOf(fid) });
-      if (drop > 2 && k % 2 === 0) splashes.push({ id: `${f.id}~splash${splashes.length}`, x, z, y: level - drop, H: Math.min(0.4, 0.08 + 0.1 * drop), level01: levelOf(fid) });   // white water where it lands
-      if (drop > 1.4 && k % 4 === 1) mists.push({ id: `${f.id}~mist${mists.length}`, x, z, y: level - drop, H: Math.min(4, 0.25 * drop + 0.3), level01: levelOf(fid) });   // spray: a little, every 3 m
+      if (foamK > 0) stirs.push({ x, z, r: (0.9 + 0.25 * drop) * thin, k: Math.min(1.6, 0.6 + 0.35 * drop) * thin * foamK, level01: levelOf(fid) });
+      if (mistK > 0 && drop > 2 && k % 2 === 0) splashes.push({ id: `${f.id}~splash${splashes.length}`, x, z, y: level - drop, H: Math.min(0.4, 0.08 + 0.1 * drop) * mistK, level01: levelOf(fid) });   // white water where it lands
+      if (mistK > 0 && drop > 1.4 && k % 4 === 1) mists.push({ id: `${f.id}~mist${mists.length}`, x, z, y: level - drop, H: Math.min(4, 0.25 * drop + 0.3) * mistK, level01: levelOf(fid) });   // spray: a little, every 3 m
     }
   };
   for (const f of features || []) {
@@ -74,7 +80,7 @@ export function buildWaterFeatures(features, { weirs = [], source = null } = {})
         if (num(p.drop) > 0 && i < path.length - 1) {
           flush(); const q = path[i + 1], d = Math.hypot(q.x - p.x, q.z - p.z) || 1, dir = { x: (q.x - p.x) / d, z: (q.z - p.z) / d }, w = num(p.width, 3) / 2;
           const lip = [{ x: p.x + dir.z * w, z: p.z - dir.x * w }, { x: p.x - dir.z * w, z: p.z + dir.x * w }];   // across the river
-          addFall({ id: `${f.id}~step${i}`, flow: num(f.flow, 90) }, lip, num(p.level), num(p.drop), "sheet", f.fixtureId, 1);
+          addFall({ id: `${f.id}~step${i}`, flow: num(f.flow, 90), ...Object.fromEntries(FALL_LOOK_KEYS.map((k) => [k, f[k]])) }, lip, num(p.level), num(p.drop), "sheet", f.fixtureId, 1);
           run = [{ ...p, level: num(p.level) - num(p.drop) }];
         }
       }
@@ -95,6 +101,12 @@ export function buildWaterFeatures(features, { weirs = [], source = null } = {})
   return { surfaces, sheets, stirs, mists, splashes, banks };
 }
 
+/** A fall's look settings with their defaults (columns: -1 = automatic, the shader's own rule). */
+export function fallLook(f) {
+  const c = lookValue(f, "columns");
+  return { columns: c === null ? -1 : c, glassyLip: lookValue(f, "glassyLip"), veils: lookValue(f, "veils"), footFoam: lookValue(f, "footFoam"), footMist: lookValue(f, "footMist") };
+}
+
 /** Outward direction (xz) of a lip at point p: to the left of the walking direction for side = 1. */
 export function normalOf(line, p, side = 1) {
   let best = 0, bd = Infinity; for (let i = 0; i < line.length - 1; i++) { const d = Math.hypot((line[i].x + line[i + 1].x) / 2 - p.x, (line[i].z + line[i + 1].z) / 2 - p.z); if (d < bd) { bd = d; best = i; } }
@@ -105,6 +117,7 @@ export function normalOf(line, p, side = 1) {
 /** Sloped ribbon of river water: flow direction and speed and foam per vertex. */
 function riverSurface(run, f) {
   const pts = smooth(resample(run, 0.5)), across = 6, pos = [], flow = [], foam = [], idx = [], base = num(f.speed, 0.6);
+  const look = ["whiteWater", "stoneFoam", "wakes"].map((k) => lookValue(f, k));
   let len = 0;
   for (let i = 0; i < pts.length; i++) {
     const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, tx = dx / l, tz = dz / l;
@@ -117,9 +130,10 @@ function riverSurface(run, f) {
     }
   }
   for (let i = 0; i < pts.length - 1; i++) for (let k = 0; k < across; k++) { const a = i * (across + 1) + k, b = a + across + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
-  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("aFlow", new THREE.Float32BufferAttribute(flow, 3)); g.setAttribute("aFoam", new THREE.Float32BufferAttribute(foam, 1)); g.setIndex(idx); g.computeBoundingBox();
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("aFlow", new THREE.Float32BufferAttribute(flow, 3)); g.setAttribute("aFoam", new THREE.Float32BufferAttribute(foam, 1));
+  g.setAttribute("aLook", new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 3).map((_, i) => look[i % 3]), 3)); g.setIndex(idx); g.computeBoundingBox();
   const left = [], right = []; for (let i = 0; i < pts.length; i++) { left.push({ x: pos[(i * (across + 1)) * 3], z: pos[(i * (across + 1)) * 3 + 2] }); right.push({ x: pos[(i * (across + 1) + across) * 3], z: pos[(i * (across + 1) + across) * 3 + 2] }); }
-  return { geometry: g, level: Math.min(...run.map((p) => num(p.level))), outline: [...left, ...right.reverse()], levelAt: (x, z) => { let bd = Infinity, lv = 0; for (const p of pts) { const d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; lv = num(p.level); } } return lv; }, river: true };
+  return { geometry: g, level: Math.min(...run.map((p) => num(p.level))), outline: [...left, ...right.reverse()], look, levelAt: (x, z) => { let bd = Infinity, lv = 0; for (const p of pts) { const d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; lv = num(p.level); } } return lv; }, river: true };
 }
 
 /** Rounds the corners of a path (Chaikin), keeping its ends. */

@@ -13,8 +13,11 @@
 //     foam   white water, 0 (none) .. 2 (a lot); 1 when absent
 //     steps  a cascade: the fall is divided into this many steps of equal height, each standing
 //            `stepRun` metres further out (0 or absent: just past where the water lands)
+//     columns, glassyLip, veils, footFoam, footMist   how it looks in AquaFlow Render (waterLooks.js)
 // Pure geometry (no three.js, no DOM). The Studio draws the sheet from fallSheet(); world frame
 // here is {x, z} metres with level up, as in waterFlow.js.
+
+import { FALL_LOOK_KEYS, withLookKeys } from "./waterLooks.js";
 
 const G = 9.81;
 const num = (v, d = 0) => (v !== null && v !== "" && Number.isFinite(Number(v)) ? Number(v) : d);
@@ -49,6 +52,7 @@ export function normalizeFall(f) {
     side: f.side === "right" ? "right" : "left", style: f.style === "rain" ? "rain" : "sheet" };
   if (num(f.speed) > 0) out.speed = lim("speed", 1); else delete out.speed;
   if (f.foam !== undefined && f.foam !== null) out.foam = lim("foam", 1);
+  withLookKeys(out, f, FALL_LOOK_KEYS);   // how it looks in AquaFlow Render (waterLooks.js); absent = as before
   if (Math.round(num(f.steps, 1)) > 1 && !f.spout) { out.steps = Math.round(lim("steps", 1)); if (num(f.stepRun) > 0) out.stepRun = lim("stepRun", 0); else delete out.stepRun; }
   else { delete out.steps; delete out.stepRun; }
   return out;

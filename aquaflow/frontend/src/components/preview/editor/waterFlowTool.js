@@ -19,6 +19,7 @@ import {
 import {
   createRiver, isRiver, normalizeRiver, relevel, riverInWorld, riversOf, setStep, RIVER_DEFAULTS, RIVER_LIMITS,
 } from "../../../engineering/waterRivers";
+import { FALL_LOOK_KEYS, RIVER_LOOK_KEYS } from "../../../engineering/waterLooks";
 import { sharedDraftingHistory } from "../../../engineering/drafting/commands";
 import { engineeringToWorld, poolCenter, worldToEngineering } from "../../../engineering/geometryContract";
 import { changeNozzleKind, paletteSpec } from "./fixtureBridge";
@@ -330,6 +331,8 @@ export class WaterFlowTool {
     if (patch.speed !== undefined && Number.isFinite(Number(patch.speed))) n.speed = lim("speed", patch.speed);
     if (patch.flow !== undefined && Number.isFinite(Number(patch.flow))) n.flow = lim("flow", patch.flow);
     if (patch.banks !== undefined) n.banks = !!patch.banks;
+    // how it looks in AquaFlow Render (waterLooks.js): undefined / null = back to the default
+    for (const k of [...RIVER_LOOK_KEYS, ...FALL_LOOK_KEYS]) if (k in patch) { if (patch[k] === undefined || patch[k] === null) delete n[k]; else n[k] = patch[k]; }
     let levels = false;
     if (Array.isArray(patch.path)) {
       n.path = patch.path.map((p, i) => {

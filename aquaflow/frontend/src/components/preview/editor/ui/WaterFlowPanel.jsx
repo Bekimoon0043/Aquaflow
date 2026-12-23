@@ -7,6 +7,7 @@ import { FLOW_LIMITS } from "../../../../engineering/waterFlow";
 import { FALL_LIMITS, fallReach, fallRun, fallSpeed, lipWidth, stepRunOf, weirSpeed } from "../../../../engineering/waterFalls";
 import { RIVER_LIMITS, STEP_MIN, heldPoints, riverLength, riverWidth, stepCandidates } from "../../../../engineering/waterRivers";
 import { NOZZLE_LIMITS, OBJECT_NOZZLES } from "../waterFlowTool";
+import { FALL_LOOK_FIELDS, FALL_LOOK_KEYS, FALL_PRESETS, LOOK_DEFAULTS, RIVER_LOOK_FIELDS, RIVER_LOOK_KEYS, RIVER_PRESETS, lookValue, presetOf, presetPatch } from "../../../../engineering/waterLooks";
 
 const C = { line: "rgba(88,199,255,0.30)", text: "#cfe0f0", dim: "#8ea4b8", faint: "#5f7488", water: "#58c7ff", warn: "#ff8a7a" };
 const box = { position: "absolute", top: 54, left: 12, zIndex: 30, width: 336, maxWidth: "calc(100% - 24px)", maxHeight: "min(680px, calc(100% - 76px))",
@@ -99,6 +100,56 @@ function Points({ points, min, onChange, heights = true }) {
   );
 }
 
+/**
+ * One look setting of AquaFlow Render (waterLooks.js): a slider with a one-line hint. Left at its default it is not saved;
+ * "↺" takes a changed value back out. auto: the setting has an automatic value (null) the user may replace.
+ */
+function LookNum({ field, f, set }) {
+  const [key, label, hint, range, step] = field, saved = Number.isFinite(Number(f[key])) && f[key] !== null && f[key] !== "";
+  const def = LOOK_DEFAULTS[key], auto = def === null, value = lookValue(f, key);
+  return (
+    <div style={{ marginTop: 8 }} data-testid={`look-${key}`} title={hint}>
+      <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, color: C.dim }}>
+        <span>{label}</span>
+        <span style={{ display: "flex", alignItems: "center", gap: 4, color: saved ? C.text : C.faint, whiteSpace: "nowrap" }}>
+          {auto && !saved ? "automatic" : `${Math.round(value * 100)} %${saved ? "" : " (default)"}`}
+          {auto && !saved && <button style={{ ...btn(), padding: "1px 5px" }} aria-label={`${label}: set it`} onClick={() => set({ [key]: 0.3 })}>Set</button>}
+          {saved && <button style={{ ...btn(), padding: "1px 5px" }} aria-label={`${label}: back to ${auto ? "automatic" : "default"}`} title={auto ? "Back to automatic" : "Back to the default"} onClick={() => set({ [key]: undefined })}>↺</button>}
+        </span>
+      </span>
+      {(!auto || saved) && <input type="range" min={range[0]} max={range[1]} step={step} value={value ?? 0} aria-label={label}
+        onChange={(e) => set({ [key]: Number(e.target.value) })} style={{ width: "100%", margin: "3px 0 0" }} />}
+      <div style={{ color: C.faint, fontSize: 9, lineHeight: 1.3 }}>{hint}</div>
+    </div>
+  );
+}
+
+/** A select of ready-made looks; choosing one sets its settings (fine-tune them afterwards). */
+function LookPreset({ id, label, presets, f, keys, set }) {
+  const now = presetOf(f, presets, keys);
+  return (
+    <label style={{ marginTop: 8, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, color: C.dim }}>
+      <span>{label}</span>
+      <select data-testid={id} aria-label={label} value={now || ""} onChange={(e) => { const p = presets.find((x) => x.key === e.target.value); if (p) set(presetPatch(p, keys)); }}
+        style={{ ...field, background: "#0a1626", maxWidth: 190 }}>
+        {!now && <option value="">Your own settings</option>}
+        {presets.map((p) => <option key={p.key} value={p.key} title={p.hint}>{p.label}</option>)}
+      </select>
+    </label>
+  );
+}
+
+/** How a fall (or a river's steps) looks in AquaFlow Render: a preset and the five settings. */
+function FallLook({ f, set, title = "How it looks in AquaFlow Render" }) {
+  return (
+    <details style={{ marginTop: 8 }} data-testid="fall-look" open>
+      <summary style={{ cursor: "pointer", color: C.dim }}>{title}</summary>
+      <LookPreset id="fall-look-preset" label="Look of the fall" presets={FALL_PRESETS} f={f} keys={FALL_LOOK_KEYS} set={set} />
+      {FALL_LOOK_FIELDS.map((field) => <LookNum key={field[0]} field={field} f={f} set={set} />)}
+    </details>
+  );
+}
+
 function FlowSettings({ tool, f }) {
   // A stream may be up to 30 m wide and a spring 40 m, but the sliders cover the usual sizes finely.
   const set = (patch) => tool.update(f.id, patch);
@@ -145,6 +196,7 @@ function FallSettings({ tool, f }) {
       <Num id="level" label="Height of the edge above the ground" unit="m" step={0.05} slider={false} value={f.level} limits={FALL_LIMITS.level} onChange={(v) => set({ level: v })} />
       {!f.spout && <Points points={f.lip} min={2} heights={false} onChange={(lip) => set({ lip })} />}
       <Choice label="Look" value={f.style} options={[{ value: "sheet", label: "Smooth sheet" }, { value: "rain", label: "Separate streams" }]} onChange={(style) => set({ style })} />
+      {!f.spout && <FallLook f={f} set={set} />}
       <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
         <button data-testid="fall-reverse" style={btn()} onClick={() => tool.reverse(f.id)} title="Make the water fall to the other side of the edge">⇄ Other side</button>
         <button data-testid="fall-delete" style={{ ...btn(false), color: C.warn, marginLeft: "auto" }} onClick={() => tool.remove(f.id)}>Delete</button>
@@ -193,6 +245,11 @@ function RiverSettings({ tool, f }) {
       <Num id="river-depth" label="Water depth above the bed" low="shallow" high="deep" unit="m" step={0.05} value={f.depth} limits={RIVER_LIMITS.depth} range={[0.05, 2]} onChange={(v) => set({ depth: v })} />
       <Num id="river-speed" label="Speed" low="slow" high="fast" unit="m/s" step={0.05} value={f.speed} limits={RIVER_LIMITS.speed} range={[0.05, 3]} onChange={(v) => set({ speed: v })} />
       <Num id="river-flow" label="Amount of water" low="little" high="a lot" unit="L/s" digits={0} step={5} value={f.flow ?? 90} limits={RIVER_LIMITS.flow} range={[5, 1000]} onChange={(v) => set({ flow: v })} />
+      <details style={{ marginTop: 8 }} data-testid="river-look" open>
+        <summary style={{ cursor: "pointer", color: C.dim }}>How it looks in AquaFlow Render</summary>
+        <LookPreset id="river-look-preset" label="Kind of river" presets={RIVER_PRESETS} f={f} keys={RIVER_LOOK_KEYS} set={set} />
+        {RIVER_LOOK_FIELDS.map((field) => <LookNum key={field[0]} field={field} f={f} set={set} />)}
+      </details>
       <Choice label="Stone banks" value={f.banks ? "on" : "off"} options={[{ value: "off", label: "No (the model has them)" }, { value: "on", label: "Yes" }]} onChange={(v) => set({ banks: v === "on" })} />
       <div style={{ color: C.faint, marginTop: 3, lineHeight: 1.4 }}>With stone banks AquaFlow Render builds simple banks and a bed under the water. A river bed you imported has its own: stones in it stand out of the water where they are higher than the water level.</div>
       {held.length > 0 && (
@@ -222,6 +279,7 @@ function RiverSettings({ tool, f }) {
           ))}
         </div>
       )}
+      {steps.length > 0 && <FallLook f={f} set={set} title={`How its ${steps.length === 1 ? "fall looks" : `${steps.length} falls look`} in AquaFlow Render`} />}
       <RiverPoints tool={tool} f={f} />
       <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
         <button data-testid="river-delete" style={{ ...btn(false), color: C.warn, marginLeft: "auto" }} onClick={() => tool.remove(f.id)}>Delete</button>

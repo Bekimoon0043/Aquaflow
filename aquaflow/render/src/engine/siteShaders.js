@@ -636,6 +636,7 @@ void main(){ float d2=dot(vQ,vQ), r=sqrt(d2)/vR.x; if(r>1.0) discard; float w=(1
 export const POOL_FRAG = /* glsl */ `
 precision highp float; precision highp sampler2D;
 in vec3 vP; in vec3 vFlow; in float vFoam; out vec4 outC;
+in vec3 vLook;   // user settings of a river (waterLooks.js): white water, foam round stones, wakes (× the usual; 1 on pools)
 uniform sampler2D tMir, tMirPos, tWaveA, tWaveB, tGlow, tChurn, tNoise, tScene, tPos, tContact; uniform mat4 uVP, uVPM; uniform vec3 uCam, uWater, uFloor, uSiteK; uniform vec4 uBox, uCBox; uniform vec2 uPatch; uniform float uMH, uTime, uSeed, uReflect, uChop, uDepth;
 uniform vec3 uAbsorb, uScat; uniform float uCaustic;   // clear water: absorption a metre (r, g, b), the colour it scatters, caustics on the bed
 ${SKY}
@@ -688,6 +689,7 @@ void main(){
       bow=cS*smoothstep(0.0,0.7,-dot(away,dw))*min(1.0,spd*0.8);
       cEdge*=mix(1.0,0.25+0.75*abs(dot(away,dw)),smoothstep(0.1,0.5,spd));   // a bank along the current gets hardly any collar
     }
+    cS*=vLook.y; cEdge*=vLook.y; bow*=vLook.y; wake*=vLook.z;   // settings: foam round stones, wakes
     float sp2=min(spd,2.5);
     stir=min(2.2,stir+cS*(0.4+0.5*sp2)+wake*0.8*sp2+bow*1.2);
     churn+=cS*(0.15+1.2*sp2)+bow*2.0+wake*1.3*sp2+cS*churn*1.5;
@@ -774,6 +776,7 @@ void main(){
     float rap=clamp(vFoam*1.5+(spd-0.7)*0.6+wake*0.8,0.0,1.0);   // white streaks also behind a stone
     foam=max(foam,smoothstep(0.70-0.28*rap,0.97,st)*(0.3+0.7*rap));
   }
+  foam*=vLook.x;   // setting: white water
   // the collar: a thin line of froth hugging every stone, brighter in running water
   foam=max(foam,cEdge*smoothstep(0.42,0.75,bub+0.25*cEdge)*(0.5+0.5*smoothstep(0.35,0.65,fn))*(0.4+0.5*min(1.0,spd)));   // broken, not a ring
   if(clr>0.5){
@@ -782,6 +785,7 @@ void main(){
     // rafts on calm stretches, and thin lines drawn out along fast smooth water.
     vec2 cr2=vec2(1.6,0.0)/uBox.zw; float cw=(texture(tChurn,g+cr2).r+texture(tChurn,g-cr2).r+texture(tChurn,g+cr2.yx*uBox.z/uBox.w).r+texture(tChurn,g-cr2.yx*uBox.z/uBox.w).r)*0.25;   // where a fall lands the white water spreads out
     float cov=clamp(0.42*(1.0-exp(-1.0*churn0))+0.22*(1.0-exp(-0.8*cw))+0.45*vFoam+cEdge*(0.22+0.5*min(spd,1.5)/1.5)+0.32*wake*min(spd,1.6)+0.85*bow+0.08*smoothstep(0.6,2.2,spd),0.0,0.62);   // never one solid sheet
+    cov=min(0.9,cov*vLook.x);   // setting: white water
     vec2 p0=vP.xz, p1=vP.xz+vec2(3.7,1.9); float w0=1.0;
     if(spd>0.01){ float ph0=fract(uTime*0.25), ph1=fract(uTime*0.25+0.5); w0=1.0-abs(2.0*ph0-1.0); p0-=fv*ph0*4.0; p1-=fv*ph1*4.0; }
     float fA=lace(p0,cov,uTime); foam=spd>0.01?mix(lace(p1,cov,uTime),fA,w0):fA;
@@ -800,7 +804,7 @@ void main(){
     vec3 c=mix(under*(1.0-F),fo,foam*(uDay>0.5?0.85:0.55))+refl*F*uReflect*(1.0-0.5*foam); outC=vec4(c,0.0);
   }
 }`;
-export const POOL_VERT = /* glsl */ `precision highp float; uniform mat4 uVP; in vec3 aFlow; in float aFoam; out vec3 vP; out vec3 vFlow; out float vFoam; void main(){ vec4 w=modelMatrix*vec4(position,1.0); vP=w.xyz; vFlow=aFlow; vFoam=aFoam; gl_Position=uVP*w; }`;
+export const POOL_VERT = /* glsl */ `precision highp float; uniform mat4 uVP; in vec3 aFlow; in float aFoam; in vec3 aLook; out vec3 vP; out vec3 vFlow; out float vFoam; out vec3 vLook; void main(){ vec4 w=modelMatrix*vec4(position,1.0); vP=w.xyz; vFlow=aFlow; vFoam=aFoam; vLook=aLook; gl_Position=uVP*w; }`;
 
 /**
  * Where something solid breaks a water surface (stones in a river, rocks under a fall, the foot of a pier, a bank),
@@ -1008,6 +1012,7 @@ void main(){
 export const SHEET_VERT = /* glsl */ `
 precision highp float;
 uniform mat4 uVP; uniform float uMirror, uMH, uKind, uDrop, uV0, uLevel, uTime;
+uniform float uVeils;   // setting: spray veils (× the usual: their spread here, their strength in SHEET_FRAG)
 in vec2 aN; in vec2 aUS; in float aL;
 out vec3 vP; out vec2 vUS; out float vW; out vec3 vNrm; out float vL;
 void main(){
@@ -1016,6 +1021,7 @@ void main(){
     float v=uV0*mix(0.55,1.0,uLevel), t=s*T;
     // the veils drift off the core as the water falls and takes in air: one in front, one behind
     float sp=clamp(uDrop/4.0,0.3,1.5), off=aL<0.5?0.0:aL<1.5?0.03+0.16*s*sp:-(0.02+0.07*s*sp);
+    off*=0.5+0.5*uVeils;
     p.xz+=aN*(v*t+off+0.04*s*s*sin(aUS.x*1.7+uTime*2.6+aL*2.1)); p.y-=0.5*9.81*t*t;
     vec3 tang=normalize(vec3(aN.x*v,-9.81*t,aN.y*v)); vNrm=normalize(cross(tang,vec3(-aN.y,0.0,aN.x)));
   } else { p.xz+=aN*(0.012+0.006*sin(aUS.x*3.1+s*9.0)); p.y-=s*uDrop; vNrm=vec3(aN.x,0.0,aN.y); }
@@ -1026,6 +1032,7 @@ export const SHEET_FRAG = /* glsl */ `
 precision highp float; precision highp sampler2D;
 uniform sampler2D tPos, tNoise, tLamp; uniform vec3 uCam, uSite; uniform float uKind, uStyle, uDrop, uV0, uLevel, uTime, uLen, uMirror;
 uniform int uLampIdx[8];
+uniform float uCols, uGlass, uVeils;   // settings (waterLooks.js): rock gaps 0..1 (-1 automatic), glassy lip, spray veils (× the usual)
 in vec3 vP; in vec2 vUS; in float vW; in vec3 vNrm; in float vL; out vec4 outC;
 ${SKY}
 ${SUN}
@@ -1048,6 +1055,7 @@ void main(){
   float aer=uKind<0.5?smoothstep(0.04,0.45,s)*clamp(uDrop/2.5,0.55,1.0):0.6, stc=smoothstep(uKind<0.5?0.30:0.25,uKind<0.5?0.78:0.8,streak);
   // The glassy tongue where the water leaves the lip: smooth and clear, longer over a low step, then it breaks white.
   float glass=uKind<0.5?1.0-smoothstep(0.02,0.10+0.30*clamp(0.8/uDrop,0.0,1.0),s):0.0;
+  if(uKind<0.5&&uGlass!=1.0) glass=(1.0-smoothstep(0.02,max(0.03,(0.10+0.30*clamp(0.8/uDrop,0.0,1.0))*uGlass),s))*min(1.0,uGlass*5.0);   // setting: glassy lip
   aer*=1.0-glass;
   float a;
   if(uKind<0.5){
@@ -1055,6 +1063,7 @@ void main(){
     else a=mix(0.0,0.42,aer)*smoothstep(0.45,0.85,streak)*(0.5+0.7*packet)*(vL<1.5?1.0:0.7);      // veils: loose strands only
     a*=0.8+0.45*smoothstep(0.5,0.8,packet)*aer;
     a=mix(a,vL<0.5?0.42+0.2*stc:0.0,glass);
+    if(vL>0.5) a=min(1.0,a*uVeils);   // setting: spray veils
   } else a=0.12+0.26*stc;
   float thr=0.30+0.42*tear;
   a*=mix(1.0,smoothstep(thr,thr+0.10,streak),max(tear,uStyle>0.5?0.85:0.0)*(1.0-glass));
@@ -1063,6 +1072,7 @@ void main(){
   if(uKind<0.5){
     float gn=nz(vec2(u*0.23+0.17,0.31))*0.65+nz(vec2(u*0.71+0.5,0.77))*0.35, low=smoothstep(0.15,1.0,s);
     float th=(uStyle>0.5?0.40:(uLen>5.0?0.20:0.0))+0.10*low*clamp(uDrop/3.0,0.3,1.0);
+    if(uCols>=0.0) th=uCols*0.5+0.10*low*clamp(uDrop/3.0,0.3,1.0);   // setting: rock gaps
     if(th>0.0) a*=smoothstep(th-0.03,th+0.05,gn+0.10*(streak-0.5)*low+0.06*(vL-1.0)*low);
     // the sides fray as the water falls
     a*=smoothstep(0.0,0.10+0.45*s*clamp(uDrop/4.0,0.3,1.2),min(u,uLen-u)+0.25*(streak-0.5)*s);

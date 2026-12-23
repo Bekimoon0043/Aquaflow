@@ -286,6 +286,39 @@ direction* (degrees from north, the plan's -y / the scene's -z, toward east, +x)
 - For shaders: `SUN` in `siteShaders.js` gives `float sunVis(vec3 P, vec3 N)` (1 = in the sun); the engine's
   `_sun(uniforms)` fills its uniforms, `_sky(uniforms)` those of `SKY`, both before each draw.
 
+## Settings for users
+
+Every realism setting has a plain name in the Studio and in AquaFlow Render. All are optional: left out (or
+set back to their default) a project renders exactly as before. Names, ranges, presets and defaults live in one
+file, `frontend/src/engineering/waterLooks.js`, read by the Studio panels and by this renderer.
+
+| Setting | Where | Data key | Range | Default | What it does |
+|---|---|---|---|---|---|
+| Rock gaps | Studio Water panel, a fall (and a river with steps) | `columns` | 0 – 1 | automatic (separate streams 0.8, lip over 5 m 0.4, else 0) | Dry rock between columns of water along the lip |
+| Glassy lip | same | `glassyLip` | 0 – 2 | 1 | Length of the smooth, clear tongue before the water breaks white |
+| Spray veils | same | `veils` | 0 – 2 | 1 | Strength and spread of the loose strands in front of and behind the fall |
+| Foam at the foot | same | `footFoam` | 0 – 2 | 1 | White, stirred water where the fall lands (0: none) |
+| Mist at the foot | same | `footMist` | 0 – 2 | 1 | Spray cloud and splashes at the foot (0: none) |
+| White water | Studio Water panel, a river | `whiteWater` | 0 – 2 | 1 | All of the river's foam |
+| Foam round stones | same | `stoneFoam` | 0 – 2 | 1 | Collar of froth round stones and the bow wave in front of them |
+| Wakes behind stones | same | `wakes` | 0 – 2 | 1 | White wake and standing waves behind stones |
+| Clear water | Studio Designer, Basins list | `basins[i].clearWater` | Auto / On / Off | Auto (clear when no fountain jet stands in the basin) | The bed seen through the water, or a fountain pool's dark show water |
+| Sky, Sun height, Sun direction, Clouds, Haze | Studio Render tab, *Look for AquaFlow Render*; Render *Sky* | `look.sky`, `sunEl`, `sunAz`, `clouds`, `haze` | see *Daylight* | Night | Daylight |
+| Water colour | Studio *Look for AquaFlow Render*; Render *Water* | `look.waterColour` | Clear mountain / Green river / Turquoise glacial / Brown peat | Clear mountain (`LOOK.absorb`, `LOOK.scatter`) | Absorption and scatter of natural water |
+| Water clarity | same | `look.clarity` | 0.2 – 3 | 1 | Divides the absorption: lower murkier, higher clearer |
+| Caustics | same | `look.caustics` | 0 – 2 | 1 | The sun's net of light on the bed |
+| Wet ground | Studio *Look for AquaFlow Render*; Render *Light and water* | `look.wet` | 0 – 1 | 0 | Ground after rain |
+
+Presets: a fall's *Look of the fall* (Silky long exposure, Natural, Broken rocky curtain, Thin veil) sets the five
+fall settings; a river's *Kind of river* (Calm, Flowing, Rapids, White-water) sets its speed, white water, foam
+round stones and wakes. Both can be fine-tuned afterwards.
+
+Where they are read: falls → `waterFeatures.js` (stirs, mists, splashes; `sheet.look`) → uniforms `uCols`,
+`uGlass`, `uVeils` of each sheet (`SHEET_VERT/FRAG`); rivers → the `aLook` attribute of each river surface
+(1, 1, 1 on pools) → `vLook` in `POOL_FRAG`. The Studio saves the picture's look as `render.renderStudio.look`;
+`project.js` lays it over the `renderStudio.look` a design script wrote, `engine.waterLook()` turns the colour and
+clarity into `absorb` / `scatter`, and the Render's sliders then scale what the project sets.
+
 ## Build and test
 
 ```bash

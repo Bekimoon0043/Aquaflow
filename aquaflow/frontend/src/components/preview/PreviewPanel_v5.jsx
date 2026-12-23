@@ -71,6 +71,7 @@ import {
   EditorToolbar, LibraryPalette, SceneTree, Inspector, ShortcutHint, useLibraryDrop,
 } from "./editor/ui/workspaceUI";
 import ResizeHandle from "../layout/ResizeHandle";
+import RenderLookSection from "./RenderLookSection";
 import { useResizableLayout } from "../layout/useResizableLayout";
 
 // ─── NEW: Dry-run preview support ──────────────────────────────────────────
@@ -1372,6 +1373,9 @@ if (sitePreview.active && sitePreview.plan) {
               style={{ width:"100%", fontSize:10, padding:"3px 4px", marginBottom:6, background:"#0b1220", color:"#cde", border:"1px solid #24405e", borderRadius:4, textTransform:"capitalize" }}>
               {PATTERNS.map(p => <option key={p} value={p}>{p === "none" ? "Project timeline" : p}</option>)}
             </select>
+            </Section>
+            <Section title="Look for AquaFlow Render">
+              <RenderLookSection renderStudio={renderSettings.renderStudio} onChange={(renderStudio) => updateRender({ renderStudio })} />
             </Section>
             <Section title="Water">
             {[

@@ -177,6 +177,12 @@ export function flattenBasinDepthZones(basins = [], presets = []) {
  *  - basins and no geometry → basins unchanged.
  * Depth zones (flat list, when given) are re-scoped onto the basins.
  */
+/** AquaFlow Render's clear water (basin.clearWater) is the basin's own, not its outline's: kept when the basin is rebuilt from the geometry. */
+function keepRenderProps(basin, from) {
+  if (from && typeof from.clearWater === "boolean" && basin.clearWater === undefined) basin.clearWater = from.clearWater;
+  return basin;
+}
+
 export function reconcileBasins({ basins, geometry, poolType, params, depthZones } = {}) {
   let list = (Array.isArray(basins) ? basins : []).map(normalizeBasin).filter(Boolean);
   const seen = new Set();
@@ -262,6 +268,7 @@ export function composeActiveBasin(basins = [], activeIndex = 0, { geometry, poo
   const next = geometryToBasin(geometry, {
     id: prev?.id || "basin-1", name: prev?.name || `Basin ${i + 1}`, poolType, params, depthZones: prev?.depthZones || [],
   });
+  if (next) keepRenderProps(next, prev);
   if (!list.length) return [next];
   list[i] = next;
   return list;
