@@ -639,6 +639,7 @@ in vec3 vP; in vec3 vFlow; in float vFoam; out vec4 outC;
 uniform sampler2D tMir, tMirPos, tWaveA, tWaveB, tGlow, tChurn, tNoise, tScene, tPos, tContact; uniform mat4 uVP, uVPM; uniform vec3 uCam, uWater, uFloor, uSiteK; uniform vec4 uBox, uCBox; uniform vec2 uPatch; uniform float uMH, uTime, uSeed, uReflect, uChop, uDepth;
 uniform vec3 uAbsorb, uScat; uniform float uCaustic;   // clear water: absorption a metre (r, g, b), the colour it scatters, caustics on the bed
 ${SKY}
+${SUN}
 float hh(vec2 p){ vec3 q=fract(vec3(p.xyx)*0.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 vec2 muv(vec3 X){ vec4 k=uVPM*vec4(X.x,2.0*uMH-X.y,X.z,1.0); return k.w>0.05?k.xy/k.w*0.5+0.5:vec2(-1.0); }
 // Caustics: the sun focused by the waves into a moving net of bright lines on the bed (two cell patterns drifting apart).
@@ -734,11 +735,13 @@ void main(){
   vec3 T=refract(-V,N,0.75); vec2 fp=vP.xz+T.xz/max(0.25,-T.y)*uDepth; vec3 gf=texture(tGlow,(fp-uBox.xy)/uBox.zw).rgb, gs=gl.rgb;
   vec2 tl=abs(fract(fp/0.3)-0.5); float tile=spd>0.01?0.55+0.6*texture(tNoise,fp*0.7).r:mix(0.75,1.0,smoothstep(0.49,0.46,max(tl.x,tl.y)));   // pools are tiled, river beds are stones
   vec3 under=gf*uFloor*tile*exp(-uDepth*vec3(0.5,0.12,0.09))+gs*uWater+uWater*0.02;
+  if(uDay>0.5) under+=((uSkyLow*2.2+uSkyTop)*0.5+uSiteK*0.35)*(uFloor*tile*exp(-uDepth*vec3(0.5,0.12,0.09))*0.6+uScat);   // by day a show pool is lit by the sky too
   // Natural water over a modelled bed (GEO_FRAG left the surface out of the G-buffer here, so the G-buffer holds the bed): look
   // through the waves at the lit bed itself (tScene = the lit scene so far), bent by refraction, dimmed and tinted by the water
   // the light crosses down to it and back up, with the light the water itself scatters toward the eye and the sun's caustics.
   float myW=(uVP*vec4(vP,1.0)).w; vec4 pb=texelFetch(tPos,ivec2(gl_FragCoord.xy),0); float clr=(pb.w>myW+0.01&&pb.w<9000.0)?1.0:0.0;
-  vec3 amb=(uSkyLow*2.2+uSkyTop)*0.55+uSiteK*0.45;
+  float sv=uDay>0.5?sunVis(vP+vec3(0.0,0.02,0.0),vec3(0.0,1.0,0.0)):1.0;   // by day: in the sun or in a cliff's shade
+  vec3 amb=(uSkyLow*2.2+uSkyTop)*0.55+uSiteK*0.45*(0.25+0.75*sv);
   if(clr>0.5){
     vec2 uvs=gl_FragCoord.xy/vec2(textureSize(tPos,0)); float d0=length(pb.xyz-vP);
     vec4 cr=uVP*vec4(vP+T*d0,1.0); vec2 rs=cr.xy/cr.w*0.5+0.5; vec4 pr=texture(tPos,rs);
@@ -746,10 +749,10 @@ void main(){
     float L=length(pr.xyz-vP), hb=max(0.0,vP.y-pr.y);
     vec3 bedC=texture(tScene,rs).rgb;
     float sunK=smoothstep(0.3,1.2,dot(uSiteK,vec3(0.3,0.55,0.15)));   // only a strong sun makes caustics
-    bedC*=1.0+uCaustic*sunK*(caus(pr.xz,uTime)*2.2-0.22)*0.55*smoothstep(0.0,0.05,hb)*exp(-hb*0.8);
+    bedC*=1.0+uCaustic*sunK*sunVis(pr.xyz+vec3(0.0,0.03,0.0),vec3(0.0,1.0,0.0))*(caus(pr.xz,uTime)*2.2-0.22)*0.55*smoothstep(0.0,0.05,hb)*exp(-hb*0.8);
     under=bedC*exp(-uAbsorb*(L+hb))+amb*uScat*(1.0-exp(-0.7*L))+gs*uWater;
     // where a fall lands the water is full of air under the surface: milky turquoise, hiding the bed
-    float aerW=clamp(0.8*(1.0-exp(-0.9*churn))*(0.6+0.4*texture(tNoise,vP.xz*0.8+uTime*0.05).r),0.0,0.85);
+    float aerW=clamp(0.8*(1.0-exp(-0.9*churn0))*(0.6+0.4*texture(tNoise,vP.xz*0.8+uTime*0.05).r),0.0,0.85);
     under=mix(under,amb*vec3(0.42,0.62,0.60),aerW);
   }
   // White water where the surface is stirred.
@@ -793,7 +796,8 @@ void main(){
     float fsh=0.70+0.30*texture(tNoise,(vP.xz-fv*uTime*0.5)*1.7+0.21).r*(0.6+0.4*texture(tNoise,vP.xz*5.3).r);
     vec3 c=mix(under*(1.0-F)+refl*F*uReflect,(amb*1.15+gs*0.5)*fsh,clamp(foam*0.92,0.0,1.0)); outC=vec4(c,1.0);
   } else {      // added to the pool surface's black
-    vec3 c=mix(under*(1.0-F),gs*0.5,foam*0.55)+refl*F*uReflect*(1.0-0.5*foam); outC=vec4(c,0.0);
+    vec3 fo=gs*0.5+(uDay>0.5?amb*0.9:vec3(0.0));
+    vec3 c=mix(under*(1.0-F),fo,foam*(uDay>0.5?0.85:0.55))+refl*F*uReflect*(1.0-0.5*foam); outC=vec4(c,0.0);
   }
 }`;
 export const POOL_VERT = /* glsl */ `precision highp float; uniform mat4 uVP; in vec3 aFlow; in float aFoam; out vec3 vP; out vec3 vFlow; out float vFoam; void main(){ vec4 w=modelMatrix*vec4(position,1.0); vP=w.xyz; vFlow=aFlow; vFoam=aFoam; gl_Position=uVP*w; }`;
@@ -1024,6 +1028,7 @@ uniform sampler2D tPos, tNoise, tLamp; uniform vec3 uCam, uSite; uniform float u
 uniform int uLampIdx[8];
 in vec3 vP; in vec2 vUS; in float vW; in vec3 vNrm; in float vL; out vec4 outC;
 ${SKY}
+${SUN}
 float nz(vec2 p){ return texture(tNoise,p).r; }
 void main(){
   float u=vUS.x, s=vUS.y, T=sqrt(2.0*uDrop/9.81);
@@ -1074,7 +1079,8 @@ void main(){
   vec3 side=normalize(cross(N,vec3(0.0,1.0,0.0))+1e-4); vec3 Ns=normalize(N+side*clamp(ds,-1.5,1.5)*0.6*(1.0-glass));
   // White water scatters the light of the whole sky as well as the site light (by day the sky is most of it).
   vec3 amb=(uSkyLow*2.2+uSkyTop)*0.9;
-  vec3 col=uSite*(0.35+0.25*Ns.y+0.2*s+0.25*dot(Ns,normalize(vec3(0.35,0.65,0.67))))+amb*(0.72+0.38*stc);
+  vec3 sd=uDay>0.5?uSunL:normalize(vec3(0.35,0.65,0.67)); float sv=uDay>0.5?sunVis(vP,sd):1.0;   // by day: the real sun, and a cliff's shadow
+  vec3 col=uSite*(0.35+0.25*Ns.y+0.2*s+0.25*max(0.0,dot(Ns,sd))+0.2*max(0.0,dot(-Ns,sd)))*(uDay>0.5?0.15+0.85*sv:1.0)+amb*(0.72+0.38*stc);
   for(int i=0;i<8;i++){ int ix=uLampIdx[i]; if(ix<0) continue;
     vec3 lp=texelFetch(tLamp,ivec2(0,ix),0).xyz, lc=texelFetch(tLamp,ivec2(1,ix),0).rgb; vec3 L=lp-vP; float d2=dot(L,L); L*=inversesqrt(d2);
     // Air-filled water scatters every way; clear water passes light on (behind the sheet → bright).
