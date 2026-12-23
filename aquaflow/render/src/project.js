@@ -132,7 +132,8 @@ export function buildRenderScene({ fixtures, geometry, params, poolType, basins,
     return { ...j, label: f.label || f.id, uuid: f.uuid || null, zone: f.zone || null, x: p.x, z: p.z, water: levelAt(p.x, p.z, num(f.z) !== 0 ? num(f.z) + 0.3 : Infinity), y: baseY(f, p) + (j.swing ? 0.1 : 0.06), H: Math.max(0.15, j.nominalHeightM), rot: num(f.rotation) * RAD, lamp: -1, foam: j.kind === "geyser" || /foam|bubbl/i.test(f.type), outletCount: j.kind === "ring" ? 30 : 1, stemM: num(e.streamDiameterM, 0) };
   });
   const jetOfLight = new Map(); jets.forEach((j, i) => { if (j.lightId && !jetOfLight.has(j.lightId)) jetOfLight.set(j.lightId, i); });
-  const outlines = ring.length ? ring.map((b) => ({ outer: b.outer.map((p) => ({ x: p.x, z: p.y })), holes: (b.holes || []).map((h) => h.map((p) => ({ x: p.x, z: p.y }))), level: b.level })) : [{ outer: basinPolygon(pool).map(([x, z]) => ({ x, z })), holes: [], level: 0 }];
+  const clearOf = new Map((basins || []).map((b) => [b.id, b.clearWater]));
+  const outlines = ring.length ? ring.map((b) => ({ outer: b.outer.map((p) => ({ x: p.x, z: p.y })), holes: (b.holes || []).map((h) => h.map((p) => ({ x: p.x, z: p.y }))), level: b.level, clear: clearOf.get(b.id) })) : [{ outer: basinPolygon(pool).map(([x, z]) => ({ x, z })), holes: [], level: 0 }];
   const inWater = (p) => outlines.some((b) => inside(b.outer, p.x, p.z) && !b.holes.some((h) => inside(h, p.x, p.z))) || water.surfaces.some((r) => inside(r.outline, p.x, p.z));
   const lamps = [], spots = [];
   // options.showFixtures: ids the show has clips for. A design light outside it is architectural light: always on.
@@ -160,6 +161,9 @@ export function buildRenderScene({ fixtures, geometry, params, poolType, basins,
   const leds = ledScreensOf(options.leds);
   const designFloor = hasModels && options.environment !== false && (spots.some((s) => s.design) || leds.length > 0);
   const env = [...(options.environment === false ? [] : hasModels ? (designFloor ? [designGround(outlines)] : []) : defaultSite(outlines)), ...water.banks];
+  // Clear water (the bed seen through it, engine._contact): rivers always; a pool when it says so (basin.clearWater), else a pool
+  // without fountain jets in it (a natural pool, the plunge pool of a fall). A fountain's pool keeps its show look.
+  for (const b of outlines) if (typeof b.clear !== "boolean") b.clear = !jets.some((j) => !j.virtual && inside(b.outer, j.x, j.z));
   return { center, pool, jets: Object.assign(jets, {}), rows, lamps, spots, flames, screens, basins: outlines, rivers: water.surfaces, sheets: water.sheets, stirs: water.stirs, flows, leds, levelAt, streetLamps: options.streetLamps || [], glows: options.glows || [], envMeshes: env, models: null, source, outletsFor: (j, t) => outletsFor(j, t, source) };
 }
 

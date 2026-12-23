@@ -43,7 +43,7 @@ precision highp float; precision highp sampler2D;
 #define FLOW_GLOW 0.018
 #define FLOW_HEADROOM ${FLOW_HEADROOM.toFixed(3)}
 uniform vec3 uColor, uEmis, uCam, uFlowC, uLavaC; uniform float uRough, uMirror, uMH, uClip, uKind, uHasMap, uHasEm, uHasN, uCut, uWet, uFlowSpeed, uTime, uLava, uPool;
-uniform sampler2D tCLevel; uniform vec4 uCBox;   // the water level map of the contact map (engine._contact): wet stone at the waterline
+uniform sampler2D tCLevel, tCBed; uniform vec4 uCBox;   // the water level map of the contact map (engine._contact): wet stone at the waterline
 uniform float uMetal, uHasRM, uHasMM, uHasAO, uAoK, uOpacity, uBlend, uSub, uSubN, uLevel, uRain; uniform vec2 uNS;   // metal share; roughness / metal / occlusion pictures; see-through: opacity, 1 = blended; sub-frame
 uniform sampler2D map, emap, nmap, rmap, mmap, aomap, tNoise, tFlowA, tFlowB, tFlowK; uniform vec4 uFlowBox;
 in vec3 vP, vN; in vec2 vT; in float vW; in vec3 vC;
@@ -86,6 +86,10 @@ float flowAt(vec2 xz, out vec4 fa, out vec4 fb, out vec2 fk){
 }
 void main(){
   if(uMirror>0.5&&vP.y<uClip) discard;
+  // Natural water over a modelled bed (the bed map of engine._contact): the water surface is left out there, so the bed itself
+  // is drawn and lit, and POOL_FRAG looks down through the water at it. A pool without a modelled floor keeps its surface.
+  if(uKind>8.5&&uCBox.z>0.0){ vec2 cg=(vP.xz-uCBox.xy)/uCBox.zw;
+    if(cg.x>0.0&&cg.y>0.0&&cg.x<1.0&&cg.y<1.0){ vec2 bd=texelFetch(tCBed,ivec2(cg*vec2(textureSize(tCBed,0))),0).rg; if(bd.g>0.5&&vP.y-bd.r<12.0) discard; } }
   vec3 N=normalize(vN); vec3 cam=uCam; if(uMirror>0.5) cam.y=2.0*uMH-cam.y;
   // A site with polished level ground near the water level (uLevel): that ground mirrors the scene itself, and REFL_FRAG reads the
   // mirrored view for it. So all level ground there is left out of the mirrored view where that looks at it from below: a mirror
@@ -156,7 +160,7 @@ void main(){
       // a wall stands on the very edge of the water: look 3 texels around for the level
       ivec2 sz=textureSize(tCLevel,0), q=ivec2(cg*vec2(sz)); vec2 lv=vec2(0.0);
       for(int k=0;k<5;k++){ ivec2 o=k==0?ivec2(0):ivec2(k==1?3:k==2?-3:0,k==3?3:k==4?-3:0); vec2 t=texelFetch(tCLevel,clamp(q+o,ivec2(0),sz-1),0).rg; if(t.g>0.5){ lv=t; break; } }
-      if(lv.g>0.5){ float h=vP.y-lv.r, w=nz(vec2(vP.x+vP.z,vP.y)*1.3)*0.6+nz(vP.xz*0.9)*0.4, k=(1.0-smoothstep(0.02,0.08+0.22*w,h))*step(-1.5,h);
+      if(lv.g>0.5){ float h=vP.y-lv.r, w=nz(vec2(vP.x+vP.z,vP.y)*1.3)*0.6+nz(vP.xz*0.9)*0.4, k=(1.0-smoothstep(0.02,0.08+0.22*w,h))*step(-12.0,h);
         c.rgb*=1.0-0.5*k; ro=mix(ro,min(ro,0.14),k); me*=1.0-k; }
     }
   }
@@ -559,9 +563,24 @@ export const POOL_FRAG = /* glsl */ `
 precision highp float; precision highp sampler2D;
 in vec3 vP; in vec3 vFlow; in float vFoam; out vec4 outC;
 uniform sampler2D tMir, tMirPos, tWaveA, tWaveB, tGlow, tChurn, tNoise, tScene, tPos, tContact; uniform mat4 uVP, uVPM; uniform vec3 uCam, uWater, uFloor, uSiteK; uniform vec4 uBox, uCBox; uniform vec2 uPatch; uniform float uMH, uTime, uSeed, uReflect, uChop, uDepth;
+uniform vec3 uAbsorb, uScat; uniform float uCaustic;   // clear water: absorption a metre (r, g, b), the colour it scatters, caustics on the bed
 ${SKY}
 float hh(vec2 p){ vec3 q=fract(vec3(p.xyx)*0.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 vec2 muv(vec3 X){ vec4 k=uVPM*vec4(X.x,2.0*uMH-X.y,X.z,1.0); return k.w>0.05?k.xy/k.w*0.5+0.5:vec2(-1.0); }
+// Caustics: the sun focused by the waves into a moving net of bright lines on the bed (two cell patterns drifting apart).
+float vedge(vec2 p, float t){ vec2 n=floor(p), f=fract(p); float d1=8.0, d2=8.0;
+  for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 q=vec2(float(i),float(j)), o=fract(sin(vec2(dot(n+q,vec2(127.1,311.7)),dot(n+q,vec2(269.5,183.3))))*43758.5453);
+    o=0.5+0.42*sin(t+6.2832*o); vec2 r=q+o-f; float d=dot(r,r); if(d<d1){ d2=d1; d1=d; } else if(d<d2) d2=d; }
+  return sqrt(d2)-sqrt(d1); }
+// White water of a natural river at coverage cov 0..1: patches of froth (three scales of noise) with bubble rims, solid where
+// cov is high, scattered rafts and lace where it is low, grainy with bubbles.
+float lace(vec2 p, float cov, float t){
+  float n=texture(tNoise,mat2(0.8,-0.6,0.6,0.8)*p*0.55).r*0.55+texture(tNoise,mat2(0.28,0.96,-0.96,0.28)*p*1.9+0.37).r*0.30+texture(tNoise,p*4.7+0.71).r*0.15;
+  float rim=1.0-smoothstep(0.0,0.22,vedge(p*2.4,t*0.35));
+  float th=1.0-cov*0.92, f=smoothstep(th-0.06,th+0.06,n+0.16*rim*sqrt(cov));
+  return f*(0.62+0.38*smoothstep(0.25,0.7,texture(tNoise,p*9.1+0.13).r))*(0.7+0.3*rim);
+}
+float caus(vec2 p, float t){ return pow(1.0-smoothstep(0.0,0.15,vedge(p*2.1,t*1.1)),2.5)*0.6+pow(1.0-smoothstep(0.0,0.11,vedge(p*3.3+vec2(4.7,1.3),t*1.4+2.0)),2.5)*0.5; }
 void main(){
   vec2 g=(vP.xz-uBox.xy)/uBox.zw; vec4 gl=texture(tGlow,g);
   // Running water carries its waves along: two copies of the wave field, each dragged with the
@@ -575,7 +594,7 @@ void main(){
   } else { a=texture(tWaveA,vP.xz/uPatch.x); b=texture(tWaveB,vP.zx/uPatch.y+0.37); }
   float stir=min(1.6,gl.a+vFoam*1.2); float gust=0.55+0.9*texture(tNoise,vP.xz*0.011+uTime*0.002).r;
   // Where water lands (jets falling back, the foot of a waterfall): 0 = none, 1 = one full jet, many add up.
-  float churn=texture(tChurn,g).r;
+  float churn=texture(tChurn,g).r, churn0=churn;
   // Stones and piers that break the surface (the contact map, engine._contact): a collar of white water where the water meets
   // them, a bow wave heaped on the side the current comes from, and a wake of foam and standing waves behind them, as long
   // as the current is fast. In still water only a thin lapping collar.
@@ -587,9 +606,12 @@ void main(){
     float gm=length(gr); away=gm>1e-6?-gr/gm:vec2(0.0);
     if(spd>0.01){
       vec2 dw=fv/spd; float L=1.2+2.6*min(spd,2.5);
-      for(int k=1;k<=8;k++){ float s=float(k)/8.0; vec4 u=texture(tContact,cg-dw*(L*s)/uCBox.zw); wake=max(wake,mix(u.g,u.b*1.5,s)*(1.0-0.75*s)); }
+      // only what stands across the current leaves a wake: upstream the halo is stronger than here (a bank along the
+      // current has the same halo up and down the stream and leaves none)
+      for(int k=1;k<=8;k++){ float s=float(k)/8.0; vec4 u=texture(tContact,cg-dw*(L*s)/uCBox.zw); wake=max(wake,(mix(u.g,u.b*1.5,s)-mix(ct.g,ct.b*1.5,s))*(1.0-0.75*s)); }
       wake=smoothstep(0.04,0.5,wake)*(1.0-0.5*cS);
       bow=cS*smoothstep(0.0,0.7,-dot(away,dw))*min(1.0,spd*0.8);
+      cEdge*=mix(1.0,0.25+0.75*abs(dot(away,dw)),smoothstep(0.1,0.5,spd));   // a bank along the current gets hardly any collar
     }
     float sp2=min(spd,2.5);
     stir=min(2.2,stir+cS*(0.4+0.5*sp2)+wake*0.8*sp2+bow*1.2);
@@ -601,7 +623,7 @@ void main(){
   vec2 va=max(vec2(0.0),a.zw-a.xy*a.xy)*kA*kA+max(vec2(0.0),b.wz-b.yx*b.yx)*kB*kB+1.2e-4;
   // Water heaped against a stone rises toward it; behind it the current breaks into standing waves that do not travel.
   sl+=-away*bow*0.22;
-  if(spd>0.01&&wake>0.0){ vec2 dw=fv/spd; float al=dot(vP.xz,dw); sl+=dw*cos(al*7.0+texture(tNoise,vP.xz*0.3).r*6.0)*wake*0.10*min(1.0,spd); va+=vec2(wake*0.004*min(spd,2.5)); }
+  if(spd>0.01&&wake>0.0){ vec2 dw=fv/spd; float al=dot(vP.xz,dw); float wn=texture(tNoise,vP.xz*0.21+0.5).r; sl+=dw*cos(al*(5.0+4.0*wn)+texture(tNoise,vP.xz*0.3).r*9.0)*wake*0.06*smoothstep(0.25,0.75,texture(tNoise,vP.xz*0.6+0.2).r)*min(1.0,spd); va+=vec2(wake*0.004*min(spd,2.5)); }
   // Falling drops break the surface into short, crossing ripples: the small wave field again at a third
   // of its size, strong where the water lands and fading with the stir round it.
   { float kC=uChop*(0.30*min(stir,1.6)+0.85*min(churn,1.2)); vec4 c3=texture(tWaveB,vP.xz/(uPatch.y*0.29)+vec2(0.13,0.71));
@@ -638,6 +660,24 @@ void main(){
   vec3 T=refract(-V,N,0.75); vec2 fp=vP.xz+T.xz/max(0.25,-T.y)*uDepth; vec3 gf=texture(tGlow,(fp-uBox.xy)/uBox.zw).rgb, gs=gl.rgb;
   vec2 tl=abs(fract(fp/0.3)-0.5); float tile=spd>0.01?0.55+0.6*texture(tNoise,fp*0.7).r:mix(0.75,1.0,smoothstep(0.49,0.46,max(tl.x,tl.y)));   // pools are tiled, river beds are stones
   vec3 under=gf*uFloor*tile*exp(-uDepth*vec3(0.5,0.12,0.09))+gs*uWater+uWater*0.02;
+  // Natural water over a modelled bed (GEO_FRAG left the surface out of the G-buffer here, so the G-buffer holds the bed): look
+  // through the waves at the lit bed itself (tScene = the lit scene so far), bent by refraction, dimmed and tinted by the water
+  // the light crosses down to it and back up, with the light the water itself scatters toward the eye and the sun's caustics.
+  float myW=(uVP*vec4(vP,1.0)).w; vec4 pb=texelFetch(tPos,ivec2(gl_FragCoord.xy),0); float clr=(pb.w>myW+0.01&&pb.w<9000.0)?1.0:0.0;
+  vec3 amb=(uSkyLow*2.2+uSkyTop)*0.55+uSiteK*0.45;
+  if(clr>0.5){
+    vec2 uvs=gl_FragCoord.xy/vec2(textureSize(tPos,0)); float d0=length(pb.xyz-vP);
+    vec4 cr=uVP*vec4(vP+T*d0,1.0); vec2 rs=cr.xy/cr.w*0.5+0.5; vec4 pr=texture(tPos,rs);
+    if(rs.x<0.0||rs.y<0.0||rs.x>1.0||rs.y>1.0||pr.w<myW+0.01||pr.w>9000.0){ rs=uvs; pr=pb; }   // a stone in front: no bending
+    float L=length(pr.xyz-vP), hb=max(0.0,vP.y-pr.y);
+    vec3 bedC=texture(tScene,rs).rgb;
+    float sunK=smoothstep(0.3,1.2,dot(uSiteK,vec3(0.3,0.55,0.15)));   // only a strong sun makes caustics
+    bedC*=1.0+uCaustic*sunK*(caus(pr.xz,uTime)*2.2-0.22)*0.55*smoothstep(0.0,0.05,hb)*exp(-hb*0.8);
+    under=bedC*exp(-uAbsorb*(L+hb))+amb*uScat*(1.0-exp(-0.7*L))+gs*uWater;
+    // where a fall lands the water is full of air under the surface: milky turquoise, hiding the bed
+    float aerW=clamp(0.8*(1.0-exp(-0.9*churn))*(0.6+0.4*texture(tNoise,vP.xz*0.8+uTime*0.05).r),0.0,0.85);
+    under=mix(under,amb*vec3(0.42,0.62,0.60),aerW);
+  }
   // White water where the surface is stirred.
   vec2 drift=fv*uTime;   // foam rides on the current
   // two turned copies of the noise, so no edge of foam lines up with the texture's grid
@@ -659,17 +699,35 @@ void main(){
   }
   // the collar: a thin line of froth hugging every stone, brighter in running water
   foam=max(foam,cEdge*smoothstep(0.42,0.75,bub+0.25*cEdge)*(0.5+0.5*smoothstep(0.35,0.65,fn))*(0.4+0.5*min(1.0,spd)));   // broken, not a ring
+  if(clr>0.5){
+    // A natural river's white water, carried by the current (flow-mapped like the waves: two copies dragged along for 4 s each and
+    // faded into each other, so it never smears): dense where the water is torn up (below a step, round a stone, behind it), a few
+    // rafts on calm stretches, and thin lines drawn out along fast smooth water.
+    vec2 cr2=vec2(1.6,0.0)/uBox.zw; float cw=(texture(tChurn,g+cr2).r+texture(tChurn,g-cr2).r+texture(tChurn,g+cr2.yx*uBox.z/uBox.w).r+texture(tChurn,g-cr2.yx*uBox.z/uBox.w).r)*0.25;   // where a fall lands the white water spreads out
+    float cov=clamp(0.42*(1.0-exp(-1.0*churn0))+0.22*(1.0-exp(-0.8*cw))+0.85*vFoam+cEdge*(0.22+0.5*min(spd,1.5)/1.5)+0.32*wake*min(spd,1.6)+0.85*bow+0.08*smoothstep(0.6,2.2,spd),0.0,0.9);   // never one solid sheet
+    vec2 p0=vP.xz, p1=vP.xz+vec2(3.7,1.9); float w0=1.0;
+    if(spd>0.01){ float ph0=fract(uTime*0.25), ph1=fract(uTime*0.25+0.5); w0=1.0-abs(2.0*ph0-1.0); p0-=fv*ph0*4.0; p1-=fv*ph1*4.0; }
+    float fA=lace(p0,cov,uTime); foam=spd>0.01?mix(lace(p1,cov,uTime),fA,w0):fA;
+    if(spd>0.6){ vec2 dir=fv/spd, per=vec2(-dir.y,dir.x); float al=dot(vP.xz,dir)-uTime*spd, ac=dot(vP.xz,per);
+      float st=texture(tNoise,vec2(ac*0.9,al*0.05)).r*0.6+texture(tNoise,vec2(ac*3.1+3.1,al*0.16+0.5)).r*0.4;
+      foam=max(foam,smoothstep(0.84,0.97,st)*0.55*smoothstep(0.8,2.2,spd)); }
+  }
   // Foam is lit by the site and by the lamps under it, not by its own colour.
   gs+=(uSiteK*1.1+0.008)*foam;
-  vec3 c=mix(under*(1.0-F),gs*0.5,foam*0.55)+refl*F*uReflect*(1.0-0.5*foam);
-  outC=vec4(c,0.0);
+  if(clr>0.5){   // the whole colour: it replaces the bed drawn under it
+    // froth has body: bright tops, grey hollows between the bubbles
+    float fsh=0.70+0.30*texture(tNoise,(vP.xz-fv*uTime*0.5)*1.7+0.21).r*(0.6+0.4*texture(tNoise,vP.xz*5.3).r);
+    vec3 c=mix(under*(1.0-F)+refl*F*uReflect,(amb*1.15+gs*0.5)*fsh,clamp(foam*0.92,0.0,1.0)); outC=vec4(c,1.0);
+  } else {      // added to the pool surface's black
+    vec3 c=mix(under*(1.0-F),gs*0.5,foam*0.55)+refl*F*uReflect*(1.0-0.5*foam); outC=vec4(c,0.0);
+  }
 }`;
 export const POOL_VERT = /* glsl */ `precision highp float; uniform mat4 uVP; in vec3 aFlow; in float aFoam; out vec3 vP; out vec3 vFlow; out float vFoam; void main(){ vec4 w=modelMatrix*vec4(position,1.0); vP=w.xyz; vFlow=aFlow; vFoam=aFoam; gl_Position=uVP*w; }`;
 
 /**
  * Where something solid breaks a water surface (stones in a river, rocks under a fall, the foot of a pier, a bank),
  * seen from above over the water's box uBox (x0, z0, width, depth). Built once a scene by engine._contact():
- *   LEVEL_VERT/FRAG  the water surfaces: r = their level (m), g = 1 where there is water
+ *   LEVEL_VERT/FRAG  the water surfaces: r = their level (m), g = 1 where there is water, b = 1 where it is clear water
  *   CONTACT_VERT/FRAG every site face within -0.2..+1.6 m of the water there; flat ground under the water is not a contact.
  *                    Faces seen edge-on from above (a pier, a steep stone) are pushed out by uPush along their normal, so
  *                    they still cover a texel or two.
@@ -677,7 +735,7 @@ export const POOL_VERT = /* glsl */ `precision highp float; uniform mat4 uVP; in
  */
 export const LEVEL_VERT = /* glsl */ `precision highp float; uniform vec4 uBox; out float vY;
 void main(){ vec4 w=modelMatrix*vec4(position,1.0); vY=w.y; gl_Position=vec4((w.xz-uBox.xy)/uBox.zw*2.0-1.0,0.0,1.0); }`;
-export const LEVEL_FRAG = /* glsl */ `precision highp float; in float vY; out vec4 outC; void main(){ outC=vec4(vY,1.0,0.0,1.0); }`;
+export const LEVEL_FRAG = /* glsl */ `precision highp float; uniform float uClr; in float vY; out vec4 outC; void main(){ outC=vec4(vY,1.0,uClr,1.0); }`;
 export const CONTACT_VERT = /* glsl */ `precision highp float; uniform vec4 uBox; uniform float uPush; out vec3 vW; out float vNy;
 void main(){
   mat4 M=modelMatrix;
@@ -692,8 +750,28 @@ export const CONTACT_FRAG = /* glsl */ `precision highp float; precision highp s
 void main(){
   vec2 g=(vW.xz-uBox.xy)/uBox.zw; if(g.x<0.0||g.y<0.0||g.x>=1.0||g.y>=1.0) discard;
   vec4 lv=texelFetch(tLevel,ivec2(g*vec2(textureSize(tLevel,0))),0); if(lv.g<0.5) discard;
-  float h=vW.y-lv.r; if(h<-0.2||h>1.6||(h<0.0&&vNy>0.8)) discard;
+  float h=vW.y-lv.r; if(h<-0.05||h>1.6) discard;
   outC=vec4(1.0,0.0,0.0,1.0);
+}`;
+/**
+ * The bed under the water (engine._contact): seen from above, the highest site face up to 12 m under the water level there
+ * (depth test: z falls as y rises). r = its height, g = 1 where there is a bed. Where there is one, the water surface is left
+ * out of the G-buffer (GEO_FRAG) and POOL_FRAG looks through the water at the lit bed.
+ */
+export const BED_VERT = /* glsl */ `precision highp float; uniform vec4 uBox; uniform float uYM; out vec3 vW;
+void main(){
+  mat4 M=modelMatrix;
+#ifdef USE_INSTANCING
+  M=M*instanceMatrix;
+#endif
+  vec4 w=M*vec4(position,1.0); vW=w.xyz; gl_Position=vec4((w.xz-uBox.xy)/uBox.zw*2.0-1.0,clamp((uYM-w.y)/80.0,-1.0,1.0),1.0);
+}`;
+export const BED_FRAG = /* glsl */ `precision highp float; precision highp sampler2D; uniform sampler2D tLevel; uniform vec4 uBox; in vec3 vW; out vec4 outC;
+void main(){
+  vec2 g=(vW.xz-uBox.xy)/uBox.zw; if(g.x<0.0||g.y<0.0||g.x>=1.0||g.y>=1.0) discard;
+  vec4 lv=texelFetch(tLevel,ivec2(g*vec2(textureSize(tLevel,0))),0); if(lv.g<0.5||lv.b<0.5) discard;   // clear water only
+  float h=vW.y-lv.r; if(h>0.02||h<-12.0) discard;
+  outC=vec4(vW.y,1.0,0.0,1.0);
 }`;
 export const CBLUR_FRAG = /* glsl */ `precision highp float; precision highp sampler2D; uniform sampler2D tSrc; uniform vec2 uStep; uniform float uSs, uSl, uFirst; out vec4 outC;
 void main(){
@@ -852,57 +930,92 @@ void main(){
 export const SHEET_VERT = /* glsl */ `
 precision highp float;
 uniform mat4 uVP; uniform float uMirror, uMH, uKind, uDrop, uV0, uLevel, uTime;
-in vec2 aN; in vec2 aUS;
-out vec3 vP; out vec2 vUS; out float vW; out vec3 vNrm;
+in vec2 aN; in vec2 aUS; in float aL;
+out vec3 vP; out vec2 vUS; out float vW; out vec3 vNrm; out float vL;
 void main(){
   vec3 p=position; float s=aUS.y, T=sqrt(2.0*uDrop/9.81);
   if(uKind<0.5){
     float v=uV0*mix(0.55,1.0,uLevel), t=s*T;
-    p.xz+=aN*(v*t+0.04*s*s*sin(aUS.x*1.7+uTime*2.6)); p.y-=0.5*9.81*t*t;
+    // the veils drift off the core as the water falls and takes in air: one in front, one behind
+    float sp=clamp(uDrop/4.0,0.3,1.5), off=aL<0.5?0.0:aL<1.5?0.03+0.16*s*sp:-(0.02+0.07*s*sp);
+    p.xz+=aN*(v*t+off+0.04*s*s*sin(aUS.x*1.7+uTime*2.6+aL*2.1)); p.y-=0.5*9.81*t*t;
     vec3 tang=normalize(vec3(aN.x*v,-9.81*t,aN.y*v)); vNrm=normalize(cross(tang,vec3(-aN.y,0.0,aN.x)));
   } else { p.xz+=aN*(0.012+0.006*sin(aUS.x*3.1+s*9.0)); p.y-=s*uDrop; vNrm=vec3(aN.x,0.0,aN.y); }
-  vP=p; vUS=aUS; if(uMirror>0.5) p.y=2.0*uMH-p.y;
+  vP=p; vUS=aUS; vL=aL; if(uMirror>0.5) p.y=2.0*uMH-p.y;
   gl_Position=uVP*vec4(p,1.0); vW=gl_Position.w;
 }`;
 export const SHEET_FRAG = /* glsl */ `
 precision highp float; precision highp sampler2D;
 uniform sampler2D tPos, tNoise, tLamp; uniform vec3 uCam, uSite; uniform float uKind, uStyle, uDrop, uV0, uLevel, uTime, uLen, uMirror;
 uniform int uLampIdx[8];
-in vec3 vP; in vec2 vUS; in float vW; in vec3 vNrm; out vec4 outC;
+in vec3 vP; in vec2 vUS; in float vW; in vec3 vNrm; in float vL; out vec4 outC;
+${SKY}
 float nz(vec2 p){ return texture(tNoise,p).r; }
 void main(){
   float u=vUS.x, s=vUS.y, T=sqrt(2.0*uDrop/9.81);
   // The pattern belongs to the water: a parcel that left the lip at time tau keeps its streaks.
   float t=uKind<0.5?s*T:s*uDrop/1.6, tau=uTime-t;
-  float k=uKind<0.5?1.0:3.0;
-  // falls: sheets that break into tongues; wall films: thin vertical rivulets
-  float streak=uKind<0.5?nz(vec2(u*0.55,tau*0.9))*0.55+nz(vec2(u*2.1,tau*2.6))*0.30+nz(vec2(u*6.3,tau*6.0))*0.15
-                        :nz(vec2(u*1.6,tau*0.35))*0.5+nz(vec2(u*5.3,tau*0.9))*0.3+nz(vec2(u*13.0,tau*2.0))*0.2;
+  float streak, packet=0.5, ds=0.0;
+  if(uKind<0.5){
+    // Falling water is strands: long unbroken streaks from the lip down (low frequency down the fall, high across it), swaying a
+    // little as they fall, each layer its own; packets of white water travel down them at the water's speed.
+    float ph=vL*17.31, uu=u+0.05*sin(s*4.0+u*0.9+ph)*s*min(uDrop,4.0)*0.3;
+    streak=nz(vec2(uu*0.9+ph,tau*0.10))*0.42+nz(vec2(uu*3.3+ph*1.7,tau*0.25))*0.40+nz(vec2(uu*9.0+ph*0.7,tau*0.55))*0.18;
+    ds=(nz(vec2((uu+0.03)*3.3+ph*1.7,tau*0.25))-nz(vec2((uu-0.03)*3.3+ph*1.7,tau*0.25)))*7.0;   // across the strand: its roundness
+    packet=nz(vec2(uu*0.45+ph*0.3,tau*1.1));
+  } else streak=nz(vec2(u*1.6,tau*0.35))*0.5+nz(vec2(u*5.3,tau*0.9))*0.3+nz(vec2(u*13.0,tau*2.0))*0.2;
   float tear=uKind<0.5?(uStyle>0.5?0.75:smoothstep(clamp(1.3/uDrop,0.12,0.9),1.0,s)):0.0;
   // a low overflow stays glassy; a tall fall takes in air
-  float aer=uKind<0.5?smoothstep(0.04,0.45,s)*clamp(uDrop/2.5,0.55,1.0):0.6, stc=smoothstep(0.25,0.8,streak);
-  float a=uKind<0.5?mix(0.24,0.72,aer)*(0.45+0.85*stc):0.12+0.26*stc;
+  float aer=uKind<0.5?smoothstep(0.04,0.45,s)*clamp(uDrop/2.5,0.55,1.0):0.6, stc=smoothstep(uKind<0.5?0.30:0.25,uKind<0.5?0.78:0.8,streak);
+  // The glassy tongue where the water leaves the lip: smooth and clear, longer over a low step, then it breaks white.
+  float glass=uKind<0.5?1.0-smoothstep(0.02,0.10+0.30*clamp(0.8/uDrop,0.0,1.0),s):0.0;
+  aer*=1.0-glass;
+  float a;
+  if(uKind<0.5){
+    if(vL<0.5) a=mix(0.30,0.85,aer)*(0.35+0.9*stc);                                              // the core
+    else a=mix(0.0,0.42,aer)*smoothstep(0.45,0.85,streak)*(0.5+0.7*packet)*(vL<1.5?1.0:0.7);      // veils: loose strands only
+    a*=0.8+0.45*smoothstep(0.5,0.8,packet)*aer;
+    a=mix(a,vL<0.5?0.42+0.2*stc:0.0,glass);
+  } else a=0.12+0.26*stc;
   float thr=0.30+0.42*tear;
-  a*=mix(1.0,smoothstep(thr,thr+0.10,streak),max(tear,uStyle>0.5?0.85:0.0));
-  a*=smoothstep(0.0,0.12,min(u,uLen-u))*smoothstep(0.0,0.02,s);
-  if(uKind<0.5) a*=1.0-smoothstep(0.88,1.0,s)*0.6;
+  a*=mix(1.0,smoothstep(thr,thr+0.10,streak),max(tear,uStyle>0.5?0.85:0.0)*(1.0-glass));
+  // A wide fall comes over the lip in columns with rock between them (the knuckles of the lip, fixed along it); lower down the
+  // columns narrow and split. A broken fall (style 1) is more rock than water.
+  if(uKind<0.5){
+    float gn=nz(vec2(u*0.23+0.17,0.31))*0.65+nz(vec2(u*0.71+0.5,0.77))*0.35, low=smoothstep(0.15,1.0,s);
+    float th=(uStyle>0.5?0.40:(uLen>5.0?0.20:0.0))+0.10*low*clamp(uDrop/3.0,0.3,1.0);
+    if(th>0.0) a*=smoothstep(th-0.03,th+0.05,gn+0.10*(streak-0.5)*low+0.06*(vL-1.0)*low);
+    // the sides fray as the water falls
+    a*=smoothstep(0.0,0.10+0.45*s*clamp(uDrop/4.0,0.3,1.2),min(u,uLen-u)+0.25*(streak-0.5)*s);
+  } else a*=smoothstep(0.0,0.12,min(u,uLen-u));
+  a*=smoothstep(0.0,0.02,s);
+  // the foot blows out into ragged spray rather than meeting the pool on a line
+  if(uKind<0.5){ float rag=nz(vec2(u*2.3+vL,tau*0.7))*0.6+nz(vec2(u*7.0,uTime*0.9))*0.4; a*=1.0-smoothstep(0.80,1.0,s+0.12*(rag-0.5))*0.75; }
   a*=smoothstep(0.0,0.25,uLevel);
   // Occluded by what stands in front (soft, the sheet has no depth of its own).
   a*=clamp((texelFetch(tPos,ivec2(gl_FragCoord.xy),0).w-vW)/0.12,0.0,1.0);
   if(a<0.002) discard;
   vec3 V=normalize(uCam-vP), N=vNrm; if(dot(N,V)<0.0) N=-N;
-  vec3 col=uSite*(0.35+0.25*N.y+0.2*s);
+  // each strand is round: lit on one side, shaded on the other
+  vec3 side=normalize(cross(N,vec3(0.0,1.0,0.0))+1e-4); vec3 Ns=normalize(N+side*clamp(ds,-1.5,1.5)*0.6*(1.0-glass));
+  // White water scatters the light of the whole sky as well as the site light (by day the sky is most of it).
+  vec3 amb=(uSkyLow*2.2+uSkyTop)*0.9;
+  vec3 col=uSite*(0.35+0.25*Ns.y+0.2*s+0.25*dot(Ns,normalize(vec3(0.35,0.65,0.67))))+amb*(0.72+0.38*stc);
   for(int i=0;i<8;i++){ int ix=uLampIdx[i]; if(ix<0) continue;
     vec3 lp=texelFetch(tLamp,ivec2(0,ix),0).xyz, lc=texelFetch(tLamp,ivec2(1,ix),0).rgb; vec3 L=lp-vP; float d2=dot(L,L); L*=inversesqrt(d2);
     // Air-filled water scatters every way; clear water passes light on (behind the sheet → bright).
-    float through=max(0.0,dot(-L,V)), front=max(0.0,dot(L,N));
+    float through=max(0.0,dot(-L,V)), front=max(0.0,dot(L,Ns));
     col+=lc*(0.55*front+1.4*pow(through,3.0)+0.25)*(1.3/(1.0+0.45*d2));
   }
   float white=mix(0.3,1.0,aer)*(0.45+1.0*stc);
-  white+=uKind<0.5?pow(nz(vec2(u*3.7+0.3,tau*5.0)),7.0)*2.5:pow(nz(vec2(u*9.0+0.3,tau*3.0)),9.0)*7.0;   // ripples that catch the light
-  col*=white;
-  // A smooth sheet near the lip mirrors the sky and the lights a little: a glassy edge.
-  float F=0.03+0.97*pow(1.0-abs(dot(N,V)),5.0); col+=uSite*F*0.8*(1.0-s);
+  if(uKind<0.5) white*=(0.6+0.8*smoothstep(0.25,0.8,packet))*(0.8+0.4*smoothstep(0.35,0.8,nz(vec2(u*14.0+0.4+vL*3.0,tau*0.6))));
+  white+=uKind<0.5?pow(nz(vec2(u*3.7+0.3,tau*0.5)),7.0)*2.0:pow(nz(vec2(u*9.0+0.3,tau*3.0)),9.0)*7.0;   // threads that catch the light
+  col*=mix(white,0.10,glass);
+  // A smooth sheet near the lip mirrors the sky and the lights: a glassy edge.
+  float F=0.03+0.97*pow(1.0-abs(dot(N,V)),5.0); vec3 R=reflect(-V,N); R.y=abs(R.y)+0.01;
+  vec3 gl=sky(R)*(F*0.9+0.06)+uSite*F*0.8;
+  float hl=pow(nz(vec2(u*1.3+0.2,tau*1.1+s*3.0)),4.0)*3.0;   // long bright highlights rolling over the lip
+  col+=gl*mix(1.0-s,1.0+hl,glass)/max(a,0.25)*mix(0.35,1.0,glass)*(vL<0.5?1.0:0.3);
   outC=vec4(col*a,a);
 }`;
 

@@ -179,6 +179,18 @@ group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over 
   faster the river runs (1.2 m + 2.6 m per m/s). In still water only a thin lapping collar. The stone is dark and glossy
   under the water and a hand's width above it. Nothing has to be marked: the engine finds, once a scene, every face within
   0.2 m below and 1.6 m above the water there, seen from above at about 4.5 cm a texel (6 cm on a site wider than 90 m).
+- **Clear water** (`_contact` bed map, `BED_*` and `POOL_FRAG` in `siteShaders.js`): a river, and a pool without fountain jets
+  in it (a natural pool, the plunge pool of a fall; a pool can choose with `basin.clearWater: true/false`), is seen through
+  wherever the model has a bed under it (up to 12 m down). The bed is drawn and lit like the rest of the site; the water looks
+  down at it through its waves (bent by refraction), dims and tints it by the water the light crosses down and back
+  (`look.absorb`, per metre, red first), adds the light the water itself scatters (`look.scatter`) and, under a strong sun,
+  moving caustics on the bed (`look.caustics`, 0 = none). The bed is wet at any depth. A fountain's pool keeps its show look.
+- **White water of a river**: froth carried by the current (flow-mapped, it never smears), dense where the water is torn up
+  (below a step or a fall, against a stone and behind it), a few rafts on calm stretches, thin lines along fast water. A bank
+  along the current gets hardly any collar and no wake; only what stands across the current leaves one.
+- **Falls**: the water comes over the lip as a glassy tongue (longer over a low step) that mirrors the sky, then breaks white;
+  a wide fall (over 5 m) comes over in columns with rock between them, a "rain" fall more so. By day the white water and the
+  spray are lit by the whole sky, not only the site light.
 - **Water over a model**: a site model with `props.waterFlow` (`amount` 0–1, `speed`, optional `materials`
   names, optional `fixtureId` that switches it) looks wet and carries running streaks. With
   `radial: { x, z }` the water runs outward from that point (a cone, a dome, a terraced mound) as a thin
@@ -303,6 +315,9 @@ water over its bowls, a water wall in the plaza, and a lake with fountains; 20 b
 - On a site with polished level ground or with *Wet ground* on, the mirrored view leaves the ground out so
   the pool and the ground can share it; a pool on such a site now reflects jets that the ground hid before
   1.6.0 (the Lagoon example changed that way).
+- Clear water is seen through on the screen only: what lies under the water outside the picture, or behind a stone standing
+  in front, is not bent by refraction. The bed is lit by the sun as if no water were above it, then dimmed; no light is
+  scattered sideways under the water. A pool with jets is never clear unless it says so.
 - Stones in the water: no spray is thrown off them (only white water on the surface); a stone smaller than about 10 cm,
   or a thin pier seen exactly edge-on, may be missed. The water does not flow around a stone (the current keeps its direction);
   only the foam and waves show it. A stone under a fall does not split the falling sheet.

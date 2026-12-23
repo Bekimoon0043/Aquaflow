@@ -6,18 +6,18 @@ import { RenderEngine } from "../src/engine/engine.js";
 describe("contact map: where something solid breaks the water", () => {
   it("is drawn from above over the water's box", () => {
     for (const v of [LEVEL_VERT, CONTACT_VERT]) expect(v).toContain("gl_Position=vec4((w.xz-uBox.xy)/uBox.zw*2.0-1.0,0.0,1.0)");
-    expect(LEVEL_FRAG).toContain("outC=vec4(vY,1.0,0.0,1.0)");
+    expect(LEVEL_FRAG).toContain("outC=vec4(vY,1.0,uClr,1.0)");
   });
-  it("takes faces near the water level, not the flat bed under it, nor a bridge high above", () => {
+  it("takes faces that break the water, not the bed under it (even a bumpy one), nor a bridge high above", () => {
     expect(CONTACT_FRAG).toContain("if(lv.g<0.5) discard;");
-    expect(CONTACT_FRAG).toContain("if(h<-0.2||h>1.6||(h<0.0&&vNy>0.8)) discard;");
+    expect(CONTACT_FRAG).toContain("if(h<-0.05||h>1.6) discard;");
     // the same rule in numbers
-    const hit = (h, ny) => !(h < -0.2 || h > 1.6 || (h < 0 && ny > 0.8));
-    expect(hit(0.3, 0.2)).toBe(true);      // the side of a stone above the water
-    expect(hit(-0.1, 0.3)).toBe(true);     // its side just under the water
-    expect(hit(-0.1, 0.95)).toBe(false);   // the flat bed just under the water
-    expect(hit(0.5, 1)).toBe(true);        // the flat top of a stone above the water
-    expect(hit(3, 1)).toBe(false);         // a bridge deck
+    const hit = (h) => !(h < -0.05 || h > 1.6);
+    expect(hit(0.3)).toBe(true);      // the side of a stone above the water
+    expect(hit(-0.03)).toBe(true);    // its foot at the waterline
+    expect(hit(-0.1)).toBe(false);    // the bed (and its bumps) a hand's width under the water
+    expect(hit(0.5)).toBe(true);      // the flat top of a stone above the water
+    expect(hit(3)).toBe(false);       // a bridge deck
   });
   it("pushes faces seen edge-on (a pier) out so they still cover a texel", () => {
     expect(CONTACT_VERT).toContain("w.xz+=n.xz/l*uPush*min(1.0,l*1.5)");
