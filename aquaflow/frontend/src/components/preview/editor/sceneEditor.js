@@ -32,6 +32,17 @@ import { buildSnapScene } from "../../../engineering/drafting/snap";
 import { DraftingSession } from "../../../engineering/drafting/session";
 import { clampDistance, dampTo, distanceLimits, wheelNotches, zoomStep } from "../camera/navMath";
 import { copyPairs } from "./attachments";
+import { resizeShape, shapeOf, shapeSize } from "../shapes";
+
+/** Ids of the stand-in surroundings an old project is given (modelLibrary defaultVenueModels). */
+const STAND_IN = /^venue-(person|building|tree)-\d+$/;
+
+/** A scale with one side changed: `axis` "x" | "y" | "z", or "xyz" for every side. One number while all sides agree. */
+export function scaledBy(scale, axis, factor) {
+  const s = typeof scale === "object" && scale ? { x: scale.x ?? 1, y: scale.y ?? 1, z: scale.z ?? 1 } : { x: scale ?? 1, y: scale ?? 1, z: scale ?? 1 };
+  for (const k of ["x", "y", "z"]) if (axis === "xyz" || axis === k) s[k] = Math.round(s[k] * factor * 1e4) / 1e4 || 1e-4;
+  return s.x === s.y && s.y === s.z ? s.x : s;
+}
 
 const SELECT_COLOR = 0xffb020;
 const HOVER_COLOR = 0x66ccff;
@@ -97,6 +108,8 @@ export class SceneEditor {
     // Camera navigation state.
     this.focus = new THREE.Vector3(0, 1.2, 0);
     this._nav = null;
+    // The floor grid (G): the editor's own 1 m grid and, on an empty site, the scene's floor grid.
+    this.gridVisible = true;
 
     this._dragMoved = false;
     this._pendingDuplicate = false;
@@ -131,6 +144,7 @@ export class SceneEditor {
     const n = Math.min(80, 2 * Math.ceil(size / 2)), grid = new T.GridHelper(n, n, 0x4a6f8c, 0x27394a);
     if (box) grid.position.set(Math.round((box.min.x + box.max.x) / 2), 0.02, Math.round((box.min.z + box.max.z) / 2));
     grid.material.transparent = true; grid.material.opacity = 0.55; grid.material.depthWrite = false; grid.material.toneMapped = false;
+    grid.name = "editor-grid"; grid.visible = this.gridVisible;
     this.workGroup.add(grid);
     for (const pool of pools) {
       const ring = basinOuterPoints(pool).map((p) => this.planFrame.toWorld(p));
@@ -142,18 +156,61 @@ export class SceneEditor {
     }
   }
 
-  /** Box round the pools and the fountain hardware; trees, people and buildings are left out. */
-  _designBox() {
+  /** Show or hide the floor grid: the editor's 1 m grid and the scene's floor grid of an empty site. */
+  setGridVisible(on) {
+    this.gridVisible = on !== false;
+    const grid = this.workGroup.children.find((o) => o.name === "editor-grid");
+    if (grid) grid.visible = this.gridVisible;
+    this._viewportSource?.setFloorGrid?.(this.gridVisible);
+    this._emit("view");
+    return this.gridVisible;
+  }
+
+  /**
+   * World box of one node: [min, max] corners. A placed model or shape gives its real outline (the
+   * drawn object when the scene has it, else the shape's own sizes); everything else is its point.
+   */
+  _nodeBounds(id) {
+    const node = this.graph.get(id);
+    if (!node) return [];
+    if (node.type === NODE_TYPES.MODEL) {
+      const drawn = (this._viewportSource?.flowSurfaces?.() || []).find((o) => o.userData?.nodeId === id);
+      if (drawn) {
+        drawn.updateWorldMatrix?.(true, true);
+        const box = new this.T.Box3().setFromObject(drawn);
+        if (!box.isEmpty()) return [{ x: box.min.x, y: box.min.y, z: box.min.z }, { x: box.max.x, y: box.max.y, z: box.max.z }];
+      }
+      const shape = shapeOf(node.props);
+      if (shape) {
+        const s = shapeSize(shape), m = this.graph.worldMatrix(id), corners = [];
+        for (const x of [-s.x / 2, s.x / 2]) for (const y of [0, s.y]) for (const z of [-s.z / 2, s.z / 2]) {
+          corners.push({ x: m[0] * x + m[1] * y + m[2] * z + m[3], y: m[4] * x + m[5] * y + m[6] * z + m[7], z: m[8] * x + m[9] * y + m[10] * z + m[11] });
+        }
+        return corners;
+      }
+    }
+    return [this.graph.worldPosition(id)];
+  }
+
+  /**
+   * Box round the pools and the fountain hardware. `models`: also what the designer placed (model
+   * files and shapes, at their real size); the stand-in people, trees and buildings of an old
+   * project stay out, so the view is not pulled back to a ring of buildings.
+   */
+  _designBox({ models = false } = {}) {
     const pts = poolsOf(this.planFrame?.getDesign?.() || {}).flatMap((pool) => basinOuterPoints(pool)).map((p) => ({ y: 0, ...this.planFrame.toWorld(p) }));
-    for (const n of this.graph.nodes.values()) if (![NODE_TYPES.MODEL, NODE_TYPES.GROUP, NODE_TYPES.CAMERA].includes(n.type)) pts.push(this.graph.worldPosition(n.id));
+    for (const n of this.graph.nodes.values()) {
+      if (n.type === NODE_TYPES.MODEL) { if (models && !STAND_IN.test(n.id) && this.graph.isVisible(n.id)) pts.push(...this._nodeBounds(n.id)); }
+      else if (![NODE_TYPES.GROUP, NODE_TYPES.CAMERA].includes(n.type)) pts.push(this.graph.worldPosition(n.id));
+    }
     if (!pts.length) return null;
     const of = (f, k) => f(...pts.map((p) => Number(p[k]) || 0));
     return { min: { x: of(Math.min, "x"), y: of(Math.min, "y"), z: of(Math.min, "z") }, max: { x: of(Math.max, "x"), y: of(Math.max, "y"), z: of(Math.max, "z") } };
   }
 
-  /** Look at the whole fountain from above one side. False when the design is empty. */
+  /** Look at the whole design (pools, fountain hardware, placed models and shapes) from above one side. False when it is empty. */
   frameDesign() {
-    const box = this._designBox();
+    const box = this._designBox({ models: true });
     if (!box) return false;
     const r = Math.max(1.5, Math.hypot(box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z) / 2);
     this.focus.set((box.min.x + box.max.x) / 2, (box.min.y + box.max.y) / 2, (box.min.z + box.max.z) / 2);
@@ -246,8 +303,43 @@ export class SceneEditor {
 
   _updateGizmo() {
     const center = this.graph.selectionCenter();
-    const editable = this.graph.selected().some(id => !this.graph.isLocked(id));
-    this.gizmo.update(editable ? center : null, this.camera);
+    const sizing = this.tool === TOOLS.SCALE;
+    const editable = this.graph.selected().some(id => !this.graph.isLocked(id) && (!sizing || this.canResize(id)));
+    this.gizmo.update(editable ? center : null, this.camera, sizing ? this._selectionOrientation() : null);
+  }
+
+  /**
+   * Can this node be resized? Placed models, shapes and groups can. A nozzle, light, pump or valve
+   * is a real product with one size, and the project keeps no scale for it.
+   */
+  canResize(id) {
+    const type = this.graph.get(id)?.type;
+    return type === NODE_TYPES.MODEL || type === NODE_TYPES.GROUP;
+  }
+
+  /** The turn of the first selected object in the world, as a quaternion: the size tool lies along its sides. */
+  _selectionOrientation() {
+    const id = this.graph.selected()[0];
+    if (!id) return null;
+    const m = this.graph.worldMatrix(id), T = this.T;
+    const x = new T.Vector3(m[0], m[4], m[8]), y = new T.Vector3(m[1], m[5], m[9]), z = new T.Vector3(m[2], m[6], m[10]);
+    if (!(x.lengthSq() > 0 && y.lengthSq() > 0 && z.lengthSq() > 0)) return null;
+    x.normalize(); y.normalize();
+    // Square the axes up (a group scaled unevenly skews its children) and keep them right-handed.
+    z.crossVectors(x, y).normalize(); y.crossVectors(z, x).normalize();
+    return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, z));
+  }
+
+  /** Where every selected node stands when a drag begins. */
+  _snapshotStarts() {
+    return this.graph.selected().map(id => {
+      const node = this.graph.get(id), scale = node.transform.scale;
+      return {
+        id, pos: { ...node.transform.position }, rot: { ...node.transform.rotation },
+        scale: typeof scale === "object" && scale ? { ...scale } : scale,
+        primitive: node.type === NODE_TYPES.MODEL ? shapeOf(node.props) : null,
+      };
+    });
   }
 
   /** Call once per frame so the gizmo keeps a constant on-screen size. */
@@ -385,10 +477,7 @@ export class SceneEditor {
           this._pendingDuplicate = shouldDuplicate(mods);
           this._dragCheckpointed = false;
           this._osnap = this._osnapContext(this.graph.selected());
-          this._dragStart = this.graph.selected().map(id => ({
-            id, pos: { ...this.graph.get(id).transform.position },
-            rot: { ...this.graph.get(id).transform.rotation },
-          }));
+          this._dragStart = this._snapshotStarts();
           e.preventDefault();
           return;
         }
@@ -497,8 +586,10 @@ export class SceneEditor {
     this._onKeyDown = (e) => {
       if (!this.enabled) return;
       const target = e.target;
-      // Never steal keys from a field the designer is typing in.
-      if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+      // Never steal keys from a field the designer is typing in. A slider, a colour swatch or a tick
+      // box takes no letters, so the shortcuts still work right after one was used in the Inspector.
+      if (target && /^(TEXTAREA|SELECT)$/.test(target.tagName)) return;
+      if (target && target.tagName === "INPUT" && !/^(range|color|checkbox|radio|button)$/.test(target.type)) return;
       if (this.surfacePick && !(e.ctrlKey || e.metaKey) && this.surfacePick.onKey?.(e.key)) { e.preventDefault(); return; }
       if (this.drafting && !(e.ctrlKey || e.metaKey)) {
         const res = this.draftKey(e.key);
@@ -536,10 +627,7 @@ export class SceneEditor {
       const copies = this._duplicate(ids);
       this.graph.select(copies.map(c => c.id));
       this.syncProxies();
-      this._dragStart = this.graph.selected().map(id => ({
-        id, pos: { ...this.graph.get(id).transform.position },
-        rot: { ...this.graph.get(id).transform.rotation },
-      }));
+      this._dragStart = this._snapshotStarts();
       this._emit("structure");
     }
 
@@ -567,6 +655,20 @@ export class SceneEditor {
           this.graph.setTransform(s.id, {
             rotation: { ...base, [res.axis]: (base[res.axis] || 0) + res.deltaDeg },
           });
+        }
+      }, "transform");
+    } else if (res.type === "scale") {
+      // Each object grows about its own origin. A shape changes its sizes in metres (its numbers in
+      // the Inspector stay true and a round shape stays round); a model file changes its scale.
+      this.graph.transaction(() => {
+        for (const s of starts) {
+          const node = this.graph.get(s.id);
+          if (!node || node.locked || !this.canResize(s.id)) continue;
+          if (s.primitive) {
+            this.graph.setProps(s.id, { primitive: resizeShape(s.primitive, res.axis, res.rawFactor ?? res.factor, { snap: res.snap ? GRID_SNAP_M : 0 }) });
+          } else {
+            this.graph.setTransform(s.id, { scale: scaledBy(s.scale, res.axis, res.factor) });
+          }
         }
       }, "transform");
     }
@@ -663,12 +765,13 @@ export class SceneEditor {
     return gp && gp.distanceTo(this.camera.position) <= max * 1.5 ? gp : null;
   }
 
-  /** Frame the current selection, or the whole scene when nothing is selected. */
+  /** Frame the current selection (a model or shape at its real size), or the whole design when nothing is selected. */
   focusSelection() {
     const ids = this.graph.selected();
     if (!ids.length && this.frameDesign()) return;
-    const pts = (ids.length ? ids : [...this.graph.nodes.keys()])
-      .map(id => this.graph.worldPosition(id));
+    const inside = (id) => { const n = this.graph.get(id); return !n ? [] : n.type === NODE_TYPES.GROUP ? n.childIds.flatMap(inside) : [id]; };
+    const pts = (ids.length ? ids.flatMap(inside) : [...this.graph.nodes.keys()])
+      .flatMap(id => this._nodeBounds(id));
     if (pts.length === 0) return;
     let min = { x: Infinity, y: Infinity, z: Infinity };
     let max = { x: -Infinity, y: -Infinity, z: -Infinity };
@@ -692,6 +795,7 @@ export class SceneEditor {
       case "tool:move":   this.setTool(TOOLS.MOVE); break;
       case "tool:rotate": this.setTool(TOOLS.ROTATE); break;
       case "tool:select": this.setTool(TOOLS.SELECT); break;
+      case "tool:scale":  this.setTool(TOOLS.SCALE); break;
       case "edit:duplicate": this.duplicateSelection(); break;
       case "edit:delete": this.deleteSelection(); break;
       case "edit:undo": this.undo(); break;
@@ -700,6 +804,7 @@ export class SceneEditor {
       case "edit:ungroup": this.ungroupSelection(); break;
       case "select:all": this.selectAll(); break;
       case "view:focus": this.focusSelection(); break;
+      case "view:grid": this.setGridVisible(!this.gridVisible); break;
       default: return false;
     }
     return true;
@@ -796,6 +901,24 @@ export class SceneEditor {
     this.graph.select([node.id]);
     this.syncProxies();
     this._emit("structure");
+    return node;
+  }
+
+  /**
+   * Add an object on the ground where the view is looking, and select it (a double-click in the
+   * Library). When something already stands on that spot the new one goes a metre to the side.
+   */
+  addAtFocus(spec) {
+    if (!spec) return null;
+    const at = { x: Math.round(this.focus.x * 10) / 10, y: spec.position?.y ?? 0, z: Math.round(this.focus.z * 10) / 10 };
+    const taken = () => [...this.graph.nodes.values()].some((n) => { const p = this.graph.worldPosition(n.id); return Math.hypot(p.x - at.x, p.z - at.z) < 0.05; });
+    for (let i = 0; i < 50 && taken(); i++) at.x += 1;
+    const node = this.placeNode({ ...spec, position: at });
+    if (!node) return null;
+    this.graph.select([node.id]);
+    this._repaintAll();
+    this._updateGizmo();
+    this._emit("selection");
     return node;
   }
 

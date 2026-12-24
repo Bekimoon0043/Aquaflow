@@ -410,7 +410,8 @@ export class SceneGraph {
         z: src.transform.position.z + (offset.z || 0),
       },
       rotation: { ...src.transform.rotation },
-      scale: src.transform.scale,
+      // An uneven scale is an object { x, y, z }: the copy gets its own.
+      scale: typeof src.transform.scale === "object" && src.transform.scale ? { ...src.transform.scale } : src.transform.scale,
       layerId: src.layerId,
       props: { ...src.props },
     });

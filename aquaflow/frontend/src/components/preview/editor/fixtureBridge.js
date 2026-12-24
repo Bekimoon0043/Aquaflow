@@ -13,6 +13,7 @@
  */
 
 import { NODE_TYPES } from "./sceneGraph";
+import { shapeOf } from "../shapes";
 import { equipmentAssetForEngineeringType } from "../equipmentAssets";
 import { classifyFixtureType, resolveFixtureType, lightConfigOf } from "../../../hooks/fixtureTypeMap";
 import { FIXTURE_LIBRARY } from "../../../data/fixtureLibrary";
@@ -38,6 +39,43 @@ function ensureGroup(graph, groups, groupId) {
     });
   groups.set(groupId, group);
   return group.id;
+}
+
+/** Put a plain (unturned, unscaled) group at the middle of its children; they stay where they are in the world. */
+function recentreGroup(graph, g) {
+  const t = g?.transform;
+  if (!t || t.rotation.x || t.rotation.y || t.rotation.z || (t.scale ?? 1) !== 1 || graph.get(g.parentId)) return;
+  const kids = g.childIds.map(id => graph.worldPosition(id));
+  if (!kids.length) return;
+  const c = kids.reduce((a, p) => ({ x: a.x + p.x, y: a.y + p.y, z: a.z + p.z }), { x: 0, y: 0, z: 0 });
+  c.x /= kids.length; c.y /= kids.length; c.z /= kids.length;
+  // Order matters. reparent() preserves world position, so detach the children FIRST,
+  // then move the group, then reattach. Moving the group while they are still attached
+  // would drag them along and the "preserved" world position captured afterwards would
+  // already be the shifted one.
+  const children = [...g.childIds];
+  for (const id of children) graph.reparent(id, null);
+  graph.setTransform(g.id, { position: c });
+  for (const id of children) graph.reparent(id, g.id);
+}
+
+/**
+ * A node's place, turn and scale in the world. A model inside a group is saved with these: the
+ * project keeps no transform for a group (it is rebuilt plain when the project opens), so the
+ * model's own numbers inside the group would put it somewhere else.
+ */
+function worldTransform(graph, id) {
+  const m = graph.worldMatrix(id), r = (v) => Math.round(v * 1e9) / 1e9;
+  let sx = Math.hypot(m[0], m[4], m[8]), sy = Math.hypot(m[1], m[5], m[9]), sz = Math.hypot(m[2], m[6], m[10]);
+  const det = m[0] * (m[5] * m[10] - m[6] * m[9]) - m[1] * (m[4] * m[10] - m[6] * m[8]) + m[2] * (m[4] * m[9] - m[5] * m[8]);
+  if (det < 0) sx = -sx;                                         // a mirrored model stays mirrored
+  [sx, sy, sz] = [r(sx), r(sy), r(sz)];
+  const p = graph.worldPosition(id), rot = worldRotation(graph, id);
+  return {
+    position: { x: r(p.x), y: r(p.y), z: r(p.z) },
+    rotation: { x: r(rot.x), y: r(rot.y), z: r(rot.z) },
+    scale: sx === sy && sy === sz ? sx : { x: sx, y: sy, z: sz },
+  };
 }
 
 /** Extract world Euler XYZ (degrees) from the graph's affine matrix. */
@@ -171,20 +209,7 @@ export function importDesign(graph, design) {
   }
 
   // Re-centre each imported group on its children so rotating it behaves sensibly.
-  for (const g of groups.values()) {
-    const kids = g.childIds.map(id => graph.worldPosition(id));
-    if (!kids.length) continue;
-    const c = kids.reduce((a, p) => ({ x: a.x + p.x, y: a.y + p.y, z: a.z + p.z }), { x: 0, y: 0, z: 0 });
-    c.x /= kids.length; c.y /= kids.length; c.z /= kids.length;
-    // Order matters. reparent() preserves world position, so detach the children FIRST,
-    // then move the group, then reattach. Moving the group while they are still attached
-    // would drag them along and the "preserved" world position captured afterwards would
-    // already be the shifted one.
-    const children = [...g.childIds];
-    for (const id of children) graph.reparent(id, null);
-    graph.setTransform(g.id, { position: c });
-    for (const id of children) graph.reparent(id, g.id);
-  }
+  for (const g of groups.values()) recentreGroup(graph, g);
 
   return { nozzles, lights, groups: groups.size };
 }
@@ -304,27 +329,48 @@ const FIXTURE_NODE_TYPES = new Set([
   NODE_TYPES.VALVE, NODE_TYPES.DISTRIBUTOR,
 ]);
 
-/** Import project-owned textured venue models, recreating their hierarchy first. */
+/** A site model the project can keep and draw: a model file (props.assetId) or a shape (props.primitive, shapes.js). */
+const isSiteModel = (props) => Boolean(props?.assetId) || Boolean(shapeOf(props));
+
+/** A plain copy of a node's props: the shape and the look are objects of their own in every copy. */
+function copyModelProps(props) {
+  const out = { ...props };
+  // A look that was reset leaves no key behind in the project.
+  for (const key of Object.keys(out)) if (out[key] === undefined) delete out[key];
+  if (out.primitive && typeof out.primitive === "object") out.primitive = { ...out.primitive };
+  if (out.material && typeof out.material === "object") out.material = { ...out.material };
+  return out;
+}
+
+/** Import project-owned site models (model files and shapes), recreating their hierarchy first. */
 export function importSiteModels(graph, siteModels = []) {
   if (!graph || !Array.isArray(siteModels)) return 0;
+  if (!siteModels.some(model => isSiteModel(model?.props))) return 0;
   const groups = new Map();
   let count = 0;
-  for (const model of siteModels) {
-    if (!model?.props?.assetId) continue;
-    graph.add({
-      id: model.id,
-      name: model.name,
-      type: NODE_TYPES.MODEL,
-      parentId: ensureGroup(graph, groups, model.parentId),
-      position: model.transform?.position || model.position,
-      rotation: model.transform?.rotation || model.rotation,
-      scale: model.transform?.scale ?? model.scale,
-      visible: model.visible,
-      locked: model.locked,
-      props: model.props,
-    });
-    count += 1;
-  }
+  graph.transaction(() => {
+    for (const model of siteModels) {
+      if (!isSiteModel(model?.props)) continue;
+      const groupId = ensureGroup(graph, groups, model.parentId);
+      // A saved model stands at its place in the world (graphToSiteModels). It is put there first
+      // and joins its group after, so a group that already sits somewhere does not carry it off.
+      const node = graph.add({
+        id: model.id,
+        name: model.name,
+        type: NODE_TYPES.MODEL,
+        position: model.transform?.position || model.position,
+        rotation: model.transform?.rotation || model.rotation,
+        scale: readScale(model.transform?.scale ?? model.scale),
+        visible: model.visible,
+        locked: model.locked,
+        props: copyModelProps(model.props),
+      });
+      if (groupId) graph.reparent(node.id, groupId);
+      count += 1;
+    }
+    // A group that holds models gets its handle in the middle of them, not at the site's origin.
+    for (const g of groups.values()) recentreGroup(graph, g);
+  }, "add");
   return count;
 }
 
@@ -369,18 +415,32 @@ export function reconcileEngineeringGraph(
   };
 }
 
-/** Project-safe records for people, vegetation, buildings and imported GLB assets. */
+/**
+ * A stored scale: one number (the same on every side, as older files have it) or { x, y, z }.
+ * Anything that is not a size reads as 1, so a damaged file never hides an object.
+ */
+export function readScale(scale) {
+  const one = (v) => { const n = Number(v); return Number.isFinite(n) && n !== 0 ? n : 1; };
+  if (scale && typeof scale === "object") {
+    const s = { x: one(scale.x), y: one(scale.y), z: one(scale.z) };
+    return s.x === s.y && s.y === s.z ? s.x : s;
+  }
+  return scale === undefined || scale === null ? 1 : one(scale);
+}
+
+/** Project-safe records for people, vegetation, buildings, imported GLB assets and shapes. */
 export function graphToSiteModels(graph) {
   if (!graph) return [];
   return [...graph.nodes.values()]
-    .filter(node => node.type === NODE_TYPES.MODEL && node.props?.assetId)
+    .filter(node => node.type === NODE_TYPES.MODEL && isSiteModel(node.props))
     .map(node => ({
       id: node.id,
       name: node.name,
       type: node.type,
       parentId: node.parentId || null,
       // Project state must not share mutable references with the live graph.
-      transform: {
+      // Inside a group: the place in the world (the group itself is not kept, see worldTransform).
+      transform: graph.get(node.parentId) ? worldTransform(graph, node.id) : {
         position: { ...node.transform.position },
         rotation: { ...node.transform.rotation },
         scale: typeof node.transform.scale === "object"
@@ -389,7 +449,7 @@ export function graphToSiteModels(graph) {
       },
       visible: node.visible,
       locked: node.locked,
-      props: { ...node.props },
+      props: copyModelProps(node.props),
     }));
 }
 

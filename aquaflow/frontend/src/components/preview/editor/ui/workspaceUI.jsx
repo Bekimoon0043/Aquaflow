@@ -18,6 +18,8 @@ import { TOOLS, SHORTCUTS } from "../editorSnapping";
 import JetAimSection from "../../../panels/designer/JetAimSection";
 import { BUILTIN_MODELS, IMPORT_ACCEPT, filesFromDrop, importModelFiles, listImportedModels } from "../../modelLibrary";
 import { importMessage as describeImport } from "../../../../project/modelImportText.js";
+import { SHAPES, SHAPE_KINDS, countShapes, setShapeField, shapeOf, shapeSize, shapeSpec } from "../../shapes";
+import { MAX_GLOW, MIN_OPACITY, SHAPE_MATERIAL, normalizeMaterial, setMaterialField } from "../../objectMaterial";
 
 const MONO = "monospace";
 const C = {
@@ -78,8 +80,11 @@ export function EditorToolbar({ editor, onExitEditor, onSave, saveLabel = "Save"
       <Tool id={TOOLS.SELECT} glyph="⬚ Select" title="Select (Q)" />
       <Tool id={TOOLS.MOVE} glyph="✥ Move" title="Move (W)" />
       <Tool id={TOOLS.ROTATE} glyph="⟳ Turn" title="Rotate (E)" />
+      <Tool id={TOOLS.SCALE} glyph="⤢ Size" title="Resize a model or shape: drag a coloured cube for one side, the white cube for all sides (R)" />
       <span style={{ width: 1, height: 16, background: C.line, margin: "0 3px" }} />
-      <button title="Focus selection (F)" onClick={() => editor.focusSelection()} style={btn(false)}>◎</button>
+      <button title="Show the selection, or the whole design when nothing is selected (F)" onClick={() => editor.focusSelection()} style={btn(false)}>◎</button>
+      <button title="Show or hide the floor grid (G)" aria-pressed={editor.gridVisible !== false}
+        onClick={() => editor.setGridVisible(editor.gridVisible === false)} style={btn(editor.gridVisible !== false)}>▦</button>
       <button title={history.undoLabel ? `Undo ${history.undoLabel} (Ctrl+Z)` : "Nothing to undo"}
         disabled={!history.canUndo} onClick={() => editor.undo()} style={btn(false)}>↶</button>
       <button title={history.redoLabel ? `Redo ${history.redoLabel} (Ctrl+Y)` : "Nothing to redo"}
@@ -139,7 +144,13 @@ export function LibraryPalette({ editor, compact = false }) {
     return acc;
   }, {});
   const models = [...BUILTIN_MODELS, ...imported];
-  const categories = ["Nozzles", "Lighting", "Hydraulics", "People", "Landscaping", "Buildings", "Imported"];
+  const categories = ["Nozzles", "Lighting", "Hydraulics", "Shapes", "People", "Landscaping", "Buildings", "Imported"];
+  const modelCategory = !["Nozzles", "Lighting", "Hydraulics", "Shapes"].includes(category);
+  // A shape: dragged onto the ground, or double-clicked to stand where the view is looking.
+  const addShape = (kind) => {
+    if (!editor?.enabled) return;
+    editor.addAtFocus(shapeSpec(kind, countShapes(editor.graph, kind) + 1));
+  };
   // One model with its pictures: picked files, a whole export folder, a .zip, or a drop of any of these.
   const importFiles = async (files) => {
     if (!files.length) return;
@@ -195,12 +206,37 @@ export function LibraryPalette({ editor, compact = false }) {
           </div>
         </div>
       ))}
-      {!["Nozzles", "Lighting", "Hydraulics"].includes(category) && <div style={{ marginTop: compact ? 2 : 10, borderTop: `1px solid ${C.line}`, paddingTop: 8 }}>
+      {category === "Shapes" && <div style={{ marginBottom: 8 }}>
+        <div style={{ color: C.text, fontSize: 9, fontFamily: MONO, marginBottom: 3 }}>Shapes</div>
+        <div style={{ color: C.dim, fontSize: 9, fontFamily: MONO, marginBottom: 5 }}>
+          Build from nothing. Drag a shape onto the ground, or double-click it. Then type its size in metres and pick its colour.
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 3 }}>
+          {SHAPE_KINDS.map(kind => (
+            <div key={kind} draggable data-testid={`shape-${kind}`}
+              onDragStart={event => {
+                setDragKey(`shape:${kind}`);
+                event.dataTransfer.setData("text/aquaflow-shape", kind);
+                event.dataTransfer.effectAllowed = "copy";
+              }}
+              onDragEnd={() => setDragKey(null)}
+              onDoubleClick={() => addShape(kind)}
+              title={`${SHAPES[kind].hint}. Drag it into the 3D view, or double-click.`}
+              style={{ ...btn(dragKey === `shape:${kind}`), cursor: "grab", textAlign: "center", padding: "4px 2px", userSelect: "none" }}>
+              {SHAPES[kind].label}
+            </div>
+          ))}
+        </div>
+      </div>}
+      <div style={{ marginTop: compact ? 2 : 10, borderTop: `1px solid ${C.line}`, paddingTop: 8 }}>
+        {modelCategory && <>
         <div style={label}>3D Models · {category}</div>
         <div style={{ color: C.dim, fontSize: 9, fontFamily: MONO, marginBottom: 5 }}>
           Drag a person, tree or building into the view. Select it to move, rotate or resize.
         </div>
-        {[category].map(group => {
+        </>}
+        {!modelCategory && <div style={label}>Your own 3D model</div>}
+        {modelCategory && [category].map(group => {
           const items = models.filter(asset => asset.category === group);
           if (!items.length) return null;
           return <div key={group} style={{ marginBottom: 7 }}>
@@ -239,7 +275,7 @@ export function LibraryPalette({ editor, compact = false }) {
           </div>
         </div>
         {importMessage && <div role="status" data-testid="import-message" style={{ color: C.text, fontSize: 9, marginTop: 5 }}>{importMessage}</div>}
-      </div>}
+      </div>
     </div>
   );
 }
@@ -322,6 +358,7 @@ export function SceneTree({ editor }) {
 export function Inspector({ editor }) {
   useEditorTick(editor);
   const [draft, setDraft] = useState(null);
+  const [keepChoice, setKeepChoice] = useState(null);   // null: the default for the kind of object
 
   const graph = editor?.graph;
   const ids = graph?.selected() || [];
@@ -329,7 +366,7 @@ export function Inspector({ editor }) {
 
   // Reset the draft whenever the selection changes, so the fields show the new object
   // rather than half-typed values from the previous one.
-  useEffect(() => { setDraft(null); }, [ids.join(",")]);
+  useEffect(() => { setDraft(null); setKeepChoice(null); }, [ids.join(",")]);
 
   const commit = useCallback((patch) => {
     if (!single) return;
@@ -364,8 +401,24 @@ export function Inspector({ editor }) {
   const t = single.transform;
   const world = graph.worldPosition(single.id);
 
+  // Scale: one number per side. A model file keeps its proportions unless told otherwise; a shape
+  // already has its sizes in metres, so its scale is free per side (a ball into an egg).
+  const isShape = single.type === NODE_TYPES.MODEL && !!shapeOf(single.props);
+  const canResize = editor.canResize ? editor.canResize(single.id) : true;
+  const keepShape = keepChoice ?? !isShape;
+  const scaleVec = typeof t.scale === "object" && t.scale
+    ? { x: t.scale.x ?? 1, y: t.scale.y ?? 1, z: t.scale.z ?? 1 }
+    : { x: t.scale ?? 1, y: t.scale ?? 1, z: t.scale ?? 1 };
+  const commitScale = (axis, v) => {
+    if (!(v > 0)) return;                                        // a size of nothing would hide the object
+    const next = { ...scaleVec };
+    if (keepShape) { const k = v / (scaleVec[axis] || 1); for (const a of ["x", "y", "z"]) next[a] = scaleVec[a] * k; }
+    else next[axis] = v;
+    commit({ scale: next.x === next.y && next.y === next.z ? next.x : next });
+  };
+
   // Plain functions, not components: a component made anew on every render would lose the text being typed.
-  const numBox = (group, axis, value) => {
+  const numBox = (group, axis, value, onCommit = null) => {
     const key = `${group}.${axis}`;
     const shown = draft && draft.key === key ? draft.value : (Math.round(value * 1000) / 1000);
     return (
@@ -376,7 +429,7 @@ export function Inspector({ editor }) {
           if (draft && draft.key === key) {
             const v = parseFloat(draft.value);
             // An unparseable entry reverts rather than writing NaN into the scene.
-            if (Number.isFinite(v)) commit({ [group]: { [axis]: v } });
+            if (Number.isFinite(v)) { if (onCommit) onCommit(axis, v); else commit({ [group]: { [axis]: v } }); }
             setDraft(null);
           }
         }}
@@ -416,20 +469,20 @@ export function Inspector({ editor }) {
       {row("Position", "position", t.position, "m")}
       {row("Rotation", "rotation", t.rotation, "deg")}
 
-      <div style={{ marginBottom: 6 }}>
-        <div style={{ color: C.text, fontSize: 9, fontFamily: MONO, marginBottom: 2 }}>Size</div>
-        <input
-          value={typeof t.scale === "number" ? t.scale : 1}
-          onChange={e => {
-            const v = parseFloat(e.target.value);
-            if (Number.isFinite(v) && v > 0) commit({ scale: v });
-          }}
-          style={{
-            width: "100%", boxSizing: "border-box", padding: "2px 4px",
-            background: "#010409", border: `1px solid ${C.line}`, borderRadius: 3,
-            color: C.bright, fontSize: 10, fontFamily: MONO, outline: "none",
-          }} />
-      </div>
+      {canResize && <div style={{ marginBottom: 6 }} data-testid="scale-row">
+        <div style={{ display: "flex", alignItems: "center", gap: 6, color: C.text, fontSize: 9, fontFamily: MONO, marginBottom: 2 }}
+          title={isShape ? "Stretches the shape on top of its sizes in metres: across (X), up (Y), front to back (Z). 1 = as sized." : "Across (X), up (Y), front to back (Z). 1 = the size the model was made, 2 = twice as large."}>
+          <span>Scale <span style={{ color: C.dim }}>×</span></span>
+          <label style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 3, color: C.dim, cursor: "pointer" }}
+            title="On: typing one side changes all three by the same amount. Off: each side on its own.">
+            <input type="checkbox" aria-label="Keep proportions" checked={keepShape} onChange={e => setKeepChoice(e.target.checked)} style={{ margin: 0 }} />
+            keep proportions
+          </label>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 3 }}>
+          {["x", "y", "z"].map(a => numBox("scale", a, scaleVec[a], commitScale))}
+        </div>
+      </div>}
 
       {single.parentId && (
         <div style={{ color: C.dim, fontSize: 9, fontFamily: MONO, marginBottom: 6 }}>
@@ -450,9 +503,126 @@ export function Inspector({ editor }) {
   );
 }
 
+const fieldBox = {
+  width: "100%", boxSizing: "border-box", padding: "2px 4px",
+  background: "#010409", border: `1px solid ${C.line}`, borderRadius: 3,
+  color: C.bright, fontSize: 10, fontFamily: MONO, outline: "none",
+};
+
+/** A number the designer types: kept as text while typing, written on Enter or when the field is left. */
+function NumField({ name, value, onCommit, title }) {
+  const [text, setText] = useState(null);
+  return (
+    <input aria-label={name} title={title}
+      value={text ?? Math.round(value * 1000) / 1000}
+      onChange={e => setText(e.target.value)}
+      onBlur={() => {
+        if (text !== null) {
+          const v = parseFloat(text);
+          // An unparseable entry reverts rather than writing NaN into the scene.
+          if (Number.isFinite(v)) onCommit(v);
+          setText(null);
+        }
+      }}
+      onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") setText(null); }}
+      style={fieldBox} />
+  );
+}
+
+/** The sizes of a shape, in metres (shapes.js). */
+function ShapeSection({ editor, node, shape }) {
+  const def = SHAPES[shape.kind], size = shapeSize(shape);
+  const set = (key, v) => editor.setNodeProps(node.id, { primitive: setShapeField(shape, key, v) }, `primitive:${key}`);
+  return (
+    <div style={{ marginBottom: 8 }} data-testid="shape-section">
+      <div style={label}>{def.label} · size</div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "4px 6px" }}>
+        {def.fields.map(field => (
+          <label key={field.key} title={field.hint || `${field.label} in metres`} style={{ color: C.text, fontSize: 9, fontFamily: MONO }}>
+            {field.label} <span style={{ color: C.dim }}>{field.unit}</span>
+            <NumField name={`${def.label} ${field.label}`} value={shape[field.key]} onCommit={v => set(field.key, v)} />
+          </label>
+        ))}
+      </div>
+      <div style={{ color: C.dim, fontSize: 9, fontFamily: MONO, marginTop: 4 }}>
+        {size.x.toFixed(2)} × {size.z.toFixed(2)} m on the ground, {size.y.toFixed(2)} m high. The Size tool (R) changes these numbers.
+      </div>
+    </div>
+  );
+}
+
+/** The look of one placed object: a shape's whole material, or changes on top of a model's own (objectMaterial.js). */
+function MaterialSection({ editor, node, shape }) {
+  const stored = normalizeMaterial(node.props.material);
+  const shown = shape ? { ...SHAPE_MATERIAL, ...(stored || {}) } : (stored || {});
+  const set = (key, value) => editor.setNodeProps(node.id, { material: setMaterialField(node.props.material, key, value, { shape }) || undefined }, "material");
+  // Picking a glow colour while the glow is off switches it on, so the pick shows.
+  const setGlowColour = (value) => {
+    let next = setMaterialField(node.props.material, "glow", value, { shape });
+    if (!(shown.glowStrength > 0)) next = setMaterialField(next, "glowStrength", 1, { shape });
+    editor.setNodeProps(node.id, { material: next || undefined }, "material");
+  };
+  const slider = (key, title, hint, { min = 0, max = 1, step = 0.05, idle, asMade = "as made" }) => {
+    const has = shown[key] !== undefined;
+    return (
+      <label title={hint} style={{ display: "grid", gridTemplateColumns: "62px 1fr 44px", gap: 5, alignItems: "center", color: C.text, fontSize: 9, fontFamily: MONO, marginBottom: 3 }}>
+        <span>{title}</span>
+        <input type="range" aria-label={title} min={min} max={max} step={step} value={has ? shown[key] : idle}
+          onChange={e => set(key, parseFloat(e.target.value))} style={{ width: "100%", opacity: has ? 1 : 0.55 }} />
+        <span style={{ color: has ? C.bright : C.dim, textAlign: "right" }}>{has ? Number(shown[key]).toFixed(2) : asMade}</span>
+      </label>
+    );
+  };
+  const swatch = { width: 32, height: 20, padding: 0, background: "none", border: `1px solid ${C.line}`, borderRadius: 3, cursor: "pointer" };
+  return (
+    <div style={{ marginBottom: 8 }} data-testid="material-section">
+      <div style={label}>Material</div>
+      {!shape && <div style={{ color: C.dim, fontSize: 9, fontFamily: MONO, marginBottom: 5 }}>
+        Changes every surface of this one model. Other copies keep their look.
+      </div>}
+      <label title={shape ? "Colour of the shape" : "Tints the whole model. White leaves its own colours as they are."}
+        style={{ display: "grid", gridTemplateColumns: "62px 1fr", gap: 5, alignItems: "center", color: C.text, fontSize: 9, fontFamily: MONO, marginBottom: 4 }}>
+        <span>Colour</span>
+        <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <input type="color" aria-label="Colour" value={shown.color || "#ffffff"} onChange={e => set("color", e.target.value)} style={swatch} />
+          <span style={{ color: shown.color ? C.bright : C.dim }}>{shown.color || "as made"}</span>
+        </span>
+      </label>
+      {slider("roughness", "Roughness", "0 = polished and mirror-like, 1 = matt like raw concrete", { idle: 0.8 })}
+      {slider("metalness", "Metal", "0 = stone, paint or plastic, 1 = bare metal", { idle: 0 })}
+      <label title="The surface gives off light of its own, like a lit sign or an LED strip"
+        style={{ display: "grid", gridTemplateColumns: "62px 32px 1fr 44px", gap: 5, alignItems: "center", color: C.text, fontSize: 9, fontFamily: MONO, marginBottom: 3 }}>
+        <span>Glow</span>
+        <input type="color" aria-label="Glow colour" value={shown.glow || "#ffffff"} onChange={e => setGlowColour(e.target.value)} style={swatch} />
+        <input type="range" aria-label="Glow strength" min="0" max={Math.min(MAX_GLOW, 5)} step="0.05" value={Math.min(5, shown.glowStrength || 0)}
+          onChange={e => set("glowStrength", parseFloat(e.target.value))} style={{ width: "100%" }} />
+        <span style={{ color: shown.glowStrength > 0 ? C.bright : C.dim, textAlign: "right" }}>{shown.glowStrength > 0 ? Number(shown.glowStrength).toFixed(2) : "off"}</span>
+      </label>
+      {slider("opacity", "Opacity", "1 = solid. Lower lets you see through it, like glass", { min: MIN_OPACITY, idle: 1, asMade: "as made" })}
+      <button data-testid="material-reset" disabled={!stored}
+        onClick={() => editor.setNodeProps(node.id, { material: undefined }, "material-reset")}
+        title={shape ? "Back to the plain grey the shape started with" : "Back to the model's own materials"}
+        style={{ ...btn(false), width: "100%", marginTop: 3, opacity: stored ? 1 : 0.5 }}>
+        Reset look
+      </button>
+    </div>
+  );
+}
+
 /** Type-specific properties, below the shared transform block. */
 function FixtureProps({ editor, node }) {
   const set = (k, v) => editor.setNodeProps(node.id, { [k]: v }, k);
+
+  if (node.type === NODE_TYPES.MODEL) {
+    const shape = shapeOf(node.props);
+    if (!shape && !node.props.assetId) return null;
+    return (
+      <div>
+        {shape && <ShapeSection editor={editor} node={node} shape={shape} />}
+        <MaterialSection editor={editor} node={node} shape={!!shape} />
+      </div>
+    );
+  }
 
   if (node.type === NODE_TYPES.NOZZLE) {
     const types = FIXTURE_PALETTE.filter(f => f.type === NODE_TYPES.NOZZLE);
@@ -526,7 +696,7 @@ function RowHint({ k, d }) {
 export function useLibraryDrop(editor) {
   const onDragOver = useCallback((e) => {
     if (!editor?.enabled) return;
-    if (e.dataTransfer.types.includes("text/aquaflow-fixture") || e.dataTransfer.types.includes("text/aquaflow-model")) {
+    if (e.dataTransfer.types.includes("text/aquaflow-fixture") || e.dataTransfer.types.includes("text/aquaflow-model") || e.dataTransfer.types.includes("text/aquaflow-shape")) {
       e.preventDefault();
       e.dataTransfer.dropEffect = "copy";
     }
@@ -534,6 +704,13 @@ export function useLibraryDrop(editor) {
 
   const onDrop = useCallback((e) => {
     if (!editor?.enabled) return;
+    const shapeKind = e.dataTransfer.getData("text/aquaflow-shape");
+    if (shapeKind) {
+      e.preventDefault();
+      const spec = shapeSpec(shapeKind, countShapes(editor.graph, shapeKind) + 1);
+      if (spec) editor.dropAt(e.clientX, e.clientY, spec);
+      return;
+    }
     const modelId = e.dataTransfer.getData("text/aquaflow-model");
     if (modelId) {
       e.preventDefault();

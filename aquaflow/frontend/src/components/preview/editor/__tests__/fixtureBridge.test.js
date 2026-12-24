@@ -3,7 +3,7 @@ import { SceneGraph, NODE_TYPES, __resetIds } from "../sceneGraph";
 import {
   graphToNozzles, graphToLights, importDesign, exportDesign,
   importEngineeringFixtures, importSiteModels, graphToEngineeringFixtures, graphToSiteModels,
-  reconcileEngineeringGraph,
+  reconcileEngineeringGraph, readScale,
   FIXTURE_PALETTE, changeNozzleKind, paletteSpec,
 } from "../fixtureBridge";
 
@@ -379,5 +379,134 @@ describe("changing the kind of a nozzle", () => {
     const fixed = changeNozzleKind(changeNozzleKind({ engineering: own }, "motion_2d"), "geyser");
     expect(fixed).toMatchObject({ engineeringType: "nozzle_geyser", engineering: own });
     expect(fixed.engineering.axisCount).toBeUndefined();
+  });
+});
+
+describe("shapes, scale and groups in the project's site models", () => {
+  const WALL = { kind: "wall", length: 6, height: 2.5, thickness: 0.25 };
+
+  it("keeps a shape (no model file) with its sizes and its look, through save and open", () => {
+    const graph = new SceneGraph();
+    graph.add({ id: "wall-1", name: "Wall 1", type: NODE_TYPES.MODEL, position: { x: 3, y: 0, z: -2 }, rotation: { y: 40 },
+      props: { primitive: WALL, material: { color: "#aa3311", roughness: 0.4 } } });
+    const saved = graphToSiteModels(graph);
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({ id: "wall-1", name: "Wall 1", type: "model",
+      transform: { position: { x: 3, y: 0, z: -2 }, rotation: { x: 0, y: 40, z: 0 }, scale: 1 },
+      props: { primitive: WALL, material: { color: "#aa3311", roughness: 0.4 } } });
+    expect(saved[0].props.assetId).toBeUndefined();
+
+    const reopened = new SceneGraph();
+    expect(importSiteModels(reopened, JSON.parse(JSON.stringify(saved)))).toBe(1);
+    expect(reopened.get("wall-1").props).toEqual({ primitive: WALL, material: { color: "#aa3311", roughness: 0.4 } });
+    expect(graphToSiteModels(reopened)).toEqual(saved);
+  });
+
+  it("the saved shape and look are copies, not the live objects; a reset look leaves no key", () => {
+    const graph = new SceneGraph();
+    const node = graph.add({ type: NODE_TYPES.MODEL, props: { primitive: { ...WALL }, material: { color: "#112233" } } });
+    const [saved] = graphToSiteModels(graph);
+    expect(saved.props.primitive).not.toBe(node.props.primitive);
+    expect(saved.props.material).not.toBe(node.props.material);
+    graph.setProps(node.id, { material: undefined });
+    expect("material" in graphToSiteModels(graph)[0].props).toBe(false);
+  });
+
+  it("drops a node that is neither a model file nor a shape AquaFlow knows", () => {
+    const graph = new SceneGraph();
+    expect(importSiteModels(graph, [{ id: "a", props: {} }, { id: "b", props: { primitive: { kind: "teapot" } } }, { id: "c" }])).toBe(0);
+    expect(graph.count()).toBe(0);
+    graph.add({ type: NODE_TYPES.MODEL, props: { primitive: { kind: "teapot" } } });
+    expect(graphToSiteModels(graph)).toEqual([]);
+  });
+
+  it("a scale that differs per side survives; an old file with one number still loads", () => {
+    const graph = new SceneGraph();
+    importSiteModels(graph, [
+      { id: "old", transform: { position: { x: 1, y: 0, z: 1 }, rotation: {}, scale: 1.2 }, props: { assetId: "venue:tree-1" } },
+      { id: "older", scale: 2, position: { x: 2, y: 0, z: 2 }, props: { assetId: "venue:tree-1" } },
+      { id: "stretched", transform: { position: { x: 0, y: 0, z: 0 }, rotation: {}, scale: { x: 2, y: 0.5, z: 1 } }, props: { primitive: { kind: "sphere", radius: 1 } } },
+      { id: "even", transform: { scale: { x: 3, y: 3, z: 3 } }, props: { assetId: "venue:tree-1" } },
+      { id: "broken", transform: { scale: { x: "x", y: 0, z: null } }, props: { assetId: "venue:tree-1" } },
+      { id: "none", props: { assetId: "venue:tree-1" } },
+    ]);
+    expect(graph.get("old").transform.scale).toBe(1.2);
+    expect(graph.get("older").transform.scale).toBe(2);
+    expect(graph.get("stretched").transform.scale).toEqual({ x: 2, y: 0.5, z: 1 });
+    expect(graph.get("even").transform.scale).toBe(3);
+    expect(graph.get("broken").transform.scale).toBe(1);
+    expect(graph.get("none").transform.scale).toBe(1);
+    const saved = graphToSiteModels(graph);
+    expect(saved.find(m => m.id === "stretched").transform.scale).toEqual({ x: 2, y: 0.5, z: 1 });
+    expect(saved.find(m => m.id === "old").transform.scale).toBe(1.2);
+    // The world size follows each side.
+    const m = graph.worldMatrix("stretched");
+    expect([m[0], m[5], m[10]]).toEqual([2, 0.5, 1]);
+    expect(readScale(-1)).toBe(-1);                 // a mirrored model stays mirrored
+  });
+
+  it("a duplicate gets its own shape, look and scale", () => {
+    const graph = new SceneGraph();
+    const a = graph.add({ type: NODE_TYPES.MODEL, scale: { x: 1, y: 2, z: 3 }, props: { primitive: { ...WALL }, material: { color: "#112233" } } });
+    const b = graph.duplicate(a.id, { x: 1 });
+    expect(b.props.primitive).toEqual(WALL);
+    expect(b.transform.scale).toEqual({ x: 1, y: 2, z: 3 });
+    expect(b.transform.scale).not.toBe(a.transform.scale);
+    const saved = graphToSiteModels(graph);
+    expect(saved).toHaveLength(2);
+    expect(saved[1].props.primitive).not.toBe(saved[0].props.primitive);
+  });
+
+  it("models in a group come back where they stood, also when the group was moved, turned and scaled", () => {
+    const graph = new SceneGraph();
+    const a = graph.add({ id: "a", type: NODE_TYPES.MODEL, position: { x: 10, y: 0, z: 0 }, rotation: { y: 20 }, props: { primitive: { kind: "box" } } });
+    const b = graph.add({ id: "b", type: NODE_TYPES.MODEL, position: { x: 20, y: 0, z: 4 }, scale: { x: 1, y: 2, z: 1 }, props: { assetId: "venue:tree-1" } });
+    const group = graph.group([a.id, b.id]);
+    graph.setTransform(group.id, { position: { x: 30, y: 1, z: -5 }, rotation: { y: 90 }, scale: 2 });
+    const before = { a: graph.worldMatrix("a"), b: graph.worldMatrix("b") };
+
+    const saved = JSON.parse(JSON.stringify(graphToSiteModels(graph)));
+    const reopened = new SceneGraph();
+    importSiteModels(reopened, saved);
+    for (const id of ["a", "b"]) {
+      expect(reopened.get(id).parentId).toBe(group.id);
+      reopened.worldMatrix(id).forEach((v, i) => expect(v).toBeCloseTo(before[id][i], 6));
+    }
+    // The group's handle sits in the middle of its models, and a second save is the same file.
+    const c = reopened.worldPosition(group.id), pa = reopened.worldPosition("a"), pb = reopened.worldPosition("b");
+    expect(c.x).toBeCloseTo((pa.x + pb.x) / 2, 6);
+    expect(c.z).toBeCloseTo((pa.z + pb.z) / 2, 6);
+    const again = graphToSiteModels(reopened);
+    again.forEach((m, i) => {
+      for (const k of ["x", "y", "z"]) {
+        expect(m.transform.position[k]).toBeCloseTo(saved[i].transform.position[k], 6);
+        expect(m.transform.rotation[k]).toBeCloseTo(saved[i].transform.rotation[k], 6);
+      }
+    });
+  });
+
+  it("a model joins a group that fixtures already placed without being carried off", () => {
+    const graph = new SceneGraph();
+    importEngineeringFixtures(graph, [{ id: "n1", type: "nozzle_geyser", x: 16, y: 4, groupId: "ring" }], { center: { cx: 6, cy: 4 } });
+    const jet = graph.worldPosition("n1");
+    graph.setTransform("ring", { position: { x: 5, y: 0, z: 5 } });      // the group already sits somewhere
+    const moved = graph.worldPosition("n1");
+    expect(moved.x).toBeCloseTo(jet.x + 5, 6);
+    importSiteModels(graph, [{ id: "plinth", parentId: "ring", transform: { position: { x: 12, y: 0, z: 3 }, rotation: {}, scale: 1 }, props: { primitive: { kind: "box" } } }]);
+    expect(graph.get("plinth").parentId).toBe("ring");
+    const p = graph.worldPosition("plinth");
+    expect([p.x, p.y, p.z].map(v => Math.round(v * 1e6) / 1e6)).toEqual([12, 0, 3]);
+    expect(graph.worldPosition("n1").x).toBeCloseTo(moved.x, 6);
+  });
+
+  it("reconcile from the store brings shapes back (undo, redo, another editor)", () => {
+    const graph = new SceneGraph();
+    importSiteModels(graph, [{ id: "s1", props: { primitive: { kind: "box" } } }]);
+    const stats = reconcileEngineeringGraph(graph, { fixtures: [], siteModels: [
+      { id: "s1", transform: { position: { x: 1, y: 0, z: 1 }, rotation: {}, scale: 1 }, props: { primitive: { kind: "box", width: 3, depth: 1, height: 1 } } },
+      { id: "s2", props: { primitive: { kind: "cone" } } },
+    ] });
+    expect(stats.models).toBe(2);
+    expect(graph.get("s1").props.primitive.width).toBe(3);
   });
 });

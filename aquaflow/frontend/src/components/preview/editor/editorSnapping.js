@@ -184,6 +184,7 @@ export const SHORTCUTS = [
   { key: "Escape", command: "tool:move", label: "Esc", desc: "Exit tool, back to Move" },
   { key: "w", command: "tool:move", label: "W", desc: "Move tool" },
   { key: "e", command: "tool:rotate", label: "E", desc: "Rotate tool" },
+  { key: "r", command: "tool:scale", label: "R", desc: "Size tool (models and shapes)" },
   { key: "q", command: "tool:select", label: "Q", desc: "Select tool" },
   { key: "d", ctrl: true, command: "edit:duplicate", label: "Ctrl+D", desc: "Duplicate selection" },
   { key: "g", ctrl: true, shift: true, command: "edit:ungroup", label: "Ctrl+Shift+G", desc: "Ungroup selection" },

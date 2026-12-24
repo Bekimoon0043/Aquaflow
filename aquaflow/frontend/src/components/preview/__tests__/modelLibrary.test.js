@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import { BUILTIN_MODELS, ModelLayer, applyFlow, applyNightFill, defaultVenueModels, filesFromDrop, flowOf, validateGlb } from "../modelLibrary";
 import { venueLayout } from "../venueModels";
+import { SceneGraph, NODE_TYPES } from "../editor/sceneGraph";
 
 function glb(json) {
   const bytes = new TextEncoder().encode(JSON.stringify(json));
@@ -102,5 +103,118 @@ describe("3D venue model library", () => {
     expect((await out[1].arrayBuffer()).byteLength).toBe(3);
     // A browser that gives no folder entries: the plain file list is used.
     expect(await filesFromDrop({ items: [{ webkitGetAsEntry: () => null }], files: [file("a.glb")] })).toHaveLength(1);
+  });
+});
+
+describe("ModelLayer: shapes and the look of one object", () => {
+  const boxOf = (object) => { object.updateMatrixWorld(true); return new THREE.Box3().setFromObject(object); };
+  /** A layer with a ready-made "model file": two meshes sharing one material, so no GLB has to load. */
+  function layerWithTree() {
+    const scene = new THREE.Scene(), layer = new ModelLayer(THREE, scene);
+    const bark = new THREE.MeshStandardMaterial({ color: 0x885533, roughness: 0.9 });
+    bark.userData = { aquaflowFlow: [0, 1], clip: { toJSON() { throw new Error("userData must not go through JSON"); } } };
+    const template = new THREE.Group();
+    template.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), bark), new THREE.Mesh(new THREE.BoxGeometry(1, 2, 1), bark));
+    layer.templates.set("test:tree", Promise.resolve(template));
+    return { scene, layer, bark };
+  }
+
+  it("draws a shape with no model file, standing on the ground at the node's place", async () => {
+    const scene = new THREE.Scene(), layer = new ModelLayer(THREE, scene), graph = new SceneGraph();
+    const node = graph.add({ type: NODE_TYPES.MODEL, position: { x: 5, y: 0, z: -2 }, props: { primitive: { kind: "box", width: 2, depth: 4, height: 3 } } });
+    await layer.syncGraph(graph);
+    const entry = layer.instances.get(node.id);
+    expect(entry.shape).toBe(true);
+    expect(entry.object.userData.nodeId).toBe(node.id);       // what a click in the 3D view picks
+    expect(entry.object.castShadow && entry.object.receiveShadow).toBe(true);
+    const b = boxOf(entry.object);
+    expect(b.min.toArray().map(v => +v.toFixed(4))).toEqual([4, 0, -4]);
+    expect(b.max.toArray().map(v => +v.toFixed(4))).toEqual([6, 3, 0]);
+    expect(entry.object.material.color.getHexString()).toBe(new THREE.Color("#b9b4a8").getHexString());
+  });
+
+  it("rebuilds the geometry only when a size changes, and follows the look", async () => {
+    const scene = new THREE.Scene(), layer = new ModelLayer(THREE, scene), graph = new SceneGraph();
+    const node = graph.add({ type: NODE_TYPES.MODEL, props: { primitive: { kind: "cylinder", radius: 1, height: 2 } } });
+    await layer.syncGraph(graph);
+    const mesh = layer.instances.get(node.id).object, first = mesh.geometry;
+    graph.setTransform(node.id, { position: { x: 3 }, scale: { x: 1, y: 2, z: 1 } });
+    graph.setProps(node.id, { material: { color: "#ff0000", roughness: 0.1, opacity: 0.5 } });
+    await layer.syncGraph(graph);
+    expect(layer.instances.get(node.id).object).toBe(mesh);
+    expect(mesh.geometry).toBe(first);
+    expect(mesh.material.color.getHexString()).toBe("ff0000");
+    expect(mesh.material.roughness).toBe(0.1);
+    expect(mesh.material.transparent).toBe(true);
+    expect(boxOf(mesh).max.y).toBeCloseTo(4, 5);              // height 2 m, scale 2 on Y
+    graph.setProps(node.id, { primitive: { kind: "cylinder", radius: 1, height: 5 } });
+    await layer.syncGraph(graph);
+    expect(mesh.geometry).not.toBe(first);
+    expect(boxOf(mesh).max.y).toBeCloseTo(10, 5);
+    graph.setProps(node.id, { primitive: { kind: "cone", radius: 1, height: 5 } });
+    await layer.syncGraph(graph);
+    expect(mesh.geometry.type).toBe("ConeGeometry");
+  });
+
+  it("takes a shape away with its node, and hides it with its node", async () => {
+    const scene = new THREE.Scene(), layer = new ModelLayer(THREE, scene), graph = new SceneGraph();
+    const a = graph.add({ type: NODE_TYPES.MODEL, props: { primitive: { kind: "sphere", radius: 1 } } });
+    const b = graph.add({ type: NODE_TYPES.MODEL, props: { primitive: { kind: "teapot" } } });   // not a shape AquaFlow knows
+    await layer.syncGraph(graph);
+    expect([...layer.instances.keys()]).toEqual([a.id]);
+    expect(b.id).toBeTruthy();
+    graph.setVisible(a.id, false);
+    await layer.syncGraph(graph);
+    expect(layer.instances.get(a.id).object.visible).toBe(false);
+    graph.remove(a.id);
+    await layer.syncGraph(graph);
+    expect(layer.instances.size).toBe(0);
+    expect(layer.root.children).toHaveLength(0);
+  });
+
+  it("a look set on one copy of a model file leaves the other copies and the model's own materials alone", async () => {
+    const { layer, bark } = layerWithTree(), graph = new SceneGraph();
+    const a = graph.add({ type: NODE_TYPES.MODEL, props: { assetId: "test:tree" } });
+    const b = graph.add({ type: NODE_TYPES.MODEL, props: { assetId: "test:tree", material: { color: "#00ff00", metalness: 1 } } });
+    await layer.syncGraph(graph);
+    const meshes = (id) => { const out = []; layer.instances.get(id).object.traverse(o => { if (o.isMesh) out.push(o); }); return out; };
+    expect(meshes(a.id).every(m => m.material === bark)).toBe(true);
+    const own = meshes(b.id).map(m => m.material);
+    expect(own[0]).not.toBe(bark);
+    expect(own[0]).toBe(own[1]);                               // one copy per shared material
+    expect(own[0].color.getHexString()).toBe("00ff00");
+    expect(own[0].metalness).toBe(1);
+    expect(own[0].roughness).toBe(0.9);                        // not set: the model's own
+    expect(own[0].userData.aquaflowFlow).toEqual([0, 1]);      // flowing-surface mark kept
+    expect(bark.color.getHexString()).toBe("885533");
+
+    // Reset: the model's own (shared) materials again.
+    graph.setProps(b.id, { material: undefined });
+    await layer.syncGraph(graph);
+    expect(meshes(b.id).every(m => m.material === bark)).toBe(true);
+    expect(layer.instances.get(b.id).ownMaterials).toHaveLength(0);
+
+    // A changed look is applied to fresh copies of the model's own materials, not on top of the last look.
+    graph.setProps(b.id, { material: { roughness: 0.2 } });
+    await layer.syncGraph(graph);
+    expect(meshes(b.id)[0].material.color.getHexString()).toBe("885533");
+    expect(meshes(b.id)[0].material.roughness).toBe(0.2);
+  });
+
+  it("a node that turns from a model file into a shape, or back, is redrawn", async () => {
+    const { layer } = layerWithTree(), graph = new SceneGraph();
+    const n = graph.add({ type: NODE_TYPES.MODEL, props: { assetId: "test:tree" } });
+    await layer.syncGraph(graph);
+    expect(layer.instances.get(n.id).shape).toBeFalsy();
+    graph.setProps(n.id, { assetId: null, primitive: { kind: "box" } });
+    await layer.syncGraph(graph);
+    expect(layer.instances.get(n.id).shape).toBe(true);
+    expect(layer.root.children).toHaveLength(1);
+    graph.setProps(n.id, { assetId: "test:tree" });
+    await layer.syncGraph(graph);
+    expect(layer.instances.get(n.id).shape).toBeFalsy();
+    expect(layer.root.children).toHaveLength(1);
+    layer.dispose();
+    expect(layer.instances.size).toBe(0);
   });
 });

@@ -3,6 +3,8 @@ import { NODE_TYPES } from "./editor/sceneGraph";
 import { venueLayout } from "./venueModels";
 import { EQUIPMENT_ASSETS } from "./equipmentAssets";
 import { IMPORT_ACCEPT, MODEL_EXTENSIONS } from "../../project/modelImportText.js";
+import { shapeGeometry, shapeKey, shapeOf } from "./shapes";
+import { applyMaterialOverride, applyShapeMaterial, materialKey, normalizeMaterial } from "./objectMaterial";
 
 const EQUIPMENT_MODELS = Object.values(EQUIPMENT_ASSETS).map(asset => ({
   id: asset.id, name: asset.name, category: asset.category, height: asset.height, url: asset.file,
@@ -279,7 +281,26 @@ export function applyFlow(T, material, flow, t) {
   }
 }
 
-/** GLB instances follow the same scene graph as nozzles and lights. */
+/**
+ * A copy of a model's material that one object can change. three.js copies userData through JSON,
+ * which fails on what a loader may keep there (an animation clip without tracks), so the copy takes
+ * the same userData entries (flow, film, lava marks) without that round trip.
+ */
+function cloneMaterial(source) {
+  const data = source.userData;
+  source.userData = {};
+  try {
+    const copy = source.clone();
+    copy.userData = { ...data };
+    return copy;
+  } finally { source.userData = data; }
+}
+
+/**
+ * GLB instances and simple shapes follow the same scene graph as nozzles and lights.
+ * A node with props.assetId is a model file; a "model" node with props.primitive is a shape
+ * (shapes.js); props.material is the look set on that one object (objectMaterial.js).
+ */
 export class ModelLayer {
   constructor(T, scene) {
     this.T = T;
@@ -339,21 +360,43 @@ export class ModelLayer {
   async syncGraph(graph) {
     const revision = ++this.revision;
     const visualTypes = new Set([NODE_TYPES.MODEL, NODE_TYPES.PUMP, NODE_TYPES.VALVE, NODE_TYPES.DISTRIBUTOR]);
-    const nodes = graph.flatten().map(({ node }) => node).filter(node => visualTypes.has(node.type) && node.props?.assetId);
+    const shapeFor = (node) => (node.type === NODE_TYPES.MODEL ? shapeOf(node.props) : null);
+    const nodes = graph.flatten().map(({ node }) => node).filter(node => visualTypes.has(node.type) && (node.props?.assetId || shapeFor(node)));
     const wanted = new Set(nodes.map(node => node.id));
     for (const [id, entry] of this.instances) {
       if (wanted.has(id)) continue;
-      this.root.remove(entry.object);
+      this._release(entry);
       this.instances.delete(id);
     }
     await Promise.all(nodes.map(async node => {
       let entry = this.instances.get(node.id);
-      if (!entry || entry.assetId !== node.props.assetId) {
+      const shape = shapeFor(node);
+      if (shape) {
+        // A shape: its own geometry and its own material, rebuilt only when a size changes.
+        const key = shapeKey(shape);
+        if (!entry || !entry.shape) {
+          if (entry) this._release(entry);
+          const material = new this.T.MeshStandardMaterial();
+          material.name = "shape";
+          const mesh = new this.T.Mesh(shapeGeometry(this.T, shape), material);
+          mesh.name = "Shape";
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          mesh.userData.nodeId = node.id;
+          entry = { assetId: null, shape: true, shapeKey: key, materialKey: null, object: mesh };
+          this.root.add(mesh);
+          this.instances.set(node.id, entry);
+        } else if (entry.shapeKey !== key) {
+          entry.object.geometry.dispose();
+          entry.object.geometry = shapeGeometry(this.T, shape);
+          entry.shapeKey = key;
+        }
+      } else if (!entry || entry.assetId !== node.props.assetId) {
         try {
           const template = await this.template(node.props.assetId);
           if (this.disposed || revision !== this.revision || !graph.get(node.id)) return;
-          if (entry) this.root.remove(entry.object);
-          entry = { assetId: node.props.assetId, object: template.clone(true) };
+          if (entry) this._release(entry);
+          entry = { assetId: node.props.assetId, object: template.clone(true), materialKey: "" };
           entry.object.userData.nodeId = node.id;
           this.root.add(entry.object);
           this.instances.set(node.id, entry);
@@ -362,6 +405,7 @@ export class ModelLayer {
           return;
         }
       }
+      this._applyMaterial(entry, node.props?.material);
       const m = graph.worldMatrix(node.id);
       entry.object.matrix.set(...m);
       entry.object.matrixAutoUpdate = false;
@@ -369,10 +413,46 @@ export class ModelLayer {
     }));
   }
 
+  /**
+   * The look set on one object (props.material). A shape has its own material and takes it whole.
+   * Copies of a model file share the model's materials, so an object with a look of its own gets
+   * its own copies of them (one per shared material), and gives them back when the look is reset.
+   */
+  _applyMaterial(entry, material) {
+    const key = materialKey(material);
+    if (entry.materialKey === key) return;
+    entry.materialKey = key;
+    if (entry.shape) { applyShapeMaterial(entry.object.material, material); return; }
+    const fields = normalizeMaterial(material);
+    const own = new Map();                                       // the model's material → this object's copy
+    entry.object.traverse(object => {
+      if (!object.isMesh) return;
+      const shared = object.userData.sharedMaterial || object.material;
+      if (!fields) { object.material = shared; delete object.userData.sharedMaterial; return; }
+      object.userData.sharedMaterial = shared;
+      const copyOf = (source) => {
+        if (!own.has(source)) own.set(source, applyMaterialOverride(cloneMaterial(source), fields));
+        return own.get(source);
+      };
+      object.material = Array.isArray(shared) ? shared.map(copyOf) : copyOf(shared);
+    });
+    for (const old of entry.ownMaterials || []) old.dispose();
+    entry.ownMaterials = [...own.values()];
+  }
+
+  /** Take one object out of the scene; what only it owns (a shape's geometry, its own materials) is freed. */
+  _release(entry) {
+    this.root.remove(entry.object);
+    if (entry.shape) { entry.object.geometry?.dispose?.(); entry.object.material?.dispose?.(); }
+    for (const material of entry.ownMaterials || []) material.dispose();
+    entry.ownMaterials = [];
+  }
+
   dispose() {
     this.disposed = true;
     this.revision++;
     this.root.parent?.remove(this.root);
+    for (const entry of this.instances.values()) this._release(entry);
     this.instances.clear();
     this.flows = [];
     for (const promise of this.templates.values()) promise.then(root => root.traverse(object => {
