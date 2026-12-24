@@ -25,6 +25,14 @@
  * Every consumer (3D preview sync, pool bounds, export) derives coordinates through
  * these functions so the designer and the 3D preview can never disagree, and a
  * rectangular and a circular pool behave identically.
+ *
+ * ── SITE ORIGIN (new projects) ──────────────────────────────────────────────────
+ *   A project whose params say `siteOrigin: true` has ONE frame: engineering coordinates
+ *   are world coordinates (worldX = engX, worldZ = engY). poolCenter() is then (0, 0)
+ *   whatever is drawn, so nothing moves when a pool is drawn, moved or reshaped, and a
+ *   pool is shown where its outline lies (poolOwnCenter() tells where that is). Site
+ *   models and camera keys, which were always stored in world coordinates, keep their
+ *   place beside it. Projects without the flag keep the rule above, exactly.
  */
 
 import { fixturePlanCoords } from "../hooks/fixtureTypeMap.js";
@@ -36,18 +44,22 @@ export const AXIS_CONTRACT = Object.freeze({
   engineering: "(x, y) — plan space, y is depth",
   world: "(x, height, z) — z is depth, z === engineering y, +Y up",
   poolPlacement: "pool centered on world origin; fixtures shifted by pool center",
+  siteOrigin: "params.siteOrigin === true: engineering (x, y) is world (x, z); nothing is shifted",
 });
 
+/** True when the project uses the site origin: engineering coordinates are world coordinates. */
+export const usesSiteOrigin = (params) => params?.siteOrigin === true;
+
 /**
- * poolCenter(geometry, params, poolType) → { cx, cy }
+ * poolOwnCenter(geometry, params, poolType) → { cx, cy }
  *
- * The shape's geometric center in ENGINEERING coordinates — the single value used to
- * shift fixtures so the pool sits on the world origin. One rule for every shape:
+ * The shape's own geometric center in ENGINEERING coordinates. One rule for every shape:
  *   - circle / ellipse : the stored geometry.center,
  *   - polygon (rect / L-shape / freeform / lake / river) : bounding-box center of points,
- *   - no geometry yet  : derived from params by pool type (matching how the scene sizes it).
+ *   - no geometry yet  : derived from params by pool type (matching how the scene sizes the
+ *                        stand-in pool); in a site-origin project the stand-in stands on (0, 0).
  */
-export function poolCenter(geometry, params = {}, poolType) {
+export function poolOwnCenter(geometry, params = {}, poolType) {
   if (geometry && (geometry.type === "circle" || geometry.type === "ellipse")) {
     return { cx: Number(geometry.center?.x) || 0, cy: Number(geometry.center?.y) || 0 };
   }
@@ -57,6 +69,7 @@ export function poolCenter(geometry, params = {}, poolType) {
     return { cx: (Math.min(...xs) + Math.max(...xs)) / 2, cy: (Math.min(...ys) + Math.max(...ys)) / 2 };
   }
   // No geometry: derive from params exactly how the 3D scene sizes the pool.
+  if (usesSiteOrigin(params)) return { cx: 0, cy: 0 };
   const t = String(poolType || "").toLowerCase();
   if (t.includes("circ") || t.includes("ellip")) return { cx: 0, cy: 0 };
   const w = Number(params.width) || 12;
@@ -65,14 +78,38 @@ export function poolCenter(geometry, params = {}, poolType) {
 }
 
 /**
+ * poolCenter(geometry, params, poolType) → { cx, cy }
+ *
+ * The engineering point that lies on the 3D world origin: the single value every consumer
+ * shifts by (engineeringToWorld, centerToWorld, worldToEngineering).
+ *   - site-origin project (params.siteOrigin === true): always (0, 0);
+ *   - otherwise the pool's own center (poolOwnCenter), so the pool sits on the world origin.
+ */
+export function poolCenter(geometry, params = {}, poolType) {
+  if (usesSiteOrigin(params)) return { cx: 0, cy: 0 };
+  return poolOwnCenter(geometry, params, poolType);
+}
+
+/**
+ * poolWorldOffset(geometry, params, poolType) → { x, z }
+ *
+ * Where the pool's own center lies in the 3D world: (0, 0) unless the project uses the site
+ * origin and the pool was drawn away from it.
+ */
+export function poolWorldOffset(geometry, params = {}, poolType) {
+  const own = poolOwnCenter(geometry, params, poolType), c = poolCenter(geometry, params, poolType);
+  return { x: own.cx - c.cx, z: own.cy - c.cy };
+}
+
+/**
  * poolBounds(geometry, params, poolType) → { minX, maxX, minY, maxY, cx, cy, radius? }
  *
- * The pool's extent + center in engineering coordinates, all derived from the single
- * poolCenter() rule. Used by engineeringStore.getPoolBounds so bounds and the 3D
- * centering shift can never diverge.
+ * The pool's extent + its own center in engineering coordinates (poolOwnCenter). In a
+ * project without the site origin that center is also the 3D centering shift; for the
+ * shift itself always ask poolCenter().
  */
 export function poolBounds(geometry, params = {}, poolType) {
-  const { cx, cy } = poolCenter(geometry, params, poolType);
+  const { cx, cy } = poolOwnCenter(geometry, params, poolType);
   if (geometry && geometry.type === "circle") {
     const r = Number(geometry.radius) || Number(params.radius) || 6;
     return { minX: cx - r, maxX: cx + r, minY: cy - r, maxY: cy + r, cx, cy, radius: r };

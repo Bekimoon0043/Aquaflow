@@ -22,7 +22,21 @@ export class WaterHeightField {
     this.nextHeight = new Float32Array(count);
     this.mask = new Uint8Array(count);
     this._accumulator = 0;
+    // World centre of the square the grid covers. (0, 0) unless the pools of a site-origin
+    // project lie elsewhere: the grid then covers them where they are, at full detail.
+    this.centerX = 0;
+    this.centerZ = 0;
     this.setPool({ type: "rect", width: extent, length: extent });
+  }
+
+  /** Move the grid's centre (world metres). Only a polygon pool (its mask is in world metres) follows it. */
+  setCenter(x = 0, z = 0) {
+    const nx = Number(x) || 0, nz = Number(z) || 0;
+    if (nx === this.centerX && nz === this.centerZ) return;
+    this.centerX = nx;
+    this.centerZ = nz;
+    this.reset();
+    this.setPool(this.pool);
   }
 
   setPool(pool = {}) {
@@ -36,7 +50,7 @@ export class WaterHeightField {
         // AF-3D-017: polygon basins use the shared mask, so ripples never run across
         // deck that sits inside the basin's bounding box (the notch of an L, an island).
         const inside = pool.type === "polygon" && pool.mask
-          ? pool.mask.contains(wx, wz)
+          ? pool.mask.contains(wx + this.centerX, wz + this.centerZ)
           : pool.type === "circular"
           ? wx * wx + wz * wz <= Math.pow(Number(pool.radius) || 0, 2)
           : Math.abs(wx) <= (Number(pool.width) || this.extent) / 2
@@ -63,8 +77,8 @@ export class WaterHeightField {
   _grid(x, z) {
     const half = this.extent / 2;
     return {
-      x: ((x + half) / this.extent) * this.resolution - 0.5,
-      z: ((z + half) / this.extent) * this.resolution - 0.5,
+      x: ((x - this.centerX + half) / this.extent) * this.resolution - 0.5,
+      z: ((z - this.centerZ + half) / this.extent) * this.resolution - 0.5,
     };
   }
 

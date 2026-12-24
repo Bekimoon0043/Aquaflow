@@ -1,4 +1,4 @@
-import { poolCenter } from "./geometryContract.js";
+import { poolOwnCenter } from "./geometryContract.js";
 
 const EPS = 1e-9;
 
@@ -78,7 +78,8 @@ export function synchronizePoolGeometry({ geometry, previousType, poolType, para
   // with a rectangle here made the pool-type control destructive and surprising.
   if (poolType === "freeform") return { ...geometry, closed: true };
 
-  const center = poolCenter(geometry, normalized, previousType);
+  // The pool's own centre, not the world shift: a new pool type keeps the pool where it is.
+  const center = poolOwnCenter(geometry, normalized, previousType);
   return geometryForPoolType(poolType, normalized, { x: center.cx, y: center.cy });
 }
 

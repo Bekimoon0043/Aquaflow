@@ -55,7 +55,10 @@ export const scaleAbout = (p, pivot, s) => ({
  */
 export function siteBounds(pool = {}, fixtures = []) {
   let minX, maxX, minZ, maxZ;
-  if (pool.poolType === "circular") {
+  if (pool.box) {
+    // The pools where they lie (a site-origin project): the box round them, not a pool centred on the origin.
+    minX = pool.box.minX; maxX = pool.box.maxX; minZ = pool.box.minZ; maxZ = pool.box.maxZ;
+  } else if (pool.poolType === "circular") {
     const r = Number(pool.radius) || 6;
     minX = minZ = -r; maxX = maxZ = r;
   } else {

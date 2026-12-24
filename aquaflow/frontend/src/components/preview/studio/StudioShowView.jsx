@@ -6,7 +6,7 @@
 import * as THREE from "three";
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { EasyScene } from "../../panels/designer/easy/EasyScene";
-import { sitePool, basinPolygon, sceneItems, showJets } from "../../panels/designer/easy/sceneData";
+import { sitePool, basinPolygon, sceneItems, showJets, siteGround } from "../../panels/designer/easy/sceneData";
 import { createShowHistory } from "./showHistory";
 import { ModelLayer } from "../modelLibrary";
 import { WaterFlowLayer } from "../waterFlowLayer";
@@ -20,6 +20,7 @@ import { useShowStore } from "../../../store/showStore";
 import useEngineeringStore from "../../../store/engineeringStore";
 // LED screens and projector pictures (screenLayer.js, projectorMedia.js, mediaLibrary.js).
 import { ScreenLayer } from "../screenLayer";
+import { FacadeLayer } from "../facadeLayer";          // LED facade: pixels on the buildings (engineering/ledFacade.js)
 import { createProjectorMedia } from "../projectorMedia";
 import { rememberProjectMedia } from "../mediaLibrary";
 import { screensOf } from "../../../engineering/mediaSurfaces";
@@ -39,17 +40,22 @@ function showClips(plan, timelineTracks) {
 const StudioShowView = forwardRef(function StudioShowView({ cameraTrack, followCamera = true, song = null, render = {}, namedView = null, hidden = false, onClose }, ref) {
   const hostRef = useRef(null);
   const sceneRef = useRef(null);
+  const loadRef = useRef(useEngineeringStore.getState().loadRevision);   // the project load this view last framed
   const fixtures = useEngineeringStore((s) => s.fixtures);
   const geometry = useEngineeringStore((s) => s.geometry);
   const params = useEngineeringStore((s) => s.params);
   const poolType = useEngineeringStore((s) => s.poolType);
   const blankSite = useEngineeringStore((s) => s.blankSite);   // blank site: no stand-in pool (sceneData.sitePool)
   const siteModels = useEngineeringStore((s) => s.siteModels);
+  const objectTracks = useEngineeringStore((s) => s.objectTracks);   // movement of placed objects (animation/objectTrack.js)
+  const siteSurfaces = useEngineeringStore((s) => s.siteSurfaces);   // ground drawn on the site (sceneData.siteGround)
   const waterFeatures = useEngineeringStore((s) => s.waterFeatures);
   const modelsRef = useRef(null);
   const flowsRef = useRef(null);
   const screensRef = useRef(null);                       // LED screens
   const mediaSurfaces = useEngineeringStore((s) => s.mediaSurfaces);
+  const facadesRef = useRef(null);                       // LED facade
+  const ledFacades = useEngineeringStore((s) => s.ledFacades);
   const mediaLibraryList = useEngineeringStore((s) => s.mediaLibrary);
   const plan = useICANPreviewStore((s) => s.plan);
   const timelineTracks = useShowStore((s) => s.timelineTracks);
@@ -58,6 +64,7 @@ const StudioShowView = forwardRef(function StudioShowView({ cameraTrack, followC
 
   const center = useMemo(() => poolCenter(geometry, params, poolType), [geometry, params, poolType]);
   const pool = useMemo(() => sitePool(geometry, params, poolType, center, blankSite), [geometry, params, poolType, center, blankSite]);
+  const ground = useMemo(() => siteGround(siteSurfaces, center, blankSite, pool), [siteSurfaces, center, blankSite, pool]);
   const history = useMemo(() => {
     const clips = showClips(plan, timelineTracks);
     const project = clips ? { fixtures, clips } : previewPlanProject(plan, fixtures);
@@ -81,9 +88,18 @@ const StudioShowView = forwardRef(function StudioShowView({ cameraTrack, followC
     const projectors = createProjectorMedia();
     screensRef.current = screens;
     const glow = () => (screens.count ? screens.glowEmitters() : null);
+    // LED facade: the same pixels as the editing view; their light is added to the screens' glow.
+    const facades = new FacadeLayer(THREE, scene.scene, { source: "studio" });
+    facadesRef.current = facades;
+    const glowAll = () => [...(glow() || []), ...facades.glowEmitters()];
     const mediaFrame = () => {
       if (scene.surfaceLight && scene.surfaceLight.mediaResolver !== projectors.resolve) scene.surfaceLight.setMediaResolver(projectors.resolve);
       if (!!screens.count !== (scene.extraSurfaceEmitters === glow)) scene.setExtraSurfaceEmitters(screens.count ? glow : null);
+      if (facades.count) {                                   // LED facade: on the show clock; a baked frame was prepared before
+        scene.setExtraSurfaceEmitters(glowAll);
+        const live = useICANPreviewStore.getState();
+        facades.update(scene.time, { playing: !scene.baking && (live.active && live.plan ? live.playback === "playing" : useShowStore.getState().playbackState === "playing") });
+      } else if (scene.extraSurfaceEmitters === glowAll) scene.setExtraSurfaceEmitters(screens.count ? glow : null);
       projectors.sweep();
       if (scene.baking) { if (screens.count) screens.update(scene.time, { playing: false }); return; }
       const site = useICANPreviewStore.getState();
@@ -91,9 +107,13 @@ const StudioShowView = forwardRef(function StudioShowView({ cameraTrack, followC
       if (screens.count) screens.update(scene.time, { playing }); else projectors.sync(scene.time, playing, { source: "studio" });
     };
     scene.__prepareMediaFrame = async (t) => { await screens.prepareFrame(t); if (projectors.active()) await projectors.prepareFrame(t); };
-    scene.onFrame = (dt) => { modelsRef.current?.advance(dt); flowsRef.current?.advance(dt); try { mediaFrame(); } catch { /* draw without screens */ } };
-    return () => { projectors.dispose(); screens.dispose(); screensRef.current = null; flowsRef.current?.dispose(); flowsRef.current = null; modelsRef.current?.dispose(); modelsRef.current = null; scene.dispose(); sceneRef.current = null; };
+    { const prepare = scene.__prepareMediaFrame; scene.__prepareMediaFrame = async (t) => { await prepare(t); if (facades.count) await facades.prepareFrame(t); }; }   // LED facade videos at the frame's time
+    scene.onFrame = (dt) => { modelsRef.current?.advance(dt, scene.time); flowsRef.current?.advance(dt); try { mediaFrame(); } catch { /* draw without screens */ } };
+    return () => { facades.dispose(); facadesRef.current = null; projectors.dispose(); screens.dispose(); screensRef.current = null; flowsRef.current?.dispose(); flowsRef.current = null; modelsRef.current?.dispose(); modelsRef.current = null; scene.dispose(); sceneRef.current = null; };
   }, []);
+
+  // Animated objects and the clips of model files play at the show time of each frame (ModelLayer.advance).
+  useEffect(() => { modelsRef.current?.setTracks(objectTracks); }, [objectTracks]);
 
   useEffect(() => {
     const layer = modelsRef.current;
@@ -116,17 +136,23 @@ const StudioShowView = forwardRef(function StudioShowView({ cameraTrack, followC
     screensRef.current?.sync(screensOf(mediaSurfaces));
   }, [mediaSurfaces, mediaLibraryList]);
 
+  // LED facade of the project (engineering.led_facades).
+  useEffect(() => { facadesRef.current?.sync(Array.isArray(ledFacades) ? ledFacades : []); }, [ledFacades, mediaLibraryList]);
+
   // A saved camera view chosen in the panel moves this camera too.
   useEffect(() => { if (namedView) sceneRef.current?.setView(namedView); }, [namedView]);
 
   useEffect(() => {
     const scene = sceneRef.current;
     if (!scene) return;
-    scene.setData({ items: sceneItems(fixtures, center), links: [], jets: showJets(fixtures), effects: [], pool,
+    // Another project was opened: a fixed-origin site is framed where its pool lies (drawing or moving a pool never moves the view).
+    const eng = useEngineeringStore.getState();
+    if (eng.loadRevision !== loadRef.current) { loadRef.current = eng.loadRevision; if (eng.params?.siteOrigin === true) scene.reframeOnNextPool?.(); }
+    scene.setData({ items: sceneItems(fixtures, center), links: [], jets: showJets(fixtures), effects: [], pool, ground,
       safetyBasin: basinPolygon(pool), haze: Number(render.laserHaze ?? 0.35), poolReflection: Number(render.poolReflection ?? 1),
       selectedId: null, selectedLinkId: null, showLinks: false, showLabels: false });
     scene.setShowSource(history);
-  }, [fixtures, center, pool, history, render.laserHaze, render.poolReflection]);
+  }, [fixtures, center, pool, ground, history, render.laserHaze, render.poolReflection]);
 
   useEffect(() => { sceneRef.current?.setMist(render.studioMist === true); }, [render.studioMist]);
 

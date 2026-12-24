@@ -197,3 +197,62 @@ export function deckWithOpening(T, pool, extent = 80) {
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / extent + 0.5, uv.getY(i) / extent + 0.5);
   return geometry;
 }
+
+/**
+ * Water of a round pool standing at round.{x, z} (a site-origin project): a disc of rings and sectors in the
+ * shape plane (x, −z), so it has inner vertices to ripple and a true round edge. uv runs 0..1 over its bounding
+ * square, as on a tessellated plane (the shader shades the depth from it).
+ */
+export function discWaterGeometry(T, round, { rings = 28, sectors = 128 } = {}) {
+  const r = Number(round?.radius), cx = Number(round?.x) || 0, cy = -(Number(round?.z) || 0);
+  if (!(r > 0)) return null;
+  const positions = [cx, cy, 0], uvs = [0.5, 0.5], indices = [];
+  for (let i = 1; i <= rings; i += 1) {
+    const rr = r * i / rings;
+    for (let k = 0; k < sectors; k += 1) {
+      const a = (k / sectors) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+      positions.push(cx + c * rr, cy + s * rr, 0);
+      uvs.push(0.5 + 0.5 * c * i / rings, 0.5 + 0.5 * s * i / rings);
+    }
+  }
+  const at = (i, k) => 1 + (i - 1) * sectors + (k % sectors);
+  for (let k = 0; k < sectors; k += 1) indices.push(0, at(1, k), at(1, k + 1));
+  for (let i = 1; i < rings; i += 1) {
+    for (let k = 0; k < sectors; k += 1) {
+      const a = at(i, k), b = at(i, k + 1), c = at(i + 1, k), d = at(i + 1, k + 1);
+      indices.push(a, c, d, a, d, b);
+    }
+  }
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/** Several flat indexed geometries (position + uv, in the shape plane) as one. */
+export function mergeFlatGeometries(T, parts = []) {
+  const list = parts.filter((g) => g?.index && g.attributes?.position);
+  if (!list.length) return null;
+  if (list.length === 1) return list[0];
+  const positions = [], uvs = [], indices = [];
+  let base = 0;
+  for (const g of list) {
+    const pos = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < pos.count; i += 1) {
+      positions.push(pos.getX(i), pos.getY(i), pos.getZ(i));
+      uvs.push(uv ? uv.getX(i) : 0.5, uv ? uv.getY(i) : 0.5);
+    }
+    const idx = g.index.array;
+    for (let i = 0; i < idx.length; i += 1) indices.push(idx[i] + base);
+    base += pos.count;
+    g.dispose?.();
+  }
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}

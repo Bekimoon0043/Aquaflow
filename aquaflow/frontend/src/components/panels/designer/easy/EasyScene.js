@@ -19,6 +19,7 @@ import { loadEquipmentAsset } from "../../../preview/equipmentAssets";
 import { laserFrame } from "../../../preview/laser/laserRig";
 import { sampleCameraTrack } from "../../../preview/camera/cameraTrack";
 import { SurfaceLightField, patchSurfaceObject } from "../../../preview/surfaceLighting";
+import { flatGeometry } from "../../../../engineering/surfaceCut";
 import { emittersOf } from "../../../../engineering/lightDesign";
 import { createStreamMesh, createStreamWriter, streamSegments, streamWidth } from "./streamRibbons";
 
@@ -749,6 +750,7 @@ export class EasyScene {
       const poolKey = JSON.stringify(data.pool || null);
       if (poolKey !== this.poolKey) { this.poolKey = poolKey; this._buildBasin(data.pool); }
     }
+    if ("ground" in data) this._buildSiteGround(data.ground);
     this._syncItems();
     this._buildLinks();
     this._buildCones();
@@ -943,14 +945,18 @@ export class EasyScene {
     // and the floor grid of an empty space. setData frames what was placed once the items are in.
     this.noPool = !pool;
     this._syncGrid();
+    this.poolAt = null;
     if (!pool) { this.waterMirror = null; this.poolSize = 0; return; }
     let shape;
+    // A round or oval pool stands on the origin, or where it was drawn (pool.x, pool.z: a site-origin project).
+    // Shape space is (x, -z), as for the polygon below.
+    const px = Number(pool.x) || 0, pz = Number(pool.z) || 0;
     if (pool.shape === "circle") {
       shape = new THREE.Shape();
-      shape.absarc(0, 0, pool.radius || 6, 0, Math.PI * 2, false);
+      shape.absarc(px, -pz, pool.radius || 6, 0, Math.PI * 2, false);
     } else if (pool.shape === "ellipse") {
       shape = new THREE.Shape();
-      shape.absellipse(0, 0, pool.rx || 6, pool.ry || 4, 0, Math.PI * 2, false, 0);
+      shape.absellipse(px, -pz, pool.rx || 6, pool.ry || 4, 0, Math.PI * 2, false, 0);
     } else if (pool.points?.length >= 3) {
       // Shape space (x, −z) so that rotation.x = −π/2 lands back on world z.
       shape = new THREE.Shape(pool.points.map((p) => new THREE.Vector2(p.x, -p.z)));
@@ -984,7 +990,32 @@ export class EasyScene {
     this.basin.add(rim);
     const box = new THREE.Box3().setFromObject(water);
     this.poolSize = Math.max(4, box.max.x - box.min.x, box.max.z - box.min.z);
+    // A site-origin pool is framed where it lies; any other pool is centred on the origin, which the view looks at.
+    if (pool.site) this.poolAt = { x: (box.min.x + box.max.x) / 2, z: (box.min.z + box.max.z) / 2 };
     if (!this.framed) { this.frameAll(); this.framed = true; }
+  }
+
+  /**
+   * Ground drawn on the site (sceneData.siteGround): flat pieces of grass, paving, soil, rock or sand in the
+   * colour of their kind, just over the bare ground, taking light and shadow as it does. An empty list draws nothing.
+   */
+  _buildSiteGround(list) {
+    const key = JSON.stringify(list || []);
+    if (key === this.groundKey) return;
+    this.groundKey = key;
+    if (!this.siteGround) {
+      if (!list?.length) return;
+      this.siteGround = new THREE.Group(); this.siteGround.name = "Site ground"; this.scene.add(this.siteGround);
+    }
+    for (const c of [...this.siteGround.children]) { this.siteGround.remove(c); disposeObject(c); }
+    for (const s of list || []) {
+      if (!(s?.triangles?.length >= 6)) continue;
+      const mesh = new THREE.Mesh(flatGeometry(s.triangles, Math.max(0.005, Number(s.elevation) || 0), THREE),
+        new THREE.MeshStandardMaterial({ color: s.color || "#777777", roughness: Number(s.roughness) || 0.95, metalness: 0 }));
+      mesh.name = `Ground: ${s.label || s.id}`;
+      mesh.receiveShadow = true;
+      this.siteGround.add(mesh);
+    }
   }
 
   /** Frame the basin again the next time it is drawn (a whole new project was loaded). */
@@ -1601,7 +1632,7 @@ export class EasyScene {
   }
 
   frameAll() {
-    let size = this.poolSize || 12, cx = 0, cz = 0;
+    let size = this.poolSize || 12, cx = this.poolAt?.x || 0, cz = this.poolAt?.z || 0;
     // No pool to frame (a blank site): frame what was placed; with nothing placed, 12 m about the origin.
     const items = this.noPool ? this.data.items || [] : [];
     if (items.length) {

@@ -1,18 +1,33 @@
 // What the Easy renderer (EasyScene) draws, built from the Engineering project. Shared by the
 // Easy Fountain Design panel and the Studio renderer of the 3D preview.
 
-import { poolBounds, engineeringToWorld } from "../../../../engineering/geometryContract";
+import { poolBounds, poolOwnCenter, usesSiteOrigin, engineeringToWorld } from "../../../../engineering/geometryContract";
 import { roleOf, modelKindOf, effectOf, lightColorOf, motionOf, isMovingNozzle } from "../../../../fx/easyDesigner";
 import { nozzleKind } from "../../../../show/generator/fountainDesign";
 import { lightSpecOf, isDesignLight } from "../../../../engineering/lightDesign";
 import { aimOf, mountHeightOf } from "../../../preview/elevatedNozzles";
+import { LAND_SURFACE_TYPES, toPreviewSiteSurfaces } from "../../../../engineering/siteSurfaces";
+import { cutPolygon, pieceTriangles } from "../../../../engineering/surfaceCut";
 
-/** Basin outline in world space (centred on the origin). */
+/**
+ * Where a round or oval pool stands in world space: nothing ({}) when it is centred on the origin, as every
+ * pool of a project without the site origin is; else { x, z } (a site-origin project, geometryContract.js).
+ */
+function placeOf(geometry, params, poolType, center) {
+  const own = poolOwnCenter(geometry, params, poolType), x = own.cx - (Number(center?.cx) || 0), z = own.cy - (Number(center?.cy) || 0);
+  return x || z ? { x, z } : {};
+}
+
+/**
+ * Basin outline in world space: centred on the origin, or in a site-origin project where it was drawn
+ * (a polygon by its points, a circle / ellipse by x, z; `site: true` tells the viewer to frame the pool, not the origin).
+ */
 export function poolShape(geometry, params, poolType, center) {
-  if (geometry?.type === "circle") return { shape: "circle", radius: Number(geometry.radius) || Number(params?.radius) || 6 };
-  if (geometry?.type === "ellipse") return { shape: "ellipse", rx: Number(geometry.rx) || 6, ry: Number(geometry.ry) || 4 };
+  const site = usesSiteOrigin(params) && geometry ? { site: true } : {};
+  if (geometry?.type === "circle") return { shape: "circle", radius: Number(geometry.radius) || Number(params?.radius) || 6, ...placeOf(geometry, params, poolType, center), ...site };
+  if (geometry?.type === "ellipse") return { shape: "ellipse", rx: Number(geometry.rx) || 6, ry: Number(geometry.ry) || 4, ...placeOf(geometry, params, poolType, center), ...site };
   if (Array.isArray(geometry?.points) && geometry.points.length >= 3) {
-    return { shape: "poly", points: geometry.points.map((p) => ({ x: Number(p.x) - center.cx, z: Number(p.y) - center.cy })) };
+    return { shape: "poly", points: geometry.points.map((p) => ({ x: Number(p.x) - center.cx, z: Number(p.y) - center.cy })), ...site };
   }
   // A circular pool without drawn geometry is still round (params.radius), not its bounding square.
   if (!geometry && /^circ/i.test(String(poolType || "")) && Number(params?.radius) > 0) return { shape: "circle", radius: Number(params.radius) };
@@ -38,7 +53,24 @@ export function basinPolygon(pool) {
   if (!pool) return null;
   if (pool.shape === "poly") return pool.points.map((p) => [p.x, p.z]);
   const rx = pool.shape === "circle" ? pool.radius : pool.rx, rz = pool.shape === "circle" ? pool.radius : pool.ry;
-  return Array.from({ length: 48 }, (_, i) => [rx * Math.cos((i / 48) * 2 * Math.PI), rz * Math.sin((i / 48) * 2 * Math.PI)]);
+  const ring = Array.from({ length: 48 }, (_, i) => [rx * Math.cos((i / 48) * 2 * Math.PI), rz * Math.sin((i / 48) * 2 * Math.PI)]);
+  // A pool drawn away from the origin (site-origin project); a centred pool keeps the exact ring it always had.
+  return pool.x || pool.z ? ring.map(([x, z]) => [x + (pool.x || 0), z + (pool.z || 0)]) : ring;
+}
+
+/**
+ * Ground drawn on the site (engineering.site_surfaces: grass, paving, soil, rock, sand) for the Studio look: one flat
+ * piece per surface in world space, the pool cut out of it, as triangle corners [x, z, x, z, ...] (surfaceCut.js).
+ * Only on a blank site (engineering.blank_site, new projects): a project saved before it keeps the look it had.
+ */
+export function siteGround(surfaces, center, blankSite = false, pool = null) {
+  if (blankSite !== true) return [];
+  const holes = pool ? [basinPolygon(pool)] : [];
+  return toPreviewSiteSurfaces(surfaces, center).filter((s) => s.visible !== false).map((s) => ({
+    id: s.id, label: s.label, type: s.type, color: s.color, elevation: s.elevation,
+    roughness: LAND_SURFACE_TYPES.find((k) => k.key === s.type)?.roughness ?? 0.95,
+    triangles: pieceTriangles(cutPolygon(s.points.map((p) => [p.x, p.z]), holes)),
+  })).filter((s) => s.triangles.length > 0);
 }
 
 /** Items (models, base discs, labels) of the visible fixtures. */

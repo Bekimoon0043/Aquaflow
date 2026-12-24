@@ -12,15 +12,18 @@ import {
   centeredPoolPoints,
   centeredPoolHoles,
   deckWithOpening,
+  discWaterGeometry,
   maskedWaterGeometry,
+  mergeFlatGeometries,
   polygonWaterGeometry,
   poolPerimeterSegments,
   poolPolygonBounds,
   poolShapeGeometry,
 } from "./basinGeometry";
 import { basinMaskForPool, clipGeometryToMask, createBasinMask } from "./basinMask";
-import { basinsInWorld } from "../../engineering/basins";
-import { poolCenter } from "../../engineering/geometryContract";
+import { basinsInWorld, geometryToBasin, tessellateGeometry } from "../../engineering/basins";
+import { poolCenter, usesSiteOrigin } from "../../engineering/geometryContract";
+import { cutGroundGeometry } from "../../engineering/surfaceCut";
 
 /**
  * AF-NEXT-010: every basin of a multi-basin design in the world frame. The world origin
@@ -36,6 +39,36 @@ export function multiBasinWorld(geom) {
   let ex = 0, ez = 0;
   basinRings(world).forEach(ring => ring.forEach(p => { ex = Math.max(ex, Math.abs(p.x)); ez = Math.max(ez, Math.abs(p.y)); }));
   return { primary: world[0], extra: world.slice(1), all: world, width: ex * 2, length: ez * 2 };
+}
+
+/** Corners of a round pool's outline in a site-origin project: fine enough that its floor, opening and water edge read as round. */
+export const ROUND_POOL_SEGMENTS = 128;
+
+/**
+ * Site-origin projects (params.siteOrigin, geometryContract.js): engineering coordinates are world coordinates,
+ * so every pool, the first one included, is built where its outline lies. Same shape as multiBasinWorld(), plus
+ *   round  on a basin drawn as a circle: { x, z, radius }, so its wall and coping are built round, not from corners;
+ *   focus  { x, z, halfW, halfL }: the box round every pool, which the camera, the shadows and the pool glow centre on.
+ * `width` / `length` stay extents symmetric about the origin: the splash field and the particle bounds are centred there.
+ * Null for a project without the flag, or with no pool drawn.
+ */
+export function sitePoolsWorld(geom) {
+  if (!geom || !usesSiteOrigin(geom.params)) return null;
+  const list = (Array.isArray(geom.basins) && geom.basins.length ? geom.basins : geom.geometry ? [geometryToBasin(geom.geometry)] : []).filter(Boolean);
+  const world = list.map((b) => {
+    const native = (b.type === "circle" && Number(b.radius) > 0) || (b.type === "ellipse" && Number(b.rx) > 0 && Number(b.ry) > 0);
+    const [w] = basinsInWorld([native && b.center ? { ...b, outer: tessellateGeometry(b, ROUND_POOL_SEGMENTS) } : b]);
+    if (w && b.type === "circle" && native && b.center) w.round = { x: Number(b.center.x) || 0, z: Number(b.center.y) || 0, radius: Number(b.radius) };
+    return w;
+  }).filter(Boolean);
+  if (!world.length) return null;
+  let ex = 0, ez = 0, x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  basinRings(world).forEach(ring => ring.forEach(p => {
+    ex = Math.max(ex, Math.abs(p.x)); ez = Math.max(ez, Math.abs(p.y));
+    x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.y); z1 = Math.max(z1, p.y);
+  }));
+  return { primary: world[0], extra: world.slice(1), all: world, width: ex * 2, length: ez * 2, site: true,
+    focus: { x: (x0 + x1) / 2, z: (z0 + z1) / 2, halfW: (x1 - x0) / 2, halfL: (z1 - z0) / 2 } };
 }
 import { applyStoneMaps } from "./groundTextures";
 import { WATER_VERT_V2, WATER_FRAG_V2, MAX_RIPPLES } from "./sceneShaders";
@@ -71,8 +104,12 @@ export function buildPool(scene) {
   // dimensions above still size the camera fit, the shadow frustum and the splash field.
   scene._noPool = scene._blankSite === true && !geom?.geometry && !(geom?.basins?.length);
   scene._floorGrid = null;
+  // Site-origin project: the pools where they were drawn (sitePoolsWorld). _siteFocus is what the views centre on.
+  scene._sitePools = null; scene._siteFocus = null;
   if (scene._noPool) { buildEmptyGround(scene, { poolRadius, poolW, poolL, poolType }); return; }
-  const multi = multiBasinWorld(geom);
+  const site = sitePoolsWorld(geom);
+  scene._sitePools = site; scene._siteFocus = site ? site.focus : null;
+  const multi = site || multiBasinWorld(geom);
   if (multi) {
     // Symmetric extents about the origin: splash bounds, height field and venue cover every basin.
     poolType = 'freeform'; poolPoints = multi.primary.outer; poolHoles = multi.primary.holes;
@@ -99,10 +136,18 @@ export function buildPool(scene) {
   const deckMat = new T.MeshStandardMaterial({ color:0x10151b, roughness:0.78, metalness:0.12 });
   if (gt) { applyStoneMaps(deckMat, gt.deck); deckMat.metalness = 0.05; }
   const deckExtent = multi ? Math.max(80, Math.max(poolW, poolL) + 20) : 80;
-  const deck = new T.Mesh(deckWithOpening(T, { poolType, radius: poolRadius, width: poolW, length: poolL, points:poolPoints,
-    extraBasins: scene._extraBasins }, deckExtent), deckMat);
-  deck.rotation.x=-Math.PI/2; deck.position.y=-0.02; deck.receiveShadow=true;
-  scene.scene.add(deck); scene._poolObjects.push(deck);
+  const openings = { poolType, radius: poolRadius, width: poolW, length: poolL, points:poolPoints, extraBasins: scene._extraBasins };
+  if (site && scene._blankSite) {
+    // A pool drawn in the empty space: the space stays as it was, bare ground with its floor grid and axes,
+    // with the pools cut out of it. No paved deck nobody drew.
+    addEmptyGround(scene, openings, site.all);
+  } else {
+    const deck = new T.Mesh(deckWithOpening(T, openings, deckExtent), deckMat);
+    deck.rotation.x=-Math.PI/2; deck.position.y=-0.02; deck.receiveShadow=true;
+    scene.scene.add(deck); scene._poolObjects.push(deck);
+  }
+  // A round pool of a site-origin project keeps a round wall and coping where it stands.
+  const round = site?.primary.round || null;
 
   const wallGeo = poolType==='circular'
     ? new T.CylinderGeometry(poolRadius+0.18, poolRadius+0.18, 0.45, 64, 1, true)
@@ -119,7 +164,8 @@ export function buildPool(scene) {
     wall.add(shell);
   } else if (poolType === 'freeform') {
     wallGeo.dispose();
-    [poolPoints, ...poolHoles].flatMap(ring => poolPerimeterSegments(ring)).forEach(segment => {
+    if (round) wall.add(roundWall(T, round, levels, roundWallMaterial(T, wallMat, gt)));
+    (round ? poolHoles : [poolPoints, ...poolHoles]).flatMap(ring => poolPerimeterSegments(ring)).forEach(segment => {
       const side = new T.Mesh(new T.BoxGeometry(segment.length + 0.14, levels.wallHeight, 0.18), wallMat);
       side.position.set(segment.x, levels.wallCenterY, segment.z);
       side.rotation.y = -segment.rotation;
@@ -150,7 +196,8 @@ export function buildPool(scene) {
     coping.rotation.x = -Math.PI/2;
     coping.position.y=0.46; scene.scene.add(coping); scene._poolObjects.push(coping);
   } else if (poolType==='freeform') {
-    [poolPoints, ...poolHoles].flatMap(ring => poolPerimeterSegments(ring)).forEach(segment => {
+    if (round) { const coping = roundCoping(T, round, levels, copingMat); scene.scene.add(coping); scene._poolObjects.push(coping); }
+    (round ? poolHoles : [poolPoints, ...poolHoles]).flatMap(ring => poolPerimeterSegments(ring)).forEach(segment => {
       const coping = new T.Mesh(new T.BoxGeometry(segment.length + 0.12, 0.09, 0.22), copingMat);
       coping.position.set(segment.x, levels.copingY, segment.z);
       coping.rotation.y = -segment.rotation;
@@ -189,13 +236,48 @@ export function buildPool(scene) {
   // AF-NEXT-010: extra basins — floor, walls, coping and island tops at their own levels.
   scene._extraBasins.forEach(b => buildExtraBasin(scene, b, { wallMat, copingMat, floorMat, deckMat }));
 
-  const gridHelper = new T.GridHelper(40,40,0x263447,0x101b29);
-  gridHelper.material.transparent = true;
-  gridHelper.material.opacity = 0.32;
-  gridHelper.position.y=-0.5; scene.scene.add(gridHelper); scene._poolObjects.push(gridHelper);
+  // The helper grid under the deck of a centred pool; a site-origin blank site has its floor grid on the ground instead.
+  if (!(site && scene._blankSite)) {
+    const gridHelper = new T.GridHelper(40,40,0x263447,0x101b29);
+    gridHelper.material.transparent = true;
+    gridHelper.material.opacity = 0.32;
+    gridHelper.position.y=-0.5; scene.scene.add(gridHelper); scene._poolObjects.push(gridHelper);
+  }
 
   // The shadow frustum is sized from the pool, which only exists now.
   scene._refitShadows();
+}
+
+/** The wall material of a round pool: the stone of the other walls, mapped round a cylinder and seen from both sides. */
+function roundWallMaterial(T, wallMat, gt) {
+  const m = wallMat.clone();
+  if (gt) { applyStoneMaps(m, gt.wallCyl, { normalScale: 0.6 }); m.metalness = 0.08; }
+  m.side = T.DoubleSide;
+  return m;
+}
+
+/** Wall of a round pool standing at round.{x, z}: from its floor to its kerb, as smooth as a centred round pool's. */
+function roundWall(T, round, levels, material) {
+  const shell = new T.Mesh(new T.CylinderGeometry(round.radius, round.radius, levels.wallHeight, ROUND_POOL_SEGMENTS, 1, true), material);
+  shell.name = "Round pool wall";
+  shell.position.set(round.x, levels.wallCenterY, round.z);
+  shell.castShadow = true;
+  return shell;
+}
+
+/** Coping of a round pool: a stone ring 0.22 m wide and 0.09 m high on the kerb, the section a polygon pool's coping has. */
+function roundCoping(T, round, levels, copingMat) {
+  const r0 = Math.max(0.01, round.radius - 0.11), r1 = round.radius + 0.11, n = ROUND_POOL_SEGMENTS;
+  const group = new T.Group();
+  group.name = "Round pool coping";
+  const top = new T.Mesh(new T.RingGeometry(r0, r1, n, 1), copingMat);
+  top.rotation.x = -Math.PI / 2; top.position.y = 0.045;
+  const outer = new T.Mesh(new T.CylinderGeometry(r1, r1, 0.09, n, 1, true), copingMat);
+  const innerMat = copingMat.clone(); innerMat.side = T.BackSide;
+  const inner = new T.Mesh(new T.CylinderGeometry(r0, r0, 0.09, n, 1, true), innerMat);
+  group.add(top, outer, inner);
+  group.position.set(round.x, levels.copingY, round.z);
+  return group;
 }
 
 /**
@@ -213,19 +295,32 @@ export function buildEmptyGround(scene, { poolRadius, poolW, poolL, poolType }) 
   scene._poolFloorY = levels.floorY;
   scene._poolKerbY = levels.kerbY;
 
-  const ground = new T.Mesh(new T.PlaneGeometry(EMPTY_GROUND_M, EMPTY_GROUND_M),
+  addEmptyGround(scene);
+  scene._refitShadows();
+}
+
+/**
+ * The ground and floor grid of the empty space. With pools drawn in it (a site-origin project): `openings` is what
+ * deckWithOpening cuts out of the ground, `pools` the world basins ([{ outer: [{x, y}] }]) the grid lines stop at.
+ */
+export function addEmptyGround(scene, openings = null, pools = []) {
+  const T = scene.THREE;
+  const ground = new T.Mesh(openings ? deckWithOpening(T, openings, EMPTY_GROUND_M) : new T.PlaneGeometry(EMPTY_GROUND_M, EMPTY_GROUND_M),
     new T.MeshStandardMaterial({ color: 0x1b1e23, roughness: 0.94, metalness: 0 }));
   ground.name = "Empty ground";
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02; ground.receiveShadow = true;
   scene.scene.add(ground); scene._poolObjects.push(ground);
 
+  const rings = (pools || []).map((b) => b.outer).filter((r) => r?.length >= 3);
   const grid = new T.Group();
   grid.name = "Floor grid";
   const lines = (step, color, opacity, skip) => {
     const half = EMPTY_GRID_M / 2, pts = [];
     for (let v = -half; v <= half + 1e-6; v += step) {
       if (skip(Math.round(v))) continue;
-      pts.push(-half, 0, v, half, 0, v, v, 0, -half, v, 0, half);
+      if (!rings.length) { pts.push(-half, 0, v, half, 0, v, v, 0, -half, v, 0, half); continue; }
+      for (const [a, b] of gridLineOutside(rings, v, half, false)) pts.push(a, 0, v, b, 0, v);
+      for (const [a, b] of gridLineOutside(rings, v, half, true)) pts.push(v, 0, a, v, 0, b);
     }
     const geo = new T.BufferGeometry();
     geo.setAttribute("position", new T.Float32BufferAttribute(pts, 3));
@@ -237,7 +332,10 @@ export function buildEmptyGround(scene, { poolRadius, poolW, poolL, poolType }) 
   lines(10, 0x7c8a9c, 0.55, (v) => v === 0).name = "Grid 10 m";
   const axis = (color, x, z, name) => {
     const geo = new T.BufferGeometry();
-    geo.setAttribute("position", new T.Float32BufferAttribute([-x, 0, -z, x, 0, z], 3));
+    // The axis lines stop at a pool like the grid lines do.
+    const pts = !rings.length ? [-x, 0, -z, x, 0, z]
+      : gridLineOutside(rings, 0, EMPTY_GRID_M / 2, x === 0).flatMap(([a, b]) => (x === 0 ? [0, 0, a, 0, 0, b] : [a, 0, 0, b, 0, 0]));
+    geo.setAttribute("position", new T.Float32BufferAttribute(pts, 3));
     const line = new T.LineSegments(geo, new T.LineBasicMaterial({ color, transparent: true, opacity: 0.9, depthWrite: false }));
     line.name = name; grid.add(line);
   };
@@ -247,10 +345,42 @@ export function buildEmptyGround(scene, { poolRadius, poolW, poolL, poolType }) 
   grid.visible = scene._floorGridWanted !== false;
   scene.scene.add(grid); scene._poolObjects.push(grid);
   scene._floorGrid = grid;
-
-  scene._refitShadows();
 }
 export const EMPTY_GROUND_M = 400, EMPTY_GRID_M = 200;
+
+/**
+ * The parts of one grid line that lie outside every pool: the line x = v (alongZ) or z = v, from -half to +half.
+ * rings: pool outlines [{x, y}] (y = world z). Returns [[from, to], ...] along the line.
+ */
+export function gridLineOutside(rings, v, half, alongZ) {
+  const cuts = [-half, half];
+  for (const ring of rings) {
+    for (let i = 0; i < ring.length; i++) {
+      const p = ring[i], q = ring[(i + 1) % ring.length];
+      const a0 = alongZ ? p.x : p.y, a1 = alongZ ? q.x : q.y, b0 = alongZ ? p.y : p.x, b1 = alongZ ? q.y : q.x;
+      if ((a0 > v) === (a1 > v)) continue;
+      const t = b0 + ((v - a0) / (a1 - a0)) * (b1 - b0);
+      if (t > -half && t < half) cuts.push(t);
+    }
+  }
+  cuts.sort((a, b) => a - b);
+  const inside = (t) => rings.some((ring) => {
+    const x = alongZ ? v : t, z = alongZ ? t : v;
+    let c = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const a = ring[i], b = ring[j];
+      if (((a.y > z) !== (b.y > z)) && (x < ((b.x - a.x) * (z - a.y)) / ((b.y - a.y) || 1e-12) + a.x)) c = !c;
+    }
+    return c;
+  });
+  const out = [];
+  for (let i = 0; i + 1 < cuts.length; i++) {
+    const a = cuts[i], b = cuts[i + 1];
+    if (b - a < 1e-6 || inside((a + b) / 2)) continue;
+    if (out.length && Math.abs(out[out.length - 1][1] - a) < 1e-9) out[out.length - 1][1] = b; else out.push([a, b]);
+  }
+  return out;
+}
 
 export function disposeSiteSurfaces(scene) {
   if (!scene._siteSurfaceGroup) return;
@@ -296,9 +426,15 @@ export function buildSiteSurfaces(scene) {
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2,
     });
-    const mesh = new T.Mesh(new T.ShapeGeometry(shape), material);
+    // Site-origin project: the pools are cut out of the ground drawn round or across them (surfaceCut.js),
+    // so paving round a pool does not cover its water. Any other project keeps the plain outline.
+    const cut = scene._sitePools
+      ? cutGroundGeometry(points.map((p) => [Number(p.x || 0), Number(p.z || 0)]), scene._sitePools.all.map((b) => b.outer.map((q) => [q.x, q.y])), 0, T)
+      : undefined;
+    if (cut === null) return;                       // the whole surface lies in a pool
+    const mesh = new T.Mesh(cut || new T.ShapeGeometry(shape), material);
     mesh.name = surface.label || `Site Surface ${surfaceIndex + 1}`;
-    mesh.rotation.x = -Math.PI / 2;
+    if (!cut) mesh.rotation.x = -Math.PI / 2;
     mesh.position.y = 0.012 + Math.max(-0.01, Math.min(2, Number(surface.elevation || 0)));
     mesh.receiveShadow = true;
     group.add(mesh);
@@ -324,13 +460,21 @@ export function buildSiteSurfaces(scene) {
 export function buildWaterSurface(scene) {
   const T=scene.THREE;
   scene._syncHeightFieldPool();
+  // Ground drawn on the site has the pools cut out of it: lay it again when the pools of a site-origin project change.
+  const cutKey = scene._sitePools ? JSON.stringify(scene._sitePools.all.map((b) => b.outer)) : "";
+  if ((scene._groundCutKey || "") !== cutKey) {
+    scene._groundCutKey = cutKey;
+    if (scene._siteSurfaces?.length) scene._buildSiteSurfaces?.();
+  }
   if (scene.waterSurface?.parent) scene.waterSurface.parent.remove(scene.waterSurface);
   const segs=48;
   // Both shapes use a tessellated PLANE; a circular basin is cut to shape in the
   // fragment stage. CircleGeometry is a fan with vertices only on its rim, so it
   // had no interior to displace — round pools were flat no matter how the waves
   // were tuned, and ripples would have been invisible on them entirely.
-  const geo = scene._poolType==='circular'
+  const geo = scene._sitePools
+    ? siteWaterGeometry(T, scene._sitePools.all, scene._basinMask)   // site-origin project: each pool where it lies, round ones with a round edge
+    : scene._poolType==='circular'
     ? new T.PlaneGeometry(scene._poolRadius*2, scene._poolRadius*2, 96, 96)
     : scene._poolType==='freeform' && scene._extraBasins?.length
       ? maskedWaterGeometry(T, scene._basinMask, 160)       // every basin, islands cut out
@@ -375,6 +519,7 @@ export function buildWaterSurface(scene) {
       uHeightEnabled: {value: scene._heightTex ? 1.0 : 0.0},
       uHeightTexel: {value: 1 / Math.max(1, scene._heightField?.resolution || 1)},
       uWaveExtent:  {value: scene._heightField?.extent || 32},
+      uWaveCenter:  {value: new T.Vector2(scene._heightField?.centerX || 0, scene._heightField?.centerZ || 0)},
       uWaveHeightScale: {value: scene._heightField?.maxHeight || 0.22},
       ...scene._fieldLights.uniforms,
     }
@@ -393,13 +538,34 @@ export function buildWaterSurface(scene) {
   scene._setWaterPalette();
 }
 
+/**
+ * Water of the pools of a site-origin project, one mesh: a round pool is a disc with a true round edge, any other
+ * a grid cut to its outline (islands cut out with the shared basin mask). Each pool has its own depth shading (uv).
+ */
+export function siteWaterGeometry(T, basins = [], mask = null) {
+  const parts = basins.map((b) => {
+    if (b.round && !(b.holes || []).length) return discWaterGeometry(T, b.round);
+    const box = poolPolygonBounds(b.outer);
+    if (!box) return null;
+    // About 12 cm cells for a small pool, never more than 112 along the longer side.
+    const res = Math.max(24, Math.min(112, Math.round(Math.max(box.width, box.length) / 0.12)));
+    return clipGeometryToMask(polygonWaterGeometry(T, b.outer, res), mask);
+  }).filter(Boolean);
+  return mergeFlatGeometries(T, parts);
+}
+
 /** One extra basin of a multi-basin design (world-centred plan rings, own levels). */
 export function buildExtraBasin(scene, basin, { wallMat, copingMat, floorMat, deckMat }) {
   const T = scene.THREE;
   const levels = basinLevels(basin);
   const add = (mesh) => { scene.scene.add(mesh); scene._poolObjects.push(mesh); return mesh; };
-  const rings = [basin.outer, ...(basin.holes || [])];
+  // A round pool of a site-origin project (basin.round): a round wall and coping; only its islands are built from corners.
+  const rings = basin.round ? [...(basin.holes || [])] : [basin.outer, ...(basin.holes || [])];
   const wall = new T.Group();
+  if (basin.round) {
+    wall.add(roundWall(T, basin.round, levels, roundWallMaterial(T, wallMat, scene._groundTex || null)));
+    wall.add(roundCoping(T, basin.round, levels, copingMat));
+  }
   rings.flatMap(ring => poolPerimeterSegments(ring)).forEach(segment => {
     const side = new T.Mesh(new T.BoxGeometry(segment.length + 0.14, levels.wallHeight, 0.18), wallMat);
     side.position.set(segment.x, levels.wallCenterY, segment.z);

@@ -44,7 +44,7 @@ const mergeEngineeringLayers = (layers = []) => DEFAULT_ENGINEERING_LAYERS.map((
 /** Engineering project keys this Studio reads (and their old spellings). Any other key is kept as it is. */
 const KNOWN_PROJECT_KEYS = new Set([
   "format", "version", "name", "id", "pool_type", "params", "geometry", "basins", "blank_site", "blankSite", "fixtures", "groups", "site_models", "site_surfaces",
-  "cad_underlay", "layers", "measurements", "guide_paths", "water_features", "media_surfaces", "media_library", "depth_zones", "hydraulics",
+  "cad_underlay", "layers", "measurements", "guide_paths", "water_features", "media_surfaces", "media_library", "led_facades", "ledFacades", "object_tracks", "objectTracks", "depth_zones", "hydraulics",
   "solved_hydraulics", "bom", "manualPipes", "pipes", "exported_at",
   "projectName", "projectId", "poolType", "siteModels", "siteSurfaces", "cadUnderlay", "guidePaths", "waterFeatures", "mediaSurfaces",
   "mediaLibrary", "depthZones", "manual_pipes", "hydraulicSummary", "solvedHydraulics", "bomItems",
@@ -77,8 +77,9 @@ const useEngineeringStore = create((set, get) => ({
   //           "freeform" | "false_lake" | "false_river"
   poolType: "rectangular",
 
-  // params: { width, length, radius, depth }
-  params: { width: 12, length: 8, radius: 6, depth: 0.8 },
+  // params: { width, length, radius, depth, siteOrigin? }
+  // siteOrigin (new projects): engineering coordinates are world coordinates, see geometryContract.js.
+  params: { width: 12, length: 8, radius: 6, depth: 0.8, siteOrigin: true },
 
   // ─── Depth zones ─────────────────────────────────────────────────────────────
   depthZones: DEFAULT_DEPTH_ZONES.map((zone) => ({ ...zone, points: [] })),
@@ -135,6 +136,13 @@ pipes: [],
   mediaSurfaces: [],
   mediaLibrary: [],
 
+  // LED building facades: pixel strips and grids, their cues and patch (engineering.led_facades, engineering/ledFacade.js).
+  ledFacades: [],
+
+  // Movement of placed objects: { [scene node id]: { keys, alongPath, turnDeg } } (engineering.object_tracks,
+  // components/preview/animation/objectTrack.js).
+  objectTracks: {},
+
   // Keys of a loaded project this Studio does not know (written by a newer Studio): written back unchanged
   // on save, so opening and saving a project here never drops what a newer version added.
   unknownProjectKeys: {},
@@ -148,6 +156,16 @@ pipes: [],
   updateEngineering: (patch) => {
     set(state => {
       const next = { ...state, ...patch, lastUpdated: Date.now() };
+      // The site-origin rule (params.siteOrigin) belongs to the project, not to a pool's sizes: whatever
+      // rebuilds `params` (the designer, a pool type change, an undo) can neither drop it nor invent it.
+      // Only a project load or setSiteOrigin() changes it.
+      if (patch && "params" in patch) {
+        const on = state.params?.siteOrigin === true;
+        if (on !== (next.params?.siteOrigin === true)) {
+          next.params = { ...(next.params || {}) };
+          if (on) next.params.siteOrigin = true; else delete next.params.siteOrigin;
+        }
+      }
       // A writer that is not multi-basin aware may patch `geometry` alone: keep basins[0]
       // in step (geometry wins for the primary basin; other basins are untouched).
       // Depth zones are re-scoped onto their basins whenever either side changes.
@@ -187,6 +205,8 @@ pipes: [],
       waterFeatures:     normalized.water_features || [],
       mediaSurfaces:     normalized.media_surfaces || [],
       mediaLibrary:      normalized.media_library || [],
+      ledFacades:        normalized.led_facades || [],
+      objectTracks:      normalized.object_tracks || {},
       unknownProjectKeys: unknownKeysOf(normalized),
       depthZones:        normalized.depth_zones,
       hydraulicSummary:  normalized.hydraulics || get().hydraulicSummary,
@@ -202,6 +222,18 @@ pipes: [],
   resetProject: () => {
     const project = createDefaultEngineeringProject();
     get().loadProject(project);
+  },
+
+  /**
+   * Switch the project's frame rule: on = engineering coordinates are world coordinates
+   * (geometryContract.js). Stored coordinates are not converted here.
+   */
+  setSiteOrigin: (on) => {
+    set(state => {
+      const params = { ...(state.params || {}) };
+      if (on === true) params.siteOrigin = true; else delete params.siteOrigin;
+      return { params, lastUpdated: Date.now() };
+    });
   },
 
   /**
@@ -233,6 +265,10 @@ pipes: [],
       water_features: s.waterFeatures || [],
       media_surfaces: s.mediaSurfaces || [],
       media_library: s.mediaLibrary || [],
+      // Written only when the project has a facade: a project without one saves exactly as before.
+      ...(Array.isArray(s.ledFacades) && s.ledFacades.length ? { led_facades: s.ledFacades } : {}),
+      // Written only when an object is animated: a project without movement saves exactly as before.
+      ...(s.objectTracks && Object.keys(s.objectTracks).length ? { object_tracks: s.objectTracks } : {}),
       depth_zones: s.depthZones,
       hydraulics:  s.hydraulicSummary,
       solved_hydraulics: s.solvedHydraulics,

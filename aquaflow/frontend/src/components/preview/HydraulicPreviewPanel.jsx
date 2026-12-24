@@ -24,6 +24,7 @@ import {
 } from "../../engineering/splashEnvelope";
 import { applyEngineeringJets, PREVIEW_MODES } from "./engineeringJets";
 import { SplashOverlay, regionsToWorld } from "./splashOverlay3D";
+import { poolCenter } from "../../engineering/geometryContract";
 
 const EMPTY = Object.freeze([]);
 
@@ -123,7 +124,9 @@ export function useEngineeringPreview({ sceneRef, sitePreview, wind }) {
       overlayRef.current?.dispose();
       overlayRef.current = new SplashOverlay(scene.scene);
     }
-    const center = useEngineeringStore.getState().getPoolBounds?.();
+    // The world shift of the design (the pool's own centre; (0, 0) in a site-origin project), as the fixtures use.
+    const eng = useEngineeringStore.getState();
+    const center = eng.geometry ? poolCenter(eng.geometry, eng.params, eng.poolType) : null;
     overlayRef.current.update(regionsToWorld(regions, center ? { cx: center.cx, cy: center.cy } : undefined), splashOn);
     return undefined;
   }, [sceneRef, regions, splashOn]);

@@ -50,7 +50,8 @@ export function createStoreSceneHistory(store, { history = sharedDraftingHistory
   return new SharedSceneHistory({
     history,
     flush,
-    getPresent: () => storeDocument(store.getState()),
+    // Pools and ground drawn in the 3D view (siteTools.js) are undone here too: their lists are part of the present.
+    getPresent: () => { const s = store.getState(); return { ...storeDocument(s), basins: s.basins || [], siteSurfaces: s.siteSurfaces || [] }; },
     applyPatch: (patch) => store.getState().updateEngineering(patchToStoreFields(patch)),
   });
 }

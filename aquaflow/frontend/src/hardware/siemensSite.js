@@ -45,6 +45,8 @@ export async function siemensRequest(path = "", method = "GET", body) {
 export function siemensEngineeringLayout(site) {
   if (site.engineering) return { ...site.engineering, id: site.id, name: site.name };
   const project = createDefaultEngineeringProject();
+  // The layout below is set out for the stand-in pool (12 x 8 m from its corner), so it is centred on that pool.
+  delete project.params.siteOrigin;
   const valves = site.channels.filter(c => c.kind === "valve");
   const pumps = site.channels.filter(c => c.kind === "pump");
   const lights = site.channels.filter(c => c.kind === "light");

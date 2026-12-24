@@ -110,6 +110,7 @@ import { buildVenue, disposeVenue } from "./venueModels";
 import { ModelLayer } from "./modelLibrary";
 import { WaterFlowLayer } from "./waterFlowLayer";
 import { ScreenLayer } from "./screenLayer";   // LED screens on buildings (engineering/mediaSurfaces.js)
+import { FacadeLayer } from "./facadeLayer";   // LED building facades: pixel strips and grids (engineering/ledFacade.js)
 import { createProjectorMedia } from "./projectorMedia";   // projector pictures from the media library
 import { surfaceUnder } from "./flowSurface";
 import { QUALITY_CONFIG, CPU_SAMPLE_FRACTION } from "./sceneQuality";
@@ -1400,6 +1401,8 @@ export class FountainScene {
     this._waterFlows.setSurfaces(() => this.flowSurfaces());
     // LED screens on buildings (screenLayer.js; data: engineering/mediaSurfaces.js).
     this._screens = new ScreenLayer(this.THREE, this.scene, { source: "classic" });
+    // LED building facades (facadeLayer.js; data: engineering/ledFacade.js): every pixel a point of one draw call.
+    this._facades = new FacadeLayer(this.THREE, this.scene, { source: "classic" });
     this._buildWaterSurface();
     this._buildUnderwaterLights();
     this._buildLasers();
@@ -1418,6 +1421,11 @@ export class FountainScene {
     this._projectorMedia = createProjectorMedia();
     this._surfaceLight.setMediaResolver(this._projectorMedia.resolve);
     this.setExtraSurfaceEmitters(() => (this._screens?.count ? this._screens.glowEmitters() : null));
+    // … and the LED facades' light: patches of pixels (facadeLayer.glowEmitters), added to the screens' glow.
+    this.setExtraSurfaceEmitters(() => {
+      const a = this._screens?.count ? this._screens.glowEmitters() : null, b = this._facades?.count ? this._facades.glowEmitters() : null;
+      return a && b ? a.concat(b) : a || b;
+    });
     this._buildNozzles();
     this._filmWater = new FilmWaterLayer(this.THREE, this.scene);
     this._fountainIndirect = new FountainIndirectLights(this.THREE, this.scene);
@@ -1522,6 +1530,7 @@ export class FountainScene {
         uHeatTex:   { value: this._heatTex },
         uHeatMode:  { value: 0.0 },
         uExtent:    { value: extent },
+        uCenter:    { value: new T.Vector2(0, 0) },   // world centre of the splash map (see _syncSiteFocus)
         uCameraPos: { value: new T.Vector3() },
         uTime:      { value: 0 },
       },
@@ -1538,12 +1547,13 @@ export class FountainScene {
         uniform sampler2D uHeatTex;
         uniform float uHeatMode;
         uniform float uExtent;
+        uniform vec2  uCenter;
         uniform vec3  uCameraPos;
         uniform float uTime;
         varying vec3  vWorld;
 
         void main(){
-          vec2 uv = (vWorld.xz + uExtent * 0.5) / uExtent;
+          vec2 uv = (vWorld.xz - uCenter + uExtent * 0.5) / uExtent;
           if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) discard;
 
           if (uHeatMode > 0.5) {
@@ -1586,7 +1596,8 @@ export class FountainScene {
 
     // Give the particle systems somewhere to report their impacts.
     const sink = (x, z, amount, inside) => {
-      this._splash?.deposit(x, z, amount, inside);
+      const sc = this._splashCenter;   // null unless a site-origin project has its pools away from the origin
+      this._splash?.deposit(sc ? x - sc.x : x, sc ? z - sc.z : z, amount, inside);
       // Seed a ripple from a real landing. Rate-limited: thousands of droplets land
       // each second and spawning a ring per droplet would leave the surface a
       // featureless boil rather than the readable rings a viewer expects.
@@ -1824,10 +1835,29 @@ export class FountainScene {
     return this._editor;
   }
 
+  /**
+   * Site-origin project: the splash map, the wet-deck overlay and the ripple height field
+   * cover the pools where they were drawn (this._siteFocus) instead of the origin.
+   */
+  _syncSiteFocus() {
+    const sf = this._siteFocus;
+    const x = sf ? sf.x : 0, z = sf ? sf.z : 0;
+    const was = this._splashCenter;
+    if ((was ? was.x : 0) !== x || (was ? was.z : 0) !== z) {
+      this._splashCenter = x || z ? { x, z } : null;
+      this._splash?.reset();
+      if (this._wetOverlay) { this._wetOverlay.position.x = x; this._wetOverlay.position.z = z; }
+      this._wetMat?.uniforms?.uCenter?.value.set(x, z);
+    }
+    this._heightField?.setCenter(x, z);
+  }
+
   _syncHeightFieldPool() {
     if (!this._heightField) return;
+    this._syncSiteFocus();
     const pool = this._poolBoundsForSplash();
-    const span = pool.type === "circular"
+    const sf = this._siteFocus;
+    const span = sf ? Math.max(sf.halfW, sf.halfL) * 2 : pool.type === "circular"
       ? (pool.radius || 6) * 2
       : Math.max(pool.width || 12, pool.length || 8);
     // Leave deck space around the water while preserving detail for ordinary pools.
@@ -1861,6 +1891,28 @@ export class FountainScene {
   /** What a water flow can lie on: the placed 3D models. */
   flowSurfaces() { return this._modelLayer?.root.children || []; }
 
+  /** The layer that draws the placed models and plays their movement (modelLibrary.js ModelLayer). */
+  modelLayer() { return this._modelLayer || null; }
+
+  /**
+   * Show time (s) the placed objects are animated at (animation/objectTrack.js): a film's frame time while
+   * baking, else the show clock the LED screens use (setScreenClock), else the playhead (setCameraTime).
+   */
+  _objectTime() {
+    if (this._baking) return Number(this._cameraTime) || 0;
+    let c = null; try { c = this._screenClock?.() || null; } catch { c = null; }
+    return c && Number.isFinite(c.t) ? c.t : Number(this._cameraTime) || 0;
+  }
+
+  /** Animated models stand elsewhere this frame: what the water bounces off follows (the boxes of small scenes every frame, of heavy ones every 8th). */
+  _modelsPosed() {
+    this._posedSeen = this._modelLayer.posedRevision;
+    this._posedAge = (this._posedAge || 0) + 1;
+    if (this._posedAge < (this._modelLayer.root.children.length > 60 ? 8 : 1)) return;
+    this._posedAge = 0;
+    this._refreshParticleColliders();
+  }
+
   /** Water flows of the project, in the world frame (engineering/waterFlow.js flowInWorld). */
   setWaterFlows(flows) { this._waterFlows?.sync(flows); }
 
@@ -1883,6 +1935,20 @@ export class FountainScene {
   screenLayer() { return this._screens || null; }
   /** Clock of the screens' videos: () → { t: show time (s) | null, playing }. Without it the show frame's time is used. */
   setScreenClock(fn) { this._screenClock = typeof fn === "function" ? fn : null; }
+  // ── LED facades (facadeLayer.js) ──────────────────────────────────────────
+  /** The project's LED facades (engineering.led_facades: elements, cues, output settings; world frame). */
+  setFacades(list) { this._facades?.sync(list || []); }
+  /** The layer that draws the facades (tool drafts, picking, the last frame's colours). */
+  facadeLayer() { return this._facades || null; }
+  /** Every pixel's colour at the show time, on the screens' clock (setScreenClock). */
+  _updateFacades() {
+    const F = this._facades;
+    if (!F?.count) return;
+    if (this._baking) { F.update(Number(this._cameraTime) || 0, { playing: false }); return; }   // bakeVideo seeks its videos exactly
+    let c = null; try { c = this._screenClock?.() || null; } catch { c = null; }
+    const ms = this._signals?.showFrame?.showTimeMs;
+    F.update(c && Number.isFinite(c.t) ? c.t : Number.isFinite(ms) ? ms / 1000 : null, { playing: c ? !!c.playing : Number.isFinite(ms) });
+  }
   _updateScreens() {
     const L = this._screens, P = this._projectorMedia;
     P?.sweep();
@@ -2721,9 +2787,11 @@ export class FountainScene {
   // ── Main update tick ────────────────────────────────────────────────────
   _update(delta, elapsed) {
     const I = this._signals || {};
-    this._modelLayer?.advance(delta);    // flowing surfaces of placed models (running water)
+    this._modelLayer?.advance(delta, this._objectTime());    // flowing surfaces of placed models (running water); animated objects and model clips at show time
+    if (this._modelLayer && this._modelLayer.posedRevision !== this._posedSeen) this._modelsPosed();
     this._waterFlows?.advance(delta);
     this._updateScreens();               // LED screens: content and videos on the show clock
+    this._updateFacades();               // LED facades: every pixel's colour at the show time
     const breath = 0.72 + Math.sin(elapsed*0.62) * 0.28;
 
         // ─── RGB light field globals (runtime-controlled) ─────────────────────
@@ -3129,6 +3197,9 @@ export class FountainScene {
       // Frame-rate independent easing (0.025 per 60 Hz frame), so a 24 fps bake moves
       // the camera exactly like the 60 Hz preview does.
       const k = 1 - Math.pow(1 - 0.025, Math.max(0, delta) * 60);
+      // Site-origin project: the tour goes round the pools where they were drawn.
+      const sf = this._siteFocus;
+      if (cp && sf) { cp.pos.x += sf.x; cp.pos.z += sf.z; cp.look.x += sf.x; cp.look.z += sf.z; }
       if (cp) { cam.position.lerp(cp.pos, k); cam.lookAt(cp.look); }
     } else if (this.cameraMode === CAMERA_MODES.ORBIT) {
       if (!this._baking) this._stepNav(delta);
@@ -3137,9 +3208,11 @@ export class FountainScene {
       cam.position.set(t.x + Math.cos(this.orbitAngle)*this.orbitRadius, this.orbitHeight, t.z + Math.sin(this.orbitAngle)*this.orbitRadius);
       cam.lookAt(t.x, t.y, t.z);
     } else if (this.cameraMode === CAMERA_MODES.TOP) {
-      cam.position.set(0, 25, 0.01); cam.lookAt(0,0,0);
+      const sf = this._siteFocus;   // site-origin project: over the pools where they were drawn
+      cam.position.set(sf ? sf.x : 0, 25, (sf ? sf.z : 0) + 0.01); cam.lookAt(sf ? sf.x : 0, 0, sf ? sf.z : 0);
     } else if (this.cameraMode === CAMERA_MODES.FRONT) {
-      cam.position.set(0, 5, 17); cam.lookAt(0, 4, 0);
+      const sf = this._siteFocus;
+      cam.position.set(sf ? sf.x : 0, 5, (sf ? sf.z : 0) + 17); cam.lookAt(sf ? sf.x : 0, 4, sf ? sf.z : 0);
     } else if (this.cameraMode === "named" && this._namedView) {
       // AF-NEXT-002: a project-saved viewpoint (render.cameraViews), held fixed.
       const v = this._namedView;
@@ -3259,7 +3332,10 @@ export class FountainScene {
   /** Site bounds and the zoom limits that follow from them. */
   _navBounds() {
     const fixtures = (this.userNozzles || []).map((n) => ({ x: n.x, z: n.z, h: Number(n.designHeightM) || undefined }));
-    const b = siteBounds({ poolType: this._poolType, width: this._poolW, length: this._poolL, radius: this._poolRadius, points: this._poolPoints }, fixtures);
+    // Site-origin project: the pools lie where they were drawn (this._siteFocus), not round the origin.
+    const sf = this._siteFocus;
+    const b = siteBounds({ poolType: this._poolType, width: this._poolW, length: this._poolL, radius: this._poolRadius, points: this._poolPoints,
+      ...(sf ? { box: { minX: sf.x - sf.halfW, maxX: sf.x + sf.halfW, minZ: sf.z - sf.halfL, maxZ: sf.z + sf.halfL } } : {}) }, fixtures);
     return { bounds: b, limits: distanceLimits(b.radius) };
   }
 
@@ -3380,8 +3456,9 @@ export class FountainScene {
   resetView() {
     this._takeOverCamera();
     this._setLens(DEFAULT_FOV);
-    const r = this._poolType === "circular" ? (this._poolRadius || 6) : Math.max((this._poolW || 12) / 2, (this._poolL || 8) / 2);
-    this._flyTo({ target: { x: 0, y: 3, z: 0 }, radius: Math.max(12, Math.min(38, r * 3.1)), height: Math.max(6, Math.min(20, r * 1.3)), angle: -0.72 });
+    const sf = this._siteFocus;   // site-origin project: the pools where they were drawn
+    const r = sf ? Math.max(sf.halfW, sf.halfL, 1) : this._poolType === "circular" ? (this._poolRadius || 6) : Math.max((this._poolW || 12) / 2, (this._poolL || 8) / 2);
+    this._flyTo({ target: { x: sf ? sf.x : 0, y: 3, z: sf ? sf.z : 0 }, radius: Math.max(12, Math.min(38, r * 3.1)), height: Math.max(6, Math.min(20, r * 1.3)), angle: -0.72 });
   }
 
   _flyTo(goal) {
@@ -3548,6 +3625,7 @@ export class FountainScene {
           this.renderer.info.reset();
           // LED screens: their videos exactly at this frame's show time (screenLayer.js).
           if (this._screens?.count) await this._screens.prepareFrame(VB_frameShowTime(plan, i));
+          if (this._facades?.count) await this._facades.prepareFrame(VB_frameShowTime(plan, i));   // LED facades: pixel-mapped videos at this frame
           if (this._projectorMedia?.active()) await this._projectorMedia.prepareFrame(VB_frameShowTime(plan, i));
           if (blurAccumulator) {
             const exposure = exposureTimeSeconds(plan.fps, blur.shutterAngle);
@@ -3833,13 +3911,15 @@ export class FountainScene {
     if (this._reviewGroup) this._reviewGroup.visible = this.reviewOverlays;
   }
   fitCameraToDesign() {
-    const r = this._poolType === "circular"
+    // Site-origin project: frame the pools where they were drawn (this._siteFocus), not the origin.
+    const sf = this._siteFocus;
+    const r = sf ? Math.max(sf.halfW, sf.halfL, 1) : this._poolType === "circular"
       ? (this._poolRadius || 6)
       : Math.max((this._poolW || 12) / 2, (this._poolL || 8) / 2);
     this.orbitRadius = Math.max(12, Math.min(38, r * 3.1));
     this.orbitHeight = Math.max(6, Math.min(20, r * 1.3));
     this.orbitAngle = -0.72;
-    this.orbitTarget = { x: 0, y: 3, z: 0 };
+    this.orbitTarget = { x: sf ? sf.x : 0, y: 3, z: sf ? sf.z : 0 };
     this._navAnim = null;
     this.setCameraMode(CAMERA_MODES.ORBIT);
     this.orbitAuto = false;
@@ -3970,8 +4050,15 @@ export class FountainScene {
   hasPool() { return !this._noPool; }
   /** Floor grid and axis lines of the empty space (shown by default while there is no pool). */
   setFloorGrid(on) { this._floorGridWanted = on !== false; if (this._floorGrid) this._floorGrid.visible = this._floorGridWanted; }
+  /** Site-origin project: let the next pool geometry frame the camera once (a project was opened). */
+  frameOnNextPool() { this._frameNextPool = true; }
   setPoolGeometry(geom) {
     const dimensionsChanged = JSON.stringify(this.poolGeometry) !== JSON.stringify(geom);
+    // Site-origin project: drawing or editing a pool must not move the camera. Only the first
+    // geometry of a scene, or of a project just opened (frameOnNextPool), frames the design.
+    const siteOrigin = geom?.params?.siteOrigin === true;
+    const mayFit = !siteOrigin || this._frameNextPool !== false;
+    if (siteOrigin) this._frameNextPool = false;
     this.poolGeometry = geom;
     if (this._initialized) {
       this._buildPool();
@@ -3983,7 +4070,7 @@ export class FountainScene {
       this._buildReviewOverlays();
       // A saved named view (AF-NEXT-002) is the designer's explicit choice; loading the
       // pool geometry must not silently replace it with the auto-fit orbit.
-      if (dimensionsChanged && !(this.cameraMode === "named" && this._namedView) && this.cameraMode !== CAMERA_MODES.ANIMATED) this.fitCameraToDesign();
+      if (dimensionsChanged && mayFit && !(this.cameraMode === "named" && this._namedView) && this.cameraMode !== CAMERA_MODES.ANIMATED) this.fitCameraToDesign();
     }
   }
   /** AF-CAD-011: the locked CAD underlay ({ toWorld, centerKey } — see sceneBasin.js). */
@@ -4005,7 +4092,9 @@ export class FountainScene {
     if (this._initialized) this._buildNozzles();
   }
   getNozzles() {
-    return this.userNozzles && this.userNozzles.length > 0 ? [...this.userNozzles] : this._defaultLayout();
+    // A blank site has no demo fountain: the 3D editor seeds its scene graph from this list, and a demo
+    // layout handed out here would be written into the new project as real nozzles on the first edit.
+    return this.userNozzles && this.userNozzles.length > 0 ? [...this.userNozzles] : this._blankSite ? [] : this._defaultLayout();
   }
 
   resize(w,h) {
@@ -4084,6 +4173,7 @@ export class FountainScene {
     this._waterFlows?.dispose();
     this._waterFlows = null;
     this._screens?.dispose(); this._screens = null;
+    this._facades?.dispose(); this._facades = null;
     this._projectorMedia?.dispose(); this._projectorMedia = null;
     this._fixtureInstances?.dispose?.();
     this._fixtureInstances = null;

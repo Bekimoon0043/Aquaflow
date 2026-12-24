@@ -26,6 +26,7 @@ export function useEngineeringSync(sceneRef) {
   const lastKeyRef   = useRef(null);
   const lastSceneRef = useRef(null);
   const syncTimerRef = useRef(null);
+  const lastLoadRef  = useRef(useEngineeringStore.getState().loadRevision);
 
   const geometry    = useEngineeringStore(s => s.geometry);
   const basins      = useEngineeringStore(s => s.basins);
@@ -62,6 +63,10 @@ export function useEngineeringSync(sceneRef) {
 
     // 1. Pool geometry
     // A blank site (engineering.blank_site) shows no stand-in pool, demo jets or surroundings.
+    // A project was opened: let its pools frame the camera once. (In a site-origin project a pool
+    // drawn or edited afterwards never moves the camera; see FountainScene.setPoolGeometry.)
+    const loadRevision = useEngineeringStore.getState().loadRevision;
+    if (loadRevision !== lastLoadRef.current) { lastLoadRef.current = loadRevision; scene.frameOnNextPool?.(); }
     scene.setBlankSite?.(blankSite === true);
     const poolConfig = geometryToPoolConfig(geometry, params, poolType, basins);
     if (poolConfig) scene.setPoolGeometry?.(poolConfig);
@@ -138,13 +143,11 @@ const { nozzleConfigs, lightConfigs } =
 // - 3D preview centers the pool at world origin.
 // - Therefore, only the 3D preview copy is shifted.
 // - The engineering store data must NEVER be modified here.
-// getPoolBounds() now delegates to the canonical geometry contract, so its center is
-// the single poolCenter() value; centerToWorld() applies exactly that shift.
-const bounds = useEngineeringStore.getState().getPoolBounds?.();
+// poolCenter() is the single centering value of the canonical geometry contract (the pool's
+// own centre, or (0, 0) in a site-origin project); centerToWorld() applies exactly that shift.
 // No pool drawn yet: the scene sizes its pool from the params, centred on the origin, and
-// the editor, the Studio look and the camera all use poolCenter() for that case. Use the
-// same centre here, or fixtures in a project without a pool are drawn off their place.
-const center = bounds ? { cx: bounds.cx, cy: bounds.cy } : poolCenter(geometry, params, poolType);
+// the editor, the Studio look and the camera all use poolCenter() for that case too.
+const center = poolCenter(geometry, params, poolType);
 
 const shouldCenterFor3D =
   center && Number.isFinite(center.cx) && Number.isFinite(center.cy);

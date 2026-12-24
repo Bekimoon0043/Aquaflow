@@ -54,6 +54,10 @@ import { pyroCuesFromClips } from "../../show/pyro";
 import { createPlanFrame, createStoreSceneHistory } from "./editor/engineeringDraftingBridge";
 import { WaterFlowTool, worldFalls, worldFlows, worldRivers } from "./editor/waterFlowTool";
 import WaterFlowPanel from "./editor/ui/WaterFlowPanel";
+// Pool and ground drawn on the site by clicking: editor/siteTools.js.
+import { PoolTool, GroundTool } from "./editor/siteTools";
+import { SiteDraftLayer } from "./editor/siteDraftLayer";
+import { PoolPanel, GroundPanel } from "./editor/ui/SitePanels";
 import { LightTool } from "./editor/lightTool";
 import LightPanel from "./editor/ui/LightPanel";
 // LED screens and media (engineering/mediaSurfaces.js, editor/screenTool.js, mediaLibrary.js).
@@ -62,7 +66,14 @@ import ScreenPanel from "./editor/ui/ScreenPanel";
 import { screensOf } from "../../engineering/mediaSurfaces";
 // Lights and screens that sit on a site model go where it goes (editor/attachments.js).
 import { Attachments } from "./editor/attachments";
+import { ObjectAnimation } from "./animation/objectAnimation";
+import { seekShowClock, showClockPlaying, showClockTime } from "./animation/showClock";
 import { rememberProjectMedia } from "./mediaLibrary";
+// LED facade: pixels on the buildings, their effects, patch and real output (engineering/ledFacade.js).
+import { FacadeTool } from "./editor/facadeTool";
+import FacadePanel from "./editor/ui/FacadePanel";
+import { FacadeAttachments } from "./editor/facadeAttachments";
+import { pixelOutput } from "../../hardware/pixelOutput";
 import { flowsOf } from "../../engineering/waterFlow";
 import { fallsOf } from "../../engineering/waterFalls";
 import { riversOf } from "../../engineering/waterRivers";
@@ -257,6 +268,18 @@ export default function PreviewPanel() {
     if (screenToolRef.current?.playing) screenToolRef.current.play(false);
     if (screenPanelOpen && !editMode) setScreenPanelOpen(false);
   }, [screenPanelOpen, editMode]);
+  // LED facade tool (pixel lines and grids on the buildings, effects, patch, output): editor/facadeTool.js.
+  const facadeToolRef = useRef(null);
+  const [facadePanelOpen, setFacadePanelOpen] = useState(false);
+  const ledFacades = useEngineeringStore(s => s.ledFacades);
+  useEffect(() => {
+    const on = facadePanelOpen && editMode;
+    facadeToolRef.current?.setActive(on);
+    if (on) return;
+    facadeToolRef.current?.cancel();
+    if (facadeToolRef.current?.playing) facadeToolRef.current.play(false);
+    if (facadePanelOpen && !editMode) setFacadePanelOpen(false);
+  }, [facadePanelOpen, editMode]);
   const waterFeatures = useEngineeringStore(s => s.waterFeatures);
   const projectFlows = useMemo(() => flowsOf(waterFeatures), [waterFeatures]);
   const projectFalls = useMemo(() => fallsOf(waterFeatures), [waterFeatures]);
@@ -267,6 +290,30 @@ export default function PreviewPanel() {
     flowToolRef.current?.cancel(); flowToolRef.current?.select(null);
     if (flowPanelOpen && !editMode) setFlowPanelOpen(false);
   }, [flowPanelOpen, editMode]);
+  // Pool and ground tools (a pool or a piece of ground drawn by clicking the site): editor/siteTools.js.
+  const poolToolRef = useRef(null);
+  const groundToolRef = useRef(null);
+  const [sitePanel, setSitePanel] = useState(null);          // "pool" | "ground" | null
+  const projectBasins = useEngineeringStore(s => s.basins);
+  const projectGeometry = useEngineeringStore(s => s.geometry);
+  const projectSurfaces = useEngineeringStore(s => s.siteSurfaces);
+  useEffect(() => {
+    // Leaving a panel or Edit ends a drawing and clears the outline of what was open.
+    if (sitePanel !== "pool" || !editMode) poolToolRef.current?.close();
+    if (sitePanel !== "ground" || !editMode) groundToolRef.current?.close();
+    if (sitePanel && !editMode) setSitePanel(null);
+  }, [sitePanel, editMode]);
+  // One panel at a time: opening Add, Water, Light or Screens puts the pool / ground panel away.
+  useEffect(() => {
+    if (addMenuOpen || flowPanelOpen || lightPanelOpen || screenPanelOpen) setSitePanel(null);
+  }, [addMenuOpen, flowPanelOpen, lightPanelOpen, screenPanelOpen]);
+  // One panel at a time: Facade and the others put each other away.
+  useEffect(() => { if (facadePanelOpen) { setAddMenuOpen(false); setFlowPanelOpen(false); setLightPanelOpen(false); setScreenPanelOpen(false); setSitePanel(null); } }, [facadePanelOpen]);
+  useEffect(() => { if (addMenuOpen || flowPanelOpen || lightPanelOpen || screenPanelOpen || sitePanel) setFacadePanelOpen(false); }, [addMenuOpen, flowPanelOpen, lightPanelOpen, screenPanelOpen, sitePanel]);
+  const openSitePanel = (which) => {
+    setEditMode(true); setAddMenuOpen(false); setFlowPanelOpen(false); setLightPanelOpen(false); setScreenPanelOpen(false);
+    setSitePanel(v => (v === which ? null : which));
+  };
   const [engineeringSaveState, setEngineeringSaveState] = useState("Synced");
   // Bumped once the editor exists, so the workspace panels mount after it rather than
   // rendering against a null ref on the first pass.
@@ -585,6 +632,9 @@ if (sitePreview.active && sitePreview.plan) {
     const attachments = new Attachments({ graph, store: useEngineeringStore,
       onLiveScreens: (list) => { try { scene.setScreens?.(screensOf(list)); } catch (e) { console.warn("[PreviewPanel] screens", e); } } });
     editor.attachments = attachments;
+    // Keyframed movement of placed objects (animation/): keys from the editor, tracks saved and undone with the scene.
+    const objectAnimation = new ObjectAnimation({ editor, store: useEngineeringStore, layer: () => scene.modelLayer?.() || null,
+      clock: showClockTime, seek: seekShowClock, playing: showClockPlaying });
     scene.attachEditor(editor);
     editor.attachViewportSource(scene);
     editor.syncProxies();
@@ -608,6 +658,7 @@ if (sitePreview.active && sitePreview.plan) {
       }
     });
     let publishingToEngineering = false;
+    let facadeAttachments = null;                           // LED facade elements on a model (made further down)
     publishGraphToEngineering = () => {
       publishTimer = null;
       const store = useEngineeringStore.getState();
@@ -615,11 +666,12 @@ if (sitePreview.active && sitePreview.plan) {
       // Screens that followed, went or were copied with a model are saved and undone with it.
       const screens = attachments.takeScreens();
       const quiet = attachments.takeSilent();
-      const before = { fixtures: store.fixtures || [], siteModels: store.siteModels || [], ...(screens ? { mediaSurfaces: screens.before } : {}) };
+      const before = { fixtures: store.fixtures || [], siteModels: store.siteModels || [], ...(screens ? { mediaSurfaces: screens.before } : {}), ...objectAnimation.publishBefore() };
       const after = {
         fixtures: graphToEngineeringFixtures(graph, store.fixtures, { center }),
         siteModels: graphToSiteModels(graph),
         ...(screens ? { mediaSurfaces: screens.after } : {}),
+        ...objectAnimation.publishAfter(),                  // tracks of copied / deleted / auto-keyed objects: same undo step
       };
       publishingToEngineering = true;
       try {
@@ -630,6 +682,7 @@ if (sitePreview.active && sitePreview.plan) {
       // One gizmo drag / duplicate / typed edit = one shared transaction (coalesced). A light put back
       // on its model after a project was opened or the pool's centre moved is no step of the user's.
       if (!quiet) sharedSceneHistory.recordPublish(before, after);
+      if (!quiet) facadeAttachments?.afterPublish();        // facade elements that followed a model: same undo step
       setEngineeringSaveState("Synced");
     };
     const offModels = graph.subscribe((reason) => {
@@ -705,6 +758,10 @@ if (sitePreview.active && sitePreview.plan) {
     const flowTool = new WaterFlowTool({ store: useEngineeringStore, editor, layer: scene.waterFlowLayer?.() || null,
       surface: (flow) => scene.surfaceUnderFlow?.(flow) || null });
     flowToolRef.current = flowTool;
+    // Pool and ground tools: their drawing lines live in the editing view only.
+    const siteDraft = new SiteDraftLayer(scene.THREE, scene.scene);
+    poolToolRef.current = new PoolTool({ store: useEngineeringStore, editor, layer: siteDraft });
+    groundToolRef.current = new GroundTool({ store: useEngineeringStore, editor, layer: siteDraft });
     lightToolRef.current = new LightTool({ editor, scene, layer: scene.waterFlowLayer?.() || null });
     // A click on a flow in the viewport opens it in the panel.
     const offFlowPick = editor.subscribe((reason) => {
@@ -741,6 +798,14 @@ if (sitePreview.active && sitePreview.plan) {
       if (reason !== "screen-pick" || !editor.pickedScreenId) return;
       screenToolRef.current?.select(editor.pickedScreenId); setAddMenuOpen(false); setFlowPanelOpen(false); setLightPanelOpen(false); setScreenPanelOpen(true);
     });
+    // LED facade: drawn from the project on the same show clock; elements on a building go where it goes.
+    const showFacades = (list) => { try { scene.setFacades?.(list || []); } catch (e) { console.warn("[PreviewPanel] facade", e); } };
+    showFacades(useEngineeringStore.getState().ledFacades);
+    const offFacades = useEngineeringStore.subscribe((next, previous) => { if (next.ledFacades !== previous.ledFacades) showFacades(next.ledFacades); });
+    facadeAttachments = new FacadeAttachments({ graph, store: useEngineeringStore, history: () => editor.history, onLive: showFacades });
+    facadeToolRef.current = new FacadeTool({ store: useEngineeringStore, editor, layer: scene.facadeLayer?.() || null,
+      marks: scene.waterFlowLayer?.() || null, attachments: facadeAttachments, clock: () => screenClock().t });
+    const offFacadeClicks = facadeToolRef.current.watchClicks(canvasRef.current);
 
     // VR Walkthrough (AQ-S3-006): probe headset availability for the toolbar.
     if (scene.supportsVR) scene.supportsVR().then(setVrSupported).catch(() => setVrSupported(false));
@@ -768,13 +833,19 @@ if (sitePreview.active && sitePreview.plan) {
       offFlowPick();
       flowTool.dispose();
       flowToolRef.current = null;
+      poolToolRef.current?.dispose(); poolToolRef.current = null;
+      groundToolRef.current?.dispose(); groundToolRef.current = null;
+      siteDraft.dispose();
       lightToolRef.current?.dispose();
       lightToolRef.current = null;
       offScreens(); offScreenPick();                       // LED screens
       screenToolRef.current?.dispose(); screenToolRef.current = null;
       scene.setScreenClock?.(null);
+      offFacades(); offFacadeClicks(); facadeAttachments.dispose();   // LED facade
+      facadeToolRef.current?.dispose(); facadeToolRef.current = null;
       clearTimeout(publishTimer);
       attachments.dispose();
+      objectAnimation.dispose();
       editor.dispose();
       sharedSceneHistory.dispose();
       editorRef.current = null;
@@ -1078,6 +1149,17 @@ if (sitePreview.active && sitePreview.plan) {
           style={{ ...btnSm(flowPanelOpen, "#58c7ff"), padding:"4px 9px", color:flowPanelOpen?"#bfe9ff":"#9aaa96", fontWeight:800 }}>
           ≋ Water
         </button>
+        {/* Pool and ground: editor/ui/SitePanels.jsx */}
+        <button data-testid="pool-button" onClick={() => openSitePanel("pool")}
+          aria-expanded={sitePanel === "pool"} title="Draw a pool on the ground: rectangle, round or any outline; then set its size, place and levels by numbers"
+          style={{ ...btnSm(sitePanel === "pool", "#58c7ff"), padding:"4px 9px", color:sitePanel === "pool"?"#bfe9ff":"#9aaa96", fontWeight:800 }}>
+          ◯ Pool
+        </button>
+        <button data-testid="ground-button" onClick={() => openSitePanel("ground")}
+          aria-expanded={sitePanel === "ground"} title="Draw the ground: grass, paving, soil, rock or sand"
+          style={{ ...btnSm(sitePanel === "ground", "#9ad17a"), padding:"4px 9px", color:sitePanel === "ground"?"#d6f5c4":"#9aaa96", fontWeight:800 }}>
+          ▦ Ground
+        </button>
         <button data-testid="light-button" onClick={() => { setEditMode(true); setAddMenuOpen(false); setFlowPanelOpen(false); setScreenPanelOpen(false); setLightPanelOpen(v => !v); }}
           aria-expanded={lightPanelOpen} title="Lighting design: put lights anywhere and aim them, real lumens and beams, lux meter and lux view"
           style={{ ...btnSm(lightPanelOpen, "#ffc45c"), padding:"4px 9px", color:lightPanelOpen?"#ffe3a8":"#9aaa96", fontWeight:800 }}>
@@ -1088,6 +1170,12 @@ if (sitePreview.active && sitePreview.plan) {
           aria-expanded={screenPanelOpen} title="LED screens on the buildings: flat, curved, corner wrap, folding, cylinder, mesh, LED bars; pictures and videos on them"
           style={{ ...btnSm(screenPanelOpen, "#b48cff"), padding:"4px 9px", color:screenPanelOpen?"#e2d2ff":"#9aaa96", fontWeight:800 }}>
           ▣ Screens
+        </button>
+        {/* LED facade (pixel lines and grids on the buildings): editor/ui/FacadePanel.jsx */}
+        <button data-testid="facade-button" onClick={() => { setEditMode(true); setFacadePanelOpen(v => !v); }}
+          aria-expanded={facadePanelOpen} title="LED facade: lines and grids of LED pixels on the buildings, effects and pixel-mapped video, patch and Art-Net / sACN output"
+          style={{ ...btnSm(facadePanelOpen, "#5cd6ff"), padding:"4px 9px", color:facadePanelOpen?"#c9f1ff":"#9aaa96", fontWeight:800 }}>
+          ⁞ Facade
         </button>
         <span style={{ width:1, height:16, background:"rgba(26,107,58,0.35)" }} />
         <button onClick={() => sceneRef.current?.fitCameraToDesign?.()} title="Frame all objects" style={{ ...btnSm(false), padding:"4px 7px", color:"#9aaa96" }}>⤢</button>
@@ -1130,6 +1218,18 @@ if (sitePreview.active && sitePreview.plan) {
 
       {screenPanelOpen && editMode && editorRef.current && screenToolRef.current && (
         <ScreenPanel tool={screenToolRef.current} screens={mediaSurfaces} media={mediaLibraryList} onClose={() => setScreenPanelOpen(false)} />
+      )}
+
+      {facadePanelOpen && editMode && editorRef.current && facadeToolRef.current && (
+        <FacadePanel tool={facadeToolRef.current} facades={ledFacades} media={mediaLibraryList} output={pixelOutput} onClose={() => setFacadePanelOpen(false)} />
+      )}
+
+      {sitePanel === "pool" && editMode && editorRef.current && poolToolRef.current && (
+        <PoolPanel tool={poolToolRef.current} basins={projectBasins} geometry={projectGeometry} onClose={() => setSitePanel(null)} />
+      )}
+
+      {sitePanel === "ground" && editMode && editorRef.current && groundToolRef.current && (
+        <GroundPanel tool={groundToolRef.current} surfaces={projectSurfaces} onClose={() => setSitePanel(null)} />
       )}
 
       {flowPanelOpen && editMode && editorRef.current && flowToolRef.current && (

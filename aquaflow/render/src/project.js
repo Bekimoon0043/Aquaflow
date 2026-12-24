@@ -7,7 +7,7 @@ import { takeAttachedAudio } from "./audio.js";
 import useEngineeringStore from "@af/store/engineeringStore.js";
 import { useShowStore } from "@af/store/showStore.js";
 import useProjectStore from "@af/store/projectStore.js";
-import { poolCenter, engineeringToWorld } from "@af/engineering/geometryContract.js";
+import { poolCenter, engineeringToWorld, usesSiteOrigin } from "@af/engineering/geometryContract.js";
 import { basinsInWorld } from "@af/engineering/basins.js";
 import { poolShape, basinPolygon, showJets } from "@af/components/panels/designer/easy/sceneData.js";
 import { outletsOf } from "@af/components/panels/designer/easy/EasyScene.js";
@@ -25,6 +25,9 @@ import { lightSpecOf, emittersOf } from "@af/engineering/lightDesign.js";
 import { validPhotometry } from "@af/engineering/photometry.js";
 import { createMediaResolver, mediaCatalog } from "./media.js";
 import { ledScreensOf } from "./screens.js";
+import { savedViews } from "./camera.js";
+import { LAND_SURFACE_TYPES, toPreviewSiteSurfaces } from "@af/engineering/siteSurfaces.js";
+import { cutGroundGeometry } from "@af/engineering/surfaceCut.js";
 
 const RAD = Math.PI / 180, num = (v, d = 0) => (Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v) : d);
 
@@ -113,7 +116,7 @@ export function withKept(features, keptCopy) {
  * paving and grass a project without site models gets; a drawn basin keeps its coping unless a site model stands around it
  * (modelBoxes: the models' plan boxes [{ x0, x1, z0, z1 }]). Off or absent: an older project, everything as it always was.
  */
-export function buildRenderScene({ fixtures, geometry, params, poolType, basins, source, hasModels = false, waterFeatures = [], blankSite = false, modelBoxes = [], options = {} }) {
+export function buildRenderScene({ fixtures, geometry, params, poolType, basins, source, hasModels = false, waterFeatures = [], blankSite = false, modelBoxes = [], siteSurfaces = [], options = {} }) {
   const center = poolCenter(geometry, params, poolType), pool = poolShape(geometry, params, poolType, center);
   const at = (f) => engineeringToWorld(f, center), byId = new Map(fixtures.map((f) => [f.id, f]));
   const visible = fixtures.filter((f) => f.visible !== false), isScreen = (f) => /water_?screen/i.test(f.type), isWeir = (f) => /cascade_weir|cascade_curtain|weir|spillway/i.test(f.type);
@@ -168,11 +171,12 @@ export function buildRenderScene({ fixtures, geometry, params, poolType, basins,
   // LED screens on the buildings (engineering.media_surfaces, screens.js) light that floor too.
   const leds = ledScreensOf(options.leds);
   const designFloor = hasModels && options.environment !== false && (spots.some((s) => s.design) || leds.length > 0);
-  const env = [...(options.environment === false ? [] : blank ? blankSiteMeshes(outlines, modelBoxes) : hasModels ? (designFloor ? [designGround(outlines)] : []) : defaultSite(outlines)), ...water.banks];
+  const env = [...(options.environment === false ? [] : blank ? [...blankSiteMeshes(outlines, modelBoxes), ...groundSurfaces(siteSurfaces, center, outlines)] : hasModels ? (designFloor ? [designGround(outlines)] : []) : defaultSite(outlines)), ...water.banks];
   // Clear water (the bed seen through it, engine._contact): rivers always; a pool when it says so (basin.clearWater), else a pool
   // without fountain jets in it (a natural pool, the plunge pool of a fall). A fountain's pool keeps its show look.
   for (const b of outlines) if (typeof b.clear !== "boolean") b.clear = !jets.some((j) => !j.virtual && inside(b.outer, j.x, j.z));
-  return { center, pool: noPool ? null : pool, blankSite: blank, jets: Object.assign(jets, {}), rows, lamps, spots, flames, screens, basins: outlines, rivers: water.surfaces, sheets: water.sheets, stirs: water.stirs, flows, leds, levelAt, streetLamps: options.streetLamps || [], glows: options.glows || [], envMeshes: env, models: null, source, outletsFor: (j, t) => outletsFor(j, t, source) };
+  // siteOrigin (params.siteOrigin, new projects): the pools lie where they were drawn, not round the origin (defaultView frames them there).
+  return { center, pool: noPool ? null : pool, blankSite: blank, siteOrigin: usesSiteOrigin(params), jets: Object.assign(jets, {}), rows, lamps, spots, flames, screens, basins: outlines, rivers: water.surfaces, sheets: water.sheets, stirs: water.stirs, flows, leds, levelAt, streetLamps: options.streetLamps || [], glows: options.glows || [], envMeshes: env, models: null, source, outletsFor: (j, t) => outletsFor(j, t, source) };
 }
 
 /**
@@ -241,6 +245,21 @@ export function blankGround(basins, y = BLANK_GROUND_Y) {
  * What a blank site stands on: the bare ground, and the coping of every drawn basin that no site model stands around
  * (a model whose plan box holds the whole basin brings the pool's surround itself, as a venue model does).
  */
+/**
+ * Ground the designer drew on a blank site (engineering.site_surfaces: grass, paving, soil, rock, sand): one flat piece
+ * per surface at its height, in the colour of its kind, matte, the pools cut out of it (surfaceCut.js). A plain colour
+ * to the engine (kind 0), so light and shadows land on it as on the bare ground. `center`: the project's centre shift.
+ */
+export function groundSurfaces(surfaces, center, basins = []) {
+  const holes = (basins || []).map((b) => b.outer.map((p) => [p.x, p.z]));
+  return toPreviewSiteSurfaces(surfaces || [], center).filter((s) => s.visible !== false).map((s) => {
+    const g = cutGroundGeometry(s.points.map((p) => [p.x, p.z]), holes, Math.max(0, Number(s.elevation) || 0), THREE);
+    if (!g) return null;
+    const m = new THREE.MeshStandardMaterial({ color: s.color, roughness: LAND_SURFACE_TYPES.find((k) => k.key === s.type)?.roughness ?? 0.95, metalness: 0 }); m.name = `site ground ${s.id}`;
+    const o = new THREE.Mesh(g, m); o.name = `ground: ${s.label}`; o.userData.kind = 0; o.userData.siteSurface = s.type; return o;
+  }).filter(Boolean);
+}
+
 function blankSiteMeshes(basins, modelBoxes = []) {
   const held = (b) => (modelBoxes || []).some((m) => b.outer.every((p) => p.x >= m.x0 && p.x <= m.x1 && p.z >= m.z0 && p.z <= m.z1));
   return [blankGround(basins), ...basins.filter((b) => !held(b)).map((b) => poolCoping(b, BLANK_GROUND_Y))];
@@ -268,7 +287,7 @@ export async function loadRenderProject(bytes, name = "project.aquapkg") {
   const studioLook = doc.render?.renderStudio?.look, studio = studioLook && Object.keys(studioLook).length ? { ...studio0, look: { ...(studio0.look || {}), ...studioLook } } : studio0;
   // A blank site (engineering.blank_site, true only when the file says so): no stand-in pool, plain ground. The plan boxes of its models tell which pools they stand around.
   const blankSite = eng.blankSite === true, modelBoxes = blankSite ? [...layer.instances.values()].map((e) => new THREE.Box3().setFromObject(e.object)).filter((b) => !b.isEmpty()).map((b) => ({ x0: b.min.x, x1: b.max.x, z0: b.min.z, z1: b.max.z })) : [];
-  const scene = buildRenderScene({ fixtures: eng.fixtures, geometry: eng.geometry, params: eng.params, poolType: eng.poolType, basins: eng.basins, blankSite, modelBoxes, source: history, hasModels: layer.instances.size > 0, waterFeatures: withKept([eng.waterFeatures, raw?.engineering?.water_features].find((v) => Array.isArray(v) && v.length) || [], kept("waterFeatures")), options: { streetLamps: studio.streetLamps, glows: studio.glows, showFixtures: new Set(clips.map((c) => c.fixtureId)), leds: [raw?.engineering?.media_surfaces, eng.mediaSurfaces].find((v) => Array.isArray(v) && v.length) || [] } });
+  const scene = buildRenderScene({ fixtures: eng.fixtures, geometry: eng.geometry, params: eng.params, poolType: eng.poolType, basins: eng.basins, blankSite, modelBoxes, siteSurfaces: eng.siteSurfaces, source: history, hasModels: layer.instances.size > 0, waterFeatures: withKept([eng.waterFeatures, raw?.engineering?.water_features].find((v) => Array.isArray(v) && v.length) || [], kept("waterFeatures")), options: { streetLamps: studio.streetLamps, glows: studio.glows, showFixtures: new Set(clips.map((c) => c.fixtureId)), leds: [raw?.engineering?.media_surfaces, eng.mediaSurfaces].find((v) => Array.isArray(v) && v.length) || [] } });
   // Water running over a model (sculpture, rocks, a wall): its surfaces get a flowing water film.
   for (const [id, entry] of layer.instances) { const m = (eng.siteModels || []).find((x) => x.id === id), wf = m?.props?.waterFlow; if (!wf || !(num(wf.amount, 1) > 0)) continue; const lv = wf.fixtureId ? (t) => history.level(wf.fixtureId, t) : () => 1; entry.object.traverse((o) => { if (o.isMesh && (!wf.materials || [].concat(o.material).some((mt) => wf.materials.includes(mt.name)))) o.userData.waterFlow = { amount: num(wf.amount, 1), speed: num(wf.speed, 1), level: lv, materials: wf.materials || null, pools: Array.isArray(wf.pools) ? wf.pools : null, radial: wf.radial && Number.isFinite(wf.radial.x) && Number.isFinite(wf.radial.z) ? { x: wf.radial.x, z: wf.radial.z } : null }; }); }
   scene.envMeshes.push(...flowBeds(scene.flows, [layer.root, ...scene.envMeshes]));
@@ -277,10 +296,12 @@ export async function loadRenderProject(bytes, name = "project.aquapkg") {
   // Pictures and videos of projectors and LED screens: the media library's bytes in the package (engineering.media_library,
   // assetManifest role "media"), else files in the package by name (media.js).
   scene.mediaFor = createMediaResolver({ files, warnings, catalog: mediaCatalog(raw) });
+  // LED facades (engineering.led_facades): pixel strips and grids on the buildings, in the world frame like the LED screens (facade.js).
+  scene.facades = [raw?.engineering?.led_facades, eng.ledFacades].find((v) => Array.isArray(v) && v.length) || [];
   const track = normalizeCameraTrack(doc.render?.cameraTrack), song = await takeAttachedAudio(raw, files);
   const swing = swingGroups(scene.jets, [...(raw?.programmer?.studio?.groups || []), ...(eng.groups || []), ...(raw?.engineering?.groups || [])]);
   return { name: raw?.show?.name || name, scene, history, swing, duration: Math.max(duration, song ? Math.min(song.duration || 0, duration + 5) : 0), track, song, studio, layer, warnings,
-    views: studio.views || [], cameraAt: (t) => (track.enabled && track.keys.length ? sampleCameraTrack(track, t) : null), counts: { jets: scene.jets.length, lamps: scene.lamps.length, clips: clips.length, models: layer.instances.size, screens: scene.leds.length } };
+    views: savedViews(studio.views, doc.render?.cameraViews), cameraAt: (t) => (track.enabled && track.keys.length ? sampleCameraTrack(track, t) : null), counts: { jets: scene.jets.length, lamps: scene.lamps.length, clips: clips.length, models: layer.instances.size, screens: scene.leds.length } };
 }
 
 async function attachPictures(scene, studio, files, warnings) {
@@ -297,8 +318,23 @@ export async function pictureTexture(blob) { const img = await createImageBitmap
 
 /** A good first view of any fountain: from the front, at a standing person's distance and above. */
 export function defaultView(scene) {
+  if (scene.siteOrigin) { const v = siteView(scene); if (v) return v; }
   let R = 4, H = 2; for (const b of scene.basins) for (const p of b.outer) R = Math.max(R, Math.hypot(p.x, p.z)); for (const j of scene.jets) H = Math.max(H, Math.min(40, j.H));
   // No pool to frame (a blank site): frame what was placed, the jets, lamps and site lights.
   if (!scene.basins.length) for (const o of [...scene.jets, ...(scene.lamps || []), ...(scene.spots || [])]) R = Math.max(R, Math.hypot(o.x, o.z));
   return { position: { x: R * 0.25, y: 1.7 + R * 0.28, z: R * 1.75 + H * 0.5 }, target: { x: 0, y: H * 0.3, z: 0 }, fov: 45 };
+}
+
+/**
+ * The first view of a site-origin project (scene.siteOrigin): the same framing as defaultView, round the middle of what
+ * was drawn and placed (the pools, the jets, the lamps and site lights) instead of round the origin. Null when the site is empty.
+ */
+export function siteView(scene) {
+  const pts = [...scene.basins.flatMap((b) => b.outer), ...scene.jets, ...(scene.lamps || []), ...(scene.spots || [])];
+  if (!pts.length) return null;
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, H = 2;
+  for (const p of pts) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
+  for (const j of scene.jets) H = Math.max(H, Math.min(40, j.H));
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; let R = 4; for (const p of pts) R = Math.max(R, Math.hypot(p.x - cx, p.z - cz));
+  return { position: { x: cx + R * 0.25, y: 1.7 + R * 0.28, z: cz + R * 1.75 + H * 0.5 }, target: { x: cx, y: H * 0.3, z: cz }, fov: 45 };
 }

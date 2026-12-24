@@ -68,7 +68,17 @@ export function refitShadows(scene) {
 
 export function fitShadowCamera(scene, light, mapSize = 2048) {
   if (!light?.shadow) return;
-  const half = scene._poolType === "circular"
+  // Site-origin project with pools drawn away from the origin: the frustum is centred on the pools (scene._siteFocus),
+  // by moving the light and its target together, which keeps the light's direction.
+  const focus = scene._siteFocus || null;
+  if (focus || light.userData.shadowBase) {
+    const base = light.userData.shadowBase || (light.userData.shadowBase = light.position.clone());
+    light.position.set(base.x + (focus?.x || 0), base.y, base.z + (focus?.z || 0));
+    light.target.position.set(focus?.x || 0, 0, focus?.z || 0);
+    light.target.updateMatrixWorld();
+  }
+  const half = focus ? Math.max(focus.halfW, focus.halfL, 1)
+    : scene._poolType === "circular"
     ? (scene._poolRadius || 6)
     : Math.max((scene._poolW || 12), (scene._poolL || 8)) / 2;
   const extent = Math.min(40, Math.max(14, half * 2.2 + 8));
@@ -158,7 +168,11 @@ export function buildUnderwaterLights(scene) {
   if (scene._uwGroup) { scene.scene.remove(scene._uwGroup); }
   scene._uwGroup = new T.Group();
 
-  const r = scene._poolType==='circular' ? scene._poolRadius*0.65 : Math.min(scene._poolW,scene._poolL)*0.3;
+  // Site-origin project: the glow sits in the pools, wherever they were drawn (scene._siteFocus).
+  const focus = scene._siteFocus || null;
+  const r = focus ? Math.max(0.5, Math.min(focus.halfW, focus.halfL) * 0.6)
+    : scene._poolType==='circular' ? scene._poolRadius*0.65 : Math.min(scene._poolW,scene._poolL)*0.3;
+  if (focus) scene._uwGroup.position.set(focus.x, 0, focus.z);
   scene.uwLights=[];
   const count=8;
   for (let i=0; i<count; i++){

@@ -1,6 +1,7 @@
 import { normalizeCadUnderlay } from "./cadUnderlay";
 import { reconcileBasins, legacyFromBasins, flattenBasinDepthZones, scopeDepthZones } from "./basins";
 import { migrateFixtureModels } from "./fixtureModelContract.js";
+import { normalizeObjectTracks } from "../components/preview/animation/objectTrack.js";
 
 export const DEFAULT_DEPTH_ZONES = [
   { id: "shallow", zone: "shallow", label: "Shallow", depth: 0.3, color: "#7ec8e3", points: [] },
@@ -16,7 +17,10 @@ export function createDefaultEngineeringProject() {
     name: "New Pool Project",
     id: null,
     pool_type: "rectangular",
-    params: { width: 12, length: 8, radius: 6, depth: 0.8 },
+    // siteOrigin: engineering coordinates are world coordinates (engineering/geometryContract.js): a pool is shown
+    // where it is drawn and nothing moves when it is edited. True for new projects only; a file keeps it when it says
+    // so itself, and a file saved before the key existed is centred on its pool as it always was.
+    params: { width: 12, length: 8, radius: 6, depth: 0.8, siteOrigin: true },
     geometry: null,
     // A blank site shows only what was drawn or placed: no stand-in pool, demo jets, promenade or
     // people / trees / buildings. New projects are blank; a file saved without the key is not
@@ -49,8 +53,14 @@ export function createDefaultEngineeringProject() {
   };
 }
 
+/** A table of object tracks ({ [node id]: { keys: [...] } }) that holds at least one, else null. */
+const tracksOf = (t) => { const tracks = normalizeObjectTracks(t); return Object.keys(tracks).length ? tracks : null; };
+
 export function normalizeEngineeringProject(project = {}) {
   const base = createDefaultEngineeringProject();
+  // The site-origin rule is the file's own: the default of a new project never leaks into a project that does not say it.
+  delete base.params.siteOrigin;
+  const siteOrigin = project.params?.siteOrigin === true;
   const manual = project.manualPipes || project.manual_pipes;
   const pipes = Array.isArray(manual) && manual.length
     ? manual
@@ -93,6 +103,11 @@ export function normalizeEngineeringProject(project = {}) {
     water_features: Array.isArray(project.water_features || project.waterFeatures) ? (project.water_features || project.waterFeatures) : [],
     media_surfaces: Array.isArray(project.media_surfaces || project.mediaSurfaces) ? (project.media_surfaces || project.mediaSurfaces) : [],
     media_library: Array.isArray(project.media_library || project.mediaLibrary) ? (project.media_library || project.mediaLibrary) : [],
+    // LED building facades (engineering/ledFacade.js): the key appears only in a project that has one.
+    ...(Array.isArray(project.led_facades || project.ledFacades) ? { led_facades: project.led_facades || project.ledFacades } : {}),
+    // Movement of placed objects (components/preview/animation/objectTrack.js, { [node id]: track }): the key appears
+    // only in a project that has some.
+    ...(tracksOf(project.object_tracks || project.objectTracks) ? { object_tracks: tracksOf(project.object_tracks || project.objectTracks) } : {}),
     depth_zones: scoped.depthZones,
     manualPipes: pipes,
     pipes,
@@ -100,6 +115,9 @@ export function normalizeEngineeringProject(project = {}) {
     solved_hydraulics: project.solved_hydraulics || project.solvedHydraulics || null,
     bom: project.bom || project.bomItems || [],
   };
+  if (siteOrigin) normalized.params.siteOrigin = true; else delete normalized.params.siteOrigin;
+  if (!tracksOf(normalized.object_tracks)) delete normalized.object_tracks;      // a project without movement carries no key for it
+  delete normalized.objectTracks;
   return migrateFixtureModels(normalized);
 }
 

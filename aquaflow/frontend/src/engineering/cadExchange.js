@@ -459,6 +459,9 @@ export function applyCadImport(current, preview, options = {}) {
   const keepGeometry = !preview.boundary && !previewBasins && updateExisting && !!current?.geometry;
   if (!preview.boundary && !previewBasins && !keepGeometry) throw new Error("Choose one closed pool boundary before applying the drawing.");
   const base = updateExisting ? structuredClone(current) : createDefaultEngineeringProject();
+  // A project made from a drawing is centred on its pool, wherever the drawing put it: CAD coordinates can lie
+  // kilometres from the drawing's origin. Updating a project keeps that project's own rule (params.siteOrigin).
+  if (!updateExisting) delete base.params.siteOrigin;
   const matches = new Map((current.fixtures || []).map(f => [String(f.id), f]));
   const importedIds = new Set();
   const idByCandidate = new Map();

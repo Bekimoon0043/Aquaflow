@@ -240,6 +240,7 @@ uniform sampler2D uHeightTex;
 uniform float uHeightEnabled;
 uniform float uHeightTexel;
 uniform float uWaveExtent;
+uniform vec2  uWaveCenter;   // world centre of the height field ((0, 0) unless a site-origin project has its pools elsewhere)
 uniform float uWaveHeightScale;
 varying vec2  vUv;
 varying vec3  vWorldPos;
@@ -304,7 +305,7 @@ void main(){
   // interfere and reflect from the real basin boundary.
   float coupledWave = 0.0;
   if (uHeightEnabled > 0.5) {
-    vec2 huv = P / uWaveExtent + 0.5;
+    vec2 huv = (P - uWaveCenter) / uWaveExtent + 0.5;
     if (huv.x >= 0.0 && huv.x <= 1.0 && huv.y >= 0.0 && huv.y <= 1.0) {
       float hc = (texture2D(uHeightTex, huv).r * 2.0 - 1.0) * uWaveHeightScale;
       float hl = (texture2D(uHeightTex, huv - vec2(uHeightTexel, 0.0)).r * 2.0 - 1.0) * uWaveHeightScale;
