@@ -497,6 +497,7 @@ if (sitePreview.active && sitePreview.plan) {
         halfResSpray: !!useProjectStore.getState().render.halfResSpray,
         realWorld: useProjectStore.getState().render.realWorld !== false,
         advancedNozzles: true,
+        blankSite: useEngineeringStore.getState().blankSite === true,
       });
       scene.init();
       applyTierExtras(scene);   // AF-NEXT-013: eco water/particles + particle budget
@@ -544,6 +545,10 @@ if (sitePreview.active && sitePreview.plan) {
       && useEngineeringStore.getState().siteModels.length
       ? useEngineeringStore.getState().siteModels
       : null;
+    // A blank site has only the models the project owns: no stand-in audience, trees and buildings,
+    // and no layout left in this browser by another project of the same name.
+    const blankSite = useEngineeringStore.getState().blankSite === true;
+    if (!modelSpecs && blankSite) modelSpecs = [];
     if (!modelSpecs) {
       try { modelSpecs = JSON.parse(localStorage.getItem(modelLayoutKey)); } catch { modelSpecs = null; }
     }

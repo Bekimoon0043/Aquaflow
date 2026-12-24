@@ -1222,6 +1222,9 @@ export class FountainScene {
     this.cameraMode   = options.cameraMode   || CAMERA_MODES.ORBIT;
     this.lightColor   = options.lightColor   || '#0066ff';
     this.poolGeometry = options.poolGeometry || null;
+    // Blank site (engineering.blank_site): nothing is shown that was not drawn or placed, so no
+    // stand-in pool, demo jets, promenade or decorative lasers. Off for projects saved before the flag.
+    this._blankSite = options.blankSite === true;
     this._siteSurfaces = options.siteSurfaces || [];
     this.wind         = options.wind         || { x:0, z:0 };
     this.toneMapping  = getToneMapping(options.toneMapping).id;   // AF-3D-024
@@ -2117,7 +2120,7 @@ export class FountainScene {
       this.waterSys?.mesh, this.spraySys?.mesh, this.foamSys?.mesh, this.flameSys?.mesh,
       this._gpuWater?.mesh, this._gpuSpray?.mesh,
       this._fogMesh, this.waterSurface, this._wetOverlay, this._reviewGroup,
-      this._laserGroup, this._laserRig?.group, this._cones?.group, this._sky?.group, this._editor?.root, this._cadUnderlay?.group,
+      this._laserGroup, this._laserRig?.group, this._cones?.group, this._sky?.group, this._editor?.root, this._cadUnderlay?.group, this._floorGrid,
       ...(this.nozzles || []).map(n => n.glow),
       ...(this.nozzles || []).map(n => n.core),
       ...(this._engLightMeshes || []),
@@ -2136,7 +2139,7 @@ export class FountainScene {
     // waterline. It must run after the camera has been placed for this frame and
     // before the main pass, which samples its result. Skipped in quad view: that layout
     // already costs four scene passes, and a reflection is presentation, not construction.
-    if (this._reflection && this.waterSurface && !this._quadView) {
+    if (this._reflection && this.waterSurface && !this._noPool && !this._quadView) {
       this.camera.updateMatrixWorld();
       const waterY = this.waterSurface.position.y;
       // The mirror pass renders into its own target, where gl_FragCoord no longer
@@ -2292,7 +2295,8 @@ export class FountainScene {
     this._laserGroup = new T.Group();
     this._laserBeams=[];
     const colors=[0xff0000,0x00ff00,0x0088ff,0xff00ff,0xffff00,0x00ffff];
-    for (let i=0; i<6; i++){
+    // The six demo beams belong to the stand-in fountain; a blank site has only placed projectors.
+    for (let i=0; i<(this._blankSite ? 0 : 6); i++){
       const angle=(i/6)*Math.PI*2;
       const geo=new T.CylinderGeometry(0.012,0.012,18,6);
       const mat=new T.ShaderMaterial({
@@ -2327,6 +2331,8 @@ export class FountainScene {
   _buildEnvironment() { this._applyEnvironment(); }
   _buildVenueElements() {
     if (this._venueGroup) disposeVenue(this._venueGroup);
+    this._venueGroup = null;
+    if (this._blankSite) return;   // no promenade or lawn nobody drew
     this._venueGroup = buildVenue(this.THREE, {
       poolType: this._poolType, radius: this._poolRadius, points: this._poolPoints,
       width: this._poolW, length: this._poolL, extraBasins: this._extraBasins,
@@ -2376,7 +2382,7 @@ export class FountainScene {
     // BUG FIX: engineering nozzles REPLACE default layout (not append)
     const layout = (this.userNozzles && this.userNozzles.length > 0)
       ? this.userNozzles
-      : this._defaultLayout();
+      : this._blankSite ? [] : this._defaultLayout();   // the demo fountain is not part of a blank site
 
     const fixtureBodies = [];
     layout.forEach(cfg => {
@@ -3484,7 +3490,7 @@ export class FountainScene {
       w: this.canvas.clientWidth || this.canvas.width,
       h: this.canvas.clientHeight || this.canvas.height,
       pr: this._pr || 1,
-      overlays: [this._reviewGroup, this._editor?.root, this._cameraPathLine, this._cameraKeyMarkers].filter(Boolean).map(object => [object, object.visible]),
+      overlays: [this._reviewGroup, this._editor?.root, this._cameraPathLine, this._cameraKeyMarkers, this._floorGrid].filter(Boolean).map(object => [object, object.visible]),
       grain: this._gradePass?.uniforms?.uGrain?.value,
       reflectionInterval: this._reflection?.interval,
     };
@@ -3941,6 +3947,25 @@ export class FountainScene {
       this._heightField.boundaryDamping = Math.max(0, Math.min(1, boundaryDamping));
     }
   }
+  /** Blank site on or off (engineering.blank_site): see the constructor. Rebuilds what depends on it. */
+  setBlankSite(on) {
+    const next = on === true;
+    if (next === this._blankSite) return;
+    this._blankSite = next;
+    if (!this._initialized) return;
+    this._buildPool();
+    this._buildVenueElements();
+    this._buildWaterSurface();
+    this._buildUnderwaterLights();
+    this._buildLasers();
+    this._buildNozzles();
+    this._buildReviewOverlays();
+  }
+  isBlankSite() { return !!this._blankSite; }
+  /** True while a blank site has no drawn pool: bare ground, floor grid and axes. */
+  hasPool() { return !this._noPool; }
+  /** Floor grid and axis lines of the empty space (shown by default while there is no pool). */
+  setFloorGrid(on) { this._floorGridWanted = on !== false; if (this._floorGrid) this._floorGrid.visible = this._floorGridWanted; }
   setPoolGeometry(geom) {
     const dimensionsChanged = JSON.stringify(this.poolGeometry) !== JSON.stringify(geom);
     this.poolGeometry = geom;

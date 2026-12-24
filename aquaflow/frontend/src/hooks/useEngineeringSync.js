@@ -29,6 +29,7 @@ export function useEngineeringSync(sceneRef) {
 
   const geometry    = useEngineeringStore(s => s.geometry);
   const basins      = useEngineeringStore(s => s.basins);
+  const blankSite   = useEngineeringStore(s => s.blankSite);
   const params      = useEngineeringStore(s => s.params);
   const poolType    = useEngineeringStore(s => s.poolType);
   const fixtures    = useEngineeringStore(s => s.fixtures);
@@ -41,7 +42,7 @@ export function useEngineeringSync(sceneRef) {
     const scene = sceneRef.current;
     if (!scene) return;
 
-    const key = JSON.stringify({ geometry, params, poolType,
+    const key = JSON.stringify({ geometry, params, poolType, blankSite,
       basins: basins?.length > 1 ? basins.map(b => [b.id, b.outer, b.holes, b.floorLevel, b.wallHeight]) : null,
       // Include every renderer-visible fixture field. Previously, changing height,
       // visibility, tilt or light appearance could be ignored because the cache key
@@ -60,6 +61,8 @@ export function useEngineeringSync(sceneRef) {
     lastSceneRef.current = scene;
 
     // 1. Pool geometry
+    // A blank site (engineering.blank_site) shows no stand-in pool, demo jets or surroundings.
+    scene.setBlankSite?.(blankSite === true);
     const poolConfig = geometryToPoolConfig(geometry, params, poolType, basins);
     if (poolConfig) scene.setPoolGeometry?.(poolConfig);
 
@@ -219,7 +222,7 @@ if (scene.setNozzlePhysics && nozzleConfigs.length) {
     })
     .catch(() => { scene.setNozzlePhysics(null); });
 }
-  }, [geometry, basins, params, poolType, fixtures, siteSurfaces, manualPipes, layers]);
+  }, [geometry, basins, blankSite, params, poolType, fixtures, siteSurfaces, manualPipes, layers]);
 
   useEffect(() => {
     if (!lastUpdated) return;

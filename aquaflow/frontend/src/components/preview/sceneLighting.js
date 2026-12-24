@@ -171,6 +171,7 @@ export function buildUnderwaterLights(scene) {
   scene.centerLight=new T.PointLight(0x0044cc, 3.5, 22, 2);
   scene.centerLight.position.set(0,0.5,0);
   scene._uwGroup.add(scene.centerLight);
+  scene._uwGroup.visible = !scene._noPool;   // no pool drawn (blank site): no pool glow on bare ground
   scene.scene.add(scene._uwGroup);
 }
 

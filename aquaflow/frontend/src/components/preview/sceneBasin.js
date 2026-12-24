@@ -67,6 +67,11 @@ export function buildPool(scene) {
       poolL = bounds?.length || poolL;
     }
   }
+  // Blank site without a drawn pool: bare ground with the floor grid, nothing else. The stand-in
+  // dimensions above still size the camera fit, the shadow frustum and the splash field.
+  scene._noPool = scene._blankSite === true && !geom?.geometry && !(geom?.basins?.length);
+  scene._floorGrid = null;
+  if (scene._noPool) { buildEmptyGround(scene, { poolRadius, poolW, poolL, poolType }); return; }
   const multi = multiBasinWorld(geom);
   if (multi) {
     // Symmetric extents about the origin: splash bounds, height field and venue cover every basin.
@@ -192,6 +197,60 @@ export function buildPool(scene) {
   // The shadow frustum is sized from the pool, which only exists now.
   scene._refitShadows();
 }
+
+/**
+ * The empty space of a blank site: a plain matte ground that light and shadows can land on, a floor
+ * grid (1 m cells, heavier lines every 10 m) and the two axis lines through the origin, as in a 3D
+ * modelling program. The grid is a viewport aid: it is left out of baked films (bakeVideo overlays).
+ */
+export function buildEmptyGround(scene, { poolRadius, poolW, poolL, poolType }) {
+  const T = scene.THREE;
+  scene._poolRadius = poolRadius; scene._poolW = poolW; scene._poolL = poolL; scene._poolType = poolType;
+  scene._poolPoints = []; scene._poolHoles = []; scene._extraBasins = [];
+  scene._basinMask?.dispose?.();
+  scene._basinMask = null;
+  const levels = basinLevels(null);
+  scene._poolFloorY = levels.floorY;
+  scene._poolKerbY = levels.kerbY;
+
+  const ground = new T.Mesh(new T.PlaneGeometry(EMPTY_GROUND_M, EMPTY_GROUND_M),
+    new T.MeshStandardMaterial({ color: 0x1b1e23, roughness: 0.94, metalness: 0 }));
+  ground.name = "Empty ground";
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02; ground.receiveShadow = true;
+  scene.scene.add(ground); scene._poolObjects.push(ground);
+
+  const grid = new T.Group();
+  grid.name = "Floor grid";
+  const lines = (step, color, opacity, skip) => {
+    const half = EMPTY_GRID_M / 2, pts = [];
+    for (let v = -half; v <= half + 1e-6; v += step) {
+      if (skip(Math.round(v))) continue;
+      pts.push(-half, 0, v, half, 0, v, v, 0, -half, v, 0, half);
+    }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute("position", new T.Float32BufferAttribute(pts, 3));
+    const mesh = new T.LineSegments(geo, new T.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false, fog: true }));
+    grid.add(mesh);
+    return mesh;
+  };
+  lines(1, 0x4a5563, 0.34, (v) => v % 10 === 0).name = "Grid 1 m";
+  lines(10, 0x7c8a9c, 0.55, (v) => v === 0).name = "Grid 10 m";
+  const axis = (color, x, z, name) => {
+    const geo = new T.BufferGeometry();
+    geo.setAttribute("position", new T.Float32BufferAttribute([-x, 0, -z, x, 0, z], 3));
+    const line = new T.LineSegments(geo, new T.LineBasicMaterial({ color, transparent: true, opacity: 0.9, depthWrite: false }));
+    line.name = name; grid.add(line);
+  };
+  axis(0xe0535f, EMPTY_GRID_M / 2, 0, "X axis");   // red: X (east)
+  axis(0x4f8fe6, 0, EMPTY_GRID_M / 2, "Z axis");   // blue: Z (plan Y)
+  grid.position.y = 0.004;
+  grid.visible = scene._floorGridWanted !== false;
+  scene.scene.add(grid); scene._poolObjects.push(grid);
+  scene._floorGrid = grid;
+
+  scene._refitShadows();
+}
+export const EMPTY_GROUND_M = 400, EMPTY_GRID_M = 200;
 
 export function disposeSiteSurfaces(scene) {
   if (!scene._siteSurfaceGroup) return;
@@ -323,7 +382,13 @@ export function buildWaterSurface(scene) {
   scene.waterSurface = new T.Mesh(geo, scene.waterMat);
   scene.waterSurface.rotation.x=-Math.PI/2;
   scene.waterSurface.position.y=0.02;
-  scene.scene.add(scene.waterSurface);
+  if (scene._noPool) {
+    // No pool was drawn: the surface is kept for the code that reads it but never drawn. An
+    // invisible parent holds it, since the depth and mirror passes switch its own flag back on.
+    if (!scene._noPoolHolder) { scene._noPoolHolder = new T.Group(); scene._noPoolHolder.name = "No pool"; scene._noPoolHolder.visible = false; }
+    if (!scene._noPoolHolder.parent) scene.scene.add(scene._noPoolHolder);
+    scene._noPoolHolder.add(scene.waterSurface);
+  } else scene.scene.add(scene.waterSurface);
   // Environment is built before the water on init; initialize these here too.
   scene._setWaterPalette();
 }
