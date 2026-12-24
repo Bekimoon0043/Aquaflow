@@ -18,6 +18,10 @@ export function createDefaultEngineeringProject() {
     pool_type: "rectangular",
     params: { width: 12, length: 8, radius: 6, depth: 0.8 },
     geometry: null,
+    // A blank site shows only what was drawn or placed: no stand-in pool, demo jets, promenade or
+    // people / trees / buildings. New projects are blank; a file saved without the key is not
+    // (normalizeEngineeringProject), so older projects open as they always did.
+    blank_site: true,
     // AF-CAD-013 / AF-NEXT-010: every basin (engineering/basins.js). `geometry` is always
     // basins[0] in the legacy single-basin shape, kept for consumers not yet migrated.
     basins: [],
@@ -69,6 +73,7 @@ export function normalizeEngineeringProject(project = {}) {
     ...project,
     geometry: legacy.geometry || null,
     basins,
+    blank_site: (project.blank_site ?? project.blankSite) === true,
     name: project.name || project.projectName || base.name,
     id: project.id || project.projectId || null,
     pool_type: hasGeometry ? poolType : (legacy.poolType || poolType),

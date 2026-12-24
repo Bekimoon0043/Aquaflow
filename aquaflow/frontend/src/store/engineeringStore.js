@@ -43,7 +43,7 @@ const mergeEngineeringLayers = (layers = []) => DEFAULT_ENGINEERING_LAYERS.map((
 
 /** Engineering project keys this Studio reads (and their old spellings). Any other key is kept as it is. */
 const KNOWN_PROJECT_KEYS = new Set([
-  "format", "version", "name", "id", "pool_type", "params", "geometry", "basins", "fixtures", "groups", "site_models", "site_surfaces",
+  "format", "version", "name", "id", "pool_type", "params", "geometry", "basins", "blank_site", "blankSite", "fixtures", "groups", "site_models", "site_surfaces",
   "cad_underlay", "layers", "measurements", "guide_paths", "water_features", "media_surfaces", "media_library", "depth_zones", "hydraulics",
   "solved_hydraulics", "bom", "manualPipes", "pipes", "exported_at",
   "projectName", "projectId", "poolType", "siteModels", "siteSurfaces", "cadUnderlay", "guidePaths", "waterFeatures", "mediaSurfaces",
@@ -68,6 +68,10 @@ const useEngineeringStore = create((set, get) => ({
 
   // AF-NEXT-010: all basins (engineering/basins.js). basins[0] === geometry (legacy view).
   basins: [],
+
+  // A blank site shows only what was drawn or placed (engineering.blank_site): no stand-in pool,
+  // demo jets or surroundings. True for new projects; false for files saved before the key existed.
+  blankSite: true,
 
   // poolType: "rectangular" | "circular" | "elliptical" | "lshape" |
   //           "freeform" | "false_lake" | "false_river"
@@ -169,6 +173,7 @@ pipes: [],
       projectId:         normalized.id,
       geometry:          normalized.geometry || null,
       basins:            normalized.basins || [],
+      blankSite:         normalized.blank_site === true,
       poolType:          normalized.pool_type,
       params:            normalized.params,
       fixtures:          normalized.fixtures,
@@ -213,6 +218,7 @@ pipes: [],
       pool_type:   s.poolType,
       params:      s.params,
       geometry:    s.geometry,
+      blank_site:  s.blankSite === true,
       basins:      s.geometry
         ? reconcileBasins({ basins: s.basins, geometry: s.geometry, poolType: s.poolType, params: s.params, depthZones: s.depthZones })
         : [],
