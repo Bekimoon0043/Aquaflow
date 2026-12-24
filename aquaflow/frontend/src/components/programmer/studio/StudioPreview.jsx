@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Vector3 } from 'three';
 import { EasyScene } from '../../panels/designer/easy/EasyScene';
-import { basinPolygon, poolShape, sceneItems, showJets } from '../../panels/designer/easy/sceneData';
+import { basinPolygon, sitePool, sceneItems, showJets } from '../../panels/designer/easy/sceneData';
 import { createShowHistory } from '../../preview/studio/showHistory';
 import { previewPlanProject } from '../../../show/fullShowPreview';
 import { createFullShowPreview } from '../../../show/fullShowPreview';
@@ -16,11 +16,12 @@ export default function StudioPreview({ clips, time, selected, onSelect, frame }
   const [freeLook, setFreeLook] = useState(false);
   const fixtures = useEngineeringStore(s => s.fixtures);
   const geometry = useEngineeringStore(s => s.geometry), params = useEngineeringStore(s => s.params), poolType = useEngineeringStore(s => s.poolType);
+  const blankSite = useEngineeringStore(s => s.blankSite);   // blank site: no stand-in pool (sceneData.sitePool)
   const render = useProjectStore(s => s.render || {});
   const track = useMemo(() => normalizeCameraTrack(render.cameraTrack), [render.cameraTrack]);
   const viewThrough = render.cameraMode === 'animated' && track.keys.length > 0;
   const center = useMemo(() => poolCenter(geometry, params, poolType), [geometry, params, poolType]);
-  const pool = useMemo(() => poolShape(geometry, params, poolType, center), [geometry, params, poolType, center]);
+  const pool = useMemo(() => sitePool(geometry, params, poolType, center, blankSite), [geometry, params, poolType, center, blankSite]);
   const current = useRef({ selected, onSelect, time });
   current.current = { selected, onSelect, time };
   const hitPoints = useRef([]), start = useRef(null);

@@ -19,7 +19,7 @@ import {
   setEngineeringField, setFixtureFields, lightColorOf, afterMove,
 } from "../../../fx/easyDesigner";
 import { EasyScene } from "./easy/EasyScene";
-import { poolShape, basinPolygon } from "./easy/sceneData";
+import { sitePool, basinPolygon } from "./easy/sceneData";
 import { laserFrame, insidePoly } from "../../preview/laser/laserRig";
 
 const ROLE_UI = {
@@ -50,6 +50,7 @@ export default function EasyFountainPanel() {
   const geometry = useEngineeringStore((s) => s.geometry);
   const params = useEngineeringStore((s) => s.params);
   const poolType = useEngineeringStore((s) => s.poolType);
+  const blankSite = useEngineeringStore((s) => s.blankSite);   // blank site: no stand-in pool (sceneData.sitePool)
   const updateEngineering = useEngineeringStore((s) => s.updateEngineering);
   // Haze is shared with the full 3D preview (render.laserHaze): beams are only seen where it scatters them.
   const haze = useProjectStore((s) => (Number.isFinite(Number(s.render?.laserHaze)) ? Number(s.render.laserHaze) : 0.35));
@@ -75,7 +76,7 @@ export default function EasyFountainPanel() {
   const history = useRef([]);
 
   const center = useMemo(() => poolCenter(geometry, params, poolType), [geometry, params, poolType]);
-  const pool = useMemo(() => poolShape(geometry, params, poolType, center), [geometry, params, poolType, center]);
+  const pool = useMemo(() => sitePool(geometry, params, poolType, center, blankSite), [geometry, params, poolType, center, blankSite]);
   // Basin outline [[x, z]] in world space: outside it counts as audience for the laser safety rule.
   const safetyBasin = useMemo(() => basinPolygon(pool), [pool]);
   const design = useMemo(() => readConnections(fixtures), [fixtures]);

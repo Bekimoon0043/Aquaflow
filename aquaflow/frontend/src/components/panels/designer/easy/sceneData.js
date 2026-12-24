@@ -22,6 +22,17 @@ export function poolShape(geometry, params, poolType, center) {
   return { shape: "poly", points: [{ x: -w, z: -l }, { x: w, z: -l }, { x: w, z: l }, { x: -w, z: l }] };
 }
 
+/**
+ * The pool a viewer draws: the drawn basin, else the stand-in pool of the params; or null on a blank site
+ * (engineering.blank_site, the store's blankSite) where no basin was drawn. A blank site shows only what was
+ * drawn or placed, so it gets no stand-in pool: bare ground, and the fixtures stand on it. A project saved
+ * before the flag is not blank and keeps its stand-in pool.
+ */
+export function sitePool(geometry, params, poolType, center, blankSite = false) {
+  if (blankSite === true && !geometry) return null;
+  return poolShape(geometry, params, poolType, center);
+}
+
 /** World-space basin outline [[x, z], ...] for the laser safety rule. */
 export function basinPolygon(pool) {
   if (!pool) return null;

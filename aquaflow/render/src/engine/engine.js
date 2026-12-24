@@ -254,7 +254,8 @@ export class RenderEngine {
     }
     for (const r of sc.rivers || []) { surface(r.geometry, r.outline); const ys = r.geometry.attributes.position.array; for (let i = 1; i < ys.length; i += 3) lo = Math.min(lo, ys[i]); }
     this.clipY = (lo < 1e9 ? lo : 0) - 0.05; this.levelMirror = this._polishedGround();
-    this.box = new THREE.Vector4(x0 - 1, z0 - 1, x1 - x0 + 2, z1 - z0 + 2);
+    // No water at all (a blank site without a pool or a river): an empty box (width 0), which _sunMap and the glow pass read as "no water".
+    this.box = x1 >= x0 ? new THREE.Vector4(x0 - 1, z0 - 1, x1 - x0 + 2, z1 - z0 + 2) : new THREE.Vector4(0, 0, 0, 0);
     // light under the water: about 4.5 cm a texel, however large the site
     const gn = Math.min(2048, Math.max(768, Math.ceil(Math.max(this.box.z, this.box.w) / 0.045))); if (this.glowRT.width !== gn) { this.glowRT.dispose(); this.glowRT = rt2(gn, gn); }
     this.screenScene.clear(); this.screens = [];
@@ -735,7 +736,7 @@ export class RenderEngine {
     r.setPixelRatio(1); r.setSize(width, height, false); this._resize(width, height, q.mirror);
     this._history(t); this._plan(q); await this._ledContent(t); this._lamps(t); this._emitters(t, q); this._shadowMaps(q); await this._projections(t);
     this.waveA.update(t); this.waveB.update(t); this.tWaveA.needsUpdate = this.tWaveB.needsUpdate = true;
-    const gp = this.glowPass.u; gp.tLamp.value = this.tLamp; gp.uBox.value = this.box; this.glowPass.g.instanceCount = this.sc.lamps.length + (this.sc.stirs || []).length; this._draw(this.glowPass, this.glowRT, {});
+    const gp = this.glowPass.u; gp.tLamp.value = this.tLamp; gp.uBox.value = this.box; this.glowPass.g.instanceCount = this.box.z > 0 ? this.sc.lamps.length + (this.sc.stirs || []).length : 0; this._draw(this.glowPass, this.glowRT, {});
     const pc = new THREE.PerspectiveCamera(camera.fov || 50, width / height, 0.15, 2000), pos = v3([camera.position.x, camera.position.y, camera.position.z]);
     pc.position.copy(pos); pc.lookAt(camera.target.x, camera.target.y, camera.target.z); if (camera.roll) pc.rotateZ((camera.roll * Math.PI) / 180); pc.updateMatrixWorld(true);
     const view = pc.matrixWorldInverse.clone(), e = pc.matrixWorld.elements; this._axes = { r: v3([e[0], e[1], e[2]]), u: v3([e[4], e[5], e[6]]) };

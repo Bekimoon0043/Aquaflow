@@ -6,7 +6,7 @@
 import * as THREE from "three";
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { EasyScene } from "../../panels/designer/easy/EasyScene";
-import { poolShape, basinPolygon, sceneItems, showJets } from "../../panels/designer/easy/sceneData";
+import { sitePool, basinPolygon, sceneItems, showJets } from "../../panels/designer/easy/sceneData";
 import { createShowHistory } from "./showHistory";
 import { ModelLayer } from "../modelLibrary";
 import { WaterFlowLayer } from "../waterFlowLayer";
@@ -43,6 +43,7 @@ const StudioShowView = forwardRef(function StudioShowView({ cameraTrack, followC
   const geometry = useEngineeringStore((s) => s.geometry);
   const params = useEngineeringStore((s) => s.params);
   const poolType = useEngineeringStore((s) => s.poolType);
+  const blankSite = useEngineeringStore((s) => s.blankSite);   // blank site: no stand-in pool (sceneData.sitePool)
   const siteModels = useEngineeringStore((s) => s.siteModels);
   const waterFeatures = useEngineeringStore((s) => s.waterFeatures);
   const modelsRef = useRef(null);
@@ -56,7 +57,7 @@ const StudioShowView = forwardRef(function StudioShowView({ cameraTrack, followC
   const [msg, setMsg] = useState("");
 
   const center = useMemo(() => poolCenter(geometry, params, poolType), [geometry, params, poolType]);
-  const pool = useMemo(() => poolShape(geometry, params, poolType, center), [geometry, params, poolType, center]);
+  const pool = useMemo(() => sitePool(geometry, params, poolType, center, blankSite), [geometry, params, poolType, center, blankSite]);
   const history = useMemo(() => {
     const clips = showClips(plan, timelineTracks);
     const project = clips ? { fixtures, clips } : previewPlanProject(plan, fixtures);

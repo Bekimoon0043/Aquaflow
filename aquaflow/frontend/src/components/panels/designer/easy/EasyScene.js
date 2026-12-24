@@ -753,6 +753,15 @@ export class EasyScene {
     this._buildLinks();
     this._buildCones();
     this._updateSelection();
+    if (this.noPool && !this.framed) { this.frameAll(); this.framed = true; }
+  }
+
+  /**
+   * The floor grid: always in the working view; in the rendered look only where there is no pool
+   * (the empty space of a blank site, which would otherwise be a black frame), and never in a baked film.
+   */
+  _syncGrid() {
+    this.grid.visible = !this.realistic || (this.noPool === true && !this.baking);
   }
 
   _syncItems() {
@@ -930,7 +939,11 @@ export class EasyScene {
 
   _buildBasin(pool) {
     for (const c of [...this.basin.children]) { this.basin.remove(c); if (c.isReflector || c.getRenderTarget) c.dispose?.(); disposeObject(c); }
-    if (!pool) return;
+    // No pool (a blank site where none was drawn, sceneData.sitePool): bare ground, no water, no rim,
+    // and the floor grid of an empty space. setData frames what was placed once the items are in.
+    this.noPool = !pool;
+    this._syncGrid();
+    if (!pool) { this.waterMirror = null; this.poolSize = 0; return; }
     let shape;
     if (pool.shape === "circle") {
       shape = new THREE.Shape();
@@ -1284,6 +1297,7 @@ export class EasyScene {
 
   _renderShowFrame(t, dt) {
     this.time = Math.max(0, Number(t) || 0);
+    if (this.noPool) this._syncGrid();   // the floor grid of an empty space stays out of a baked film
     const cam = this.followCamera && this.cameraTrack ? sampleCameraTrack(this.cameraTrack, this.time) : null;
     if (cam) {
       this.camera.position.set(cam.position.x, cam.position.y, cam.position.z);
@@ -1547,7 +1561,7 @@ export class EasyScene {
     if (next === this.realistic) return;
     this.realistic = next;
     // A design grid and fake light cones belong to the working view, not the rendered night scene.
-    this.grid.visible = !next;
+    this._syncGrid();
     this.coneRoot.visible = !next;
     this.poolKey = null;
     if (this.data.pool) { this.poolKey = JSON.stringify(this.data.pool); this._buildBasin(this.data.pool); }
@@ -1587,9 +1601,18 @@ export class EasyScene {
   }
 
   frameAll() {
-    const size = this.poolSize || 12;
-    this.controls.target.set(0, 1, 0);
-    this.camera.position.set(size * 0.12, size * 0.55 + 2.5, size * 0.85 + 3);
+    let size = this.poolSize || 12, cx = 0, cz = 0;
+    // No pool to frame (a blank site): frame what was placed; with nothing placed, 12 m about the origin.
+    const items = this.noPool ? this.data.items || [] : [];
+    if (items.length) {
+      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+      for (const it of items) { x0 = Math.min(x0, it.x); x1 = Math.max(x1, it.x); z0 = Math.min(z0, it.z); z1 = Math.max(z1, it.z); }
+      // Room around the fixtures for the water they throw: half their spread again, or the tallest jet.
+      const tall = Math.min(40, Math.max(0, ...(this.data.jets || []).map((j) => Number(j.nominalHeightM ?? j.heightM) || 0)));
+      if (Number.isFinite(x1 - x0 + z1 - z0)) { cx = (x0 + x1) / 2; cz = (z0 + z1) / 2; size = Math.max(6, 1.5 * Math.max(x1 - x0, z1 - z0), 2.5 * tall); }
+    }
+    this.controls.target.set(cx, 1, cz);
+    this.camera.position.set(cx + size * 0.12, size * 0.55 + 2.5, cz + size * 0.85 + 3);
     this.controls.update();
   }
 
