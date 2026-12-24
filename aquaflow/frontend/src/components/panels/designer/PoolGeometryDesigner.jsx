@@ -1564,7 +1564,7 @@ export default function PoolGeometryDesigner() {
   const clearMeasurements = () => setMeasurements([]);
 
   const buildProjectPayload = () => composeProjectPayload({
-    projectId, projectName, primaryBasin, basins, fixtures, siteModels: useEngineeringStore.getState().siteModels, waterFeatures: useEngineeringStore.getState().waterFeatures, mediaSurfaces: useEngineeringStore.getState().mediaSurfaces, mediaLibrary: useEngineeringStore.getState().mediaLibrary, siteSurfaces,
+    projectId, projectName, primaryBasin, basins, fixtures, siteModels: useEngineeringStore.getState().siteModels, objectTracks: useEngineeringStore.getState().objectTracks, blankSite: useEngineeringStore.getState().blankSite, siteOrigin: useEngineeringStore.getState().params?.siteOrigin === true, waterFeatures: useEngineeringStore.getState().waterFeatures, mediaSurfaces: useEngineeringStore.getState().mediaSurfaces, mediaLibrary: useEngineeringStore.getState().mediaLibrary, ledFacades: useEngineeringStore.getState().ledFacades, siteSurfaces,
     cadUnderlay, manualPipes, measurements, layers, depthZones, solvedHydraulics, poolMetrics, groups, guidePaths,
     arraySettings: { arrayMode, arrayCount, arrayRows, arrayCols, arrayInset }, hydraulicSummary, pipework, baseBomItems,
   });

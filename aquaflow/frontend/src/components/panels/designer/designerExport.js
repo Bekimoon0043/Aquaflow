@@ -8,14 +8,17 @@ import { HYD_NOT_CALCULATED, hydFmt } from "./DesignerSidebar";
 export const buildProjectPayload = ({
   projectId, projectName, primaryBasin, basins, fixtures, siteModels, siteSurfaces, cadUnderlay, manualPipes,
   measurements, layers, depthZones, solvedHydraulics, poolMetrics, arraySettings, hydraulicSummary, pipework,
-  baseBomItems, groups, guidePaths, waterFeatures, mediaSurfaces, mediaLibrary,
+  baseBomItems, groups, guidePaths, waterFeatures, mediaSurfaces, mediaLibrary, ledFacades,
+  objectTracks, blankSite, siteOrigin,
 }) => ({
     id: projectId,
     format:"AquaFlowPoolGeometry",
     version:"0.11A",
     name: projectName,
     pool_type: primaryBasin.poolType,
-    params: primaryBasin.params,
+    // A project with a fixed site origin keeps it, and a blank site stays blank, when the export is opened.
+    params: siteOrigin ? { ...primaryBasin.params, siteOrigin: true } : primaryBasin.params,
+    ...(blankSite === true ? { blank_site: true } : {}),
     geometry: primaryBasin.geometry,
     basins,
    fixtures,
@@ -28,6 +31,8 @@ export const buildProjectPayload = ({
    water_features: waterFeatures || [],
    media_surfaces: mediaSurfaces || [],
    media_library: mediaLibrary || [],
+   ...(Array.isArray(ledFacades) && ledFacades.length ? { led_facades: ledFacades } : {}),   // LED building facades (engineering/ledFacade.js)
+   ...(objectTracks && Object.keys(objectTracks).length ? { object_tracks: objectTracks } : {}),   // movement keys of models and shapes
    layers,
    depth_zones: depthZones,
    solved_hydraulics: solvedHydraulics,
