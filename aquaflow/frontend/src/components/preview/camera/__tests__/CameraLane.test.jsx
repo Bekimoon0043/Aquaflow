@@ -80,6 +80,18 @@ describe("Camera lane", () => {
     expect(track().keys).toHaveLength(0);
   });
 
+  it("the inspector sets a key's focus distance and blur for AquaFlow Render; empty means automatic", () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByRole("button", { name: "+ Camera key" }));
+    expect("focus" in track().keys[0]).toBe(false);
+    fireEvent.change(screen.getByLabelText("Key focus distance (m)"), { target: { value: "12.5" } });
+    fireEvent.change(screen.getByLabelText("Key blur (%)"), { target: { value: "2" } });
+    expect(track().keys[0]).toMatchObject({ focus: 12.5, aperture: 2 });
+    fireEvent.click(screen.getByRole("button", { name: "+ Camera key" }));   // taking the key again keeps its lens values
+    expect(track().keys[0]).toMatchObject({ focus: 12.5, aperture: 2 });
+    fireEvent.change(screen.getByLabelText("Key focus distance (m)"), { target: { value: "" } });
+    expect("focus" in track().keys[0]).toBe(false); expect(track().keys[0].aperture).toBe(2);
+  });
   it("Keep horizon level and View through camera write to the project", () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole("button", { name: "Keep horizon level" }));

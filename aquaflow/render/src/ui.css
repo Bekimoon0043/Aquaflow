@@ -13,3 +13,4 @@ button.main{background:var(--act);border-color:var(--act);color:#1a1204;font-wei
 .row{display:flex;gap:8px;margin:8px 0}.row button{flex:1}.note{color:var(--dim);margin:8px 0}.bad{color:#f0a08a}
 footer{grid-column:1/3;display:flex;align-items:center;gap:12px;padding:0 14px;border-top:1px solid var(--line);background:var(--panel)}footer input{flex:1}footer time{font-variant-numeric:tabular-nums;min-width:104px;text-align:right}
 .fallgroups label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+aside>button{width:100%;margin:4px 0}label input[type=number]::placeholder{color:var(--dim)}

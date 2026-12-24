@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CAMERA_MOVES, addCameraKey, buildCameraMove, cameraKeyAt, cameraPathPolyline, moveCameraKey, normalizeCameraTrack,
-  removeCameraKey, sampleCameraTrack, siteBounds, updateCameraKey,
+  removeCameraKey, sampleCameraTrack, siteBounds, updateCameraKey, keyFocus, MIN_FOCUS_M, MAX_APERTURE,
 } from "../cameraTrack";
 
 const v = (x, y, z) => ({ x, y, z });
@@ -163,5 +163,42 @@ describe("shots separated by cuts", () => {
   it("never goes below the water", () => {
     const dive = { enabled: true, keys: [k("a", 0, v(0, 210, 0)), k("b", 4, v(0, 5, 100)), k("c", 8, v(100, 5, 0)), k("d", 12, v(0, 200, -100))] };
     for (let t = 0; t <= 12; t += 0.05) expect(sampleCameraTrack(dive, t).position.y).toBeGreaterThanOrEqual(0.5);
+  });
+});
+
+describe("lens values of a key: focus and aperture (AquaFlow Render's depth of field)", () => {
+  const far = v(0, 2, 20);   // 20 m from the target (0, 2, 0)
+  it("keys without them keep their shape, and a sample carries no lens values", () => {
+    const t = normalizeCameraTrack({ keys: [k("a", 0, far), k("b", 4, far, "smooth", { focus: "", aperture: null })] });
+    for (const key of t.keys) { expect("focus" in key).toBe(false); expect("aperture" in key).toBe(false); }
+    const s = sampleCameraTrack(t, 2); expect("focus" in s).toBe(false); expect("aperture" in s).toBe(false); expect("apertureShare" in s).toBe(false);
+  });
+  it("keeps valid values, clamps them and drops nonsense", () => {
+    const t = normalizeCameraTrack({ keys: [k("a", 0, far, "smooth", { focus: 7.5, aperture: 2 }), k("b", 1, far, "smooth", { focus: -3, aperture: -1 }), k("c", 2, far, "smooth", { focus: 0.01, aperture: 99 }), k("d", 3, far, "smooth", { focus: "12", aperture: "0" })] });
+    expect(t.keys[0]).toMatchObject({ focus: 7.5, aperture: 2 });
+    expect("focus" in t.keys[1]).toBe(false); expect("aperture" in t.keys[1]).toBe(false);
+    expect(t.keys[2]).toMatchObject({ focus: MIN_FOCUS_M, aperture: MAX_APERTURE });
+    expect(t.keys[3]).toMatchObject({ focus: 12, aperture: 0 });
+    expect(updateCameraKey(t, "a", { focus: "" }).keys[0].focus).toBeUndefined();
+  });
+  it("pulls the focus between two keys as it moves the lens angle (the key's ease)", () => {
+    const lin = { keys: [k("a", 0, far, "linear", { focus: 5, aperture: 1 }), k("b", 4, far, "linear", { focus: 25, aperture: 3 })] };
+    expect(sampleCameraTrack(lin, 0)).toMatchObject({ focus: 5, aperture: 1, apertureShare: 1 });
+    const mid = sampleCameraTrack(lin, 1); expect(mid.focus).toBeCloseTo(10); expect(mid.aperture).toBeCloseTo(1.5); expect(mid.apertureShare).toBeCloseTo(1);
+    expect(sampleCameraTrack(lin, 9)).toMatchObject({ focus: 25, aperture: 3, apertureShare: 1 });
+    const smooth = { keys: [k("a", 0, far, "smooth", { focus: 5 }), k("b", 4, far, "smooth", { focus: 25 })] };
+    expect(sampleCameraTrack(smooth, 1).focus).toBeCloseTo(5 + 20 * (0.25 * 0.25 * (3 - 0.5)));   // smoothstep(0.25), as fov
+    const hold = { keys: [k("a", 0, far, "hold", { focus: 5 }), k("b", 4, far, "smooth", { focus: 25 })] };
+    expect(sampleCameraTrack(hold, 3.9).focus).toBe(5); expect(sampleCameraTrack(hold, 4).focus).toBe(25);
+  });
+  it("a key without focus focuses on the point it looks at", () => {
+    expect(keyFocus(normalizeCameraTrack({ keys: [k("a", 0, far)] }).keys[0])).toBeCloseTo(20);
+    const t = { keys: [k("a", 0, far, "linear", { focus: 4 }), k("b", 4, v(0, 2, 10), "linear")] };   // b: 10 m from its target
+    expect(sampleCameraTrack(t, 2).focus).toBeCloseTo(7); expect(sampleCameraTrack(t, 4).focus).toBeUndefined();
+  });
+  it("a key without aperture fades to the Render's own blur: the share tells how much of the key's value counts", () => {
+    const t = { keys: [k("a", 0, far, "linear", { aperture: 4 }), k("b", 4, far, "linear")] };
+    const s = sampleCameraTrack(t, 1); expect(s.aperture).toBeCloseTo(4); expect(s.apertureShare).toBeCloseTo(0.75);
+    const back = sampleCameraTrack({ keys: [k("a", 0, far, "linear"), k("b", 4, far, "linear", { aperture: 2 })] }, 3); expect(back.aperture).toBeCloseTo(2); expect(back.apertureShare).toBeCloseTo(0.75);
   });
 });

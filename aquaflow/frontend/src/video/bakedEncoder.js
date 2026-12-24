@@ -33,9 +33,14 @@ export async function buildSoundtrack(audio, plan) {
  * `audio` = { file, loopS } puts the song in the file as its own track, cut to the plan's
  * window and aligned to frame 0. Audio problems never fail the render: the file is then
  * written without sound and `audioNote` says why.
+ * `stream` = { begin?({ ext, container, mime }), write(data: Uint8Array, position: number), reset?() } writes the file
+ * while it is made instead of keeping it in memory (AquaFlow Render's desktop program): a fragmented MP4 (or an
+ * append-only WebM), so what is on disk stays playable when the render stops or the program dies. `begin` is told
+ * the kind of file before the first byte; `finish()` then resolves with `blob: null`.
+ * `keyFrameInterval` (s) is also how much film at most is not yet on disk.
  * @returns {Promise<{ addFrame(ts, dur), finish(): Promise<{blob, ext, codec}>, cancel(), hasAudio, audioInfo, audioNote }>}
  */
-export async function openBakedEncoder(canvas, plan, { audio = null, log = (m) => console.info(m), soundtrack = {} } = {}) {
+export async function openBakedEncoder(canvas, plan, { audio = null, log = (m) => console.info(m), soundtrack = {}, stream = null, keyFrameInterval = 2 } = {}) {
   if (!webCodecsAvailable()) throw new Error("This runtime has no WebCodecs VideoEncoder - baked export is unavailable.");
   const mb = await import("mediabunny");
   const size = { width: plan.width, height: plan.height };
@@ -56,15 +61,17 @@ export async function openBakedEncoder(canvas, plan, { audio = null, log = (m) =
 
   const open = async (encoded) => {
     const format = picked.container === "mp4"
-      ? new mb.Mp4OutputFormat({ fastStart: "in-memory" })
-      : new mb.WebMOutputFormat();
-    const target = new mb.BufferTarget();
+      ? new mb.Mp4OutputFormat(stream ? { fastStart: "fragmented", minimumFragmentDuration: Math.min(1, keyFrameInterval) } : { fastStart: "in-memory" })
+      : new mb.WebMOutputFormat(stream ? { appendOnly: true } : undefined);
+    const target = stream
+      ? new mb.StreamTarget(new WritableStream({ write: (chunk) => stream.write(chunk.data, chunk.position) }))
+      : new mb.BufferTarget();
     const output = new mb.Output({ format, target });
     try {
       const video = new mb.CanvasSource(canvas, {
         codec: picked.video,
         bitrate: bakeBitrate(plan.width, plan.height, plan.fps),
-        keyFrameInterval: 2,
+        keyFrameInterval,
         latencyMode: "quality",
         bitrateMode: "variable",
       });
@@ -79,10 +86,12 @@ export async function openBakedEncoder(canvas, plan, { audio = null, log = (m) =
     }
   };
   let session;
+  await stream?.begin?.({ ext: picked.ext, container: picked.container, mime: picked.mime });
   try { session = await open(sound.encoded); }
   catch (e) {
     if (!sound.encoded) throw e;
     sound = { encoded: null, info: null, note: `the audio track could not be written (${e?.message || e})` };
+    await stream?.reset?.();   // the file starts again, without the sound
     session = await open(null);
   }
   const { output, target, video } = session;
@@ -102,7 +111,7 @@ export async function openBakedEncoder(canvas, plan, { audio = null, log = (m) =
     async finish() {
       video.close();
       await output.finalize();
-      return { blob: new Blob([target.buffer], { type: picked.mime }), ext: picked.ext, codec: picked };
+      return { blob: stream ? null : new Blob([target.buffer], { type: picked.mime }), ext: picked.ext, codec: picked };
     },
     async cancel() {
       if (cancelled) return; cancelled = true;

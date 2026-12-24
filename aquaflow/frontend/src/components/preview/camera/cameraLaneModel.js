@@ -9,12 +9,13 @@ import { siteBounds as navSiteBounds } from "./navMath";
  * Site bounds (3D world) straight from the engineering design, for when no 3D view is open.
  * `center` = poolCenter(...) of the design (plan metres).
  */
-export function designBounds({ poolType, params = {}, fixtures = [], center = { cx: 0, cy: 0 } } = {}) {
+export function designBounds({ poolType, params = {}, fixtures = [], center = { cx: 0, cy: 0 }, box = null } = {}) {
   const pts = (fixtures || []).map((f) => ({
     x: (Number(f.x) || 0) - center.cx, z: (Number(f.y) || 0) - center.cy,
     h: Number(f.engineering?.jetHeightM) || undefined,
   }));
-  const b = navSiteBounds({ poolType: String(poolType || "").includes("circ") ? "circular" : poolType, width: params.width, length: params.length, radius: params.radius }, pts);
+  // `box`: the pools where they lie (a site-origin project, sitePoolsBox); otherwise the pool is centred on the origin.
+  const b = navSiteBounds({ poolType: String(poolType || "").includes("circ") ? "circular" : poolType, width: params.width, length: params.length, radius: params.radius, ...(box ? { box } : {}) }, pts);
   return { ...b, size: { x: b.max.x - b.min.x, y: b.max.y - b.min.y, z: b.max.z - b.min.z } };
 }
 
@@ -34,6 +35,9 @@ export function keyFromView(track, view, t, { label } = {}) {
     roll: 0,
     ease: here?.ease || "smooth",
     label: label || here?.label || `Camera ${here ? n : n + 1}`,
+    // the lens values set on the key that is replaced stay (AquaFlow Render's depth of field)
+    ...(here?.focus != null ? { focus: here.focus } : {}),
+    ...(here?.aperture != null ? { aperture: here.aperture } : {}),
   });
 }
 

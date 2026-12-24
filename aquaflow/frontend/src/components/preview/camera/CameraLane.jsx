@@ -12,6 +12,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import useProjectStore from "../../../store/projectStore";
 import useEngineeringStore from "../../../store/engineeringStore";
 import { poolCenter } from "../../../engineering/geometryContract";
+import { sitePoolsBox } from "../../../engineering/sitePools";
 import { normalizeCameraViews } from "../../../rendering/cameraViews";
 import { CAMERA_MOVES, EASES, buildCameraMove, moveCameraKey, normalizeCameraTrack, removeCameraKey, updateCameraKey } from "./cameraTrack";
 import { addKeys, createTrackHistory, designBounds, keyFromView, railKeys, saveViewSlot, viewInSlot } from "./cameraLaneModel";
@@ -56,6 +57,19 @@ export function bindViewSlots(scene) {
 
 const useActiveScene = () => useSyncExternalStore(subscribeActiveScene, getActiveScene, getActiveScene);
 
+/**
+ * A number field that may stay empty ("auto"). What is typed stays as typed; a valid number (or empty) is passed on at
+ * once, and the field follows the value when it changes from outside (undo, another key).
+ */
+function AutoNumber({ value, onCommit, ...rest }) {
+  const [text, setText] = useState(value == null ? "" : String(value));
+  const shown = useRef(value);
+  useEffect(() => { if (value !== shown.current) { shown.current = value; setText(value == null ? "" : String(value)); } }, [value]);
+  return <input type="number" placeholder="auto" {...rest} value={text}
+    onChange={(e) => { const s = e.target.value; setText(s); if (s === "" || Number.isFinite(Number(s))) onCommit(s); }}
+    onBlur={() => setText(value == null ? "" : String(value))} />;
+}
+
 function useCameraTrack() {
   const raw = useProjectStore((s) => s.render?.cameraTrack);
   return useMemo(() => normalizeCameraTrack(raw), [raw]);
@@ -66,7 +80,7 @@ function moveBounds(scene) {
   const b = scene?.getCameraBounds?.();
   if (b?.center) return b;
   const e = useEngineeringStore.getState();
-  return designBounds({ poolType: e.poolType, params: e.params, fixtures: e.fixtures, center: poolCenter(e.geometry, e.params, e.poolType) });
+  return designBounds({ poolType: e.poolType, params: e.params, fixtures: e.fixtures, center: poolCenter(e.geometry, e.params, e.poolType), box: sitePoolsBox(e) });
 }
 
 export function CameraLaneRow({ zoom, labelWidth, scrollX, width, time, onSeek, selectedId, onSelectKey, top = 0 }) {
@@ -220,7 +234,11 @@ export function CameraLaneControls({ time, onSeek, selectedId, onSelectKey }) {
           </select></label>
           <label style={inline}>FOV <input aria-label="Key FOV" type="number" min="5" max="120" step="1" value={Math.round(selected.fov)} style={{ ...field, width: 48 }}
             onChange={(e) => { const f = Number(e.target.value); if (Number.isFinite(f)) patch({ fov: f }); }} />°</label>
-          <label style={inline}>Label <input aria-label="Key label" value={selected.label || ""} style={{ ...field, width: 110 }} onChange={(e) => patch({ label: e.target.value })} /></label>
+          <label style={inline} title={"For AquaFlow Render's depth of field: how far from the camera the picture is sharp at this key.\nEmpty: the point the camera looks at. The focus glides from key to key."}>Focus <AutoNumber key={`f-${selected.id}`} aria-label="Key focus distance (m)" min="0.1" step="0.1" value={selected.focus} style={{ ...field, width: 56 }}
+            onCommit={(s) => patch({ focus: s })} /> m</label>
+          <label style={inline} title={"For AquaFlow Render's depth of field: how far a far-away light spreads at this key, in % of the picture's width.\nEmpty: the Blur set in AquaFlow Render. 0: everything sharp."}>Blur <AutoNumber key={`a-${selected.id}`} aria-label="Key blur (%)" min="0" max="10" step="0.1" value={selected.aperture} style={{ ...field, width: 50 }}
+            onCommit={(s) => patch({ aperture: s })} /> %</label>
+          <label style={inline}>Label <input aria-label="Key label" value={selected.label || ""} style={{ ...field, width: 90 }} onChange={(e) => patch({ label: e.target.value })} /></label>
           <button type="button" style={btn(false)} onClick={() => { const v = view(); if (v) patch({ position: v.position, target: v.target, fov: v.fov }); else say("Open the 3D view first."); }}>Update from view</button>
           <button type="button" style={btn(false)} onClick={() => goTo(selected)}>Go to view</button>
           <button type="button" style={btn(false, "#ff6677")} onClick={() => { commitCameraTrack(removeCameraKey(track, selected.id)); onSelectKey?.(null); }}>Delete</button>

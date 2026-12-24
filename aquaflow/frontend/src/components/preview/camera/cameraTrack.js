@@ -3,7 +3,10 @@
  *
  * Pure: plain {x,y,z} objects, three.js world frame (y up), metres and seconds.
  *
- * A track is { enabled, keys:[{ id, t, position, target, fov, roll, ease, label? }] }.
+ * A track is { enabled, keys:[{ id, t, position, target, fov, roll, ease, label?, focus?, aperture? }] }.
+ * `focus` (metres from the camera to what is sharp) and `aperture` (blur, in % of the picture's width that a
+ * far-away light spreads over) are for AquaFlow Render's depth of field; both are optional. A key without
+ * `focus` focuses on the point it looks at (its target); a key without `aperture` uses the Render's own Blur.
  * Position and target each follow a centripetal Catmull-Rom spline through the keys, so a
  * move through 3+ keys is smooth with no overshoot loops. Each segment is timed by the
  * OUTGOING key's ease:
@@ -41,6 +44,27 @@ function normalizeKey(k) {
   const fov = Math.min(150, Math.max(5, num(k.fov, DEFAULT_FOV)));
   const out = { id: k.id ? String(k.id) : newId(), t, position, target, fov, roll: num(k.roll, 0), ease: EASES.includes(k.ease) ? k.ease : "smooth" };
   if (k.label) out.label = String(k.label);
+  // Optional lens values (AquaFlow Render's depth of field): kept only when set, so older keys keep their shape.
+  const focus = k.focus === "" || k.focus == null ? NaN : Number(k.focus), aperture = k.aperture === "" || k.aperture == null ? NaN : Number(k.aperture);
+  if (Number.isFinite(focus) && focus > 0) out.focus = Math.min(MAX_FOCUS_M, Math.max(MIN_FOCUS_M, focus));
+  if (Number.isFinite(aperture) && aperture >= 0) out.aperture = Math.min(MAX_APERTURE, aperture);
+  return out;
+}
+
+/** Limits of a key's lens values: focus distance in metres, aperture (blur) in % of the picture's width. */
+export const MIN_FOCUS_M = 0.1, MAX_FOCUS_M = 2000, MAX_APERTURE = 10;
+/** Distance (m) at which a key is sharp: its own focus, else the point it looks at. */
+export function keyFocus(k) { return Number.isFinite(k?.focus) ? k.focus : Math.max(MIN_FOCUS_M, dist(k.position, k.target)); }
+/**
+ * Lens values between two keys at eased share e, as fov is interpolated. focus: set when either key has one (the other
+ * focuses on its target). aperture: set when either key has one, with apertureShare = how much of it counts (1 between
+ * two keys that both have one; from a key that has one toward a key that has none it fades to the Render's own Blur).
+ */
+function lensBetween(a, b, e) {
+  const out = {};
+  if (Number.isFinite(a.focus) || Number.isFinite(b.focus)) out.focus = lerp(keyFocus(a), keyFocus(b), e);
+  const wa = Number.isFinite(a.aperture) ? 1 - e : 0, wb = Number.isFinite(b.aperture) ? e : 0;
+  if (wa + wb > 1e-9) { out.aperture = (wa * (a.aperture || 0) + wb * (b.aperture || 0)) / (wa + wb); out.apertureShare = wa + wb; }
   return out;
 }
 
@@ -153,7 +177,7 @@ export function sampleCameraTrack(track, t) {
   const keys = normalizeCameraTrack(track).keys;
   if (!keys.length) return null;
   const time = Number(t) || 0;
-  const pick = (k, i) => ({ position: { ...k.position }, target: { ...k.target }, fov: k.fov, roll: k.roll, keyIndex: i });
+  const pick = (k, i) => ({ position: { ...k.position }, target: { ...k.target }, fov: k.fov, roll: k.roll, keyIndex: i, ...lensBetween(k, k, 0) });
   if (keys.length === 1 || time <= keys[0].t) return pick(keys[0], 0);
   const last = keys.length - 1;
   if (time >= keys[last].t) return pick(keys[last], last);
@@ -173,6 +197,7 @@ export function sampleCameraTrack(track, t) {
     fov: lerp(a.fov, b.fov, e),
     roll: lerp(a.roll, b.roll, e),
     keyIndex: i,
+    ...lensBetween(a, b, e),
   };
 }
 

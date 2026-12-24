@@ -11,6 +11,7 @@ import { mediaLayout, mediaKey, slotRect, drawTestGrid, isVideo, MEDIA_ATLAS } f
 import { screenGeometry, contentAt, contentTransform, mediaTimeAt } from "@af/engineering/mediaSurfaces.js";
 import { ledNumbers, ledPatches, patchLights, patchColor, contentKey, patternSize, drawPattern, linearPixels, linearHex, panelWidthOf, shoulderOf, FACE_ALBEDO, SAMPLE_W, SAMPLE_H } from "../screens.js";
 import { profileAtlas, planShadowTiles, shadowMatrix, texelTangent, tileKey, SHADOW_ATLAS, SHADOW_INFO_TEXELS, MAX_PROFILES } from "./lightMaps.js";
+import { dofSub, lensPoint, lensRadius, shearForLens, viewForLens, eyeForLens, shutterShare, fillShare, fillMax, LENS_FILL_FRAG } from "./lens.js";
 
 // ssr: steps a mirror reflection's ray takes through the picture (REFL_FRAG).
 // shadow: the screen-space shadow march of lamps and old spots. smTile: texels a side of a design light's shadow-map tile
@@ -190,7 +191,7 @@ export class RenderEngine {
     this.smVP = M(); this.smLP = v3(); this.smSkip = new THREE.MeshBasicMaterial({ visible: false }); this.smDrawn = new Map(); this.smAim = new Map(); this.smLast = new Map(); this.smPlan = null; this.smInfo = dataTexture(SHADOW_INFO_TEXELS, 64);
     this.noProf = halfTexture(new Uint16Array(1), 1, 1); this.noSmap = dataTexture(1, 1, 1e9);
     this.glowPass = this._inst(S.GLOW_VERT, S.GLOW_FRAG, { tLamp: null, uBox: new THREE.Vector4() }, add);
-    this.water = this._inst(WATER_VERT, WATER_FRAG, { tChunk: null, tOutlet: null, tHist: null, tLamp: null, tPos: null, tNoise: no, uVP: M(), uCam: v3(), uRes: v2(), uTime: 0, uShutter: 0.02, uHistRate: HIST_RATE, uHistW: HIST_W, uMirror: 0, uMH: 0, uSub: 0, uSubN: 1, uMistGain: 1, uWorkLight: 0.25, uWind: v3(), uAmbient: v3(), uBase: 0 }, over);
+    this.water = this._inst(WATER_VERT, WATER_FRAG, { tChunk: null, tOutlet: null, tHist: null, tLamp: null, tPos: null, tNoise: no, uVP: M(), uCam: v3(), uRes: v2(), uTime: 0, uShutter: 0.02, uHistRate: HIST_RATE, uHistW: HIST_W, uMirror: 0, uMH: 0, uSub: 0, uSubN: 1, uMistGain: 1, uWorkLight: 0.25, uWind: v3(), uAmbient: v3(), uBase: 0, uLens: new THREE.Vector4() }, over);
     this.lens = this._inst(LENS_VERT, LENS_FRAG, { tLamp: null, tPos: null, tWaveB: this.tWaveB, uVP: M(), uRes: v2(), uSeed: 0, uGain: 1 }, add);
     this.poolMat = this._mat(S.POOL_VERT, S.POOL_FRAG, { tMir: null, tMirPos: null, tWaveA: this.tWaveA, tWaveB: this.tWaveB, tGlow: null, tChurn: null, tNoise: no, tScene: null, tPos: null, tContact: null, uCBox: new THREE.Vector4(), uAbsorb: v3(), uScat: v3(), uCaustic: 1, uVP: M(), uVPM: M(), uCam: v3(), uWater: v3(), uFloor: v3(), uBox: new THREE.Vector4(), uPatch: v2(this.waveA.size, this.waveB.size), uMH: 0, uSiteK: v3(), uTime: 0, uSeed: 0, uReflect: 1, uChop: 1, uDepth: 0.6, uSkyTop: v3(), uSkyLow: v3(), uStars: 0 }, { ...over, depthTest: true, depthFunc: THREE.LessEqualDepth, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
     this.refl = this._full(S.REFL_FRAG, { tPos: null, tNor: null, tAlb: null, tEmi: null, tScene: null, tMir: null, tMirPos: null, tNoise: no, uVP: M(), uVPM: M(), uCam: v3(), uSite: v3(), uGround: v3(), uRes: v2(), uSkyTop: v3(), uSkyLow: v3(), uStars: 0, uTime: 0, uSeed: 0, uMH: 0, uMirror: 0, uPlanar: 0, uReflect: 1, uSteps: 0 }, add);
@@ -534,11 +535,13 @@ export class RenderEngine {
         u.uSite.value.fromArray(L.site); u.uGround.value.fromArray(L.ground); u.uPlanar.value = mirror ? 0 : 1; u.uSteps.value = mirror ? 0 : q.ssr ?? 30; u.uReflect.value = Math.min(1, L.reflect); this._sky(u); }
       this._draw(this.glassScene, set.hdr);
     }
+    if (!mirror && this._lens) this._lensFill(set, g[0], q, seed);   // depth of field: close the gaps between the lens samples (lens.js)
     for (const s of this.screens) { const u = s.mesh.material.uniforms, lv = s.level(t); s.mesh.visible = lv > 0.01; if (!s.mesh.visible) continue; u.uVP.value = vp; u.uMirror.value = mirror; u.uMH.value = this.mirrorH; u.uTime.value = t; u.uLevel.value = lv; u.tPos.value = g[0]; u.tPic.value = s.picture ? s.picture(t) || this.black : s.texture || this.black; u.uTint.value.fromArray(s.tint || [1, 0.62, 0.16]); }
     if (this.screens.length) this._draw(this.screenScene, set.hdr);
     for (const sh of this.sheets) { const u = sh.mesh.material.uniforms, lv = Math.max(0, Math.min(1, sh.level01(t))); sh.mesh.visible = lv > 0.01; if (!sh.mesh.visible) continue; u.uVP.value = vp; u.uMirror.value = mirror; u.uMH.value = this.mirrorH; u.uTime.value = t; u.uLevel.value = lv; u.tPos.value = g[0]; u.tLamp.value = this.tLamp; u.uCam.value = cam; u.uSite.value.set(L.site[0] * 0.5, L.site[1] * 0.5, L.site[2] * 0.5); this._sky(u); this._sun(u); }
     if (this.sheets.length) this._draw(this.sheetScene, set.hdr);
     const w = this.water.u; set4(w); w.tChunk.value = this.tChunk; w.tOutlet.value = this.tOutlet; w.tHist.value = this.tHist; w.tLamp.value = this.tLamp; w.uTime.value = t; w.uShutter.value = L.shutter; w.uMirror.value = mirror; w.uMH.value = this.mirrorH; w.uSub.value = i; w.uSubN.value = q.sub; w.uMistGain.value = L.mist * 1.1; w.uWind.value.fromArray(L.wind); w.uAmbient.value.set(L.site[0] * 0.10 + 0.002, L.site[1] * 0.10 + 0.002, L.site[2] * 0.10 + 0.003);
+    { const ln = !mirror && this._lens; if (ln) w.uLens.value.set(ln.jx, ln.jy, 1 / ln.focus, 0); else w.uLens.value.set(0, 0, 0, 0); }   // depth of field: each drop's own point of the lens patch
     // By day spray is white in the light of the whole sky and the sun (night: the sky is too dark for this to count).
     { const sl = L.skyLow, st = L.skyTop, dayK = Math.max(0, Math.min(1, (0.3 * sl[0] + 0.55 * sl[1] + 0.15 * sl[2] - 0.05) / 0.35)); if (dayK > 0) w.uAmbient.value.add(v3([0, 1, 2].map((k) => dayK * ((sl[k] * 2.2 + st[k]) * 0.45 + L.site[k] * 0.25)))); }
     
@@ -731,22 +734,39 @@ export class RenderEngine {
     try { if (this._day && this.sc) this._sunMap(typeof opt.quality === "string" || !opt.quality ? QUALITY[opt.quality || "good"] : opt.quality); return await this._renderFrame(t, camera, opt); }
     finally { this.look = own; }
   }
-  async _renderFrame(t, camera, { width, height, quality = "good", frame = 0, pause = null } = {}) {
-    const q = typeof quality === "string" ? QUALITY[quality] : quality, r = this.renderer, L = this.look; this._t = t; r.info.reset();
+  async _renderFrame(t, camera, { width, height, quality = "good", frame = 0, pause = null, shutterCamera = null } = {}) {
+    const q0 = typeof quality === "string" ? QUALITY[quality] : quality, r = this.renderer, L = this.look; this._t = t; r.info.reset();
+    // Depth of field (a camera with `aperture` > 0 and a `focus` distance) takes more sub-frames: one place on the lens each (lens.js).
+    const lensOn = (c) => c.aperture > 0 && c.focus > 0, dof = q0.sub > 1 && lensOn(camera), q = dof && dofSub(q0.sub) !== q0.sub ? { ...q0, sub: dofSub(q0.sub) } : q0;
+    // A moving camera (a film's camera track): shutterCamera(k) gives the camera at share k of the shutter, one per sub-frame.
+    const moving = q.sub > 1 && typeof shutterCamera === "function";
     r.setPixelRatio(1); r.setSize(width, height, false); this._resize(width, height, q.mirror);
     this._history(t); this._plan(q); await this._ledContent(t); this._lamps(t); this._emitters(t, q); this._shadowMaps(q); await this._projections(t);
     this.waveA.update(t); this.waveB.update(t); this.tWaveA.needsUpdate = this.tWaveB.needsUpdate = true;
     const gp = this.glowPass.u; gp.tLamp.value = this.tLamp; gp.uBox.value = this.box; this.glowPass.g.instanceCount = this.box.z > 0 ? this.sc.lamps.length + (this.sc.stirs || []).length : 0; this._draw(this.glowPass, this.glowRT, {});
+    const camOf = (camera) => {
     const pc = new THREE.PerspectiveCamera(camera.fov || 50, width / height, 0.15, 2000), pos = v3([camera.position.x, camera.position.y, camera.position.z]);
     pc.position.copy(pos); pc.lookAt(camera.target.x, camera.target.y, camera.target.z); if (camera.roll) pc.rotateZ((camera.roll * Math.PI) / 180); pc.updateMatrixWorld(true);
     const view = pc.matrixWorldInverse.clone(), e = pc.matrixWorld.elements; this._axes = { r: v3([e[0], e[1], e[2]]), u: v3([e[4], e[5], e[6]]) };
+    return { pc, pos, view, spec: camera }; };
+    let { pc, pos, view, spec } = camOf(camera);
     this._draw(this.copy.empty || (this.copy.empty = new THREE.Scene()), this.accum, {}); const leds = (this.ledList || []).length > 0;
     for (let i = 0; i < q.sub; i++) {
+      if (moving) ({ pc, pos, view, spec } = camOf(shutterCamera(shutterShare(i, q.sub)) || camera));
       const jx = halton(i + 1, 2) - 0.5, jy = halton(i + 1, 3) - 0.5, P = pc.projectionMatrix.clone(); P.elements[8] += (jx * 2) / width; P.elements[9] += (jy * 2) / height;
-      const mirror = i % 2 === 0, vp = P.clone().multiply(view), M = pc.projectionMatrix.clone(); M.elements[0] /= 1.15; M.elements[5] /= 1.15; const vpm = M.multiply(view); this._vpm = vpm;
+      const mirror = i % 2 === 0, M = pc.projectionMatrix.clone(); M.elements[0] /= 1.15; M.elements[5] /= 1.15;
+      let eye = pos, v = view; this._lens = null;
+      if (dof && lensOn(spec)) {   // this sub-frame's place on the lens: the eye moves, the focus plane stays
+        const R = lensRadius(spec.aperture, spec.focus, pc.fov, width / height), [lx, ly] = lensPoint(i, q.sub), dx = lx * R, dy = ly * R;
+        shearForLens(P, dx, dy, spec.focus); shearForLens(M, dx, dy, spec.focus); v = viewForLens(view, dx, dy); eye = eyeForLens(pc, dx, dy);
+        // for the gaps between the lens samples: blur-disc radius in pixels where |1 − focus / depth| = 1, and the patch of lens one sample stands for
+        this._lens = { focus: spec.focus, coc: (width * spec.aperture) / 200, jx: pc.projectionMatrix.elements[0] * R * fillShare(q.sub), jy: pc.projectionMatrix.elements[5] * R * fillShare(q.sub) };
+      }
+      // The mirrored view is drawn every second sub-frame: the pool reads it with the matrix it was drawn with (the same every sub-frame unless the camera or the lens moves).
+      const vp = P.clone().multiply(v), vpm = M.multiply(v); if (mirror || !(dof || moving)) this._vpm = vpm;
       const seed = (i * 0.7548 + frame * 0.569) % 61 + i;
       // The mirrored scene is seen through the waves: a new one every second sub-frame is plenty.
-      if (mirror) this._view(this.mir, vpm, pos, 1, q, t, seed, i); this._view(this.main, vp, pos, 0, q, t, seed, i);
+      if (mirror) this._view(this.mir, vpm, eye, 1, q, t, seed, i); this._view(this.main, vp, eye, 0, q, t, seed, i);
       if (leds) { for (const e of this.ledList) { const u = e.mat.uniforms; u.tPos.value = this.main.geo.textures[0]; u.uFixK.value = 1 / q.sub; } this._draw(this.ledFixScene, this.ledFix, i === 0 ? {} : null); }
       this.copy.u.tSrc.value = this.main.hdr.texture; this.copy.u.uK.value = 1 / q.sub; this._draw(this.copy, this.accum);
       if (pause) await pause(i);
@@ -759,6 +779,22 @@ export class RenderEngine {
     if (this.logo) { f.tLogo.value = this.logo.texture; f.uLogo.value = 1; const lh = this.logo.height ?? 0.09, lw = (lh * this.logo.aspect * height) / width; f.uLogoBox.value.set(1 - lw - 0.02, 0.03, lw, lh); } else f.uLogo.value = 0;
     r.setRenderTarget(null); r.render(this.film, this.cam);
     return this.stats;
+  }
+  /** Depth of field: spreads this sub-frame's solid scene over the patch its lens sample stands for (LENS_FILL_FRAG). this._lens = { focus, coc }. */
+  _lensFill(set, tPos, q, seed) {
+    const f = this.lensFill || (this.lensFill = this._full(LENS_FILL_FRAG, { tSrc: null, tPos: null, uPx: v2(), uFocus: 1, uCoc: 0, uFill: 0, uMax: 0, uSeed: 0 }));
+    this.copy.u.tSrc.value = set.hdr.texture; this.copy.u.uK.value = 1; this._draw(this.copy, this.sceneCopy, {});   // the reflections of this sub-frame are done with it
+    const u = f.u; u.tSrc.value = this.sceneCopy.texture; u.tPos.value = tPos; u.uPx.value.set(1 / set.W, 1 / set.H); u.uFocus.value = this._lens.focus; u.uCoc.value = this._lens.coc; u.uFill.value = fillShare(q.sub); u.uMax.value = fillMax(set.H); u.uSeed.value = seed;
+    this._draw(f, set.hdr);
+  }
+  /**
+   * Depth in metres along the view of the solid surface the last frame showed at a point of the picture (u, v: 0..1
+   * from the top left), or null where there is only sky. Water (jets, spray, falls) is not in it. For "Focus here".
+   */
+  depthAt(u, v) {
+    const g = this.main?.geo; if (!g) return null; const b = new Float32Array(4);
+    this.renderer.readRenderTargetPixels(g, Math.max(0, Math.min(g.width - 1, Math.floor(u * g.width))), Math.max(0, Math.min(g.height - 1, Math.floor((1 - v) * g.height))), 1, 1, b);
+    return b[3] > 0.1 && b[3] < 5000 ? b[3] : null;
   }
   setLogo(image) { if (!image) { this.logo = null; return; } const t = new THREE.Texture(image); t.needsUpdate = true; t.premultiplyAlpha = false; this.logo = { texture: t, aspect: image.width / image.height }; }
   dispose() { for (const t of this._rts || []) t.dispose(); this.smRT?.dispose(); this.sunRT?.dispose(); this.mediaTex?.dispose(); for (const e of this.ledList || []) e.tex?.dispose(); this.renderer.dispose(); }

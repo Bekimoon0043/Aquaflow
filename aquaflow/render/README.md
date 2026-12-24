@@ -14,6 +14,8 @@ water does what the Studio and the PLC do. It cannot edit a show.
    project sets per nozzle, show or hide it on all of them, or choose group by group. Hidden water
    vanishes just past the top of its arc, so nothing rains back through the moving jets.
 4. *Save still…* or *Render video…* (MP4, 24 / 30 / 60 frames per second, with the project's song).
+   *Film as*: a film file, or an *image sequence* (one numbered PNG per frame in a folder, with the song as WAV).
+   *Render all views…*: one still of every saved view, into a folder. See *Camera and output* below.
 
 | Quality | Samples per frame | 1280x720 | 1920x1080 |
 |---|---|---|---|
@@ -31,9 +33,66 @@ Without a window, for batches: `"AquaFlow Render.exe" --job job.json`
   "from": 0, "to": 64, "fps": 24, "width": 1920, "height": 1080, "quality": "good", "sound": true }
 ```
 
-`kind` can also be `still` with `t` (seconds). `view` names a saved view; `look` overrides the values
-of `LOOK` in `src/engine/engine.js` (`"look": { "sky": "sunny" }` for daylight, see below). `fallingWater` is `"project"` (default), `"show"`, `"hide"`, or per
+`kind` can also be `still` with `t` (seconds), `sequence` (`out` is a folder: numbered PNG frames, continued when the
+job is started again) or `views` (`out` is a folder: one still of every saved view at `t`). `motionBlur` (default
+true) and `shutter` (degrees, default 180) are the camera motion blur of a film. `view` names a saved view (a
+script's or one saved in the Studio); `look` overrides the values
+of `LOOK` in `src/engine/engine.js` (`"look": { "sky": "sunny" }` for daylight, `"look": { "dof": true, "focus": 12, "aperture": 2 }` for depth of field, see below). `fallingWater` is `"project"` (default), `"show"`, `"hide"`, or per
 group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over its group).
+
+## Camera and output
+
+- **Depth of field** (*Camera → Depth of field*; look keys `dof`, `focus`, `aperture`; off by default, and off a
+  picture is exactly as before). *Focus (m)* is the distance from the camera to what is sharp; empty means the point
+  the camera looks at. *Focus here* then a click in the picture sets it to what is there: a wall, the ground, or a
+  running jet (the nearest jet whose stem passes within 2.5 % of the picture's height of the click wins over what
+  stands behind it). *Blur* is how far a far-away light spreads, in % of the picture's width (1 % gentle, 3 %
+  strong): the blur disc of a point at distance d is `width × blur × |1 − focus / d|` pixels across, whatever the
+  lens angle, so a point at half the focus distance is as soft as the far background and nearer ones softer.
+  How (`src/engine/lens.js`): each sub-frame looks through another place of the lens opening (the eye moves, the
+  view is sheared so the focus plane stays on its pixels: a thin lens), and the sub-frames are doubled:
+
+  | Quality | Samples per frame | with depth of field |
+  |---|---|---|
+  | Draft | 4 | 8 |
+  | Good | 10 | 21 |
+  | Final | 24 | 48 |
+
+  So a frame takes about twice as long. To make the blur smooth at these counts, each sub-frame's solid scene
+  (everything in the depth picture) is spread over the small patch its lens place stands for (`LENS_FILL_FRAG`,
+  by its own depth; sharp things are untouched, a blurred thing in front spreads over what is behind it, not the
+  other way), and every water drop looks through its own point of that patch (`uLens` in `waterShader.js`). The
+  moving preview has one sample and stays sharp; the blur shows when the picture stands still.
+- **Focus per camera key**: a key of the Studio's camera track may carry `focus` (m) and `aperture` (%, the same
+  unit; the key inspector's *Focus* and *Blur*). They glide from key to key as the lens angle does (the key's
+  ease), so the focus can be pulled during a film. A key without `focus` focuses on the point it looks at; a key
+  without `aperture` uses the Render's *Blur* (between a key that has one and a key that has none it fades over).
+  Keys win over the *Focus (m)* field. Depth of field itself is switched on in the Render (or `look.dof`).
+- **Camera motion blur** (*Output → Camera motion blur*, on by default; job: `motionBlur`, `shutter`): in a film
+  each sub-frame takes the camera track at another moment of the shutter, so a moving camera blurs the whole
+  picture. *Shutter* is the angle: 180° is open for half the frame's time (1/60 s at 30 frames per second), 90°,
+  270° and 360° are there too. The shutter closes at the frame's own time, where the water's streaks end; the
+  water keeps its own streaks of 1/48 s. A cut in the camera track is never blurred across. Only the show's
+  camera track moves: a free or saved view is not blurred, and stills never are.
+- **Films cannot be lost** (desktop program): *Render video…* asks for the file first and writes the film into it
+  while it renders (a fragmented MP4, pushed to the disk every few seconds, a key frame every second). Whatever
+  ends the render, the film up to its last full second is in the file and plays. *Stop rendering* closes it into
+  a proper film of what was rendered (the song cut to that length). At the end, and after a stop, the file is
+  rewritten as a standard MP4 without encoding again (films over 1.2 GB stay fragmented: they play, but some
+  editing programs do not open them). In a browser the film is held in memory as before, and stopping loses it.
+- **Image sequence** (*Film as → Image sequence (PNG)*, desktop program; job `kind: "sequence"`): choose a folder;
+  every frame is written as `<project>_00000.png`, `_00001.png`, … as soon as it is rendered (whole files only: a
+  frame that is there is complete), then the song as `<project>_audio.wav` and a `_README.txt` with the ffmpeg
+  line that joins them. `<project>_sequence.json` records what the frames were rendered with. Rendering into
+  the same folder again with the same project file, size, rate, range, quality, view, look and shutter continues
+  after the last finished frame (the unbroken run from frame 0); with other settings the program asks before it
+  renders over the frames. A continued frame is the same picture as in one go: every frame depends only on its time.
+- **Saved views**: the *View* list shows the views a design script wrote (`renderStudio.views`) and the views saved
+  in the Studio (`render.cameraViews`; `src/camera.js savedViews`), and a job's `view` finds both by name or id.
+  *Render all views…* (job `kind: "views"`) renders one still of each at the chosen size and quality, at the time
+  shown, into a folder: `<project>_<view>.png`.
+- The desktop program writes only into a file or folder chosen in its dialogs or named as a job's `out`
+  (`desktop/main.cjs`).
 
 ## How it works
 
@@ -308,6 +367,11 @@ file, `frontend/src/engineering/waterLooks.js`, read by the Studio panels and by
 | Water clarity | same | `look.clarity` | 0.2 – 3 | 1 | Divides the absorption: lower murkier, higher clearer |
 | Caustics | same | `look.caustics` | 0 – 2 | 1 | The sun's net of light on the bed |
 | Wet ground | Studio *Look for AquaFlow Render*; Render *Light and water* | `look.wet` | 0 – 1 | 0 | Ground after rain |
+| Depth of field | Render *Camera* | `look.dof` | on / off | off | Sharp at the focus distance, soft before and behind it |
+| Focus (m) | Render *Camera*, *Focus here*; Studio camera key *Focus* | `look.focus`; key `focus` | from 0.1 m | empty: the point the camera looks at | Distance to what is sharp |
+| Blur | Render *Camera*; Studio camera key *Blur* | `look.aperture`; key `aperture` | 0 – 5 % (key: to 10 %) | 1 % | How far a far-away light spreads, in % of the picture's width |
+| Camera motion blur, Shutter | Render *Output* | job `motionBlur`, `shutter` | on / off; 90°, 180°, 270°, 360° | on, 180° | A moving camera blurs a film's frames |
+| Film as | Render *Output* (desktop program) | job `kind` | Film file (MP4) / Image sequence (PNG) | Film file | One file, or numbered frames that can be continued |
 
 Presets: a fall's *Look of the fall* (Silky long exposure, Natural, Broken rocky curtain, Thin veil) sets the five
 fall settings; a river's *Kind of river* (Calm, Flowing, Rapids, White-water) sets its speed, white water, foam
@@ -396,4 +460,16 @@ water over its bowls, a water wall in the plaza, and a lake with fountains; 20 b
 - A drawn flow wets what is there; it is not a body of water: no depth, no mirror image, no spray, and it
   does not follow a show fixture. Partly off the site model, only the part over the model shows (the stone
   bed is made only when nothing at all lies under the flow). On strongly patterned paving it is subtle.
-- The video is kept in memory until it is finished; stopping a render loses it.
+- In a browser the video is kept in memory until it is finished and stopping a render loses it; the desktop program
+  writes it to disk as it renders (see *Camera and output*). What a crash leaves is the film up to its last full
+  second, as a fragmented MP4.
+- Depth of field: falls, water walls and water screens are drawn after the gaps between the lens samples are
+  closed (they are not in the depth picture), so far out of focus they show the samples as faint repeats; so do
+  things seen only in a mirror image (the pool's reflections are sampled through half of the lens places). The gap
+  filling is capped at 3.5 % of the picture's height, so a very near thing with *Blur* over 3 % keeps a trace of
+  its samples in Draft. *Focus here* does not see falls or spray. The preview while moving shows no blur.
+- Camera motion blur follows the camera only: lights that move during a frame (moving heads) are still drawn at one
+  moment, and each lamp's light is sampled at two moments of the shutter in Good (six in Final). A very fast pan
+  (over about 30 pixels a frame) shows its 10 samples as fine steps in Good; Final has 24.
+- Transparent backgrounds (a PNG with alpha where there is only sky) are not made: the sky is part of the lit
+  picture (haze, glow, reflections), and the jets against it would need their own coverage.

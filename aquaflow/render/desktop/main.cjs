@@ -1,7 +1,8 @@
 // AquaFlow Render: the desktop window round the render engine (built to ../web).
 //   "AquaFlow Render.exe" [project.aquapkg]           open a project
 //   "AquaFlow Render.exe" --job job.json              render without a window, then quit
-//     job: { project, out, kind: "still"|"video", t, from, to, fps, width, height, quality, sound, view, look }
+//     job: { project, out, kind: "still"|"video"|"sequence"|"views", t, from, to, fps, width, height, quality, sound, view, look,
+//            motionBlur, shutter }     out: a file (still, video) or a folder (sequence: numbered PNG frames; views: one still a view)
 const { app, BrowserWindow, dialog, ipcMain, protocol, shell, Menu, net } = require("electron");
 const fs = require("fs"), path = require("path"), { pathToFileURL } = require("url");
 
@@ -34,7 +35,7 @@ else {
     win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:/.test(url)) shell.openExternal(url); return { action: "deny" }; });
     win.webContents.on("will-navigate", (e) => e.preventDefault());
     let busy = false; ipcMain.on("busy", (_e, b) => { busy = !!b; });
-    win.on("close", (e) => { if (busy && !jobFile && dialog.showMessageBoxSync(win, { type: "question", buttons: ["Keep rendering", "Stop and close"], defaultId: 0, cancelId: 0, message: "A video is still being rendered.", detail: "Closing now loses it." }) === 0) e.preventDefault(); });
+    win.on("close", (e) => { if (busy && !jobFile && dialog.showMessageBoxSync(win, { type: "question", buttons: ["Keep rendering", "Stop and close"], defaultId: 0, cancelId: 0, message: "A render is still running.", detail: "Closing now ends it. What is already on disk stays: the frames of an image sequence, and a film up to its last second." }) === 0) e.preventDefault(); });
     if (jobFile) { win.webContents.on("console-message", (_e, l, m) => { if (l >= 2) console.log("[page]", m.slice(0, 400)); }); win.webContents.on("render-process-gone", (_e, d) => { console.error("page gone", d.reason); app.exit(3); }); }
     await win.loadURL("afr://app/index.html");
     if (jobFile) return runJob(); win.show();
@@ -50,13 +51,51 @@ ipcMain.handle("save", async (_e, name, bytes) => {
   if (r.canceled) return null; await fs.promises.writeFile(r.filePath, Buffer.from(bytes)); return r.filePath;
 });
 
+// Files the page may write or read back: only what the user chose in a dialog (or a job's "out"), and files directly inside a chosen folder.
+const granted = { files: new Set(), dirs: new Set() }, low = (p) => path.resolve(String(p)).toLowerCase();
+const grantFile = (p) => { granted.files.add(low(p)); return path.resolve(p); }, grantDir = (p) => { granted.dirs.add(low(p)); return path.resolve(p); };
+/** The path of a granted file (name empty), or of the file `name` inside a granted folder. Anything else is refused. */
+function allowed(base, name) {
+  if (name === undefined || name === null || name === "") { if (granted.files.has(low(base))) return path.resolve(base); throw new Error("This file was not chosen for saving."); }
+  const n = String(name); if (!granted.dirs.has(low(base)) || n !== path.basename(n) || n === "." || n === "..") throw new Error("This folder was not chosen for saving.");
+  return path.join(path.resolve(base), n);
+}
+const buf = (bytes) => Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+/** A film is chosen before it is rendered; it is written there while it renders. The same name as .mp4 and .webm is granted (the encoder decides). */
+ipcMain.handle("choose-save", async (_e, name) => {
+  const ext = path.extname(name).slice(1) || "mp4", r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath(ext === "png" ? "pictures" : "videos"), path.basename(name)), filters: [{ name: ext.toUpperCase(), extensions: [ext] }] });
+  if (r.canceled) return null; const stem = r.filePath.replace(/\.[^.\\/]+$/, ""); for (const x of ["mp4", "webm"]) grantFile(`${stem}.${x}`); return grantFile(r.filePath);
+});
+ipcMain.handle("choose-folder", async (_e, title) => { const r = await dialog.showOpenDialog(win, { title: title || "Choose a folder", defaultPath: app.getPath("videos"), properties: ["openDirectory", "createDirectory"] }); return r.canceled ? null : grantDir(r.filePaths[0]); });
+ipcMain.handle("list-folder", async (_e, dir) => {
+  if (!granted.dirs.has(low(dir))) throw new Error("This folder was not chosen for saving."); const out = [];
+  for (const d of await fs.promises.readdir(dir, { withFileTypes: true })) if (d.isFile()) out.push({ name: d.name, size: (await fs.promises.stat(path.join(dir, d.name))).size });
+  return out;
+});
+ipcMain.handle("read-file", async (_e, base, name) => { try { return await fs.promises.readFile(allowed(base, name)); } catch (e) { if (e.code === "ENOENT") return null; throw e; } });
+// Whole files are written beside their place and moved into it: a file that is there is complete (a frame counts as rendered only then).
+ipcMain.handle("write-file", async (_e, base, name, bytes) => { const file = allowed(base, name), part = `${file}.part`; await fs.promises.writeFile(part, buf(bytes)); await fs.promises.rename(part, file); return file; });
+ipcMain.handle("remove-file", async (_e, base, name) => { await fs.promises.rm(allowed(base, name), { force: true }); });
+// A film is written piece by piece while it renders, and pushed to the disk every few seconds.
+const streams = new Map(); let streamId = 0;
+ipcMain.handle("stream-open", async (_e, file) => { const fd = await fs.promises.open(allowed(file), "w"); streams.set(++streamId, { fd, synced: Date.now() }); return streamId; });
+ipcMain.handle("stream-write", async (_e, id, bytes, position) => {
+  const s = streams.get(id); if (!s) throw new Error("The film file is not open."); await s.fd.write(buf(bytes), 0, bytes.byteLength, position);
+  if (Date.now() - s.synced > 5000) { s.synced = Date.now(); await s.fd.datasync().catch(() => {}); }
+});
+ipcMain.handle("stream-reset", async (_e, id) => { await streams.get(id)?.fd.truncate(0); });
+ipcMain.handle("stream-close", async (_e, id) => { const s = streams.get(id); streams.delete(id); if (s) { await s.fd.datasync().catch(() => {}); await s.fd.close(); } });
+
 async function runJob() {
   try {
     const job = JSON.parse(fs.readFileSync(jobFile, "utf8").replace(/^﻿/, "")), { project, out, ...opt } = job;
     if (!project || !out) throw new Error('The job needs "project" and "out".');
     const got = new Promise((ok, bad) => { ipcMain.once("job-done", (_e, r) => (r.error ? bad(new Error(r.error)) : ok(r))); });
     ipcMain.on("job-progress", (_e, i, n) => { if (i === n || i % 25 === 0) console.log(`frame ${i} of ${n}`); });
-    win.webContents.send("job", { ...read(project), opt }); const r = await got;
-    fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true }); fs.writeFileSync(out, Buffer.from(r.bytes)); console.log(JSON.stringify({ out, bytes: r.bytes.length, ...r.info })); app.exit(0);
+    // A sequence and the views go into a folder; a film is written to its file while it renders (the page gets the place); a still comes back as bytes.
+    const folder = opt.kind === "sequence" || opt.kind === "views", place = path.resolve(out);
+    fs.mkdirSync(folder ? place : path.dirname(place), { recursive: true }); if (folder) grantDir(place); else { const stem = place.replace(/\.[^.\\/]+$/, ""); for (const x of ["mp4", "webm"]) grantFile(`${stem}.${x}`); grantFile(place); }
+    win.webContents.send("job", { ...read(project), opt, out: place }); const r = await got;
+    if (r.bytes) fs.writeFileSync(place, Buffer.from(r.bytes)); console.log(JSON.stringify({ out: r.info?.file || place, ...(r.bytes ? { bytes: r.bytes.length } : {}), ...r.info })); app.exit(0);
   } catch (e) { console.error(`Job failed: ${e.message}`); app.exit(1); }
 }

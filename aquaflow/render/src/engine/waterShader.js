@@ -25,6 +25,7 @@ uniform mat4 uVP; uniform vec3 uCam; uniform vec2 uRes;
 uniform float uTime, uShutter, uHistRate, uMirror, uMH, uSub, uSubN, uMistGain, uWorkLight;
 uniform int uHistW, uBase;
 uniform vec3 uWind, uAmbient;
+uniform vec4 uLens;   // depth of field: xy = the lens patch one sub-frame stands for (m × projection scale), z = 1 / focus distance (0 = off)
 out vec3 vCol; out float vA; out vec2 vQ; out float vDist; out float vSoft; out float vSeed; flat out int vKind;
 
 const float G = 9.81, DRAG = 0.35;
@@ -191,6 +192,8 @@ void main(){
   if(uMirror>0.5){ p.y=2.0*uMH-p.y; q.y=2.0*uMH-q.y; }
   vec4 c0=uVP*vec4(p,1.0), c1=uVP*vec4(q,1.0);
   if(c0.w<0.15||c1.w<0.15){ die(); return; }
+  // Depth of field: every drop looks through its own point of this sub-frame's lens patch, so a blurred jet is a soft band, not a fan of copies.
+  if(uLens.z>0.0){ vec4 rl=rnd(sd+uvec4(0u,0u,41u,0u)); vec2 lj=uLens.xy*sqrt(rl.x)*vec2(cos(rl.y*6.2832),sin(rl.y*6.2832)); c0.xy+=lj*(c0.w*uLens.z-1.0); c1.xy+=lj*(c1.w*uLens.z-1.0); }
   vec2 cor=position.xy; float pxm=uRes.y*0.5/c0.w*length(vec3(uVP[0][1],uVP[1][1],uVP[2][1]));
   float wpx=wid*pxm; float mn=kind<=1?1.15:1.5, e=1.0;
   if(wpx<mn){ e=kind<=1?wpx/mn:(wpx*wpx)/(mn*mn); wpx=mn; }
