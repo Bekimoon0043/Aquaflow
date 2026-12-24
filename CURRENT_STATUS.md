@@ -1,5 +1,21 @@
 # AquaFlow Studio — Current Status
 
+## 2026-12-24 — Empty 3D space, shapes, object animation, LED facades, film camera (Studio 1.2.123, Render 1.9.0)
+
+- **Empty space:** a new project (`blank_site`) opens with bare ground, a floor grid and axes, in the 3D view, the Studio look and AquaFlow Render. Older files open as before.
+- **Fixed site origin** for new projects (`params.siteOrigin`): a pool stays where it is drawn. New Pool and Ground tools in the 3D workspace.
+- **Shapes** (box, slab, wall, column, ball, cone, stairs), a look per object, a Size tool (R) and scale per axis. Grouped models keep their place after reopening.
+- **Object animation:** movement keys for models, shapes and groups (`object_tracks`), object lanes in the timeline, and animations inside model files. Plays in the Studio and in Render.
+- **LED facades** (`led_facades`): pixel lines and grids on buildings, effects, mapped pictures and video, cues, patch table with CSV, output over Art-Net, sACN or USB-DMX behind the lighting safety gates.
+- **Render:** depth of field with focus per camera key, camera motion blur (on by default in films), films written to disk while rendering, PNG sequences that continue where they stopped, all saved views in one go.
+- **Fixes:** autosave and the designer's export keep movement keys, the blank site and the fixed origin; camera keys taken in Edit mode look at the right point.
+- **Guides:** Desktop\AquaFlow\Guides: "Designing in the 3D space.md", "LED facade.md".
+- **Tests:** Render 217, Studio 291 files and the backend suite all pass. River Study stills match Render 1.8.0 to 1 LSB.
+- **Not verified:** facade output was proven only on this PC (loopback, decoded packets). No real pixel controller or USB cable was driven, and output during live playback was not run.
+- **Limits:** the Studio look draws only the first pool; lights and screens on a moving object follow it only in the classic 3D view, facade pixels nowhere; no transparent background in Render.
+- **Known bug, not fixed:** `backend/protocols/sacn_driver.build_sacn_packet` (used by the DMX output dialog's sACN nodes) puts the CID in the framing layer too, so standard sACN receivers will probably reject it. The facade output has its own correct encoder.
+- Bridge report: not written (manual session, CLAUDE.md rule 3).
+
 ## 2026-12-23 — Realistic water from reference photos; easy water and daylight settings (Render 1.8.0, Studio 1.2.122)
 
 - **Clear water:** rivers and natural basins show the modelled bed through the water, with refraction, colour absorbed by depth, in-scatter, and caustics lit by the sun. Fountain basins stay as before; a basin can be set to Clear water Auto / On / Off.
