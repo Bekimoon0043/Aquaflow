@@ -3,6 +3,7 @@ import useProjectStore from '../../../store/projectStore';
 import { groupFlag, snapBeat } from '../../../show/showModel';
 import { deviceRows, worstLevel } from '../../../hardware/plcLimits';
 import { CAMERA_ROW_HEIGHT, CameraLaneControls, CameraLaneRow } from '../../preview/camera/CameraLane';
+import { ObjectLaneControls, ObjectLaneRows, lanesHeight, useObjectLaneCount } from '../../preview/animation/ObjectLane';
 
 const ROW = 42, HEADER = 32, LABEL = 205;
 function Waveform({ buffer, zoom, offset, width }) {
@@ -46,7 +47,13 @@ export default function StudioTimeline({ studio, items, time, audioBuffer, selec
   const [cameraKeyId, setCameraKeyId] = useState(null);
   const selection = useMemo(() => new Set(selectedIds), [selectedIds]);
   const laneTop = HEADER + (audioBuffer ? 44 : 0);
-  const rowTop = laneTop + (cameraOpen ? CAMERA_ROW_HEIGHT : 0);
+  // Objects lanes (moving models and shapes): open from the start only when something is animated.
+  const objectLaneCount = useObjectLaneCount();
+  const [objectsChoice, setObjectsOpen] = useState(null);
+  const objectsOpen = objectsChoice ?? objectLaneCount > 0;
+  const [objectKey, setObjectKey] = useState(null);
+  const objectsTop = laneTop + (cameraOpen ? CAMERA_ROW_HEIGHT : 0);
+  const rowTop = objectsTop + lanesHeight(objectsOpen, objectLaneCount);
   const end = Math.max(30, audioBuffer?.duration || 0, ...studio.recipes.map(r => r.start + r.duration), ...studio.legacyClips.map(c => c.startTime + c.duration));
   const duration = Math.ceil((end + 5) / 10) * 10;
   const groupById = useMemo(() => new Map(studio.groups.map(g => [g.id, g])), [studio.groups]);
@@ -135,6 +142,7 @@ export default function StudioTimeline({ studio, items, time, audioBuffer, selec
         </div>}</span>}
       <button onClick={() => setBeatSnap(!beatSnap)} aria-pressed={beatSnap}>Beat snap</button>
       <button onClick={() => setCameraOpen(!cameraOpen)} aria-pressed={cameraOpen} title="Show the Camera lane: keyframed camera moves for the 3D view and video export">🎥 Camera</button>
+      <button onClick={() => setObjectsOpen(!objectsOpen)} aria-pressed={objectsOpen} title="Show the Objects lanes: models and shapes that move during the show (keys set in the 3D view with K)">◆ Objects</button>
       <button onClick={() => onMarker(time)}>+ Marker</button>
       {onPatternBuilder && <button className="sp-pattern-builder-open" onClick={onPatternBuilder} title="Build a wave, chase, ripple… with live 3D preview">✦ Pattern builder</button>}{stripExtras}
       <span>{selectedIds.length} selected</span><button disabled={!selectedIds.length} onClick={onCopy}>Copy</button><button onClick={onPaste}>Paste</button><button disabled={!selectedIds.length} onClick={onDuplicate}>Duplicate</button><button disabled={!selectedIds.length} onClick={onDelete}>Delete</button>
@@ -142,6 +150,7 @@ export default function StudioTimeline({ studio, items, time, audioBuffer, selec
       <button onClick={() => { setZoom(Math.max(2, (scroll.width - LABEL - 20) / duration)); if (ref.current) ref.current.scrollLeft = 0; }}>Fit show</button>
     </div>
     {cameraOpen && <CameraLaneControls time={time} onSeek={onSeek} selectedId={cameraKeyId} onSelectKey={setCameraKeyId} />}
+    {objectsOpen && <ObjectLaneControls time={time} onSeek={onSeek} selected={objectKey} onSelect={setObjectKey} />}
     <div className="sp-timeline-scroll" ref={ref} tabIndex={0} onScroll={e => { const { scrollLeft: x, scrollTop: y } = e.currentTarget; setScroll(s => ({ ...s, x, y })); }}
       onPointerDown={e => {
         if (e.button !== 0 || e.target.closest('button,.sp-track-label,.sp-ruler,input')) return;
@@ -159,6 +168,8 @@ export default function StudioTimeline({ studio, items, time, audioBuffer, selec
         {audioBuffer && <Waveform buffer={audioBuffer} zoom={zoom} offset={Math.max(0, scroll.x - LABEL)} width={scroll.width} />}
         {cameraOpen && <CameraLaneRow top={laneTop} zoom={zoom} labelWidth={LABEL} scrollX={scroll.x} width={LABEL + duration * zoom} time={time}
           onSeek={t => onSeek(Math.min(duration, t))} selectedId={cameraKeyId} onSelectKey={setCameraKeyId} />}
+        {objectsOpen && <ObjectLaneRows top={objectsTop} zoom={zoom} labelWidth={LABEL} scrollX={scroll.x} width={LABEL + duration * zoom} time={time}
+          onSeek={t => onSeek(Math.min(duration, t))} snap={snap} selected={objectKey} onSelect={setObjectKey} />}
         {visible.map((row, offset) => <div key={row.key} className={`sp-track ${row.group ? 'sp-track-group' : ''}`} style={{ top: rowTop + (start + offset) * ROW, height: ROW, width: LABEL + duration * zoom }}
           onDoubleClick={e => { if (!row.group || !onAddPattern || e.target.closest('.sp-clip,.sp-track-label')) return; onAddPattern(row.id, snap(timeAt(e))); }}>
           <div className="sp-track-label" style={{ left: scroll.x, width: LABEL, paddingLeft: 8 + (row.depth || 0) * 12 }}>

@@ -1899,9 +1899,10 @@ export class FountainScene {
    * baking, else the show clock the LED screens use (setScreenClock), else the playhead (setCameraTime).
    */
   _objectTime() {
-    if (this._baking) return Number(this._cameraTime) || 0;
+    const frame = Number(this._cameraTime) || 0;
+    if (this._baking) return frame;
     let c = null; try { c = this._screenClock?.() || null; } catch { c = null; }
-    return c && Number.isFinite(c.t) ? c.t : Number(this._cameraTime) || 0;
+    return c && Number.isFinite(c.t) ? c.t : frame;
   }
 
   /** Animated models stand elsewhere this frame: what the water bounces off follows (the boxes of small scenes every frame, of heavy ones every 8th). */

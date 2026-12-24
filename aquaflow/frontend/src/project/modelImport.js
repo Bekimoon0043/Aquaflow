@@ -249,7 +249,10 @@ export async function convertModelFiles(files, { unit = "auto", zUp = "auto", ma
     const c = box.getCenter(new THREE.Vector3()); root.position.sub(new THREE.Vector3(c.x, box.min.y, c.z)); wrap.updateMatrixWorld(true);
 
     const stats = await toStandard(wrap, { ...ctx, list: () => list, index: () => index, remote: () => remote, fromDisk, pictureOf, origin, maxTextureSize, notes, nearby, missing });
-    const glb = await exportGlb(wrap, { origin, maxTextureSize, stats });
+    // Animation clips of the file (glTF, FBX, Collada): kept in the GLB, played at show time (components/preview/animation/modelClips.js).
+    const clips = (root.animations || []).filter((clip) => clip?.tracks?.length && clip.duration > 0);
+    const glb = await exportGlb(wrap, { origin, maxTextureSize, stats, animations: clips });
+    if (clips.length) stats.animations = clips.length;
     const size = new THREE.Box3().setFromObject(wrap).getSize(new THREE.Vector3());
     for (const b of broken) missing.add(b);
     const report = { format: packed ? "kmz" : format, unit: k === 1 ? "m" : k === 0.01 ? "cm" : k === 0.001 ? "mm" : k === 0.0254 ? "in" : k === 0.3048 ? "ft" : String(k), unitFrom: unit !== "auto" ? "chosen" : hintUnit ? "file" : "size", upAxis: up ? "Z" : "Y", ...stats, missingTextures: [...missing].filter((n) => !/\.(bin|mtl)$/i.test(n) || format === "obj"), size: { x: +size.x.toFixed(3), y: +size.y.toFixed(3), z: +size.z.toFixed(3) }, notes };
@@ -280,6 +283,7 @@ async function readGltf(data, format, { manager, decoders, tools, origin, notes 
   if (uses.has("KHR_texture_basisu")) loader.setKTX2Loader(await tools.ktx2());
   const g = await loader.parseAsync(format === "glb" ? (old ? buildGlb(json, bin) : data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength)) : JSON.stringify(json), "");
   const scene = g.scene || g.scenes?.[0]; if (!scene) throw new Error("The glTF file holds no scene.");
+  scene.animations = g.animations || [];   // the file's animation clips go on with the scene (written into the GLB again)
   // The bytes each picture came from: a JPEG or PNG that needs no change is put into the GLB as it is.
   const seen = new Set(), jobs = [];
   scene.traverse((o) => {
@@ -512,14 +516,14 @@ const blobOf = (canvas, type, quality) => new Promise((ok, no) => canvas.toBlob(
  * the real pictures are then packed here: the file's own JPEG or PNG bytes when nothing has to change,
  * otherwise JPEG for pictures without see-through parts and PNG for the rest.
  */
-async function exportGlb(root, { origin, maxTextureSize, stats }) {
+async function exportGlb(root, { origin, maxTextureSize, stats, animations = [] }) {
   const standIn = new Map(), real = new Map(), data = new Set(), sources = new Set();
   root.traverse((o) => { for (const m of [o.material].flat().filter(Boolean)) for (const slot of MAP_SLOTS) { const t = m[slot]; if (!t?.image) continue; sources.add(t.source); t.userData = { ...t.userData }; delete t.userData.mimeType; if (slot !== "map" && slot !== "emissiveMap" && slot !== "sheenColorMap" && slot !== "specularColorMap") data.add(real.get(t.image) || t.image); } });
   for (const src of sources) { const image = src.data; if (real.has(image)) continue; if (!standIn.has(image)) { const c = newCanvas(1, 1); standIn.set(image, c); real.set(c, image); } src.data = standIn.get(image); }
   const used = new Map(), exporter = new GLTFExporter();
   exporter.register(() => ({ writeTexture(map, def) { used.set(def.source, { image: real.get(map.image) || map.image, flipY: map.flipY === true }); } }));
   let glb;
-  try { glb = await exporter.parseAsync(root, { binary: true, embedImages: true, onlyVisible: true }); }
+  try { glb = await exporter.parseAsync(root, { binary: true, embedImages: true, onlyVisible: true, ...(animations.length ? { animations } : {}) }); }
   finally { for (const src of sources) if (real.has(src.data)) src.data = real.get(src.data); }
   const out = new Map(); let jpeg = 0, png = 0, bytes = 0;
   for (const [i, { image, flipY }] of used) {

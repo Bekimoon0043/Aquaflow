@@ -1,4 +1,7 @@
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
+import { applyObjectTracks, withDescendants } from "./animation/objectAnimator";
+import { clipKey, clipTime, normalizeClip } from "./animation/modelClips";
 import { NODE_TYPES } from "./editor/sceneGraph";
 import { venueLayout } from "./venueModels";
 import { EQUIPMENT_ASSETS } from "./equipmentAssets";
@@ -155,7 +158,7 @@ export async function importModelFiles(files, options) {
     let json = null;
     try { json = validateGlb(buffer); }
     catch (error) { if (!/compressed|self-contained|embedded/i.test(error.message)) throw error; }   // a GLB with outside pictures or compression goes through the converter
-    if (json && plainGlb(json)) return store(buffer, list[0].name.replace(/\.glb$/i, ""), { format: "glb", converted: false, materials: (json.materials || []).length, textures: (json.images || []).length, missingTextures: [] });
+    if (json && plainGlb(json)) return store(buffer, list[0].name.replace(/\.glb$/i, ""), { format: "glb", converted: false, materials: (json.materials || []).length, textures: (json.images || []).length, missingTextures: [], ...((json.animations || []).length ? { animations: json.animations.length } : {}) });
   }
   const { convertModelFiles } = await import("../../project/modelImport.js");
   const nearby = nearbyFiles(list);
@@ -313,13 +316,104 @@ export class ModelLayer {
     this.disposed = false;
     this.flows = [];            // { material, flow } of flowing surfaces in the loaded models
     this.flowTime = 0;
+    // Movement (animation/): object tracks and the clips of model files, both at SHOW time.
+    this.graph = null;          // the graph last synced; poses are written into it (objectAnimator.js)
+    this.tracks = null;         // { [node id]: track }, or null when nothing is animated
+    this.showTime = 0;
+    this.clipCount = 0;         // instances that play a clip of their model file
+    this._poseDirty = false;
+    this.posedRevision = 0;     // counts the frames in which an animated object moved (hosts refresh what depends on it)
+    this.onPosed = null;        // (ids) => … after animated nodes were put at a new time (the editor moves its handles)
+    this.suspend = null;        // () => true while poses must not be written (an object is being dragged)
+    this.onClips = null;        // (count) => … when the number of models playing a clip changed
   }
 
-  /** Advance flowing surfaces (running water) by dt seconds; call once per rendered frame. */
-  advance(dt) {
+  /**
+   * Advance flowing surfaces (running water) by dt seconds; call once per rendered frame.
+   * showTime (s): the show clock of this frame. Animated objects and model clips are put at it; a
+   * scene without them does no work here.
+   */
+  advance(dt, showTime) {
+    if (showTime !== undefined) this.setShowTime(showTime);
     if (!this.flows.length) return;
     this.flowTime += Math.max(0, Number(dt) || 0);
     for (const { material, flow } of this.flows) applyFlow(this.T, material, flow, this.flowTime);
+  }
+
+  /** The project's object tracks ({ [node id]: track }, animation/objectTrack.js); null or {} = none. */
+  setTracks(tracks) {
+    const next = tracks && typeof tracks === "object" && Object.keys(tracks).length ? tracks : null;
+    if (next === this.tracks) return;
+    this.tracks = next;
+    this._poseDirty = true;
+  }
+
+  /** Ask for the poses to be written again at the next frame (the graph was rebuilt, an edit was undone). */
+  invalidatePose() { this._poseDirty = true; }
+
+  /** Put animated objects and model clips at show time t (seconds). Nothing happens while t stands still. */
+  setShowTime(t) {
+    const time = Number(t) || 0;
+    if (time === this.showTime && !this._poseDirty) return;
+    this.showTime = time;
+    if (!this.tracks && !this.clipCount) { this._poseDirty = false; return; }
+    if (this.suspend?.()) { this._poseDirty = true; return; }   // written once the drag ends
+    this._poseDirty = false;
+    this._pose();
+    if (this.clipCount) this._playClips();
+  }
+
+  /** Write the tracks' poses into the graph and move the drawn objects that stand elsewhere now. */
+  _pose() {
+    if (!this.tracks || !this.graph) return;
+    const changed = applyObjectTracks(this.graph, this.tracks, this.showTime);
+    if (!changed.length) return;
+    this.posedRevision += 1;
+    for (const id of withDescendants(this.graph, changed)) {
+      const entry = this.instances.get(id);
+      if (entry) entry.object.matrix.set(...this.graph.worldMatrix(id));
+    }
+    this.onPosed?.(changed);
+  }
+
+  /** Clips of the model file a node shows: [{ name, duration }] (empty while it loads or when it has none). */
+  clipsOf(nodeId) {
+    return (this.instances.get(nodeId)?.clips || []).map((clip) => ({ name: clip.name, duration: clip.duration }));
+  }
+
+  /** The clip a node plays (props.clip, animation/modelClips.js): started, changed or stopped. */
+  _applyClip(entry, clip) {
+    if (!entry.clips?.length) return;
+    const key = clipKey(clip);
+    if (entry.clipKey === key) return;
+    entry.clipKey = key;
+    const state = normalizeClip(clip, entry.clips.map((c) => c.name));
+    const source = state.play ? entry.clips.find((c) => c.name === state.name) || entry.clips[0] : null;
+    if (entry.action && entry.action.getClip() !== source) { entry.mixer.stopAllAction(); entry.action = null; this.clipCount -= 1; }
+    if (source && !entry.action) {
+      entry.mixer = entry.mixer || new this.T.AnimationMixer(entry.object);
+      entry.action = entry.mixer.clipAction(source);
+      entry.action.play();
+      this.clipCount += 1;
+    }
+    entry.clipState = state;
+    entry.clipAt = null;
+    this._poseDirty = true;
+    this.onClips?.(this.clipCount);
+  }
+
+  /** Every playing clip at the show time: time inside the clip = clipTime(settings, length, show time). */
+  _playClips() {
+    for (const entry of this.instances.values()) {
+      if (!entry.action) continue;
+      const length = entry.action.getClip().duration;
+      const at = clipTime(entry.clipState, length, this.showTime);
+      if (at === entry.clipAt) continue;
+      entry.clipAt = at;
+      // Just short of the end: the mixer would wrap the very last instant of a clip back to its first frame.
+      entry.action.time = Math.min(at, length - 1e-5);
+      entry.mixer.update(0);
+    }
   }
 
   async template(id) {
@@ -339,6 +433,9 @@ export class ModelLayer {
     if (!Number.isFinite(actualHeight) || actualHeight <= 0) throw new Error(`Model is empty: ${asset.name}`);
     const scale = asset.height ? asset.height / actualHeight : 1;
     const wrapper = new this.T.Group();
+    // The file's animation clips stay with the model; a model with a skeleton is copied bone by bone.
+    wrapper.animations = (gltf.animations || []).filter((clip) => clip?.tracks?.length && clip.duration > 0);
+    scene.traverse(object => { if (object.isSkinnedMesh) wrapper.skinned = true; });
     scene.scale.setScalar(scale);
     scene.position.y = -box.min.y * scale;
     wrapper.add(scene);
@@ -359,6 +456,10 @@ export class ModelLayer {
 
   async syncGraph(graph) {
     const revision = ++this.revision;
+    if (graph !== this.graph) { this.graph = graph; this._poseDirty = true; }
+    // Another graph, other tracks or an undone edit: the animated nodes take their pose at the show
+    // time first, so the models are drawn there at once and not one frame at their saved place.
+    if (this._poseDirty && this.tracks && !this.suspend?.()) applyObjectTracks(graph, this.tracks, this.showTime);
     const visualTypes = new Set([NODE_TYPES.MODEL, NODE_TYPES.PUMP, NODE_TYPES.VALVE, NODE_TYPES.DISTRIBUTOR]);
     const shapeFor = (node) => (node.type === NODE_TYPES.MODEL ? shapeOf(node.props) : null);
     const nodes = graph.flatten().map(({ node }) => node).filter(node => visualTypes.has(node.type) && (node.props?.assetId || shapeFor(node)));
@@ -396,7 +497,8 @@ export class ModelLayer {
           const template = await this.template(node.props.assetId);
           if (this.disposed || revision !== this.revision || !graph.get(node.id)) return;
           if (entry) this._release(entry);
-          entry = { assetId: node.props.assetId, object: template.clone(true), materialKey: "" };
+          // template.clone() would leave a skinned mesh on the template's bones: SkeletonUtils copies the skeleton too.
+          entry = { assetId: node.props.assetId, object: template.skinned ? cloneSkinned(template) : template.clone(true), materialKey: "", clips: template.animations || [] };
           entry.object.userData.nodeId = node.id;
           this.root.add(entry.object);
           this.instances.set(node.id, entry);
@@ -406,6 +508,7 @@ export class ModelLayer {
         }
       }
       this._applyMaterial(entry, node.props?.material);
+      if (entry.clips?.length) this._applyClip(entry, node.props?.clip);
       const m = graph.worldMatrix(node.id);
       entry.object.matrix.set(...m);
       entry.object.matrixAutoUpdate = false;
@@ -443,6 +546,7 @@ export class ModelLayer {
   /** Take one object out of the scene; what only it owns (a shape's geometry, its own materials) is freed. */
   _release(entry) {
     this.root.remove(entry.object);
+    if (entry.mixer) { if (entry.action) this.clipCount -= 1; entry.mixer.stopAllAction(); entry.mixer.uncacheRoot(entry.object); entry.mixer = entry.action = null; this.onClips?.(this.clipCount); }
     if (entry.shape) { entry.object.geometry?.dispose?.(); entry.object.material?.dispose?.(); }
     for (const material of entry.ownMaterials || []) material.dispose();
     entry.ownMaterials = [];

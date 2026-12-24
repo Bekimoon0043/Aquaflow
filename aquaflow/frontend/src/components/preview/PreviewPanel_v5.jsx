@@ -634,7 +634,8 @@ if (sitePreview.active && sitePreview.plan) {
     editor.attachments = attachments;
     // Keyframed movement of placed objects (animation/): keys from the editor, tracks saved and undone with the scene.
     const objectAnimation = new ObjectAnimation({ editor, store: useEngineeringStore, layer: () => scene.modelLayer?.() || null,
-      clock: showClockTime, seek: seekShowClock, playing: showClockPlaying });
+      clock: showClockTime, seek: seekShowClock, playing: showClockPlaying,
+      onLights: () => scene.setEngineeringLights?.(graphToLights(graph)) });     // lights on a moving model are drawn where it stands now
     scene.attachEditor(editor);
     editor.attachViewportSource(scene);
     editor.syncProxies();

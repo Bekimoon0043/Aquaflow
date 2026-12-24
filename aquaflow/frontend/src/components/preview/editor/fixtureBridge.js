@@ -12,7 +12,7 @@
  * Pure — no three.js — so the mapping is unit-testable.
  */
 
-import { NODE_TYPES } from "./sceneGraph";
+import { NODE_TYPES, compose, invertAffine, multiply } from "./sceneGraph";
 import { shapeOf } from "../shapes";
 import { equipmentAssetForEngineeringType } from "../equipmentAssets";
 import { classifyFixtureType, resolveFixtureType, lightConfigOf } from "../../../hooks/fixtureTypeMap";
@@ -64,13 +64,16 @@ function recentreGroup(graph, g) {
  * project keeps no transform for a group (it is rebuilt plain when the project opens), so the
  * model's own numbers inside the group would put it somewhere else.
  */
-function worldTransform(graph, id) {
-  const m = graph.worldMatrix(id), r = (v) => Math.round(v * 1e9) / 1e9;
+function worldTransform(graph, id) { return transformOfMatrix(graph.worldMatrix(id)); }
+
+/** Place, turn (Euler XYZ, degrees) and scale of an affine matrix (row-major 4 × 4, as the scene graph composes it). */
+export function transformOfMatrix(m) {
+  const r = (v) => Math.round(v * 1e9) / 1e9;
   let sx = Math.hypot(m[0], m[4], m[8]), sy = Math.hypot(m[1], m[5], m[9]), sz = Math.hypot(m[2], m[6], m[10]);
   const det = m[0] * (m[5] * m[10] - m[6] * m[9]) - m[1] * (m[4] * m[10] - m[6] * m[8]) + m[2] * (m[4] * m[9] - m[5] * m[8]);
   if (det < 0) sx = -sx;                                         // a mirrored model stays mirrored
   [sx, sy, sz] = [r(sx), r(sy), r(sz)];
-  const p = graph.worldPosition(id), rot = worldRotation(graph, id);
+  const p = { x: m[3], y: m[7], z: m[11] }, rot = rotationOfMatrix(m);
   return {
     position: { x: r(p.x), y: r(p.y), z: r(p.z) },
     rotation: { x: r(rot.x), y: r(rot.y), z: r(rot.z) },
@@ -79,8 +82,9 @@ function worldTransform(graph, id) {
 }
 
 /** Extract world Euler XYZ (degrees) from the graph's affine matrix. */
-function worldRotation(graph, id) {
-  const m = graph.worldMatrix(id);
+function worldRotation(graph, id) { return rotationOfMatrix(graph.worldMatrix(id)); }
+
+function rotationOfMatrix(m) {
   // Scale lives in the matrix columns. Normalize it out before reading rotation.
   const sx = Math.hypot(m[0], m[4], m[8]) || 1;
   const sy = Math.hypot(m[1], m[5], m[9]) || 1;
@@ -342,16 +346,54 @@ function copyModelProps(props) {
   return out;
 }
 
+/**
+ * Mark on a group node (props): the project keeps this group's own place, turn and scale, because it or
+ * something in it is animated in that frame (animation/objectAnimation.js sets it). Its models are saved
+ * with `group` = that transform next to their place in the world, and opening the project puts the group
+ * back exactly; every other group is rebuilt plain in the middle of its models, as before.
+ */
+export const GROUP_FRAME = "keepFrame";
+
+/** World matrix of a group that keeps its frame, set up from the first model record that carries it; else null. */
+function groupFrame(graph, groupId, saved, framed) {
+  if (framed.has(groupId)) return framed.get(groupId);
+  const group = graph.get(groupId);
+  if (!saved || typeof saved !== "object" || !group || group.childIds.length || graph.get(group.parentId)) return null;
+  group.transform = {
+    position: { x: 0, y: 0, z: 0, ...(saved.position || {}) },
+    rotation: { x: 0, y: 0, z: 0, ...(saved.rotation || {}) },
+    scale: readScale(saved.scale),
+  };
+  group.props = { ...group.props, [GROUP_FRAME]: true };
+  framed.set(groupId, graph.worldMatrix(groupId));
+  return framed.get(groupId);
+}
+
 /** Import project-owned site models (model files and shapes), recreating their hierarchy first. */
 export function importSiteModels(graph, siteModels = []) {
   if (!graph || !Array.isArray(siteModels)) return 0;
   if (!siteModels.some(model => isSiteModel(model?.props))) return 0;
-  const groups = new Map();
+  const groups = new Map(), framed = new Map();                  // framed: group id → its world matrix, for groups that keep their frame
   let count = 0;
   graph.transaction(() => {
     for (const model of siteModels) {
       if (!isSiteModel(model?.props)) continue;
       const groupId = ensureGroup(graph, groups, model.parentId);
+      // A group whose own frame the project keeps (objects are animated in it, GROUP_FRAME): the group
+      // stands as it was saved and the model takes its numbers inside it, instead of a plain group
+      // put in the middle of its models.
+      const frame = groupId ? groupFrame(graph, groupId, model.group, framed) : null;
+      if (frame) {
+        const local = transformOfMatrix(multiply(invertAffine(frame), compose({
+          position: model.transform?.position || model.position,
+          rotation: model.transform?.rotation || model.rotation,
+          scale: readScale(model.transform?.scale ?? model.scale),
+        })));
+        graph.add({ id: model.id, name: model.name, type: NODE_TYPES.MODEL, parentId: groupId, ...local,
+          visible: model.visible, locked: model.locked, props: copyModelProps(model.props) });
+        count += 1;
+        continue;
+      }
       // A saved model stands at its place in the world (graphToSiteModels). It is put there first
       // and joins its group after, so a group that already sits somewhere does not carry it off.
       const node = graph.add({
@@ -369,7 +411,7 @@ export function importSiteModels(graph, siteModels = []) {
       count += 1;
     }
     // A group that holds models gets its handle in the middle of them, not at the site's origin.
-    for (const g of groups.values()) recentreGroup(graph, g);
+    for (const g of groups.values()) if (!framed.has(g.id)) recentreGroup(graph, g);
   }, "add");
   return count;
 }
@@ -447,6 +489,8 @@ export function graphToSiteModels(graph) {
           ? { ...node.transform.scale }
           : node.transform.scale,
       },
+      // The frame of a group that is animated (GROUP_FRAME): kept so the group opens exactly as it stands.
+      ...(graph.get(node.parentId)?.props?.[GROUP_FRAME] ? { group: worldTransform(graph, node.parentId) } : {}),
       visible: node.visible,
       locked: node.locked,
       props: copyModelProps(node.props),

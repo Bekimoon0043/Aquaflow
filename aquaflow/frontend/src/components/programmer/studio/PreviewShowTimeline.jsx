@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import useEngineeringStore from '../../../store/engineeringStore';
 import useProjectStore from '../../../store/projectStore';
 import { useStudioHistory } from '../../../store/studioHistory';
 import { useICANPreviewStore } from '../../../store/icanPreviewStore';
 import { poolCenter } from '../../../engineering/geometryContract';
 import { createFullShowPreview } from '../../../show/fullShowPreview';
+import { animationLength, blankShowPlan } from '../../preview/animation/showClock';
+import { clipModelCount, subscribeClipModels } from '../../preview/animation/objectTrackStore';
 import StudioTimeline from './StudioTimeline';
 import PreviewSequence from './PreviewSequence';
 import PatternBuilder, { VisibilityBadge } from './PatternBuilder';
@@ -68,7 +70,14 @@ export default function PreviewShowTimeline({ height = 300 }) {
     [fixtures, models, geometry, params, poolType],
   );
   const resolved = useMemo(() => compileStudio(studio, items), [studio, items]);
-  const end = Math.max(1, ...resolved.clips.map(c => c.startTime + c.duration));
+  // A project with movement (animated objects, camera keys) but no patterns yet still gets a clock,
+  // so its playhead can be moved and played (animation/showClock.js).
+  const objectTracks = useEngineeringStore(s => s.objectTracks);
+  const cameraTrack = useProjectStore(s => s.render?.cameraTrack);
+  const clipModels = useSyncExternalStore(subscribeClipModels, clipModelCount);      // models that play a clip of their file
+  const animationSeconds = useMemo(() => animationLength(objectTracks, cameraTrack) || (clipModels > 0 ? 30 : 0), [objectTracks, cameraTrack, clipModels]);
+  const animationOnly = !resolved.clips.length && !resolved.issues.length && animationSeconds > 0;
+  const end = Math.max(1, animationOnly ? animationSeconds : 0, ...resolved.clips.map(c => c.startTime + c.duration));
 
   // Always edit the saved document, so two edits in one click both count.
   const latest = () => readStudio(useProjectStore.getState().programmer);
@@ -124,6 +133,11 @@ export default function PreviewShowTimeline({ height = 300 }) {
   }, [resolved.clips, resolved.issues, fixtures, projectName, song]);
 
   useEffect(() => {
+    if (!animationOnly) return;
+    try { preview.replace(blankShowPlan(animationSeconds, projectName || 'Animation'), 1, song || null, 'show_programmer'); setMessage(''); } catch (error) { setMessage(error.message); }
+  }, [animationOnly, animationSeconds, projectName, song]);
+
+  useEffect(() => {
     if (!loop || preview.playback !== 'complete') return;
     preview.seek(0);
     preview.play();
@@ -172,7 +186,7 @@ export default function PreviewShowTimeline({ height = 300 }) {
   const editable = selectedIds.length === 1 ? studio.recipes.find(r => r.id === selectedIds[0] && r.pattern) : null;
   const showPlan = preview.held ? preview.held.plan : preview.plan;
   const play = () => {
-    if (!canPlayPreview(resolved, showPlan)) return;
+    if (!animationOnly && !canPlayPreview(resolved, showPlan)) return;
     if (position >= end || preview.playback === 'complete') preview.seek(0);
     playing ? preview.pause() : preview.play();
   };
@@ -181,7 +195,7 @@ export default function PreviewShowTimeline({ height = 300 }) {
     <div className="sp-transport preview-timeline-transport">
       <span className="preview-timeline-title"><i />3D SHOW TIMELINE</span>
       <button onClick={() => preview.stop()} title="Stop preview">■</button>
-      <button className="sp-play" onClick={play} disabled={!canPlayPreview(resolved, showPlan)}>
+      <button className="sp-play" onClick={play} disabled={!animationOnly && !canPlayPreview(resolved, showPlan)}>
         {playing ? 'Ⅱ Pause' : '▶ Play preview'}
       </button>
       <output>{clock(position)}</output>

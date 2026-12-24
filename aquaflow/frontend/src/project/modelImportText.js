@@ -79,6 +79,7 @@ export function importMessage(asset) {
   if (r.format) what.push(`Read from .${r.format}`);
   if (Number.isFinite(r.materials)) what.push(plural(r.materials, "material"));
   if (Number.isFinite(r.textures)) what.push(r.textures ? `${plural(r.textures, "picture")} inside` : "no pictures");
+  if (r.animations > 0) what.push(`${plural(r.animations, "animation")} (it plays with the show)`);
   if (what.length) out.push(`${what.join(", ")}.`);
   if (r.size) out.push(`Size ${fmt(r.size.x)} × ${fmt(r.size.z)} m, ${fmt(r.size.y)} m high${r.unit && r.converted ? `, read as ${UNIT_WORD[r.unit] || r.unit}${r.unitFrom === "size" ? " judging by its size" : ""}` : ""}.`);
   const missing = r.missingTextures || [];

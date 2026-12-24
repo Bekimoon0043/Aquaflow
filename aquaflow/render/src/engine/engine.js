@@ -10,6 +10,7 @@ import { waterOptics, WATER_COLOURS } from "@af/engineering/waterLooks.js";
 import { mediaLayout, mediaKey, slotRect, drawTestGrid, isVideo, MEDIA_ATLAS } from "../media.js";
 import { screenGeometry, contentAt, contentTransform, mediaTimeAt } from "@af/engineering/mediaSurfaces.js";
 import { ledNumbers, ledPatches, patchLights, patchColor, contentKey, patternSize, drawPattern, linearPixels, linearHex, panelWidthOf, shoulderOf, FACE_ALBEDO, SAMPLE_W, SAMPLE_H } from "../screens.js";
+import { createFacade } from "../facade.js";   // LED facades: pixels on the buildings (engineering.led_facades)
 import { profileAtlas, planShadowTiles, shadowMatrix, texelTangent, tileKey, SHADOW_ATLAS, SHADOW_INFO_TEXELS, MAX_PROFILES } from "./lightMaps.js";
 import { dofSub, lensPoint, lensRadius, shearForLens, viewForLens, eyeForLens, shutterShare, fillShare, fillMax, LENS_FILL_FRAG } from "./lens.js";
 
@@ -230,6 +231,8 @@ export class RenderEngine {
     // LED screens light the scene from patches of their face (screens.js ledPatches), a light each.
     const ledPatchList = (sc.leds || []).map((s) => ledPatches(s)), ledN = ledPatchList.reduce((a, l) => a + l.length, 0);
     this.lights.dispose(); this.maxLights = Math.max(8, sc.lamps.length + sc.jets.length + sc.spots.length + sc.streetLamps.length + sc.flames.length + (sc.glows || []).length + ledN); this.lights = dataTexture(LIGHT_TEXELS, this.maxLights);
+    // LED facades (facade.js): their pixels are drawn in _view, their light is patches of pixels, a light each.
+    this.facade?.dispose(); this.facade = createFacade(sc); if (this.facade) { this.lights.dispose(); this.maxLights += this.facade.maxLights; this.lights = dataTexture(LIGHT_TEXELS, this.maxLights); }
     // Water drawn over the site: every site material reads the flow map and wets what lies under a flow.
     this.flowMap?.a.dispose(); this.flowMap?.b.dispose(); this.flowMap?.k.dispose(); this.flowMap = flowMapTextures(sc.flows, Math.min(8192, this.renderer.capabilities.maxTextureSize));
     this.models.clear(); if (sc.models) this.models.add(sc.models); this.models.traverse((o) => { if (o.isMesh) this._siteMaterial(o); });
@@ -412,6 +415,16 @@ export class RenderEngine {
     });
     return found;
   }
+  /**
+   * Site models stand elsewhere (object tracks, model clips at another show time; motion.js): what is drawn from them once
+   * a scene is drawn again: the sun's shadow map, the design lights' shadow tiles, the glass panes, and with `contact` the
+   * waterline maps.
+   */
+  modelsMoved({ contact = true } = {}) {
+    this.sunKey = null; this.smDrawn.clear(); this.geoScene.updateMatrixWorld(true);
+    this.geoScene.traverse((o) => { for (const g of o.userData.glass || []) g.matrix.copy(o.matrixWorld); });
+    if (contact && this.sc && this.contact) this._contact(this.sc);
+  }
   /** The glass passes' own scene: two stand-ins (multiply, add) for every mesh with panes, where the mesh stands. */
   _glassScene() {
     const sc = this.glassScene || (this.glassScene = new THREE.Scene()); sc.clear(); this.geoScene.updateMatrixWorld(true);
@@ -469,6 +482,7 @@ export class RenderEngine {
     for (const f of flames) { const k = source.level(f.id, t); if (k < 0.01) continue; const fl = 0.8 + 0.2 * Math.sin(t * 23 + f.x * 7) * Math.sin(t * 37.1 + f.z); const e = 5 * f.H * k * fl; put(f.x, f.y + 0.5 * f.H * k, f.z, 5 + 5 * f.H, e, e * 0.38, e * 0.08, 0, [0, 1, 0], 0, 0, f.H * k * 0.6, 1, 0.4); }
     // LED screens (type 5): a Lambertian patch, right axis and half sizes in the beam texels, its content's colour now (_ledContent)
     for (const e of this.ledList || []) for (const p of e.lights) put(p.x, p.y, p.z, p.range, p.rgb[0], p.rgb[1], p.rgb[2], 5, p.dir, 0, 0, 0, 1, p.size, [p.right[0], p.right[1], p.right[2], p.halfW, p.halfH, 0, 0, 0]);
+    if (this.facade) for (const p of this.facade.lights()) put(p.x, p.y, p.z, p.range, p.rgb[0], p.rgb[1], p.rgb[2], 5, p.dir, 0, 0, 0, 1, p.size, [p.right[0], p.right[1], p.right[2], p.halfW, p.halfH, 0, 0, 0]);   // LED facades: patches of pixels, as the screens'
     (this.sc.stirs || []).forEach((s, k) => d.set([s.x, 0, s.z, 1, 0, 0, 0, 1, s.r, s.k * Math.max(0, Math.min(1, s.level01(t))), 0, 0.6 * s.r], (lamps.length + k) * 12));
     this.tLamp.needsUpdate = true; this.lights.needsUpdate = true; this.nLights = n;
   }
@@ -538,6 +552,7 @@ export class RenderEngine {
     if (!mirror && this._lens) this._lensFill(set, g[0], q, seed);   // depth of field: close the gaps between the lens samples (lens.js)
     for (const s of this.screens) { const u = s.mesh.material.uniforms, lv = s.level(t); s.mesh.visible = lv > 0.01; if (!s.mesh.visible) continue; u.uVP.value = vp; u.uMirror.value = mirror; u.uMH.value = this.mirrorH; u.uTime.value = t; u.uLevel.value = lv; u.tPos.value = g[0]; u.tPic.value = s.picture ? s.picture(t) || this.black : s.texture || this.black; u.uTint.value.fromArray(s.tint || [1, 0.62, 0.16]); }
     if (this.screens.length) this._draw(this.screenScene, set.hdr);
+    if (this.facade) this.facade.draw(this, set, vp, cam, mirror);   // LED facade pixels, over the lit scene and behind the water
     for (const sh of this.sheets) { const u = sh.mesh.material.uniforms, lv = Math.max(0, Math.min(1, sh.level01(t))); sh.mesh.visible = lv > 0.01; if (!sh.mesh.visible) continue; u.uVP.value = vp; u.uMirror.value = mirror; u.uMH.value = this.mirrorH; u.uTime.value = t; u.uLevel.value = lv; u.tPos.value = g[0]; u.tLamp.value = this.tLamp; u.uCam.value = cam; u.uSite.value.set(L.site[0] * 0.5, L.site[1] * 0.5, L.site[2] * 0.5); this._sky(u); this._sun(u); }
     if (this.sheets.length) this._draw(this.sheetScene, set.hdr);
     const w = this.water.u; set4(w); w.tChunk.value = this.tChunk; w.tOutlet.value = this.tOutlet; w.tHist.value = this.tHist; w.tLamp.value = this.tLamp; w.uTime.value = t; w.uShutter.value = L.shutter; w.uMirror.value = mirror; w.uMH.value = this.mirrorH; w.uSub.value = i; w.uSubN.value = q.sub; w.uMistGain.value = L.mist * 1.1; w.uWind.value.fromArray(L.wind); w.uAmbient.value.set(L.site[0] * 0.10 + 0.002, L.site[1] * 0.10 + 0.002, L.site[2] * 0.10 + 0.003);
@@ -727,6 +742,7 @@ export class RenderEngine {
    * `yieldEvery` lets the window stay responsive between sub-frames.
    */
   async renderFrame(t, camera, opt = {}) {
+    this.beforeFrame?.(t);   // the host puts moving models at this show time first (motion.js poseModels)
     // The look of this frame with its sky preset (skyLook): the engine's own look object is not changed.
     const own = this.look, L = waterLook(skyLook(own)); this.look = L;
     const dl = SKIES[L.sky] ? daylight(L) : null;   // the direct sun follows the site light (its slider): sun × site / preset site
@@ -741,6 +757,7 @@ export class RenderEngine {
     // A moving camera (a film's camera track): shutterCamera(k) gives the camera at share k of the shutter, one per sub-frame.
     const moving = q.sub > 1 && typeof shutterCamera === "function";
     r.setPixelRatio(1); r.setSize(width, height, false); this._resize(width, height, q.mirror);
+    if (this.facade) await this.facade.update(t);   // LED facades: every pixel's colour at this show time (ledFacade.facadeFrame)
     this._history(t); this._plan(q); await this._ledContent(t); this._lamps(t); this._emitters(t, q); this._shadowMaps(q); await this._projections(t);
     this.waveA.update(t); this.waveB.update(t); this.tWaveA.needsUpdate = this.tWaveB.needsUpdate = true;
     const gp = this.glowPass.u; gp.tLamp.value = this.tLamp; gp.uBox.value = this.box; this.glowPass.g.instanceCount = this.box.z > 0 ? this.sc.lamps.length + (this.sc.stirs || []).length : 0; this._draw(this.glowPass, this.glowRT, {});

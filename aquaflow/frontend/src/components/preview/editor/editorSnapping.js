@@ -193,6 +193,7 @@ export const SHORTCUTS = [
   { key: "a", ctrl: true, command: "select:all", label: "Ctrl+A", desc: "Select all" },
   { key: "f", command: "view:focus", label: "F", desc: "Focus selection" },
   { key: "g", command: "view:grid", label: "G", desc: "Toggle grid" },
+  { key: "k", command: "anim:key", label: "K", desc: "Add a movement key at the playhead" },
 ];
 
 /** Match an event against SHORTCUTS. Returns the command string, or null. */

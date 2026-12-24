@@ -16,6 +16,7 @@ import { createShowHistory } from "@af/components/preview/studio/showHistory.js"
 import { createFullShowPreview, previewPlanProject } from "@af/show/fullShowPreview.js";
 import { normalizeCameraTrack, sampleCameraTrack } from "@af/components/preview/camera/cameraTrack.js";
 import { ModelLayer } from "@af/components/preview/modelLibrary.js";
+import { useObjectTracks } from "./motion.js";
 import { buildWaterFeatures, weirsOf } from "./waterFeatures.js";
 import { SceneGraph } from "@af/components/preview/editor/sceneGraph.js";
 import { importSiteModels } from "@af/components/preview/editor/fixtureBridge.js";
@@ -276,6 +277,7 @@ export async function loadRenderProject(bytes, name = "project.aquapkg") {
   const duration = clips.reduce((m, c) => Math.max(m, c.end), 1), history = createShowHistory(source);
   const root = new THREE.Scene(), layer = new ModelLayer(THREE, root), graph = new SceneGraph();
   const warnings = skipped ? [`${skipped} clips use a channel the 3D view cannot show and are left out.`] : []; const warn = console.warn; console.warn = (...a) => { if (String(a[0]).includes("ModelLayer")) warnings.push(`Model not loaded: ${a[1]?.message || a[1]}`); warn(...a); };
+  useObjectTracks(layer, eng.objectTracks);   // moving objects (engineering.object_tracks): placed at show time 0, then at every frame's time (motion.js)
   try { importSiteModels(graph, eng.siteModels || []); await layer.syncGraph(graph); } finally { console.warn = warn; }
   layer.root.updateMatrixWorld(true);
   // Optional block written by design scripts: look, street lamps, glows, views, water-screen pictures. A Studio that does not know

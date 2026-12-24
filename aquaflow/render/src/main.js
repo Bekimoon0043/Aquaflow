@@ -7,6 +7,7 @@ import { applyFallingWater, applyJobFallingWater } from "./swing.js";
 import { LENS, SHUTTER_ANGLES, withLens, jetDepthAt, shutterSeconds, shutterTime } from "./camera.js";
 import { frameName, sidecarName, sequencePrefix, settingsKey, planResume, sidecarOf, sequenceNote, wavBytes, fnv } from "./output.js";
 import { DOF_SUB } from "./engine/lens.js";
+import { poseModels } from "./motion.js";
 
 const $ = (h) => { const t = document.createElement("template"); t.innerHTML = h.trim(); return t.content.firstChild; };
 const desk = window.afrDesktop || null, SIZES = { "1280x720": "HD 720", "1920x1080": "Full HD", "2560x1440": "QHD", "3840x2160": "4K" };
@@ -103,7 +104,8 @@ function play() { if (!prj) return; if (playing) return stop(); if (t >= prj.dur
 async function load(bytes, name) {
   if (playing) stop(); busy("Opening project…"); msg("");
   try {
-    engine ||= new RenderEngine({ canvas }); const next = await loadRenderProject(bytes, name); prj?.layer.dispose(); prj = next; prj.digest = `${bytes.length}-${fnv(bytes)}`; engine.setScene(prj.scene); q("[data-a=views]").hidden = !prj.views.length; q(".ondisk").hidden = !disk; q("[name=sky]").value = SKIES[prj.studio?.look?.sky] ? prj.studio.look.sky : "night"; q("[name=waterColour]").value = WATER_COLOURS[prj.studio?.look?.waterColour] ? prj.studio.look.waterColour : "clear";
+    engine ||= new RenderEngine({ canvas }); engine.beforeFrame = (t) => poseModels(prj, engine, t);   // moving objects and model clips at every frame's show time
+    const next = await loadRenderProject(bytes, name); prj?.layer.dispose(); prj = next; prj.digest = `${bytes.length}-${fnv(bytes)}`; engine.setScene(prj.scene); q("[data-a=views]").hidden = !prj.views.length; q(".ondisk").hidden = !disk; q("[name=sky]").value = SKIES[prj.studio?.look?.sky] ? prj.studio.look.sky : "night"; q("[name=waterColour]").value = WATER_COLOURS[prj.studio?.look?.waterColour] ? prj.studio.look.waterColour : "clear";
     { const own = prj.studio?.look || {}; q("[name=dof]").checked = own.dof === true; q("[name=focus]").value = Number(own.focus) > 0 ? Number(own.focus) : ""; q("[name=aperture]").value = Number.isFinite(Number(own.aperture)) && own.aperture !== null ? Number(own.aperture) : LENS.aperture; picking = false; }
     syncSky(); applyLook(); setupSwing();
     cam = defaultView(prj.scene); const views = [...(prj.track.enabled && prj.track.keys.length ? [["track", "Camera track of the show"]] : []), ["free", "Free view"], ...prj.views.map((v, i) => [`v${i}`, v.name])];

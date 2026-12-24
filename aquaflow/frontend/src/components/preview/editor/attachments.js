@@ -134,6 +134,40 @@ export class Attachments {
     node.props = { ...node.props, engineering: eng };
   }
 
+  /**
+   * Display only, for animation playback (animation/objectAnimation.js): the lights and screens on the models
+   * `modelIds` (a Set) take their place on them where the object tracks put those models at this show time.
+   * No change event, no undo step, nothing saved: the lights move in the graph (the host draws them again),
+   * the screens are shown through onLiveScreens. Returns { lights, screens } moved.
+   */
+  followPosed(modelIds) {
+    const moved = { lights: 0, screens: 0 };
+    if (this._disposed || this._busy || !modelIds?.size) return moved;
+    const g = this.graph, c = this._center();
+    for (const node of g.nodes.values()) {
+      if (node.type !== NODE_TYPES.LIGHT) continue;
+      const att = attachmentOf(node.props?.engineering); if (!att || !modelIds.has(String(att.nodeId))) continue;
+      const M = this.modelMatrix(att.nodeId); if (!M) continue;
+      const pc = att.planCenter, shift = pc ? { x: (Number(pc.cx) || 0) - c.cx, z: (Number(pc.cy) || 0) - c.cy } : null;
+      const res = followLight(this.lightPose(node), att, M, { shift });
+      if (!res) continue;
+      this._writeLight(node, res.pose || null, { ...(res.attachedTo || att), planCenter: c });
+      moved.lights++;
+    }
+    const base = this._next || this._storeList();
+    const next = base.map((raw) => {
+      if (!isScreen(raw) || !attachmentOf(raw) || !modelIds.has(String(raw.attachedTo.nodeId))) return raw;
+      const M = this.modelMatrix(raw.attachedTo.nodeId); if (!M) return raw;
+      const s = normalizeScreen(raw), res = s && followScreen(s, M);
+      if (!res) return raw;
+      moved.screens++;
+      return res;
+    });
+    // Shown, not kept: the saved screens stay where the project put them, the next frame starts from those again.
+    if (moved.screens || this._posedScreens) { this._posedScreens = moved.screens > 0; this.onLiveScreens?.(next); }
+    return moved;
+  }
+
   /** Screens after a change that was no gesture: once the store has finished telling everyone about its own change. */
   _queueScreens() {
     if (this._queued || this._disposed) return;

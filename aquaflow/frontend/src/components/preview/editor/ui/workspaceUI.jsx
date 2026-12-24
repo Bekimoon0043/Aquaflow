@@ -20,6 +20,7 @@ import { BUILTIN_MODELS, IMPORT_ACCEPT, filesFromDrop, importModelFiles, listImp
 import { importMessage as describeImport } from "../../../../project/modelImportText.js";
 import { SHAPES, SHAPE_KINDS, countShapes, setShapeField, shapeOf, shapeSize, shapeSpec } from "../../shapes";
 import { MAX_GLOW, MIN_OPACITY, SHAPE_MATERIAL, normalizeMaterial, setMaterialField } from "../../objectMaterial";
+import AnimationSection from "../../animation/AnimationSection";
 
 const MONO = "monospace";
 const C = {
@@ -497,6 +498,8 @@ export function Inspector({ editor }) {
         <button onClick={() => editor.setNodeLocked(single.id, !single.locked)}
           style={{ ...btn(single.locked, "#ffaa33"), flex: 1 }}>{single.locked ? "Locked" : "Lock"}</button>
       </div>
+
+      <AnimationSection editor={editor} node={single} />
 
       <FixtureProps editor={editor} node={single} />
     </div>

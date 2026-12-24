@@ -22,6 +22,7 @@ export const GEO_VERT = /* glsl */ `
 precision highp float;
 uniform mat4 uVP; uniform float uMirror, uMH; uniform mat3 uUvM;
 out vec3 vP, vN; out vec2 vT; out float vW; out vec3 vC;
+#include <skinning_pars_vertex>
 #ifdef VCOL
 #endif
 void main(){
@@ -29,7 +30,16 @@ void main(){
   #ifdef USE_INSTANCING
   m=m*instanceMatrix;
   #endif
+  #ifdef USE_SKINNING
+  // a model with a skeleton (an animated figure): the bones move the vertex first, as three.js does
+  vec3 transformed=position, objectNormal=normal;
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <skinning_vertex>
+  vec4 w=m*vec4(transformed,1.0); vP=w.xyz; vN=mat3(m)*objectNormal; vT=(uUvM*vec3(uv,1.0)).xy;
+  #else
   vec4 w=m*vec4(position,1.0); vP=w.xyz; vN=mat3(m)*normal; vT=(uUvM*vec3(uv,1.0)).xy;
+  #endif
   #ifdef VCOL
   vC=color.rgb;
   #else
@@ -1114,12 +1124,21 @@ void main(){
 export const SHADOW_VERT = /* glsl */ `
 precision highp float;
 uniform mat4 uSVP; uniform mat3 uUvM; out vec3 vP; out vec2 vT;
+#include <skinning_pars_vertex>
 void main(){
   mat4 m=modelMatrix;
   #ifdef USE_INSTANCING
   m=m*instanceMatrix;
   #endif
-  vec4 w=m*vec4(position,1.0); vP=w.xyz; vT=(uUvM*vec3(uv,1.0)).xy; gl_Position=uSVP*w;
+  #ifdef USE_SKINNING
+  vec3 transformed=position;
+  #include <skinbase_vertex>
+  #include <skinning_vertex>
+  vec4 w=m*vec4(transformed,1.0);
+  #else
+  vec4 w=m*vec4(position,1.0);
+  #endif
+  vP=w.xyz; vT=(uUvM*vec3(uv,1.0)).xy; gl_Position=uSVP*w;
 }`;
 export const SHADOW_FRAG = /* glsl */ `
 precision highp float; precision highp sampler2D;

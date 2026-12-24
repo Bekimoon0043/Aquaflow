@@ -313,10 +313,29 @@ STL, PLY, 3MF, USDZ, or a ZIP with the model and its pictures. Program files tha
 - Units come from the file (FBX, DAE, glTF, 3DM) or are guessed from the size; Z-up formats are turned upright.
   Lights, cameras and hidden parts of the file are left out. The model is stored as one GLB with its pictures
   inside, which is what this engine reads.
-- Not carried: animations, glass from a Blender FBX (that file has no transmission; export GLB instead),
+- **Animations** of the file (glTF, GLB, FBX, Collada: moving parts and figures with a skeleton) are kept in the
+  GLB and play with the show time; see *Moving objects* below.
+- Not carried: glass from a Blender FBX (that file has no transmission; export GLB instead),
   roughness and metal pictures embedded in an FBX, IFC and DXF.
 
 `frontend/scripts/import-model.mjs` does the same without a window.
+
+### Moving objects
+
+Models, shapes and groups that the Studio animates move here too, in films and stills (`src/motion.js`):
+
+- **Object keys** (Studio: select an object, press K; `engineering.object_tracks`): every frame and still shows each
+  object where its keys put it at that show time, on the same smooth path as in the Studio (one sampler,
+  the Studio's `components/preview/animation/objectTrack.js`, played by the Studio's own model layer).
+- **Animations inside a model file** play at show time with the settings of the Studio's Inspector
+  (`props.clip`: which clip, play, loop, speed, start). Figures with a skeleton are drawn bent by their bones, also in
+  the shadow maps.
+- What is drawn from the models once a scene is drawn again when they move: the sun's shadow map, the design lights'
+  shadow maps, glass panes, and, while a mover stands in or at the water, the waterline maps (foam collar, wet stone,
+  the bed). A project that animates nothing does none of this and renders exactly as before.
+- Not carried: lights, LED screens and facade pixels put on a moving model stay where the project saved them; water
+  drawn over a moving model stays where it was laid; a moving object is sharp in a frame (the shutter blurs the
+  camera's movement only); the wake behind a mover is the collar of foam at its waterline, not a trail.
 
 ## Daylight
 

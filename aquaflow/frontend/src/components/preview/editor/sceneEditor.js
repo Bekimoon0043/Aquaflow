@@ -104,6 +104,9 @@ export class SceneEditor {
     this._osnap = null;
     // Lights and screens that sit on a site model (attachments.js); the host sets it.
     this.attachments = null;
+    // Keyframed movement of placed objects (animation/objectAnimation.js); the host sets it.
+    this.animation = null;
+    this.lastChannels = [];     // what the last move changed: "position" | "rotation" | "scale" (for Auto key)
 
     // Camera navigation state.
     this.focus = new THREE.Vector3(0, 1.2, 0);
@@ -271,6 +274,20 @@ export class SceneEditor {
     }
     this._updateGizmo();
     this._syncAim();
+  }
+
+  /**
+   * Animated nodes were put at another show time (animation/objectAnimator.js writes the graph without an
+   * event): the handles and the gizmo go to where the nodes stand now. Cheap: no handle is made or removed.
+   */
+  refreshPoses(ids = null) {
+    for (const id of ids || this.proxies.keys()) {
+      const mesh = this.proxies.get(id);
+      if (!mesh) continue;
+      const p = this.graph.worldPosition(id);
+      mesh.position.set(p.x, p.y, p.z);
+    }
+    if (!this.gizmo.isDragging()) this._updateGizmo();
   }
 
   /** The arcs of the jumping jets: only drawn while editing. */
@@ -619,12 +636,13 @@ export class SceneEditor {
       this.history.checkpoint(this._pendingDuplicate ? "Duplicate and move" : "Transform objects");
       this._dragCheckpointed = true;
     }
+    this.lastChannels = [res.type === "translate" ? "position" : res.type === "rotate" ? "rotation" : "scale"];
 
     // CTRL+drag duplicates: swap the selection for fresh copies once, at the first
     // movement, then carry on dragging those.
     if (this._pendingDuplicate) {
       this._pendingDuplicate = false;
-      const copies = this._duplicate(ids);
+      const copies = this._duplicate(ids, undefined, { dragging: true });
       this.graph.select(copies.map(c => c.id));
       this.syncProxies();
       this._dragStart = this._snapshotStarts();
@@ -805,6 +823,7 @@ export class SceneEditor {
       case "select:all": this.selectAll(); break;
       case "view:focus": this.focusSelection(); break;
       case "view:grid": this.setGridVisible(!this.gridVisible); break;
+      case "anim:key": this.animation?.addKey(); break;
       default: return false;
     }
     return true;
@@ -824,7 +843,7 @@ export class SceneEditor {
   }
 
   /** Copies of these nodes; the lights and screens on a copied model are copied onto its copy (attachments.js). */
-  _duplicate(ids, offset) {
+  _duplicate(ids, offset, { dragging = false } = {}) {
     return this.graph.transaction(() => {
       const pairs = [], copies = [];
       for (const id of ids) {
@@ -834,6 +853,8 @@ export class SceneEditor {
         pairs.push(...copyPairs(this.graph, id, copy.id));
       }
       this.attachments?.duplicateWith(pairs);
+      // The copy of an animated object moves like it (animation/objectAnimation.js).
+      this.animation?.duplicateWith(pairs, offset, { dragging });
       return copies;
     }, "add");
   }
@@ -924,6 +945,7 @@ export class SceneEditor {
 
   setNodeTransform(id, patch) {
     this.history.checkpoint("Edit transform", { coalesceKey: `transform:${id}` });
+    this.lastChannels = Object.keys(patch || {});
     const changed = this.graph.setTransform(id, patch);
     if (changed) { this.syncProxies(); this._emit("transform"); }
     return changed;

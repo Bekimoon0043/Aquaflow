@@ -64,6 +64,8 @@ export class SharedSceneHistory {
   redo() { return this._run("redo"); }
 
   clear() { this._lastKey = null; this._lastAt = 0; }
+  /** The next typed edit starts a step of its own (the playhead moved: it is another key). */
+  endGesture() { this._lastKey = null; this._lastAt = 0; }
 
   dispose() { this._off?.(); }
 }
