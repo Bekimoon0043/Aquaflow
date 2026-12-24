@@ -262,6 +262,7 @@ function StudioApp() {
         <StartCard
           onImportCad={() => { guided.setStartOpen(false); guided.selectWorkspace("design"); guided.open({ panel: "geometry", action: "cad-import" }); }}
           onOpenProject={() => { guided.setStartOpen(false); setShowBrowser("open"); }}
+          onOpen3D={() => { guided.setStartOpen(false); guided.selectWorkspace("design"); window.dispatchEvent(new CustomEvent("aquaflow:open-panel", { detail: { panel: "preview" } })); }}
           onClose={() => guided.setStartOpen(false)}
         />
       )}

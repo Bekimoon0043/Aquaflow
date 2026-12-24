@@ -1,9 +1,9 @@
-// AF-NEXT-014 — Start card: import a CAD drawing, open a project file, or continue.
+// AF-NEXT-014 — Start card: design in the empty 3D space, import a CAD drawing, open a project file, or continue.
 // Project-specific pilots stay in the test fixtures rather than the production product.
 import { useEffect } from "react";
 import "./workspace.css";
 
-export default function StartCard({ onImportCad, onOpenProject, onClose }) {
+export default function StartCard({ onImportCad, onOpenProject, onOpen3D, onClose }) {
   useEffect(() => {
     const onKey = (e) => { if (e.key === "Escape") onClose?.(); };
     window.addEventListener("keydown", onKey);
@@ -21,6 +21,13 @@ export default function StartCard({ onImportCad, onOpenProject, onClose }) {
           controller and <b>Operate</b>. Each workspace shows a checklist for your project.
         </p>
         <div className="ws-start-grid">
+          {onOpen3D && (
+            <div className="ws-start-option">
+              <h3>Design in the 3D space</h3>
+              <p>A new project is an empty space with a floor grid. Add models, water, lights and fixtures; a pool appears only when you draw one.</p>
+              <button type="button" className="btn primary" onClick={onOpen3D}>Open the 3D space</button>
+            </div>
+          )}
           <div className="ws-start-option">
             <h3>Import a CAD drawing</h3>
             <p>Bring in your site DWG/DXF. You confirm units, basins and fixture types before anything is applied.</p>

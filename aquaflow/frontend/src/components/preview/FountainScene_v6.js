@@ -3754,6 +3754,10 @@ export class FountainScene {
     if (!this.camera) return null;
     const p = this.camera.position;
     let target = this.cameraMode === CAMERA_MODES.ORBIT ? this.orbitTarget : this._namedView?.target;
+    // In Edit mode the editor owns the camera and turns it about its own focus point; the orbit
+    // target is where the view was before Edit mode, so a key or saved view taken now would look there.
+    const focus = this._editorMode ? this._editor?.focus : null;
+    if (focus && Number.isFinite(focus.x)) target = { x: focus.x, y: focus.y, z: focus.z };
     if (!target) {
       const f = new this.THREE.Vector3(); this.camera.getWorldDirection(f);
       target = { x: p.x + f.x * 15, y: p.y + f.y * 15, z: p.z + f.z * 15 };
