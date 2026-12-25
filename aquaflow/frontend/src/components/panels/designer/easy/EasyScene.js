@@ -54,6 +54,7 @@ const CLOUD_S = 8;
 const CLOUD_PUFFS = 90;             // per nozzle
 const CLOUD_GAIN = 0.07;            // many large puffs overlap: each one is dim, so the cloud keeps its lamp's colour
 const CLOUD_DRIFT = 0.45;           // share of the wind a heavy, wet cloud follows
+const CLUSTER_LENS = 0.3;            // lens glow of one lamp of a cluster against a single lamp's
 const POOL_GAIN = 0.5;               // lamp light on the lake: local around each nozzle, not a lit carpet
 const HOT_WHITE = 0.45;             // the white-hot base of a lit jet
 const SHEET_WIDTH = 2.4;            // Vario cone outlets overlap into a filled sheet
@@ -99,6 +100,18 @@ export function showLampLevels(lampLevel, waterLevel = 0, heightM = 4) {
   const H = Math.max(1, Number(heightM) || 4);
   return { pool: k * (0.8 + 0.012 * H) * (0.35 + 0.65 * water), lens: k * (1.6 + 0.8 * water),
     radius: 1.8 + 0.05 * H * (0.3 + 0.7 * water), lensSize: 0.65 + 0.04 * H };
+}
+
+/**
+ * A cluster of lamps round one nozzle as the single light its jet sees: the levels add up (four full
+ * lamps are 2 × one, not 4 ×: the camera's exposure is set for them), the colour is their mix by level.
+ * lamps: [{ k 0..1, r, g, b }] (linear) → { k, r, g, b }.
+ */
+export function clusterLight(lamps) {
+  let sum = 0, r = 0, g = 0, b = 0;
+  for (const l of lamps) { sum += l.k; r += l.r * l.k; g += l.g * l.k; b += l.b * l.k; }
+  if (!(sum > 0)) return { k: 0, r: lamps[0]?.r ?? 1, g: lamps[0]?.g ?? 1, b: lamps[0]?.b ?? 1 };
+  return { k: sum / Math.sqrt(lamps.length), r: r / sum, g: g / sum, b: b / sum };
 }
 
 /** Keep dense lamp artwork readable by limiting total light per square metre of pool. */
@@ -1086,9 +1099,22 @@ export class EasyScene {
     if (!lamp) { lamp = { color: new THREE.Color() }; cache.set(jet.id, lamp); }
     const src = this.showSource, t = this.time;
     const lampRec = jet.lightId ? this.items.get(jet.lightId) : null;
+    const cluster = jet.lightIds?.length > 1 ? jet.lightIds.filter((id) => this.items.has(id)) : null;
     // Taller jets carry bigger lamp clusters (Bellagio: 4,792 lights under 1,214 nozzles).
     lamp.power = 0.8 + 0.012 * H;
-    if (lampRec) {
+    if (cluster?.length > 1) {
+      const c = this._clusterCol || (this._clusterCol = new THREE.Color());
+      let x = 0, z = 0;
+      const mix = clusterLight(cluster.map((id) => {
+        const p = this.items.get(id).group.position;
+        x += p.x; z += p.z;
+        c.set(src.color(id, t) || "#fff1dc");
+        return { k: src.level(id, t), r: c.r, g: c.g, b: c.b };
+      }));
+      lamp.k = mix.k;
+      lamp.color.setRGB(mix.r, mix.g, mix.b);
+      lamp.x = x / cluster.length; lamp.z = z / cluster.length;
+    } else if (lampRec) {
       lamp.k = src.level(jet.lightId, t);
       lamp.color.set(src.color(jet.lightId, t) || "#fff1dc");
       lamp.x = lampRec.group.position.x; lamp.z = lampRec.group.position.z;
@@ -1215,7 +1241,7 @@ export class EasyScene {
     // ── lamp pools on the lake, and indirect light ──
     if (!this._lampJets || this._lampJetsFor !== this.data.jets) {
       this._lampJetsFor = this.data.jets;
-      this._lampJets = new Map((this.data.jets || []).filter((j) => j.lightId).map((j) => [j.lightId, j]));
+      this._lampJets = new Map((this.data.jets || []).flatMap((j) => (j.lightIds?.length ? j.lightIds : j.lightId ? [j.lightId] : []).map((id) => [id, j])));
       this._lampIds = (this.data.items || []).filter((it) => it.role === "light").map((it) => it.id);
     }
     const mesh = this.poolGlow, mtx = this._mtx || (this._mtx = new THREE.Matrix4()), c = this._col || (this._col = new THREE.Color());
@@ -1236,6 +1262,9 @@ export class EasyScene {
       const H = jet ? Math.max(1, jet.nominalHeightM || 2) : 4;
       const wL = jet ? src.level(jet.id, t) : 0;
       const visible = showLampLevels(k, wL, H);
+      // Lamps of a cluster stand close together: each one a small separate point, its pool a share of the whole.
+      const n = jet?.lightIds?.length || 1;
+      if (n > 1) { visible.pool /= Math.sqrt(n); visible.lensSize *= CLUSTER_LENS; }
       const p = rec.group.position;
       // The pool and lens have independent light-driven energy: neither requires running water.
       // A light with no jet over it is a pixel of floor artwork: a small, sharp glow.

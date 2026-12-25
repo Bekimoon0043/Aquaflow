@@ -52,6 +52,13 @@ describe("blank site", () => {
     expect(build({ fixtures }).basins).toHaveLength(1);
   });
 
+  it("a jet with four lamps round its nozzle is lit by all of them", () => {
+    const pair = (id, x, y) => { const l = rgb(id, x, y); return { ...l, engineering: { ...l.engineering, pairedNozzleId: "j1" } }; };
+    const sc = build({ blankSite: true, fixtures: [jet("j1", 6, 4), pair("a", 5.7, 3.7), pair("b", 6.3, 3.7), pair("c", 6.3, 4.3), pair("d", 5.7, 4.3)] });
+    expect(sc.jets[0].cluster).toEqual([0, 1, 2, 3]);
+    for (const l of sc.lamps) expect(l).toMatchObject({ cluster: 4, jet: 0 });
+  });
+
   it("the first view frames what was placed when there is no pool", () => {
     const v0 = defaultView(build({ blankSite: true })), v1 = defaultView(build({ blankSite: true, fixtures: [jet("j1", 6, 4), jet("j2", 46, 4)] }));
     expect(v0.position.z).toBeCloseTo(4 * 1.75 + 1); expect(v1.position.z).toBeCloseTo(40 * 1.75 + 2);

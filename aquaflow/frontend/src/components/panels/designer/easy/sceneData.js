@@ -105,14 +105,15 @@ export function designLightOf(f, w) {
 /**
  * The jets of a show for EasyScene's show mode: nominal (100 %) height, nozzle kind, whether it
  * swings (its swing comes from the show), and the light that colours it (paired, else the
- * nearest light within 1.5 m).
+ * nearest light within 1.5 m). lightIds: every lamp paired with it — a cluster of lamps round one
+ * nozzle (Bellagio's oarsmen: 4 in a square) lights the jet together.
  */
 export function showJets(fixtures) {
   const lights = fixtures.filter((f) => roleOf(f) === "light");
   const pairedTo = new Map();
   for (const l of lights) {
     const n = l.engineering?.pairedNozzleId || l.pairedNozzleId;
-    if (n) pairedTo.set(n, l.id);
+    if (n) (pairedTo.get(n) || pairedTo.set(n, []).get(n)).push(l.id);
   }
   const nearestLight = (f) => {
     let best = null, d = 1.5;
@@ -125,6 +126,7 @@ export function showJets(fixtures) {
   // A solenoid nozzle (Vario) is classed as a valve but throws its own jet.
   const throwsWater = (f) => roleOf(f) === "nozzle" || (roleOf(f) === "valve" && Number(f.engineering?.jetHeightM) > 0);
   return fixtures.filter((f) => f.visible !== false && throwsWater(f)).map((f) => {
+    const paired = pairedTo.get(f.id), near = paired ? null : nearestLight(f);
     const e = f.engineering || {};
     const moving = isMovingNozzle({ type: f.type, key: f.type });
     const H = Number(e.jetHeightM) > 0 ? Number(e.jetHeightM) : moving ? 6 : 2;
@@ -137,6 +139,6 @@ export function showJets(fixtures) {
       bell: /mushroom|bell|umbrella/i.test(String(e.nozzleStyle || "")),
       // An air cannon / air shooter throws a thick, foaming column, much wider than a water jet.
       blast: /air_?shooter|air_?burst|cannon|blast/i.test(String(f.type || "")),
-      outlets: motion?.outlets || Math.max(1, Math.round(Number(e.outletCount) || 1)), lightId: pairedTo.get(f.id) || nearestLight(f) };
+      outlets: motion?.outlets || Math.max(1, Math.round(Number(e.outletCount) || 1)), lightId: paired ? paired[paired.length - 1] : near, lightIds: paired || (near ? [near] : []) };
   });
 }

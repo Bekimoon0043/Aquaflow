@@ -138,7 +138,7 @@ describe('motion pattern creator workflow', () => {
 
   it('customizes a Bellagio motion asset as an independent 1D pattern', () => {
     render(<PreviewShowTimeline height={320} />);
-    fireEvent.click(screen.getByRole('button', { name: '▦ Pattern assets (160)' }));
+    fireEvent.click(screen.getByRole('button', { name: '▦ Pattern assets (179)' }));
     fireEvent.change(screen.getByLabelText('Search pattern assets'), { target: { value: 'Ring oarsmen cross (X)' } });
     fireEvent.click(screen.getByRole('button', { name: 'Customize Ring oarsmen cross (X)' }));
     const dialog = screen.getByRole('dialog', { name: 'Pattern creator' });

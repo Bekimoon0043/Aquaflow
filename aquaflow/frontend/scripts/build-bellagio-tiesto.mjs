@@ -8,6 +8,10 @@
 // 798 mini-shooters, 192 super-shooters, 16 extreme-shooters = 1,214 nozzles; reach 100 / 240 / 460 ft.
 // Oarsmen are modelled as 1D swing nozzles (one axis): along the line they swing along the line, on the
 // rings they swing radially (inward = dome, outward = crown).
+// Lamps, read from the film's close shot (1:33–1:36) and 0:24, 0:56: every oarsman, and every tall jet in the
+// ring centres, stands in the middle of a SQUARE OF FOUR lamps, its side about 0.22 of the nozzle spacing; the
+// shooter rows have single lamps. The four lamps of a cluster work together: a low amber glow that never goes
+// out while the group plays, up to full power with their nozzle's own power (see "lighting" below).
 // Timing: the song (identical to the film's soundtrack, lag 0.0 s) is 128.02 BPM, first beat 0.239 s;
 // section times and hits come from its energy curve and from what the film shows at the same moment.
 import fs from "node:fs";
@@ -61,6 +65,17 @@ const miniEng = { jetHeightM: 30, flowLpm: 520, pressureBar: 3.6, equipmentModel
 const superEng = { jetHeightM: 73, flowLpm: 2600, pressureBar: 8.5, equipmentModel: "Super-shooter (240 ft)" };
 const xtEng = { jetHeightM: 140, flowLpm: 5200, pressureBar: 16, equipmentModel: "Extreme-shooter (460 ft)" };
 const WARM = "#ffca82";             // Bellagio's white light reads warm gold on the official film
+const AMBER = "#ffb866";            // the same lamps turned down: a dimmed lamp goes amber (film 2:08)
+const lampsAt = new Map();          // nozzle id → its lamps (four round an oarsman / extreme-shooter, else one)
+/** Four lamps in a square of `side` m round a nozzle, turned with the line or ring (ang, radians). */
+const cluster = (key, prefix, label, nozzleId, x, y, ang, side, groupId) => lampsAt.set(nozzleId, [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v], k) => {
+  const du = (u * side) / 2, dv = (v * side) / 2;
+  const id = add(`${prefix}-${k + 1}`, LIGHT, `${label} · lamp ${k + 1} of 4`, x + du * Math.cos(ang) - dv * Math.sin(ang), y + du * Math.sin(ang) + dv * Math.cos(ang),
+    { pairedNozzleId: nozzleId, beamAngleDeg: 40 }, { color: WARM, groupId });
+  put(key, id);
+  return id;
+}));
+const SIDE = 0.22;                  // side of the lamp square / nozzle spacing, measured on the film
 const ids = {};
 const put = (k, id) => (ids[k] ||= []).push(id);
 
@@ -68,8 +83,7 @@ const put = (k, id) => (ids[k] ||= []).push(id);
 for (let i = 0; i < 128; i++) {
   const p = along(((i + 0.5) / 128) * LINE_LEN);
   put("lineOar", add(`oar-L-${pad(i + 1)}`, OAR, `Oarsman · line ${i + 1}`, p.x, p.y, oarEng, { rotation: deg(p.ang), groupId: "line_oarsmen" }));
-  put("lineLight", add(`light-L-${pad(i + 1)}`, LIGHT, `Light · line ${i + 1}`, p.x + p.nx * 0.4, p.y + p.ny * 0.4,
-    { pairedNozzleId: `oar-L-${pad(i + 1)}`, beamAngleDeg: 40 }, { color: WARM, groupId: "line_lights" }));
+  cluster("lineLight", `light-L-${pad(i + 1)}`, `Lamps · line ${i + 1}`, `oar-L-${pad(i + 1)}`, p.x, p.y, p.ang, (SIDE * LINE_LEN) / 128, "line_lights");
 }
 for (let i = 0; i < 508; i++) {
   const p = along(((i + 0.5) / 508) * LINE_LEN);
@@ -94,27 +108,31 @@ const ring = (prefix, c, R, n, type, eng, key, label, extra = {}) => {
   }
 };
 ring("oar-R", RING, RING.R, 48, OAR, oarEng, "ringOar", "Oarsman · big ring", { groupId: "ring_oarsmen" });
-ring("light-R", RING, RING.R - 0.5, 48, LIGHT, { beamAngleDeg: 40 }, "ringLight", "Light · big ring", { color: WARM, groupId: "ring_lights" });
+const ringLamps = (key, prefix, label, nozzles, c, R, groupId, side = (SIDE * 2 * Math.PI * R) / nozzles.length) => nozzles.forEach((id, i) => {
+  const a = (i / nozzles.length) * 2 * Math.PI - Math.PI / 2;
+  cluster(key, `${prefix}-${pad(i + 1)}`, `${label} ${i + 1}`, id, c.cx + R * Math.cos(a), c.cy + R * Math.sin(a), a, side, groupId);
+});
+ringLamps("ringLight", "light-R", "Lamps · big ring", ids.ringOar, RING, RING.R, "ring_lights");
 ring("mini-R", RING, RING.R + 1, 96, MINI, miniEng, "ringMini", "Mini-shooter · big ring", { groupId: "ring_mini" });
 ring("super-R", RING, RING.R - 1.5, 32, SUPER, superEng, "ringSuper", "Super-shooter · big ring", { groupId: "ring_super" });
 ring("mini-I", RING, RING.Rin, 130, MINI, miniEng, "innerMini", "Mini-shooter · inner ring", { groupId: "inner_mini" });
 ring("super-I", RING, RING.Rin - 1.5, 8, SUPER, superEng, "innerSuper", "Super-shooter · inner ring", { groupId: "inner_super" });
 ring("xt-R", RING, 3, 6, SUPER, xtEng, "xtRing", "Extreme-shooter · big ring centre", { groupId: "extreme" });
 ring("oar-S", SMALL, SMALL.R, 32, OAR, oarEng, "smallOar", "Oarsman · small ring", { groupId: "small_oarsmen" });
-ring("light-S", SMALL, SMALL.R - 0.5, 32, LIGHT, { beamAngleDeg: 40 }, "smallLight", "Light · small ring", { color: WARM, groupId: "small_lights" });
+ringLamps("smallLight", "light-S", "Lamps · small ring", ids.smallOar, SMALL, SMALL.R, "small_lights");
 ring("mini-S", SMALL, SMALL.R + 1, 64, MINI, miniEng, "smallMini", "Mini-shooter · small ring", { groupId: "small_mini" });
 ring("super-S", SMALL, SMALL.R - 1.5, 16, SUPER, superEng, "smallSuper", "Super-shooter · small ring", { groupId: "small_super" });
 ring("xt-S", SMALL, 2, 4, SUPER, xtEng, "xtSmall", "Extreme-shooter · small ring centre", { groupId: "extreme" });
 // Fog: Bellagio's fog system along the line and round the big ring.
 // No fog: the user does not want it for this show (Bellagio's fog system is left out).
 ids.fogLine = []; ids.fogRing = [];
-// A lamp under every shooter too (Bellagio: 4,792 white lights under its 1,214 nozzles), paired
-// with its jet so the light rides up the stream. Oarsmen already have theirs.
-const lampOf = new Map(fixtures.filter((f) => f.type === LIGHT).map((f) => [f.engineering.pairedNozzleId, f.id]));
-for (const f of fixtures.filter((x) => x.type === MINI || x.type === SUPER)) {
+// The tall jets stand in a cluster of four as well (film 0:56); the shooter rows have one lamp per
+// nozzle (film 0:58, 1:36), paired with its jet so the light rides up the stream.
+for (const f of fixtures.filter((x) => x.groupId === "extreme")) cluster("xtLight", `light-${f.id}`, `Lamps · ${f.label}`, f.id, f.x, f.y, 0, 0.6, "extreme_lights");
+for (const f of fixtures.filter((x) => (x.type === MINI || x.type === SUPER) && x.groupId !== "extreme")) {
   const id = add(`light-${f.id}`, LIGHT, `Light · ${f.label}`, f.x + 0.35, f.y, { pairedNozzleId: f.id, beamAngleDeg: 30 },
     { color: WARM, groupId: `${f.groupId}_lights` });
-  lampOf.set(f.id, id);
+  lampsAt.set(f.id, [id]);
 }
 
 const count = (k) => ids[k]?.length || 0;
@@ -125,6 +143,8 @@ const census = {
   extreme: count("xtEnds") + count("xtRing") + count("xtSmall"),
 };
 census.nozzles = census.oarsmen + census.mini + census.super + census.extreme;
+census.lamps = fixtures.filter((f) => f.type === LIGHT).length;
+if (census.lamps !== 4 * (208 + 16) + 990) throw new Error(`lamps ${census.lamps}`);
 if (census.oarsmen !== 208 || census.mini !== 798 || census.super !== 192 || census.extreme !== 16) throw new Error(`census ${JSON.stringify(census)}`);
 
 // ─── groups ─────────────────────────────────────────────────────────────────
@@ -170,8 +190,8 @@ group("smallLight", "Small ring · oarsman lights", ids.smallLight);
 const LAMP_GROUP = { lineOar: "lineLight", ringOar: "ringLight", smallOar: "smallLight" };
 for (const g of [...G]) {
   if (LAMP_GROUP[g.id] || /Swing$|Odd$|Even$|Left$|Right$/.test(g.id)) continue;
-  const lamps = g.memberFixtureIds.map((id) => lampOf.get(id)).filter(Boolean);
-  if (lamps.length !== g.memberFixtureIds.length) continue;
+  if (!g.memberFixtureIds.every((id) => lampsAt.has(id))) continue;
+  const lamps = g.memberFixtureIds.flatMap((id) => lampsAt.get(id));
   LAMP_GROUP[g.id] = group(`${g.id}Light`, `${g.name.replace(/ \(.*\)$/, "")} · lights`, lamps);
 }
 group("allLight", "All lights", fixtures.filter((f) => f.type === LIGHT).map((f) => f.id));
@@ -205,6 +225,12 @@ const shot = (g, name, s, sweep, high, top = 0.6) => {
   return base(g, name, s, d, { effect: "field", field: { kind: "custom", shape: "drawn", path: "around", motion: "repeat", period: P, crests: sweep / P, direction: 1,
     points: [{ time: 0, value: 0 }, { time: 0.35 / P, value: 1 }, { time: (0.35 + top) / P, value: 1 }, { time: (0.35 + top + 2.2) / P, value: 0 }, { time: 1, value: 0 }], low: 0, high, ease: 0 } });
 };
+/**
+ * Power surge (film 1:33–1:36): a burst of power runs along the oarsmen, about 11 nozzles a second. Each one swells
+ * from low to full in 0.4 s and sinks back in 0.8 s, water and lamps together, so its four lamps flare as it passes.
+ */
+const surge = (g, name, s, d, low, high, crests = 3, period = 3.75) => base(g, name, s, d, { effect: "field", field: { kind: "custom", shape: "drawn", path: "around", motion: "repeat",
+  period, crests, direction: 1, points: [{ time: 0, value: 0 }, { time: 0.4 / period, value: 1 }, { time: 0.5 / period, value: 1 }, { time: 0.8 / period, value: 0.4 }, { time: 1.3 / period, value: 0 }, { time: 1, value: 0 }], low, high, ease: 0 } });
 const fall = (g, name, s, d, from) => ramp(g, name, s, d, from, 0);
 // Oarsman swing (motion_angle): 0..100 → −45°..+45°. Sweeps are keyed curves; spread phases them along the group.
 const A = (degrees) => r2((degrees + 45) / 0.9);
@@ -257,13 +283,15 @@ sec(shot("allSuper", "Impact · all super-shooters", 71.9, 1.4, 92), shot("xtRin
   shot("xtEnds", "Impact · end extremes", 72.2, 0.4, 95, 1.2), fall("lineMini", "Curtain drops for the shot", 71.9, 1.5, 70),
   hold("fogAll", "Fog rolls in", 72, 12, 70), hold("allLight", "Impact light", 71.9, 4, 100));
 // 76 – 120 · Footprints groove: oarsmen sweep in waves, curtains chase (hits 75.9, 80.5, 110, 114.1)
-sec(field("lineOar", "Oarsmen waves along the line", 75.85, 22.5, travel(1, 3, 3.75, 30, 75)),
+// (three blocks of two bars-of-surge each: a longer field block is sampled too coarsely for the 0.4 s swell)
+sec(...[0, 7.5, 15].map((o) => surge("lineOar", "Power surges run along the line", 75.85 + o, 7.5, 30, 85)),
   swing("lineOarSwing", "Leaning arcs travel south", 75.85, 22.5, 6, 32, 1),
-  shot("lineSuperA", "Accent · odd line shooters", 80.54, 2.5, 70), shot("lineSuperB", "Accent · even line shooters", 88.1, 2.5, 70),
+
   field("lineMini", "Curtain chase", 95.9, 14, stadium(3.75, 12, 72)), field("lineOar", "Oarsmen high for the scissors", 98.35, 21.6, swell(3.75, 60, 85)),
   ...scissors("Scissors · neighbours snap past each other", 98.35, 21.6, 11, 26),
-  field("ringMini", "Ring ripples", 75.85, 34, travel(-1, 2, 7.5, 18, 55)), lean("ringOarSwing", "Ring dome (oarsmen lean in)", 75.85, 34, -30),
-  field("ringOar", "Ring dome breathes", 75.85, 34, swell(7.5, 40, 70)),
+  // The film shows the line alone until 1:34, then the ring; from 1:44 its oarsmen dance without the shooters.
+  field("ringMini", "Ring ripples", 94.6, 9.4, travel(-1, 2, 7.5, 18, 55)), lean("ringOarSwing", "Ring dome (oarsmen lean in)", 94.6, 15.25, -30),
+  field("ringOar", "Ring dome breathes", 94.6, 15.25, swell(7.5, 40, 70)),
   hold("fogRing", "Fog round the ring", 109.9, 10, 80), shot("ringSuper", "Ring shooters in the fog", 110, 1.5, 80),
   shot("smallSuper", "Small ring answers", 114.06, 1, 80), hold("allLight", "Groove light", 75.9, 44, LAMP));
 // 120 – 134 · DROP: everything on the beat; shooters fire in alternating halves (receivers refill)
@@ -395,7 +423,7 @@ for (const c of waterClips) {
 const HOUSE = [[0, 133.9, 90], [133.9, 149.5, 50], [149.5, 179.9, 95], [179.9, 195.63, 55], [195.63, 300, 100]];
 const houseAt = (t) => HOUSE.find(([s, e]) => t >= s && t < e)?.[2] ?? 90;
 // Light-play windows: the lamps of these groups follow a light pattern instead of their water.
-const lampsOf = (list) => list.map((id) => lampOf.get(id));
+const lampsOf = (list) => list.flatMap((id) => lampsAt.get(id));
 group("lineLightOdd", "Line · oarsman lights odd", lampsOf(oarOdd));
 group("lineLightEven", "Line · oarsman lights even", lampsOf(oarEven));
 const together = (g, name, s, d, period, points, high = 100, low = 0) => base(g, name, s, d, { effect: "field", field: { kind: "custom", shape: "drawn",
@@ -411,6 +439,9 @@ const WINDOWS = [
   [59.9, 71.9, ["lineMiniLight", "lineLight"], [
     field("lineMiniLight", "Light dance · bands of light run along the curtain", 59.9, 12, travel(1, 3, 3.75, 12, 100)),
     field("lineLight", "Light dance · oarsman lights run the other way", 59.9, 12, travel(-1, 2, 3.75, 20, 100))]],
+  [94.6, 109.85, ["ringLight"], [0, 7.5].map((o, i) =>
+    base("ringLight", "Light dance · single clusters flare round the ring", 94.6 + o, i ? 7.75 : 7.5, { effect: "field", field: { kind: "custom", shape: "bump", width: 0.3,
+      path: "random", motion: "repeat", period: 3.75, group: 4, seed: 7 + i, low: 0, high: 95, ease: 0 } }))],
   [98.35, 119.9, ["lineLightOdd", "lineLightEven", "lineLight"], [
     together("lineLightOdd", "Light dance · odd oarsmen flash on the beat", 98.35, 21.55, 2 * BEAT, ALT_A),
     together("lineLightEven", "Light dance · even oarsmen answer", 98.35, 21.55, 2 * BEAT, ALT_B)]],
@@ -437,10 +468,34 @@ const WINDOWS = [
 const inWindow = new Map();
 for (const [s, e, groups] of WINDOWS) for (const g of groups) for (const id of G.find((x) => x.id === g).memberFixtureIds)
   (inWindow.get(id) || inWindow.set(id, []).get(id)).push([s, e]);
-// Each lamp's own timeline: on while its water runs and is still in the air, gaps under 2 s kept.
+// ── the four lamps of an oarsman play with its power ──
+// Every water pattern of an oarsman group is played by its lamp clusters too: the same wave, at the same moment, between
+// a low glow and the section's full power. Where a light-play window owns the lamps for that time, the window plays.
+const CLUSTERS = { lineOar: "lineLight", ringOar: "ringLight", smallOar: "smallLight" };
+const GLOW = 14;                    // lamps turned down (%): never out while the group plays
+const PR = [];
+for (const [water, lamps] of Object.entries(CLUSTERS)) {
+  const spans = [];
+  for (const r of waterRecipes.filter((x) => x.groupId === water && x.attribute !== "motion_angle").sort((a, b) => a.start - b.start)) {
+    const end = r.start + r.duration, last = spans.at(-1);
+    if (last && r.start - last[1] < 6) last[1] = Math.max(last[1], end); else spans.push([r.start, end]);
+    const covered = WINDOWS.filter(([, , groups]) => groups.includes(lamps)).reduce((a, [s, e]) => a + Math.max(0, Math.min(e, end) - Math.max(s, r.start)), 0);
+    if (covered > 0.5 * r.duration || (r.duration <= 3 && r.field?.high === 0)) continue;   // water shut off: the glow below sees it out
+    const full = houseAt(r.start + 0.1), top = Math.max(r.field?.low ?? 0, r.field?.high ?? 0);
+    const power = (v) => (v <= 0 ? 0 : v >= top ? full : GLOW);
+    const { id, ...rest } = r;
+    PR.push({ ...newRecipe(lamps, r.start), ...rest, groupId: lamps, name: `Lamp power · ${r.name}`, color: WARM,
+      ...(r.field ? { field: { ...r.field, low: power(r.field.low), high: power(r.field.high) } } : { intensity: full }) });
+  }
+  // The glow between the surges, and for the 4 s the last water is still in the air.
+  // One long clip per lamp (the app holds at most 50,000 clips a show).
+  for (const [s, e] of spans) PR.push({ ...hold(lamps, "Lamp clusters glow low", s, Math.min(END, e + 4) - s, GLOW), color: AMBER });
+}
+// Each shooter lamp's own timeline: on while its water runs and is still in the air, gaps under 2 s kept.
 const signature = new Map();
 for (const lamp of fixtures.filter((f) => f.type === LIGHT)) {
   const noz = nozzleOf.get(lamp.engineering.pairedNozzleId);
+  if (noz?.type === OAR) continue;   // the clusters above
   const w = waterLevel.get(noz?.id);
   if (!w) continue;
   const H = Number(noz.engineering.jetHeightM) || 20;
@@ -482,8 +537,11 @@ for (const [, , , patterns] of WINDOWS) LR.push(...patterns);
 const flash = (name, s, holdS) => hold("allLight", name, s, holdS + 0.15, 100);
 LR.push(flash("Impact flash", 71.9, 0.2), flash("FLASH", 216.24, 0.4), flash("Finale flash", 270.49, 0.25));
 for (const r of LR) r.color = WARM;
+LR.push(...PR);
 R.push(...LR);
 const recipes = R.filter((r) => r && r.groupId && r.duration > 0 && !/^fog/.test(r.groupId));
+// Every clip repeats its pattern's id three times: short ids keep the file small enough to open.
+recipes.forEach((r, i) => { r.id = `p${i + 1}`; });
 
 const markers = [[0, "Intro · the lake waits"], [6.24, "Opening columns"], [12.96, "Ring draws on"], [24.36, "Crown · line draws on"], [37.1, "Build"],
   [59.9, "Curtain"], [71.9, "Impact"], [75.85, "Footprints groove"], [119.9, "Drop"], [133.9, "Breakdown · fog"], [149.5, "Walls"],

@@ -222,7 +222,8 @@ export class RenderEngine {
     this._contact(sc);
     this.sc = sc; this.histK.fill(-1);
     this.tHist.dispose(); this.tHist = dataTexture(HIST_W, Math.max(1, sc.rows.length));
-    this.tLamp?.dispose(); this.tLamp = dataTexture(3, Math.max(1, sc.lamps.length + (sc.stirs || []).length));
+    this.tLamp?.dispose(); // Rows: the lamps, the stirred places, then one row per lamp cluster (the light its jet sees; never drawn itself).
+    { let row = sc.lamps.length + (sc.stirs || []).length; for (const j of sc.jets) if (j.cluster) j.lampRow = row++; this.tLamp = dataTexture(3, Math.max(1, row)); }
     // Measured lights: one block of rows a distinct profile (photometry.profileOf), sampled by LIGHT_FRAG beamOf() type 3.
     if (this.tProf !== this.noProf) this.tProf?.dispose(); const pa = profileAtlas(sc.spots, MAX_PROFILES); this.profSlots = pa.slots; this.tProf = pa.slots.size ? halfTexture(pa.data, pa.width, pa.height) : this.noProf; this.profH = pa.height;
     this.smPlan = null; this.smDrawn.clear(); this.smAim.clear(); this.smLast.clear();
@@ -271,7 +272,7 @@ export class RenderEngine {
     this.sheetScene.clear(); this.sheets = [];
     for (const sh of sc.sheets || []) { const mesh = this._sheet(sh, sc.lamps); this.sheetScene.add(mesh); this.sheets.push({ ...sh, mesh }); }
     // lamps that each jet's spray catches besides its own: the 4 nearest
-    for (const j of sc.jets) j.near = sc.lamps.map((l, i) => [i, Math.hypot(l.x - j.x, l.z - j.z)]).filter(([i, d]) => i !== j.lamp && d < 7).sort((a, b) => a[1] - b[1]).slice(0, 4).map(([i]) => i);
+    for (const j of sc.jets) j.near = sc.lamps.map((l, i) => [i, Math.hypot(l.x - j.x, l.z - j.z)]).filter(([i, d]) => i !== j.lamp && !j.cluster?.includes(i) && d < 7).sort((a, b) => a[1] - b[1]).slice(0, 4).map(([i]) => i);
   }
 
   /**
@@ -451,13 +452,19 @@ export class RenderEngine {
     const put = (x, y, z, range, r, g, b, type, dir, cosIn, cosOut, len, shadow, size, ell = NO_BEAM) => { if (n >= this.maxLights || r + g + b < 1e-4) return; o.set([x, y, z, range, r, g, b, type, dir[0], dir[1], dir[2], cosIn, cosOut, len, shadow, size, ...ell], n++ * LIGHT_TEXELS * 4); };
     const lin = (c) => { hex.set(c || "#fff1dc"); return hex; };
     lamps.forEach((l, i) => {
-      const k = (l.steady ? 1 : source.level(l.id, t)) * L.lampGain * (l.gain ?? 1), H = l.H; lin((!l.steady && source.color(l.id, t)) || l.color); const p = k * (l.jet >= 0 ? 0.85 + 0.02 * Math.min(H, 40) : 0.55);
+      const k = (l.steady ? 1 : source.level(l.id, t)) * L.lampGain * (l.gain ?? 1) * (l.cluster ? 1 / Math.sqrt(l.cluster) : 1), H = l.H; lin((!l.steady && source.color(l.id, t)) || l.color); const p = k * (l.jet >= 0 ? 0.85 + 0.02 * Math.min(H, 40) : 0.55);
       const w = l.jet >= 0 ? jl(jets[l.jet], t) : 0; l.now = [hex.r * p, hex.g * p, hex.b * p]; l.water = w;
-      d.set([l.x, l.y, l.z, H, ...l.now, 1, k > 0.003 ? (l.jet >= 0 ? 2.2 + 0.35 * Math.min(H, 14) : 0.9) : 0, Math.min(1.5, w * (0.35 + 0.10 * Math.min(12, H))), l.jet >= 0 ? 1 : 0.55, landRadius(H * w)], i * 12);
+      d.set([l.x, l.y, l.z, H, ...l.now, 1, k > 0.003 ? (l.jet >= 0 ? 2.2 + 0.35 * Math.min(H, 14) : 0.9) : 0, Math.min(1.5, w * (0.35 + 0.10 * Math.min(12, H))) / (l.cluster || 1), l.jet >= 0 ? 1 : 0.55, landRadius(H * w)], i * 12);
+    });
+    // A jet with several lamps round its nozzle sees them as one light in their middle, as strong as all together.
+    jets.forEach((j) => {
+      if (!j.cluster) return; const m = j.cluster.map((r) => lamps[r]), s = (f) => m.reduce((a, l) => a + f(l), 0), c = j.clusterLight || (j.clusterLight = { jet: jets.indexOf(j) });
+      Object.assign(c, { x: s((l) => l.x) / m.length, y: s((l) => l.y) / m.length, z: s((l) => l.z) / m.length, now: [0, 1, 2].map((i) => s((l) => l.now[i])) });
+      d.set([c.x, c.y, c.z, m[0].H, ...c.now, 1, 0, 0, 0, 0], j.lampRow * 12);
     });
     // A lit jet is itself a lamp: white water scatters its light onto everything round it.
     jets.forEach((j) => {
-      const lp = lamps[j.lamp]; if (!lp || j.virtual) return; const w = jl(j, t); if (w < 0.02) { if (lp.now[0] + lp.now[1] + lp.now[2] > 0.02 && lp.jet >= 0 && jets[lp.jet] === j) { const e = 0.35; put(lp.x, 0.1, lp.z, 3.5, lp.now[0] * e, lp.now[1] * e, lp.now[2] * e, 0, [0, 1, 0], 0, 0, 0, 0, 0.25); } return; }
+      const lp = j.clusterLight || lamps[j.lamp]; if (!lp || j.virtual) return; const w = jl(j, t); if (w < 0.02) { if (lp.now[0] + lp.now[1] + lp.now[2] > 0.02 && lp.jet >= 0 && jets[lp.jet] === j) { const e = 0.35; put(lp.x, 0.1, lp.z, 3.5, lp.now[0] * e, lp.now[1] * e, lp.now[2] * e, 0, [0, 1, 0], 0, 0, 0, 0, 0.25); } return; }
       const h = j.H * w, e = (0.55 + 0.42 * Math.min(h, 22)) * (j.outletCount > 4 ? 1.5 : 1);
       put(j.x, j.y + Math.min(0.25 + h * 0.3, 5), j.z, Math.min(42, 3.5 + 3.1 * h), lp.now[0] * e, lp.now[1] * e, lp.now[2] * e, 0, [0, 1, 0], 0, 0, Math.min(8, h * 0.55), h > 1.2 ? 1 : 0, 0.35);
     });
@@ -491,7 +498,7 @@ export class RenderEngine {
   _emitters(t, q, all = false) {
     const { jets, flames, outletsFor } = this.sc, rows = [], cls = [[], [], [], []];
     const push = (j, ji, ou, k, n) => {
-      const H = Math.max(0.15, j.H), flag = ou.sheet ? 1 : j.kind === "mist" ? 2 : j.blast ? 3 : 0, lamp = j.lamp >= 0 ? j.lamp : -1;
+      const H = Math.max(0.15, j.H), flag = ou.sheet ? 1 : j.kind === "mist" ? 2 : j.blast ? 3 : 0, lamp = j.lampRow ?? (j.lamp >= 0 ? j.lamp : -1);
       const foam = ou.foam || j.foam ? 1 : 0, spread = j.blast ? Math.max(0.07, ou.spread) : ou.spread;
       const rad = j.stemM ? j.stemM / 2 : j.blast ? 0.14 + 0.004 * H : foam ? 0.028 + 0.016 * Math.min(H, 4) : (0.009 + 0.0018 * Math.min(H, 30)) * (n > 6 && !ou.sheet ? 0.8 : 1);
       const near = [0, 1, 2, 3].map((i) => j.near?.[i] ?? -1), row = rows.length; const g = this.look.waterGain * (ou.sheet ? 0.30 : 1);

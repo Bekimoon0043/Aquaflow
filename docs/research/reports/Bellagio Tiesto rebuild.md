@@ -140,10 +140,33 @@ How AquaFlow does it:
   - The app now stops a cut from bending the shots on either side of it, and never lets the camera sample below 0.5 m.
 - **Size:** 2,428 fixtures, 1,373 patterns, 33,514 clips, 65.2 MB.
 
+## Four lamps round each oarsman (fifth pass, 2026-12-25)
+
+**File:** `Desktop/AquaFlow/Shows/Bellagio Tiesto/Bellagio_Tiesto_4_Lamp_Clusters.aquapkg`. This pass replaces the "one lamp per nozzle" of the passes above for the oarsmen and the extreme-shooters.
+
+Read from the 1080p official film, frame by frame:
+
+- **Clusters (1:33–1:36, also 0:24, 0:56, 1:44):** every oarsman stands in the middle of a square of 4 lamps. The side of the square is about 0.22 of the spacing between oarsmen. The tall jets in the ring centre stand in clusters too.
+- **Shooter rows (0:58, 1:36):** single lamps in rows, not clusters.
+- **Power:** the 4 lamps of a cluster rise and fall together. They never go out while the group plays. At 1:34 a surge runs along the line at about 10 clusters a second; each cluster swells in about 0.3–0.4 s and sinks back within about 1.2 s.
+- **Dimmed lamps turn amber** (2:08–2:10, on the beat). At 1:44 single clusters flare on their own round the ring.
+
+In the show:
+
+- **Lamps:** 1,886 instead of 1,214: 4 at each of the 208 oarsmen and 16 extreme-shooters, 1 at each of the 990 shooters.
+- **Lamp power patterns:** each oarsman water pattern has a lamp twin with the same wave and timing, from a 14 % amber glow to the section's full level. The light-play windows of the fourth pass still own the lamps in their sections.
+- **1:16–1:38:** power surges run along the line in water and light together, 11.4 nozzles a second.
+- **1:35–1:50:** single clusters flare round the ring.
+- **Corrected to the film:** the ring now waits until 1:35 and its outer shooters stop at 1:44; the two accent shots at 1:20 and 1:28 are gone (the film has none there).
+- **Renderers:** the Studio look and AquaFlow Render lit a jet with one lamp only. Both now add up all lamps paired with it and draw each lamp as its own point (Studio 1.2.124, Render 1.9.1).
+- **Size:** 3,100 fixtures, 1,245 patterns, 47,842 clips (the app's limit is 50,000), 83 MB.
+
+Still different from the film: at 0:54 and 4:15 it shows **two** small rings, one on each side of the big one. The model has one. The published 4,792 lamps are also not reached.
+
 ## Simplifications (not verified against WET's data)
 
 - **Dimensions:** the lake outline, the 300 m line, the 48 m and 22 m rings and the spacings are estimated from the drone footage, not surveyed.
 - **Oarsmen:** modelled as one-axis swing nozzles, as the user asked. WET's real oarsman mechanism is proprietary.
 - **Shooters:** modelled as water jets whose level pulses. The real ones are air-powered bursts.
-- **Lights:** one lamp per nozzle stands in for Bellagio's 4,792 lights. The light model is tuned by eye against the films, not measured.
+- **Lights:** 1,886 lamps stand in for Bellagio's 4,792. The light model is tuned by eye against the films, not measured.
 - **Pumps:** no pumps are modelled, so the show plays from its timeline. The Easy Fountain Design panel will report the nozzles as "no pump".

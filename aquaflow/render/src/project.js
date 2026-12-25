@@ -141,7 +141,7 @@ export function buildRenderScene({ fixtures, geometry, params, poolType, basins,
     const f = byId.get(j.id), p = at(f), e = f.engineering || {};
     return { ...j, label: f.label || f.id, uuid: f.uuid || null, zone: f.zone || null, x: p.x, z: p.z, water: levelAt(p.x, p.z, num(f.z) !== 0 ? num(f.z) + 0.3 : Infinity), y: baseY(f, p) + (j.swing ? 0.1 : 0.06), H: Math.max(0.15, j.nominalHeightM), rot: num(f.rotation) * RAD, lamp: -1, foam: j.kind === "geyser" || /foam|bubbl/i.test(f.type), outletCount: j.kind === "ring" ? 30 : 1, stemM: num(e.streamDiameterM, 0) };
   });
-  const jetOfLight = new Map(); jets.forEach((j, i) => { if (j.lightId && !jetOfLight.has(j.lightId)) jetOfLight.set(j.lightId, i); });
+  const jetOfLight = new Map(); jets.forEach((j, i) => { for (const id of j.lightIds?.length ? j.lightIds : j.lightId ? [j.lightId] : []) if (!jetOfLight.has(id)) jetOfLight.set(id, i); });
   const clearOf = new Map((basins || []).map((b) => [b.id, b.clearWater]));
   // A blank site without a drawn basin has no pool at all (an older project gets the stand-in pool of its params).
   const blank = blankSite === true, noPool = blank && !ring.length && !geometry;
@@ -161,6 +161,8 @@ export function buildRenderScene({ fixtures, geometry, params, poolType, basins,
     lamps.push(lamp);
   }
   const lampRow = new Map(lamps.map((l, i) => [l.id, i])); jets.forEach((j) => { if (j.lightId && lampRow.has(j.lightId)) j.lamp = lampRow.get(j.lightId); });
+  // Several lamps round one nozzle (a cluster): the jet is lit by all of them (engine._lamps), each lamp stays its own point of light.
+  jets.forEach((j) => { const rows = (j.lightIds || []).filter((id) => lampRow.has(id)).map((id) => lampRow.get(id)); if (rows.length > 1) { j.cluster = rows; for (const r of rows) lamps[r].cluster = rows.length; } });
   // Spray of tall falls: mist that is not a nozzle, coloured by the nearest pool lamp.
   for (const m of water.mists) { let li = -1, bd = 6; lamps.forEach((l, i) => { const d = Math.hypot(l.x - m.x, l.z - m.z); if (d < bd) { bd = d; li = i; } }); jets.push({ id: m.id, kind: "mist", x: m.x, z: m.z, water: m.y, y: m.y + 0.1, H: m.H, rot: 0, lamp: li, foam: false, outletCount: 1, stemM: 0, virtual: true, mistK: 0.45, levelOf: m.level01 }); }
   for (const s of water.splashes) { let li = -1, bd = 1.2; lamps.forEach((l, i) => { const d = Math.hypot(l.x - s.x, l.z - s.z); if (d < bd) { bd = d; li = i; } }); jets.push({ id: s.id, kind: "mist", x: s.x, z: s.z, water: s.y, y: s.y + 0.03, H: s.H * 1.6, rot: 0, lamp: li, foam: false, outletCount: 1, stemM: 0, virtual: true, weight: 0.35, mistK: 0.3, levelOf: s.level01 }); }

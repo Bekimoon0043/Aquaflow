@@ -10611,6 +10611,941 @@ export default {
       "targets": [
         "lights"
       ]
+    },
+    {
+      "name": "Lamp clusters glow low",
+      "type": "recipe",
+      "start": 24.36,
+      "duration": 36.24,
+      "color": "#ffb866",
+      "recipes": [
+        {
+          "version": 1,
+          "groupId": "ringLight",
+          "name": "Lamp clusters glow low",
+          "effect": "static",
+          "start": 24.36,
+          "duration": 36.24,
+          "cycles": 1,
+          "spread": 1,
+          "intensity": 14,
+          "color": "#ffb866",
+          "attribute": "level",
+          "order": "engineering",
+          "seed": 1,
+          "muted": false,
+          "locked": false,
+          "role": "lights",
+          "groupName": "Big ring · oarsman lights"
+        }
+      ],
+      "clips": [],
+      "id": "bellagio-161",
+      "category": "Lighting",
+      "targets": [
+        "lights"
+      ]
+    },
+    {
+      "name": "Lamp power · Crown rises",
+      "type": "field",
+      "start": 24.36,
+      "duration": 12.8,
+      "color": "#ffca82",
+      "recipes": [
+        {
+          "version": 1,
+          "groupId": "ringLight",
+          "name": "Lamp power · Crown rises",
+          "effect": "field",
+          "start": 24.36,
+          "duration": 12.8,
+          "cycles": 1,
+          "spread": 1,
+          "intensity": 100,
+          "color": "#ffca82",
+          "attribute": "level",
+          "order": "engineering",
+          "seed": 1,
+          "muted": false,
+          "locked": false,
+          "field": {
+            "kind": "custom",
+            "shape": "drawn",
+            "path": "around",
+            "motion": "repeat",
+            "period": 27.6,
+            "crests": 0.09057971014492754,
+            "direction": 1,
+            "points": [
+              {
+                "time": 0,
+                "value": 0
+              },
+              {
+                "time": 0.043478260869565216,
+                "value": 1
+              },
+              {
+                "time": 0.56,
+                "value": 1
+              },
+              {
+                "time": 0.6,
+                "value": 0
+              },
+              {
+                "time": 1,
+                "value": 0
+              }
+            ],
+            "low": 0,
+            "high": 90,
+            "ease": 0
+          },
+          "role": "lights",
+          "groupName": "Big ring · oarsman lights"
+        }
+      ],
+      "clips": [],
+      "id": "bellagio-162",
+      "category": "Lighting",
+      "targets": [
+        "lights"
+      ]
+    },
+    {
+      "name": "Lamp power · Line draws north → south",
+      "type": "field",
+      "start": 27.2,
+      "duration": 9.9,
+      "color": "#ffca82",
+      "recipes": [
+        {
+          "version": 1,
+          "groupId": "lineLight",
+          "name": "Lamp power · Line draws north → south",
+          "effect": "field",
+          "start": 27.2,
+          "duration": 9.9,
+          "cycles": 1,
+          "spread": 1,
+          "intensity": 100,
+          "color": "#ffca82",
+          "attribute": "level",
+          "order": "engineering",
+          "seed": 1,
+          "muted": false,
+          "locked": false,
+          "field": {
+            "kind": "custom",
+            "shape": "drawn",
+            "path": "around",
+            "motion": "repeat",
+            "period": 21.8,
+            "crests": 0.3211009174311926,
+            "direction": 1,
+            "points": [
+              {
+                "time": 0,
+                "value": 0
+              },
+              {
+                "time": 0.055045871559633024,
+                "value": 1
+              },
+              {
+                "time": 0.56,
+                "value": 1
+              },
+              {
+                "time": 0.6,
+                "value": 0
+              },
+              {
+                "time": 1,
+                "value": 0
+              }
+            ],
+            "low": 0,
+            "high": 90,
+            "ease": 0
+          },
+          "role": "lights",
+          "groupName": "Line · oarsman lights"
+        }
+      ],
+      "clips": [],
+      "id": "bellagio-163",
+      "category": "Lighting",
+      "targets": [
+        "lights"
+      ]
+    },
+    {
+      "name": "Lamp power · Oarsmen full for the cross",
+      "type": "field",
+      "start": 37.1,
+      "duration": 19.5,
+      "color": "#ffca82",
+      "recipes": [
+        {
+          "version": 1,
+          "groupId": "lineLight",
+          "name": "Lamp power · Oarsmen full for the cross",
+          "effect": "field",
+          "start": 37.1,
+          "duration": 19.5,
+          "cycles": 1,
+          "spread": 1,
+          "intensity": 100,
+          "color": "#ffca82",
+          "attribute": "level",
+          "order": "engineering",
+          "seed": 1,
+          "muted": false,
+          "locked": false,
+          "field": {
+            "ease": 0.6,
+            "kind": "swell",
+            "period": 7.5,
+            "lag": 0,
+            "low": 14,
+            "high": 90
+          },
+          "role": "lights",
+          "groupName": "Line · oarsman lights"
+        }
+      ],
+      "clips": [],
+      "id": "bellagio-164",
+      "category": "Lighting",
+      "targets": [
+        "lights"
+      ]
+    },
+    {
+      "name": "Lamp power · Ring swells",
+      "type": "field",
+      "start": 37.1,
+      "duration": 7.5,
+      "color": "#ffca82",
+      "recipes": [
+        {
+          "version": 1,
+          "groupId": "ringLight",
+          "name": "Lamp power · Ring swells",
+          "effect": "field",
+          "start": 37.1,
+          "duration": 7.5,
+          "cycles": 1,
+          "spread": 1,
+          "intensity": 100,
+          "color": "#ffca82",
+          "attribute": "level",
+          "order": "engineering",
+          "seed": 1,
+          "muted": false,
+          "locked": false,
+          "field": {
+            "ease": 0.6,
+            "kind": "swell",
+            "period": 3.75,
+            "lag": 0,
+            "low": 14,
+            "high": 90
+          },
+          "role": "lights",
+          "groupName": "Big ring · oarsman lights"
+        }
+      ],
+      "clips": [],
+      "id": "bellagio-165",
+      "category": "Lighting",
+      "targets": [
+        "lights"
+      ]
+    },
+    {
+      "name": "Lamp power · Ring oarsmen roll",
+      "type": "field",
+      "start": 44.6,
+      "duration": 12,
+      "color": "#ffca82",
+      "recipes": [
+        {
+          "version": 1,
+          "groupId": "ringLight",
+          "name": "Lamp power · Ring oarsmen roll",
+          "effect": "field",
+          "start": 44.6,
+          "duration": 12,
+          "cycles": 1,
+          "spread": 1,
+          "intensity": 100,
+          "color": "#ffca82",
+          "attribute": "level",
+          "order": "engineering",
+          "seed": 1,
+          "muted": false,
+          "locked": false,
+          "field": {
+            "ease": 0.6,
+            "kind": "travelling",
+            "crests": 2,
+            "period": 3.75,
+            "direction": 1,
+            "low": 14,
+            "high": 90
+          },
+          "role": "lights",
+          "groupName": "Big ring · oarsman lights"
+        }
+      ],
+      "clips": [],
+      "id": "bellagio-166",
+      "category": "Lighting",
+      "targets": [
+        "lights"
+      ]
+    },
+    {
+      "name": "Lamp power · Small ring oarsmen",
+      "type": "field",
+      "start": 44.71,
+      "duration": 12,
+      "color": "#ffca82",
+      "recipes": [
+        {
+          "version": 1,
+          "groupId": "smallLight",
+          "name": "Lamp power · Small ring oarsmen",
+          "effect": "field",
+          "start": 44.71,
+          "duration": 12,
+          "cycles": 1,
+          "spread": 1,
+          "intensity": 100,
+          "color": "#ffca82",
+          "attribute": "level",
+          "order": "engineering",
+          "seed": 1,
+          "muted": false,
+          "locked": false,
+          "field": {
+            "kind": "custom",
+            "shape": "drawn",
+            "path": "around",
+            "motion": "repeat",
+            "period": 26,
+            "crests": 0.11538461538461539,
+            "direction": 1,
+            "points": [
+              {
+                "time": 0,
+                "value": 0
+              },
+              {
+                "time": 0.04615384615384615,
+                "value": 1
+              },
+              {
+                "time": 0.56,
+                "value": 1
+              },
+              {
+                "time": 0.6,
+                "value": 0
+              },
+              {
+                "time": 1,
+                "value": 0
+              }
+            ],
+            "low": 0,
+            "high": 90,
+            "ease": 0
+          },
+          "role": "lights",
+          "groupName": "Small ring · oarsman lights"
+        }
+      ],
+      "clips": [],
+      "id": "bellagio-167",
+      "category": "Lighting",
+      "targets": [
+        "lights"
+      ]
+    },
+    {
+      "name": "Lamp power · Power surges run along the line",
+      "type": "field",
+      "start": 75.85,
+      "duration": 7.5,
+      "color": "#ffca82",
+      "recipes": [
+        {
+          "version": 1,
+          "groupId": "lineLight",
+          "name": "Lamp power · Power surges run along the line",
+          "effect": "field",
+          "start": 75.85,
+          "duration": 7.5,
+          "cycles": 1,
+          "spread": 1,
+          "intensity": 100,
+          "color": "#ffca82",
+          "attribute": "level",
+          "order": "engineering",
+          "seed": 1,
+          "muted": false,
+          "locked": false,
+          "field": {
+            "kind": "custom",
+            "shape": "drawn",
+            "path": "around",
+            "motion": "repeat",
+            "period": 3.75,
+            "crests": 3,
+            "direction": 1,
+            "points": [
+              {
+                "time": 0,
+                "value": 0
+              },
+              {
+                "time": 0.10666666666666667,
+                "value": 1
+              },
+              {
+                "time": 0.13333333333333333,
+                "value": 1
+              },
+              {
+                "time": 0.21333333333333335,
+                "value": 0.4
+              },
+              {
+                "time": 0.3466666666666667,
+                "value": 0
+              },
+              {
+                "time": 1,
+                "value": 0
+              }
+            ],
+            "low": 14,
+            "high": 90,
+            "ease": 0
+          },
+          "role": "lights",
+          "groupName": "Line · oarsman lights"
+        }
+      ],
+      "clips": [],
+      "id": "bellagio-168",
+      "category": "Lighting",
+      "targets": [
+        "lights"
+      ]
+    },
+    {
+      "name": "Power surges run along the line",
+      "type": "field",
+      "start": 75.85,
+      "duration": 7.5,
+      "color": "#ffca82",
+      "recipes": [
+        {
+          "version": 1,
+          "groupId": "lineOar",
+          "name": "Power surges run along the line",
+          "effect": "field",
+          "start": 75.85,
+          "duration": 7.5,
+          "cycles": 1,
+          "spread": 1,
+          "intensity": 100,
+          "color": "#ffca82",
+          "attribute": "level",
+          "order": "engineering",
+          "seed": 1,
+          "muted": false,
+          "locked": false,
+          "field": {
+            "kind": "custom",
+            "shape": "drawn",
+            "path": "around",
+            "motion": "repeat",
+            "period": 3.75,
+            "crests": 3,
+            "direction": 1,
+            "points": [
+              {
+                "time": 0,
+                "value": 0
+              },
+              {
+                "time": 0.10666666666666667,
+                "value": 1
+              },
+              {
+                "time": 0.13333333333333333,
+                "value": 1
+              },
+              {
+                "time": 0.21333333333333335,
+                "value": 0.4
+              },
+              {
+                "time": 0.3466666666666667,
+                "value": 0
+              },
+              {
+                "time": 1,
+                "value": 0
+              }
+            ],
+            "low": 30,
+            "high": 85,
+            "ease": 0
+          },
+          "role": "water",
+          "groupName": "Line · oarsmen (water)"
+        }
+      ],
+      "clips": [],
+      "id": "bellagio-169",
+      "category": "Waves & sweeps",
+      "targets": [
+        "water"
+      ]
+    },
+    {
+      "name": "Light dance · single clusters flare round the ring",
+      "type": "field",
+      "start": 94.6,
+      "duration": 7.5,
+      "color": "#ffca82",
+      "recipes": [
+        {
+          "version": 1,
+          "groupId": "ringLight",
+          "name": "Light dance · single clusters flare round the ring",
+          "effect": "field",
+          "start": 94.6,
+          "duration": 7.5,
+          "cycles": 1,
+          "spread": 1,
+          "intensity": 100,
+          "color": "#ffca82",
+          "attribute": "level",
+          "order": "engineering",
+          "seed": 1,
+          "muted": false,
+          "locked": false,
+          "field": {
+            "kind": "custom",
+            "shape": "bump",
+            "width": 0.3,
+            "path": "random",
+            "motion": "repeat",
+            "period": 3.75,
+            "group": 4,
+            "seed": 7,
+            "low": 0,
+            "high": 95,
+            "ease": 0
+          },
+          "role": "lights",
+          "groupName": "Big ring · oarsman lights"
+        }
+      ],
+      "clips": [],
+      "id": "bellagio-170",
+      "category": "Lighting",
+      "targets": [
+        "lights"
+      ]
+    },
+    {
+      "name": "Lamp power · Drop · oarsmen full",
+      "type": "field",
+      "start": 119.9,
+      "duration": 14,
+      "color": "#ffca82",
+      "recipes": [
+        {
+          "version": 1,
+          "groupId": "lineLight",
+          "name": "Lamp power · Drop · oarsmen full",
+          "effect": "field",
+          "start": 119.9,
+          "duration": 14,
+          "cycles": 1,
+          "spread": 1,
+          "intensity": 100,
+          "color": "#ffca82",
+          "attribute": "level",
+          "order": "engineering",
+          "seed": 1,
+          "muted": false,
+          "locked": false,
+          "field": {
+            "ease": 0.6,
+            "kind": "swell",
+            "period": 0.94,
+            "lag": 0,
+            "low": 14,
+            "high": 90
+          },
+          "role": "lights",
+          "groupName": "Line · oarsman lights"
+        }
+      ],
+      "clips": [],
+      "id": "bellagio-171",
+      "category": "Lighting",
+      "targets": [
+        "lights"
+      ]
+    },
+    {
+      "name": "Lamp power · Drop · ring oarsmen",
+      "type": "field",
+      "start": 119.9,
+      "duration": 14,
+      "color": "#ffca82",
+      "recipes": [
+        {
+          "version": 1,
+          "groupId": "ringLight",
+          "name": "Lamp power · Drop · ring oarsmen",
+          "effect": "field",
+          "start": 119.9,
+          "duration": 14,
+          "cycles": 1,
+          "spread": 1,
+          "intensity": 100,
+          "color": "#ffca82",
+          "attribute": "level",
+          "order": "engineering",
+          "seed": 1,
+          "muted": false,
+          "locked": false,
+          "field": {
+            "ease": 0.6,
+            "kind": "swell",
+            "period": 1.875,
+            "lag": 0,
+            "low": 14,
+            "high": 90
+          },
+          "role": "lights",
+          "groupName": "Big ring · oarsman lights"
+        }
+      ],
+      "clips": [],
+      "id": "bellagio-172",
+      "category": "Lighting",
+      "targets": [
+        "lights"
+      ]
+    },
+    {
+      "name": "Lamp power · Ring crown high",
+      "type": "field",
+      "start": 149.5,
+      "duration": 22.5,
+      "color": "#ffca82",
+      "recipes": [
+        {
+          "version": 1,
+          "groupId": "ringLight",
+          "name": "Lamp power · Ring crown high",
+          "effect": "field",
+          "start": 149.5,
+          "duration": 22.5,
+          "cycles": 1,
+          "spread": 1,
+          "intensity": 100,
+          "color": "#ffca82",
+          "attribute": "level",
+          "order": "engineering",
+          "seed": 1,
+          "muted": false,
+          "locked": false,
+          "field": {
+            "ease": 0.6,
+            "kind": "swell",
+            "period": 3.75,
+            "lag": 0,
+            "low": 14,
+            "high": 95
+          },
+          "role": "lights",
+          "groupName": "Big ring · oarsman lights"
+        }
+      ],
+      "clips": [],
+      "id": "bellagio-173",
+      "category": "Lighting",
+      "targets": [
+        "lights"
+      ]
+    },
+    {
+      "name": "Lamp power · Leaning arcs on the wall",
+      "type": "field",
+      "start": 150.5,
+      "duration": 21.5,
+      "color": "#ffca82",
+      "recipes": [
+        {
+          "version": 1,
+          "groupId": "lineLight",
+          "name": "Lamp power · Leaning arcs on the wall",
+          "effect": "field",
+          "start": 150.5,
+          "duration": 21.5,
+          "cycles": 1,
+          "spread": 1,
+          "intensity": 100,
+          "color": "#ffca82",
+          "attribute": "level",
+          "order": "engineering",
+          "seed": 1,
+          "muted": false,
+          "locked": false,
+          "field": {
+            "ease": 0.6,
+            "kind": "travelling",
+            "crests": 2,
+            "period": 7.5,
+            "direction": 1,
+            "low": 14,
+            "high": 95
+          },
+          "role": "lights",
+          "groupName": "Line · oarsman lights"
+        }
+      ],
+      "clips": [],
+      "id": "bellagio-174",
+      "category": "Lighting",
+      "targets": [
+        "lights"
+      ]
+    },
+    {
+      "name": "Lamp power · Oarsmen high",
+      "type": "field",
+      "start": 216.6,
+      "duration": 10.7,
+      "color": "#ffca82",
+      "recipes": [
+        {
+          "version": 1,
+          "groupId": "lineLight",
+          "name": "Lamp power · Oarsmen high",
+          "effect": "field",
+          "start": 216.6,
+          "duration": 10.7,
+          "cycles": 1,
+          "spread": 1,
+          "intensity": 100,
+          "color": "#ffca82",
+          "attribute": "level",
+          "order": "engineering",
+          "seed": 1,
+          "muted": false,
+          "locked": false,
+          "field": {
+            "ease": 0.6,
+            "kind": "swell",
+            "period": 1.875,
+            "lag": 0,
+            "low": 14,
+            "high": 100
+          },
+          "role": "lights",
+          "groupName": "Line · oarsman lights"
+        }
+      ],
+      "clips": [],
+      "id": "bellagio-175",
+      "category": "Lighting",
+      "targets": [
+        "lights"
+      ]
+    },
+    {
+      "name": "Lamp power · Ring low",
+      "type": "field",
+      "start": 237.1,
+      "duration": 13,
+      "color": "#ffca82",
+      "recipes": [
+        {
+          "version": 1,
+          "groupId": "ringLight",
+          "name": "Lamp power · Ring low",
+          "effect": "field",
+          "start": 237.1,
+          "duration": 13,
+          "cycles": 1,
+          "spread": 1,
+          "intensity": 100,
+          "color": "#ffca82",
+          "attribute": "level",
+          "order": "engineering",
+          "seed": 1,
+          "muted": false,
+          "locked": false,
+          "field": {
+            "ease": 0.6,
+            "kind": "swell",
+            "period": 7.5,
+            "lag": 0,
+            "low": 14,
+            "high": 100
+          },
+          "role": "lights",
+          "groupName": "Big ring · oarsman lights"
+        }
+      ],
+      "clips": [],
+      "id": "bellagio-176",
+      "category": "Lighting",
+      "targets": [
+        "lights"
+      ]
+    },
+    {
+      "name": "Lamp power · Finale · oarsmen",
+      "type": "field",
+      "start": 270.4,
+      "duration": 18.7,
+      "color": "#ffca82",
+      "recipes": [
+        {
+          "version": 1,
+          "groupId": "lineLight",
+          "name": "Lamp power · Finale · oarsmen",
+          "effect": "field",
+          "start": 270.4,
+          "duration": 18.7,
+          "cycles": 1,
+          "spread": 1,
+          "intensity": 100,
+          "color": "#ffca82",
+          "attribute": "level",
+          "order": "engineering",
+          "seed": 1,
+          "muted": false,
+          "locked": false,
+          "field": {
+            "ease": 0.6,
+            "kind": "swell",
+            "period": 0.94,
+            "lag": 0,
+            "low": 14,
+            "high": 100
+          },
+          "role": "lights",
+          "groupName": "Line · oarsman lights"
+        }
+      ],
+      "clips": [],
+      "id": "bellagio-177",
+      "category": "Lighting",
+      "targets": [
+        "lights"
+      ]
+    },
+    {
+      "name": "Lamp power · Finale · small oarsmen",
+      "type": "field",
+      "start": 270.4,
+      "duration": 18.7,
+      "color": "#ffca82",
+      "recipes": [
+        {
+          "version": 1,
+          "groupId": "smallLight",
+          "name": "Lamp power · Finale · small oarsmen",
+          "effect": "field",
+          "start": 270.4,
+          "duration": 18.7,
+          "cycles": 1,
+          "spread": 1,
+          "intensity": 100,
+          "color": "#ffca82",
+          "attribute": "level",
+          "order": "engineering",
+          "seed": 1,
+          "muted": false,
+          "locked": false,
+          "field": {
+            "ease": 0.6,
+            "kind": "swell",
+            "period": 0.94,
+            "lag": 0,
+            "low": 14,
+            "high": 100
+          },
+          "role": "lights",
+          "groupName": "Small ring · oarsman lights"
+        }
+      ],
+      "clips": [],
+      "id": "bellagio-178",
+      "category": "Lighting",
+      "targets": [
+        "lights"
+      ]
+    },
+    {
+      "name": "Lamp power · Finale crown",
+      "type": "field",
+      "start": 270.4,
+      "duration": 18.7,
+      "color": "#ffca82",
+      "recipes": [
+        {
+          "version": 1,
+          "groupId": "ringLight",
+          "name": "Lamp power · Finale crown",
+          "effect": "field",
+          "start": 270.4,
+          "duration": 18.7,
+          "cycles": 1,
+          "spread": 1,
+          "intensity": 100,
+          "color": "#ffca82",
+          "attribute": "level",
+          "order": "engineering",
+          "seed": 1,
+          "muted": false,
+          "locked": false,
+          "field": {
+            "ease": 0.6,
+            "kind": "swell",
+            "period": 0.94,
+            "lag": 0,
+            "low": 14,
+            "high": 100
+          },
+          "role": "lights",
+          "groupName": "Big ring · oarsman lights"
+        }
+      ],
+      "clips": [],
+      "id": "bellagio-179",
+      "category": "Lighting",
+      "targets": [
+        "lights"
+      ]
     }
   ],
   "pack": {

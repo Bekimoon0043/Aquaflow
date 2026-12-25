@@ -1,5 +1,16 @@
 # AquaFlow Studio — Current Status
 
+## 2026-12-25 — Bellagio: four lamps round each oarsman, playing with its power (Studio 1.2.124, Render 1.9.1)
+
+- **Asked:** on the real fountain one nozzle has 4 lights round it that play with its power; look at the official film closely and fix our Bellagio patterns.
+- **Film (1:33–1:36, 0:24, 0:56):** confirmed for the oarsmen and the tall centre jets: a square of 4 lamps, nozzle in the middle, all 4 rising and falling together, never out, amber when dimmed. The shooter rows have single lamps.
+- **Show:** `Shows\Bellagio Tiesto\Bellagio_Tiesto_4_Lamp_Clusters.aquapkg` (the old file is kept): 1,886 lamps, a lamp-power twin for the oarsman water patterns, power surges along the line at 1:16–1:38, single clusters flaring round the ring at 1:35–1:50. Ring entry and two accent shots corrected to the film.
+- **Renderers:** a jet is lit by all lamps paired with it (`lightIds`), each lamp drawn as its own point, in the Studio look and in Render. Before, only one paired lamp counted.
+- **Pattern shelf:** 19 new Bellagio patterns (179 in all).
+- **Checked:** stills of the old and new show side by side in both renderers; frontend and Render test suites. Not watched as a film with sound.
+- **Known difference:** the film shows two small rings beside the big one, the model has one.
+- Bridge report: not written (manual session; drive E: is not connected).
+
 ## 2026-12-24 — Empty 3D space, shapes, object animation, LED facades, film camera (Studio 1.2.123, Render 1.9.0)
 
 - **Empty space:** a new project (`blank_site`) opens with bare ground, a floor grid and axes, in the 3D view, the Studio look and AquaFlow Render. Older files open as before.

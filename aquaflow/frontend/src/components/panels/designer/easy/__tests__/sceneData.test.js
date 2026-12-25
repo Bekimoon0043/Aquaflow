@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { showJets, poolShape, sceneItems } from "../sceneData";
-import { outletsOf } from "../EasyScene";
+import { outletsOf, clusterLight } from "../EasyScene";
 
 describe("show jets for the Studio renderer", () => {
   const fixtures = [
@@ -77,6 +77,24 @@ describe("the Studio renderer follows the project's site", () => {
     const [jet] = showJets([{ id: "j", type: "nozzle_straight_dn15", x: 0, y: 0, engineering: { jetHeightM: 2, aimTiltDeg: 30 } }]);
     expect(jet.aimAzimuthDeg).toBeNull();
     expect(outletsOf({ ...jet, motion: null }, 0, 1.2)[0].ph).toBe(1.2);
+  });
+});
+
+describe("a cluster of lamps round one nozzle", () => {
+  const lamp = (id, nozzle) => ({ id, type: "light_uw_rgb_54w", x: 0, y: 0, engineering: { pairedNozzleId: nozzle } });
+  it("gives the jet every lamp paired with it", () => {
+    const jets = showJets([{ id: "oar", type: "motion_nozzle_1d_tilt_motor", x: 0, y: 0, engineering: { jetHeightM: 22 } },
+      { id: "dry", type: "nozzle_straight_dn15", x: 50, y: 0, engineering: { jetHeightM: 3 } }, ...["a", "b", "c", "d"].map((id) => lamp(id, "oar"))]);
+    expect(jets.find((j) => j.id === "oar").lightIds).toEqual(["a", "b", "c", "d"]);
+    expect(jets.find((j) => j.id === "dry").lightIds).toEqual([]);
+    expect(jets.find((j) => j.id === "dry").lightId).toBeNull();
+  });
+  it("adds the power of its lamps and mixes their colours by level", () => {
+    const at = (...ks) => clusterLight(ks.map((k) => ({ k, r: 1, g: 0.5, b: 0.2 })));
+    expect(at(1, 1, 1, 1).k).toBeCloseTo(2);
+    expect(at(1, 0, 0, 0).k).toBeCloseTo(0.5);
+    expect(at(0, 0, 0, 0).k).toBe(0);
+    expect(clusterLight([{ k: 1, r: 1, g: 0, b: 0 }, { k: 0, r: 0, g: 0, b: 1 }])).toMatchObject({ r: 1, g: 0, b: 0 });
   });
 });
 
