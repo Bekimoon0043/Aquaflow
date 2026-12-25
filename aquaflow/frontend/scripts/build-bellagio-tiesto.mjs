@@ -201,7 +201,7 @@ for (const id of SMALL_GROUPS) { const g = G.find((q) => q.id === id); g.name = 
 // Every water group has the matching group of lamps under it.
 const LAMP_GROUP = { lineOar: "lineLight", ringOar: "ringLight", smallOar: "smallLight", smallOarN: "smallLightN", smallOarS: "smallLightS" };
 for (const g of [...G]) {
-  if (LAMP_GROUP[g.id] || /Swing$|Odd$|Even$|Left$|Right$/.test(g.id)) continue;
+  if (LAMP_GROUP[g.id] || /Swing[NS]?$|Odd$|Even$|Left$|Right$/.test(g.id)) continue;
   if (!g.memberFixtureIds.every((id) => lampsAt.has(id))) continue;
   const lamps = g.memberFixtureIds.flatMap((id) => lampsAt.get(id));
   LAMP_GROUP[g.id] = group(`${g.id}Light`, `${g.name.replace(/ \(.*\)$/, "")} · lights`, lamps);
