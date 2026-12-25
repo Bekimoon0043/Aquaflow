@@ -10,7 +10,7 @@
 - **Bug fixed in Render:** the lake reflected nothing when the site has its own water sheet at water level; now it mirrors the jets. This also changes other projects built that way.
 - **Pattern shelf:** 13 new Bellagio patterns (192 in all); 20 older swings softened.
 - **Files:** `Bellagio_Tiesto_Clean_Water_With_Patterns.aquapkg` and `Bellagio_Tiesto_Clean_Water_No_Patterns.aquapkg`. The 4-lamp and 3-ring files are unchanged.
-- **Video:** 1080p, 24 fps, about 12 hours; started 2026-12-25 19:36 in `Shows\Bellagio Tiesto\Video render` (numbered frames; `Continue render.cmd` resumes it). It writes `Bellagio_Tiesto_Clean_Water_1080p.mp4` at the end. In progress when this was written.
+- **Video:** 1080p, 24 fps, about 15–20 hours; started 2026-12-25 19:36 in `Shows\Bellagio Tiesto\Video render` (numbered frames; `Continue render.cmd` resumes it). It writes `Bellagio_Tiesto_Clean_Water_1080p.mp4` at the end. In progress when this was written.
 - **Checked:** frontend and Render test suites; stills in both renderers; a 2 s clip from the packaged Render (steady, no flicker); an older file still draws its jets in the natural look. The new Studio installer was not opened.
 - **Limit:** the ring's sideways sway on the film needs a second axis; ours are 1D.
 - Bridge report: not written (manual session; drive E: is not connected).
