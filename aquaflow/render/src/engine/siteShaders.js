@@ -95,7 +95,7 @@ float flowAt(vec2 xz, out vec4 fa, out vec4 fb, out vec2 fk){
   fa/=ws; fb/=ws; fk=ks/ws*2.0; return am;
 }
 void main(){
-  if(uMirror>0.5&&vP.y<uClip) discard;
+  if(uMirror>0.5&&(vP.y<uClip||abs(vP.y-uMH)<0.03)) discard;   // a sheet lying in the water plane would hide everything the water mirrors
   // Natural water over a modelled bed (the bed map of engine._contact): the water surface is left out there, so the bed itself
   // is drawn and lit, and POOL_FRAG looks down through the water at it. A pool without a modelled floor keeps its surface.
   if(uKind>8.5&&uCBox.z>0.0){ vec2 cg=(vP.xz-uCBox.xy)/uCBox.zw;
@@ -469,7 +469,7 @@ uniform sampler2D map, tNoise; uniform vec3 uCam, uTint; uniform float uAl, uRou
 ${MIRROR}
 ${SURFACE}
 void main(){
-  if(uMirror>0.5&&vP.y<uClip) discard;
+  if(uMirror>0.5&&(vP.y<uClip||abs(vP.y-uMH)<0.03)) discard;   // a sheet lying in the water plane would hide everything the water mirrors
   vec3 cam=uCam; if(uMirror>0.5) cam.y=2.0*uMH-cam.y;
   vec3 N=normalize(vN); if(dot(N,cam-vP)<0.0) N=-N;
   vec3 tint=uTint*vC; float al=uAl; if(uHasMap>0.5){ vec4 t=texture(map,vT); tint*=t.rgb; al*=t.a; }

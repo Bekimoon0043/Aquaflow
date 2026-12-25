@@ -54,6 +54,8 @@ export default function StudioPreview({ clips, time, selected, onSelect, frame }
   }, [fixtures, center, pool, preview.history, render.laserHaze, render.poolReflection]);
 
   useEffect(() => { sceneRef.current?.setMist(render.studioMist === true); }, [render.studioMist]);
+  const jets = render.renderStudio?.look;   // "Jets" and "Jet thickness" of the Render tab
+  useEffect(() => { sceneRef.current?.setJetLook({ smooth: jets?.jetLook === "smooth", width: jets?.jetWidth }); }, [jets?.jetLook, jets?.jetWidth]);
   useEffect(() => { sceneRef.current?.setCameraTrack(track, viewThrough && !freeLook); }, [track, viewThrough, freeLook]);
   useEffect(() => {
     const scene = sceneRef.current;

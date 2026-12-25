@@ -27,20 +27,20 @@ const targetStudio = () => readStudio({ studio: { groups: siteGroups, recipes: [
 
 describe('Bellagio pattern asset pack', () => {
   it('contains every source recipe exactly once with portable asset metadata', () => {
-    expect(PATTERN_ASSETS).toHaveLength(179);
-    expect(new Set(PATTERN_ASSETS.map(a => a.id)).size).toBe(179);
+    expect(PATTERN_ASSETS).toHaveLength(192);
+    expect(new Set(PATTERN_ASSETS.map(a => a.id)).size).toBe(192);
     expect(PATTERN_ASSETS.every(a => a.name && a.duration > 0 && a.category && a.recipes.length)).toBe(true);
-    expect(PATTERN_ASSETS.reduce((n, a) => n + a.recipes.length, 0)).toBe(179);
+    expect(PATTERN_ASSETS.reduce((n, a) => n + a.recipes.length, 0)).toBe(192);
     expect(PATTERN_ASSETS.map(a => a.recipes[0].effect).reduce((counts, effect) => ({ ...counts, [effect]: (counts[effect] || 0) + 1 }), {}))
-      .toEqual({ field: 118, static: 20, curve: 41 });
+      .toEqual({ field: 118, static: 21, curve: 53 });
   });
 
-  it('imports and compiles all 179 patterns on another site with water, lights and moving nozzles', () => {
+  it('imports and compiles all 192 patterns on another site with water, lights and moving nozzles', () => {
     const items = inventory(siteFixtures());
     const result = importPatterns(targetStudio(), { format: 'aquaflow-show-patterns', version: 1, patterns: PATTERN_ASSETS }, items);
-    expect(result.added).toBe(179);
+    expect(result.added).toBe(192);
     expect(result.skipped).toBe(0);
-    expect(result.studio.recipes).toHaveLength(179);
+    expect(result.studio.recipes).toHaveLength(192);
     expect(new Set(result.studio.recipes.map(r => r.groupId))).toEqual(new Set(['site-water', 'site-lights', 'site-motion']));
     expect(compileStudio(result.studio, items).issues).toEqual([]);
   });
@@ -83,7 +83,7 @@ describe('pattern asset browser', () => {
 
   it('searches, double-clicks an asset at the playhead, and edits the copy', async () => {
     render(<PreviewShowTimeline height={320} />);
-    fireEvent.click(screen.getByRole('button', { name: '▦ Pattern assets (179)' }));
+    fireEvent.click(screen.getByRole('button', { name: '▦ Pattern assets (192)' }));
     fireEvent.change(screen.getByLabelText('Search pattern assets'), { target: { value: 'Ring draws clockwise' } });
     fireEvent.doubleClick(screen.getByRole('button', { name: 'Pattern asset Ring draws clockwise' }));
     expect(currentStudio().recipes).toHaveLength(1);
@@ -95,7 +95,7 @@ describe('pattern asset browser', () => {
 
   it('edits a dropped motion curve directly in the inspector', async () => {
     render(<PreviewShowTimeline height={320} />);
-    fireEvent.click(screen.getByRole('button', { name: '▦ Pattern assets (179)' }));
+    fireEvent.click(screen.getByRole('button', { name: '▦ Pattern assets (192)' }));
     fireEvent.change(screen.getByLabelText('Search pattern assets'), { target: { value: 'Ring oarsmen cross (X)' } });
     fireEvent.doubleClick(screen.getByRole('button', { name: 'Pattern asset Ring oarsmen cross (X)' }));
     const key = await screen.findByLabelText('Key 2 level');
@@ -108,7 +108,7 @@ describe('pattern asset browser', () => {
 
   it('drags an asset onto a timeline position', () => {
     const { container } = render(<PreviewShowTimeline height={320} />);
-    fireEvent.click(screen.getByRole('button', { name: '▦ Pattern assets (179)' }));
+    fireEvent.click(screen.getByRole('button', { name: '▦ Pattern assets (192)' }));
     fireEvent.change(screen.getByLabelText('Search pattern assets'), { target: { value: 'Inner ring low' } });
     const data = {};
     const dataTransfer = { types: [PATTERN_ASSET_DRAG_MIME], effectAllowed: '', dropEffect: '', setData: (key, value) => { data[key] = value; }, getData: key => data[key] || '' };

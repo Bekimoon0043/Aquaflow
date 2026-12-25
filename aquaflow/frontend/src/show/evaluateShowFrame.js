@@ -479,7 +479,7 @@ export function evaluateShowFrameAt(project, seconds, opts = {}) {
   const state = opts.blackout || project?.blackout ? "blackout" : opts.stopped ? "stopped" : play.ended ? "ended" : "playing";
   const fixtures = {}, pumps = {}, valves = {};
   const winners = new Map();
-  const motion = new Map();
+  const motion = new Map(), driven = new Map();   // driven: the axes a motion clip sets at this moment
   const diagnostics = [];
   const t = play.showTime;
   if (state === "playing") {
@@ -494,12 +494,18 @@ export function evaluateShowFrameAt(project, seconds, opts = {}) {
       if (prepared.motionFixtures.has(clip.fixtureId)) {
         const pose = motion.get(clip.fixtureId) || { pan: 0, tilt: 0 };
         const lim = prepared.motionRange?.get(clip.fixtureId) || { pan: 45, tilt: 45 };
-        if (WATER_MOTION_SOURCES.has(clip.type)) { pose.pan = clamp(clip.pan, -lim.pan, lim.pan); pose.tilt = clamp(clip.tilt, -lim.tilt, lim.tilt); }
+        if (WATER_MOTION_SOURCES.has(clip.type)) {
+          // The aim a water clip carries never overrides a swing pattern's, whichever comes first in the show.
+          const own = driven.get(clip.fixtureId);
+          if (!own?.has("pan")) pose.pan = clamp(clip.pan, -lim.pan, lim.pan);
+          if (!own?.has("tilt")) pose.tilt = clamp(clip.tilt, -lim.tilt, lim.tilt);
+        }
         else if (MOTION_POSITION.has(clip.type)) {
           const axis = clip.type === "motion_tilt" ? "tilt" : clip.type === "motion_roll" ? "roll" : clip.type === "fan_angle" ? "fan" : "pan";
           // Legacy keyed motion is 0..100 → −45°..+45°. New recipes may declare their exact degree mapping.
           const deg = clip.type === "fan_angle" ? (clip.keys ? keyedValue(clip.keys, t - clip.start) : clip.value)
             : clip.keys ? finite(clip.motionOffset, -45) + finite(clip.motionScale, 0.9) * keyedValue(clip.keys, t - clip.start) : clip.value;
+          (driven.get(clip.fixtureId) || driven.set(clip.fixtureId, new Set()).get(clip.fixtureId)).add(axis);
           pose[axis] = axis === "roll" ? deg : axis === "fan" ? clamp(deg, 0, 180) : clamp(deg, -lim[axis], lim[axis]);
         }
         motion.set(clip.fixtureId, pose);

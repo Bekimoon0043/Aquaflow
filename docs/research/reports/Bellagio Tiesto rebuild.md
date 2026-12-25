@@ -170,6 +170,25 @@ The published 4,792 lamps are not reached.
 - **Show:** every small-ring pattern plays on both rings at the same moment; the opening hit is on both rings; one more shot of both at 4:43. Groups exist for both rings together and for each one.
 - **Files:** `Bellagio_Tiesto_3_Rings_With_Patterns.aquapkg` and `Bellagio_Tiesto_3_Rings_No_Patterns.aquapkg` (same fountain, groups, song and section markers, empty timeline; third argument of the build script).
 
+## Swings as on the film, and clean water (seventh pass, 2026-12-25)
+
+**Swings.** Our oarsmen swung in straight back-and-forth strokes with sharp turns, up to 60°. On the film they move smoothly, mostly 14–28° from upright, and neighbours differ a little, so the line reads as bouquets, leaning waves and crossing pairs.
+
+- **New dances, at the film's times:** bouquets (1:16, 2:31, 2:46), leaning waves (1:27 from the south, 1:38 from the north, 2:38), pairs that cross (1:50, 2:00), slow rocking (3:02), long arcs (3:18), rowing (3:37), a fan (4:10), a crossing finale (4:31).
+- **Drives:** every swing starts and ends upright, so no angle jumps between patterns. The fastest is 47°/s.
+- **Fixed in the app:** a nozzle's water clip carries its own aim (0°), and this overrode a held lean. The ring's dome and crown stood upright in Render. A motion clip now always wins.
+
+**Water.** On close shots a jet is a narrow bright cord at the nozzle, turns grainy and ragged from about a third of its height, and opens into a soft plume. The new look "Clean water" draws that: one unbroken stream per jet, no loose drops, no fog, and it ends at the top so nothing falls back.
+
+- **Light:** the water has no light of its own. The clear cord carries the lamp's light up inside and loses it on the way; the spray shows only what the lamp's beam reaches, so it dims with height and outside the beam. The side of a leaning jet that faces the lamps is lit, the other side is in shade.
+- **Lake:** Render now mirrors the jets as broken streaks. Before, the show's own water sheet covered the mirrored picture, so the lake reflected nothing. The show uses calmer waves (`chop: 0.45`) and a lower exposure (`exposure: 0.55`), so the bases do not burn out.
+- It is a setting of the project (`renderStudio.look`: `jetLook: "smooth"`, `jetWidth`). Other projects keep the natural look.
+- It needs Studio 1.2.125 and Render 1.9.2.
+
+**Files:** `Bellagio_Tiesto_Clean_Water_With_Patterns.aquapkg` (1,326 patterns, 48,000 clips) and `Bellagio_Tiesto_Clean_Water_No_Patterns.aquapkg` (77 groups, empty timeline).
+
+**Limit:** on the film the ring's oarsmen also sway sideways. Ours have one axis and swing only in and out.
+
 ## Simplifications (not verified against WET's data)
 
 - **Dimensions:** the lake outline, the 300 m line, the 48 m and 22 m rings and the spacings are estimated from the drone footage, not surveyed.

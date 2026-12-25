@@ -155,6 +155,8 @@ const StudioShowView = forwardRef(function StudioShowView({ cameraTrack, followC
   }, [fixtures, center, pool, ground, history, render.laserHaze, render.poolReflection]);
 
   useEffect(() => { sceneRef.current?.setMist(render.studioMist === true); }, [render.studioMist]);
+  const jets = render.renderStudio?.look;   // "Jets" and "Jet thickness" of the Render tab
+  useEffect(() => { sceneRef.current?.setJetLook({ smooth: jets?.jetLook === "smooth", width: jets?.jetWidth }); }, [jets?.jetLook, jets?.jetWidth]);
 
   useEffect(() => { sceneRef.current?.setCameraTrack(cameraTrack, followCamera); }, [cameraTrack, followCamera]);
 

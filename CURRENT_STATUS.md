@@ -1,5 +1,20 @@
 # AquaFlow Studio — Current Status
 
+## 2026-12-25 — Bellagio: swings as on the film, water that looks like water (Studio 1.2.125, Render 1.9.2)
+
+- **Asked:** the 1D nozzles swing differently from the film; water a little fatter, smooth and fast, no loose drops, nothing falling back after the top, no fog; then: it must look like real fountain water, not like light, and be lit by the lamps instead of glowing; then a video.
+- **Swings:** smooth curves instead of sharp back-and-forth, mostly 14–28°, new dances at the film's times (bouquets, leaning waves, crossing pairs, long arcs, rowing, fan). No angle jumps; fastest 47°/s.
+- **Bug fixed:** a water clip's own aim (0°) overrode a held lean, so the ring's dome and crown stood upright in Render (`evaluateShowFrame.js`).
+- **New look "Clean water"** in Studio and Render (project setting `renderStudio.look.jetLook` / `jetWidth`; "Jets" and "Jet thickness" in Render): one unbroken stream per jet, bright at the nozzle, grainy higher up, ending in a ragged top. Other projects keep the natural look.
+- **Light on the water:** the jets are lit by their lamps only: hot at the base, dimmer with height, shaded on the side away from the lamps.
+- **Bug fixed in Render:** the lake reflected nothing when the site has its own water sheet at water level; now it mirrors the jets. This also changes other projects built that way.
+- **Pattern shelf:** 13 new Bellagio patterns (192 in all); 20 older swings softened.
+- **Files:** `Bellagio_Tiesto_Clean_Water_With_Patterns.aquapkg` and `Bellagio_Tiesto_Clean_Water_No_Patterns.aquapkg`. The 4-lamp and 3-ring files are unchanged.
+- **Video:** 1080p, 24 fps, about 12 hours; started 2026-12-25 19:36 in `Shows\Bellagio Tiesto\Video render` (numbered frames; `Continue render.cmd` resumes it). It writes `Bellagio_Tiesto_Clean_Water_1080p.mp4` at the end. In progress when this was written.
+- **Checked:** frontend and Render test suites; stills in both renderers; a 2 s clip from the packaged Render (steady, no flicker); an older file still draws its jets in the natural look. The new Studio installer was not opened.
+- **Limit:** the ring's sideways sway on the film needs a second axis; ours are 1D.
+- Bridge report: not written (manual session; drive E: is not connected).
+
 ## 2026-12-25 — Bellagio: four lamps round each oarsman, playing with its power (Studio 1.2.124, Render 1.9.1)
 
 - **Asked:** on the real fountain one nozzle has 4 lights round it that play with its power; look at the official film closely and fix our Bellagio patterns.

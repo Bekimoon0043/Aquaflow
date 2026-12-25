@@ -21,6 +21,7 @@ import { sampleCameraTrack } from "../../../preview/camera/cameraTrack";
 import { SurfaceLightField, patchSurfaceObject } from "../../../preview/surfaceLighting";
 import { flatGeometry } from "../../../../engineering/surfaceCut";
 import { emittersOf } from "../../../../engineering/lightDesign";
+import { plumeLight, plumeWidth } from "../../../../engineering/waterGrain";
 import { createStreamMesh, createStreamWriter, streamSegments, streamWidth } from "./streamRibbons";
 
 const G = 9.81;
@@ -58,6 +59,8 @@ const CLUSTER_LENS = 0.3;            // lens glow of one lamp of a cluster again
 const POOL_GAIN = 0.5;               // lamp light on the lake: local around each nozzle, not a lit carpet
 const HOT_WHITE = 0.45;             // the white-hot base of a lit jet
 const SHEET_WIDTH = 2.4;            // Vario cone outlets overlap into a filled sheet
+const NO_FLOW = [];
+const SMOOTH_GAIN = 1.5;            // smooth streams are solid water: brighter than a stream of drops
 const SHEET_GAIN = 0.02;            // … each one dimmer (water and spray): ~54 start together at the nozzle, the sheet keeps its colour
 const BEAM_TAN = 0.4;               // underwater lamp beam: ~45° full angle
 const LAMP_DEPTH = 0.25;            // underwater lamps sit this far below the surface
@@ -91,6 +94,16 @@ export function fallVanish(age, vy, hide = false, stretch = 1) {
   if (!(x > 0)) return 1;
   if (x >= 1) return 0;
   return 1 - x * x * (3 - 2 * x);
+}
+
+/**
+ * Smooth streams (setJetLook): how visible the water still is on its way up. It thins out over the last
+ * tenth of the height and is gone at the top, so nothing comes back down. 1 = whole, 0 = gone.
+ */
+export function topVanish(age, vy) {
+  const tTop = Math.max(0.02, vy / G), x = (age / tTop - 0.65) / 0.35;
+  if (!(x > 0)) return 1;
+  return x >= 1 ? 0 : 1 - x * x * (3 - 2 * x);
 }
 
 /** Visible lamp output with or without water: lens bloom + light pool on the basin surface. */
@@ -1064,6 +1077,12 @@ export class EasyScene {
   }
 
   /** Night-show look: lit mist, lamp lenses and pools, streaked reflections, clear night air. */
+  /** Look of the jets: `smooth` = one clean stream each, no loose drops, nothing falling back; `width` = its thickness (1 = normal). */
+  setJetLook({ smooth = false, width = 1 } = {}) {
+    this.smoothJets = !!smooth;
+    this.jetWidth = Number(width) > 0 ? Math.min(6, Math.max(0.5, Number(width))) : 1;
+  }
+
   /** Lit spray clouds over the jets (off by default: clear night air). */
   setMist(on) {
     this.mistEnabled = !!on;
@@ -1273,7 +1292,7 @@ export class EasyScene {
       mesh.setMatrixAt(g, mtx);
       hex.set(src.color(id, t) || "#fff1dc");
       const poolEnergy = visible.pool * exposure.poolScale, lensEnergy = visible.lens * exposure.lensScale;
-      c.copy(hex).multiplyScalar(poolEnergy * POOL_GAIN);
+      c.copy(hex).multiplyScalar(poolEnergy * POOL_GAIN * (this.smoothJets ? 0.3 : 1));
       mesh.setColorAt(g, c);
       const k3 = g * 3;
       lp[k3] = p.x; lp[k3 + 1] = 0.09; lp[k3 + 2] = p.z;
@@ -1448,6 +1467,8 @@ export class EasyScene {
       const segs = streamSegments({ activeJets: active.length, outlets: outlets.length, swing: !!jet.swing });
       const flyMax = T - SPLASH_S;
       for (const out of outlets) {
+        // Smooth streams: a bubbler's foam and a fog cloud stay what they are.
+        const smooth = this.smoothJets && !out.mist && !out.foam && !out.basket && !streams.full;
         let sdx = 0, sdy = 1, sdz = 0;
         if (!out.swing && !out.basket) {
           const sTh = Math.sin(out.th || 0);
@@ -1468,14 +1489,20 @@ export class EasyScene {
         };
         // ── the continuous stream: the line through the water that left over the last flight ──
         if (!out.mist && !streams.full) {
-          let landedBefore = false;
+          let landedBefore = false, lastY = -Infinity, lastAge = 0;
           // One sample of the stream: the water that left `age` seconds ago, at level L.
           const emit = (age, L) => {
+            const launched = age;
             launch(t - age);
             const v0 = Math.sqrt(2 * G * H * L), vy = v0 * dy;
             const tLand = (vy + Math.sqrt(Math.max(0, vy * vy + 2 * G * y0))) / G;
             // Falling water hidden: the stream ends where its water has dissolved past the apex.
-            const vanish = fallVanish(Math.min(age, tLand), vy, jet.hideFall);
+            // Smooth: it ends at the top; older, weaker water hanging below newer water (the power is rising) is left out too.
+            const upOnly = smooth && (jet.hideFall || dy > 0.96), yNow = y0 + vy * age - 0.5 * G * age * age;
+            const slope = upOnly && age > lastAge ? (yNow - lastY) / (age - lastAge) : Infinity;   // m/s the stream climbs here
+            const climb = Math.max(0, Math.min(1, slope / 1.5));
+            lastY = yNow; lastAge = age;
+            const vanish = upOnly ? topVanish(age, vy) * climb : fallVanish(Math.min(age, tLand), vy, jet.hideFall);
             if (vanish < 0.01) { streams.cut(); landedBefore = false; return; }
             const landed = age >= tLand;
             // Water already in the lake: end the stream at its landing point, once.
@@ -1486,7 +1513,8 @@ export class EasyScene {
             const fx = (1 - Math.exp(-DRAG * age)) / DRAG;
             const px = ox + v0 * dx * fx, py = Math.max(0.01, y0 + vy * age - 0.5 * G * age * age), pz = oz + v0 * dz * fx;
             const path = 2 * H * L * (age / Math.max(0.05, tLand));
-            const guide = (0.25 + 0.75 * Math.exp(-path / GUIDE_M)) * (0.6 + 0.6 * breakup);
+            // Clean water has no light of its own: it fades with the way from the lamp.
+            const guide = smooth ? 0.15 + 1.2 * Math.exp(-path / (14 + 0.35 * H)) : (0.25 + 0.75 * Math.exp(-path / GUIDE_M)) * (0.6 + 0.6 * breakup);
             const dB = Math.hypot(px - lx, py + LAMP_DEPTH, pz - lz);
             // After the apex only the share of water that falls back is still a visible stream.
             const back = FALL_KEEP + (1 - FALL_KEEP) * crownFade(age, vy, dy);
@@ -1497,14 +1525,17 @@ export class EasyScene {
             // White-hot where the water leaves the lit nozzle (the lamp overexposes the aerated base),
             // turning into the lamp's colour higher up — as every Depence jet does.
             const hot = out.sheet ? 0 : lk * stGain * HOT_WHITE * Math.exp((-3 * dB) / hotR) * Math.sqrt(L) * vanish;
-            const w = streamWidth(H * L, breakup, out.spread, jet.blast) * (out.sheet ? SHEET_WIDTH : 1);
+            // Smooth streams are as thick as AquaFlow Render draws them (a 22 m jet: 0.1 m × the thickness), and as solid.
+            const rise = Math.min(1, age / Math.max(0.02, tTop));
+            const w = smooth ? this.jetWidth * (0.026 + 0.0052 * Math.min(H, 30)) * (1 + (plumeWidth(rise) - 1) * Math.min(1, 2 * L))
+              : streamWidth(H * L, breakup, out.spread, jet.blast) * (out.sheet ? SHEET_WIDTH : 1);
             // A wider body spreads the same light: dimmer per pixel, so a dense row of tall jets does not
             // burn into a white wall (a 0.3 m stream is the reference).
-            const spreadK = Math.min(1, Math.sqrt(0.3 / Math.max(0.05, w / (out.sheet ? SHEET_WIDTH : 1))));
+            const spreadK = smooth ? SMOOTH_GAIN * (1 + 1.2 * breakup) * plumeLight(rise) : Math.min(1, Math.sqrt(0.3 / Math.max(0.05, w / (out.sheet ? SHEET_WIDTH : 1))));
             // The night's faint ambient on the water scales with the sheet too, or 54 overlapping sheets
             // would add it up into a grey-white haze.
             const amb = (out.sheet ? SHEET_GAIN : 1) * vanish;
-            streams.point(px, py, pz, w, (lc.r * e + hot) * spreadK + ar * amb, (lc.g * e + hot) * spreadK + ag * amb, (lc.b * e + hot) * spreadK + ab * amb);
+            streams.point(px, py, pz, w, (lc.r * e + hot) * spreadK + ar * amb, (lc.g * e + hot) * spreadK + ag * amb, (lc.b * e + hot) * spreadK + ab * amb, ...(smooth ? [(t - launched) * 17 + (rec.streamSeed ??= jit[lit.length % jit.length] * 997), Math.max(rise, Math.min(1, 1 - slope / Math.max(0.1, vy)))] : NO_FLOW));
             if (landed) streams.cut();
           };
           streams.cut();
@@ -1530,6 +1561,7 @@ export class EasyScene {
           }
           streams.cut();
         }
+        if (smooth) continue;   // no loose drops
         for (let i = 0; i < each && n < max; i += 1) {
           const j = (q++ * 3) % jit.length;
           const u = (i / each + 0.37 * jit[j + 2] * 0.05 + 1) % 1;

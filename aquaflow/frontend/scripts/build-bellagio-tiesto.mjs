@@ -61,6 +61,7 @@ const add = (id, type, label, x, y, eng = {}, extra = {}) => {
 const pad = (n) => String(n).padStart(3, "0");
 const OAR = "motion_nozzle_1d_tilt_motor", MINI = "nozzle_comet_jet_dn25", SUPER = "nozzle_comet_jet_dn80", LIGHT = "light_uw_rgb_54w", FOG = "effect_fog_machine";
 const oarEng = { jetHeightM: 22, flowLpm: 420, pressureBar: 2.7, angleRangeDeg: 120, tiltRangeDeg: 120, speedDegSec: 90, axisCount: 1,
+  fallingWater: "hide",                // the top of a swinging jet melts into mist, no solid arc comes back down (film 1:22)
   equipmentModel: "Oarsman (1D swing jet)" };
 const miniEng = { jetHeightM: 30, flowLpm: 520, pressureBar: 3.6, equipmentModel: "Mini-shooter (100 ft)" };
 const superEng = { jetHeightM: 73, flowLpm: 2600, pressureBar: 8.5, equipmentModel: "Super-shooter (240 ft)" };
@@ -163,6 +164,13 @@ const [oarOdd, oarEven] = halves(ids.lineOar);
 const xOf = new Map(fixtures.map((f) => [f.id, f.x]));
 group("lineOarOdd", "Line · oarsmen odd (swing)", oarOdd);
 group("lineOarEven", "Line · oarsmen even (swing)", oarEven);
+["A", "B", "C"].forEach((k, t) => group(`lineThird${k}`, `Line · oarsmen ${["north", "middle", "south"][t]} third (swing)`,
+  ids.lineOar.filter((_, i) => Math.floor((i * 3) / 128) === t)));
+// Bouquets of eight: an upright centre jet, three jets on each side, an upright jet between two bouquets.
+const bouquetSide = (from, to) => ids.lineOar.filter((_, i) => i % 8 >= from && i % 8 <= to);
+group("lineBouquetL", "Line · bouquets, left sides (swing)", bouquetSide(1, 3));
+group("lineBouquetR", "Line · bouquets, right sides (swing)", bouquetSide(5, 7));
+group("lineBouquetC", "Line · bouquets, upright centres (swing)", ids.lineOar.filter((_, i) => i % 4 === 0));
 const centreMini = ids.lineMini.filter((id) => Math.abs(xOf.get(id)) < 40);
 group("lineCentreMini", "Line · centre mini-shooters (singer)", centreMini);
 group("lineCentreLight", "Line · centre lights (singer)", ids.lineLight.filter((id) => Math.abs(xOf.get(id)) < 40));
@@ -174,6 +182,8 @@ group("lineSuperA", "Line · super-shooters A (odd)", superA);
 group("lineSuperB", "Line · super-shooters B (even)", superB);
 group("ringOar", "Big ring · oarsmen (water)", ids.ringOar);
 group("ringOarSwing", "Big ring · oarsmen (swing)", ids.ringOar);
+group("ringOarOdd", "Big ring · oarsmen odd (swing)", halves(ids.ringOar)[0]);
+group("ringOarEven", "Big ring · oarsmen even (swing)", halves(ids.ringOar)[1]);
 group("ringMini", "Big ring · outer mini-shooters", ids.ringMini);
 group("innerMini", "Big ring · inner mini-shooters", ids.innerMini);
 group("ringSuper", "Big ring · super-shooters", [...ids.ringSuper, ...ids.innerSuper]);
@@ -201,7 +211,7 @@ for (const id of SMALL_GROUPS) { const g = G.find((q) => q.id === id); g.name = 
 // Every water group has the matching group of lamps under it.
 const LAMP_GROUP = { lineOar: "lineLight", ringOar: "ringLight", smallOar: "smallLight", smallOarN: "smallLightN", smallOarS: "smallLightS" };
 for (const g of [...G]) {
-  if (LAMP_GROUP[g.id] || /Swing[NS]?$|Odd$|Even$|Left$|Right$/.test(g.id)) continue;
+  if (LAMP_GROUP[g.id] || /Swing[NS]?$|Bouquet[LRC]$|Third[ABC]$|Odd$|Even$|Left$|Right$/.test(g.id)) continue;
   if (!g.memberFixtureIds.every((id) => lampsAt.has(id))) continue;
   const lamps = g.memberFixtureIds.flatMap((id) => lampsAt.get(id));
   LAMP_GROUP[g.id] = group(`${g.id}Light`, `${g.name.replace(/ \(.*\)$/, "")} · lights`, lamps);
@@ -246,21 +256,38 @@ const surge = (g, name, s, d, low, high, crests = 3, period = 3.75) => base(g, n
 const fall = (g, name, s, d, from) => ramp(g, name, s, d, from, 0);
 // Oarsman swing (motion_angle): 0..100 → −45°..+45°. Sweeps are keyed curves; spread phases them along the group.
 const A = (degrees) => r2((degrees + 45) / 0.9);
-const swing = (g, name, s, d, cycles, amp, spread = 1, centre = 0) => base(g, name, s, d, { effect: "curve", attribute: "motion_angle", cycles, spread, intensity: 100, ease: 0,
-  envelope: [{ time: 0, value: A(centre) / 100 }, { time: 0.25, value: A(centre + amp) / 100 }, { time: 0.5, value: A(centre) / 100 },
-    { time: 0.75, value: A(centre - amp) / 100 }, { time: 1, value: A(centre) / 100 }] });
-const lean = (g, name, s, d, degrees) => base(g, name, s, d, { effect: "static", attribute: "motion_angle", intensity: A(degrees) });
+// Timed on the film (1:22, 1:29, 3:18): the nozzle slows at each end and turns softly, so the water bends in an S.
+// The water keeps the angle it left with, so a swing at constant speed would draw a sharp corner at every turn.
+const SWING_PTS = 24;
+const TWO_BARS = 3.75;              // one swing there and back
+const swing = (g, name, s, d, cycles, amp, spread = 0, centre = 0) => base(g, name, s, d, { effect: "curve", attribute: "motion_angle", cycles, spread, intensity: 100, ease: 0,
+  envelope: Array.from({ length: SWING_PTS + 1 }, (_, i) => ({ time: Math.round((i / SWING_PTS) * 1e4) / 1e4, value: Math.round(A(centre + amp * Math.sin((2 * Math.PI * i) / SWING_PTS)) * 100) / 1e4 })) });
+/** Turn softly from upright to an angle in `turn` s, hold it, and turn back upright at the end, so the next pattern can take over. */
+const lean = (g, name, s, d, degrees, turn = 1.4) => {
+  const ease = Array.from({ length: 9 }, (_, i) => [((i / 8) * turn) / d, Math.round(A(degrees * (0.5 - 0.5 * Math.cos((Math.PI * i) / 8))) * 100) / 1e4]);
+  return base(g, name, s, d, { effect: "curve", attribute: "motion_angle", spread: 0, intensity: 100, ease: 0,
+    envelope: [...ease, ...ease.map(([t, v]) => [1 - t, v]).reverse()].map(([t, value]) => ({ time: Math.round(t * 1e5) / 1e5, value })) });
+};
 /**
- * 1D oarsman dances along the line (one swing axis each, along the line):
- *   cross     odd and even jets swing in mirror image, so neighbours cross into an X lattice
- *   fan       the two halves open outward together and close back to the centre
- *   scissors  mirror-image pairs snapping past each other on the beat
- *   rowing    the whole line leans together, back and forth, like oars
+ * 1D oarsman dances along the line (one swing axis each, along the line), as on the film:
+ *   bouquets  eight jets round an upright one: both sides lean in to a tent, cross and bow outward (1:22, 2:30)
+ *   flow      a lean that travels along the line, each jet a little after its neighbour (1:29, 1:38, 3:20)
+ *   cross     neighbours swing in mirror image: they cross and bow apart, pair by pair (4:21)
+ *   fan       the two halves of the line lean together and open again (4:10)
+ *   rowing    the whole line leans together, back and forth, like oars (3:40)
  */
+const bouquets = (name, s, cycles, amp) => [swing("lineBouquetL", `${name} (left sides)`, s, cycles * TWO_BARS, cycles, amp), swing("lineBouquetR", `${name} (right sides)`, s, cycles * TWO_BARS, cycles, -amp),
+  base("lineBouquetC", `${name} (upright centres)`, s, cycles * TWO_BARS, { effect: "static", attribute: "motion_angle", intensity: 50 })];
+// The wave is about 45 jets long on the film, so each third of the line carries one. A jet starts upright when the wave
+// reaches it and ends upright: `cycles` swings each, the last jet one swing after the first.
+const flow = (name, s, d, cycles, amp, order = "engineering") => ["A", "B", "C"].map((k, t) => {
+  const whole = cycles + 1, n = cycles * SWING_PTS;
+  return base(`lineThird${k}`, `${name} (${["north", "middle", "south"][t]} third)`, s, d, { effect: "curve", attribute: "motion_angle", cycles: 1, spread: r2(1 / whole), order, intensity: 100, ease: 0,
+    envelope: [...Array.from({ length: n + 1 }, (_, i) => ({ time: Math.round((i / SWING_PTS / whole) * 1e5) / 1e5, value: Math.round(A(amp * Math.sin((2 * Math.PI * i) / SWING_PTS)) * 100) / 1e4 })), { time: 1, value: 0.5 }] });
+});
 const cross = (name, s, d, cycles, amp, spread = 0) => [swing("lineOarOdd", `${name} (odd)`, s, d, cycles, amp, spread), swing("lineOarEven", `${name} (even)`, s, d, cycles, -amp, spread)];
-const fan = (name, s, d, cycles, amp) => [swing("lineOarLeft", `${name} (north half)`, s, d, cycles, -amp / 2, 0, -amp / 2), swing("lineOarRight", `${name} (south half)`, s, d, cycles, amp / 2, 0, amp / 2)];
-const scissors = (name, s, d, cycles, amp) => cross(name, s, d, cycles, amp, 0);
-const rowing = (name, s, d, cycles, amp) => [swing("lineOarSwing", name, s, d, cycles, amp, 0)];
+const fan = (name, s, d, cycles, amp) => [swing("lineOarLeft", `${name} (north half)`, s, d, cycles, amp), swing("lineOarRight", `${name} (south half)`, s, d, cycles, -amp)];
+const rowing = (name, s, d, cycles, amp, spread = 0) => [swing("lineOarSwing", name, s, d, cycles, amp, spread)];
 const LAMP = 85;
 
 const R = [];
@@ -274,22 +301,22 @@ sec(shot("smallSuper", "Opening hit · both small rings", 6.24, 0.2, 95, 1.2),
 // 13 – 24 · the big ring draws itself clockwise, inner ring rises; second column on the 12.96 hit
 sec(drawOn("ringMini", "Ring draws clockwise", 12.96, 11, 4.5, 38), shot("xtRing", "Second column", 12.96, 0.2, 75, 1),
   drawOn("innerMini", "Inner ring rises", 16.97, 7, 3, 30), drawOn("ringLight", "Ring lights draw on", 12.96, 11, 4.5, LAMP));
-// 24 – 37 · crown: ring oarsmen lean out; the line draws from the north end to the ring and on
-sec(lean("ringOarSwing", "Crown: ring oarsmen lean out", 24.36, 12.8, 28), drawOn("ringOar", "Crown rises", 24.36, 12.8, 2.5, 72),
+// 24 – 37 · dome: ring oarsmen lean in (film 0:22–0:25); the line draws from the north end to the ring and on
+sec(lean("ringOarSwing", "Dome: ring oarsmen lean in", 24.36, 12.8, -26), drawOn("ringOar", "Dome rises", 24.36, 12.8, 2.5, 72),
   drawOn("lineOar", "Line draws north → south", 27.2, 9.9, 7, 45), drawOn("lineLight", "Line lights draw on", 27.2, 9.9, 7, LAMP),
   ramp("innerMini", "Inner ring settles", 24, 2, 30, 18), hold("innerMini", "Inner ring low", 26, 11, 18));
 // 37 – 60 · build: X-crossing on the ring, rotating crown, small ring and shooters wake (44.7, 56.7 hits)
-sec(swing("ringOarSwing", "Ring oarsmen cross (X)", 37.1, 7.5, 2, 30, 0.5), field("ringOar", "Ring swells", 37.1, 7.5, swell(3.75, 40, 70)),
-  field("ringMini", "Crown rotates clockwise", 44.6, 12, travel(1, 4, 3.75, 15, 70)), swing("ringOarSwing", "Ring oarsmen roll", 44.6, 12, 3, 22, 1),
+sec(swing("ringOarOdd", "Ring oarsmen sway in turn (odd)", 37.1, 7.5, 2, 20), swing("ringOarEven", "Ring oarsmen sway in turn (even)", 37.1, 7.5, 2, -20), field("ringOar", "Ring swells", 37.1, 7.5, swell(3.75, 40, 70)),
+  field("ringMini", "Crown rotates clockwise", 44.6, 12, travel(1, 4, 3.75, 15, 70)), swing("ringOarSwing", "Ring oarsmen roll", 44.6, 12, 3, 20, 0),
   field("ringOar", "Ring oarsmen roll", 44.6, 12, travel(1, 2, 3.75, 35, 75)),
-  field("lineOar", "Oarsmen full for the cross", 37.1, 19.5, swell(7.5, 65, 85)), ...cross("Cross · X lattice along the line", 37.1, 19.5, 4, 42),
+  field("lineOar", "Oarsmen full for the cross", 37.1, 19.5, swell(7.5, 65, 85)), ...cross("Cross · X lattice along the line", 37.1, 19.5, 5, 22),
   drawOn("smallMini", "Small ring draws on", 44.71, 12, 3, 45), drawOn("smallOar", "Small ring oarsmen", 44.71, 12, 3, 60),
   lean("smallOarSwing", "Small ring crown", 44.71, 12, 25), hold("smallLight", "Small ring lit", 44.71, 27.3, LAMP),
   shot("smallSuper", "Small ring shooters", 56.72, 1.2, 80), shot("ringSuper", "Big ring shooters", 56.72, 1.5, 70),
   hold("ringLight", "Ring lit", 24, 48, LAMP), hold("lineLight", "Line lit", 37.1, 35, LAMP * 0.8));
 // 60 – 72 · the line becomes a curtain (film 1:00–1:12)
 sec(drawOn("lineMini", "Curtain rises along the line", 59.9, 12, 3.5, 70), field("lineOar", "Oarsmen inside the curtain", 59.9, 12, swell(3.75, 55, 75)),
-  swing("lineOarSwing", "Oarsmen comb the curtain", 59.9, 12, 4, 18, 0.25), field("ringMini", "Ring holds high", 59.9, 12, swell(3.75, 45, 70)));
+  swing("lineOarSwing", "Oarsmen comb the curtain", 59.9, 11.25, 3, 14), field("ringMini", "Ring holds high", 59.9, 12, swell(3.75, 45, 70)));
 // 72 – 76 · IMPACT: every super-shooter and the ring extremes, fog rolls in (film 1:12)
 sec(shot("allSuper", "Impact · all super-shooters", 71.9, 1.4, 92), shot("xtRing", "Impact · ring extremes", 72.05, 0.2, 100, 1.5),
   shot("xtEnds", "Impact · end extremes", 72.2, 0.4, 95, 1.2), fall("lineMini", "Curtain drops for the shot", 71.9, 1.5, 70),
@@ -297,68 +324,70 @@ sec(shot("allSuper", "Impact · all super-shooters", 71.9, 1.4, 92), shot("xtRin
 // 76 – 120 · Footprints groove: oarsmen sweep in waves, curtains chase (hits 75.9, 80.5, 110, 114.1)
 // (three blocks of two bars-of-surge each: a longer field block is sampled too coarsely for the 0.4 s swell)
 sec(...[0, 7.5, 15].map((o) => surge("lineOar", "Power surges run along the line", 75.85 + o, 7.5, 30, 85)),
-  swing("lineOarSwing", "Leaning arcs travel south", 75.85, 22.5, 6, 32, 1),
+  ...bouquets("Bouquets · tents cross and bow open", 75.85, 3, 20),
+  ...flow("Leaning wave travels south", 87.1, 11.25, 2, 20),
 
   field("lineMini", "Curtain chase", 95.9, 14, stadium(3.75, 12, 72)), field("lineOar", "Oarsmen high for the scissors", 98.35, 21.6, swell(3.75, 60, 85)),
-  ...scissors("Scissors · neighbours snap past each other", 98.35, 21.6, 11, 26),
+  ...flow("Leaning wave travels north", 98.35, 11.25, 2, 20, "right-to-left"),
+  ...cross("Pairs cross and bow apart", 109.6, 10.3, 3, 20),
   // The film shows the line alone until 1:34, then the ring; from 1:44 its oarsmen dance without the shooters.
-  field("ringMini", "Ring ripples", 94.6, 9.4, travel(-1, 2, 7.5, 18, 55)), lean("ringOarSwing", "Ring dome (oarsmen lean in)", 94.6, 15.25, -30),
+  field("ringMini", "Ring ripples", 94.6, 9.4, travel(-1, 2, 7.5, 18, 55)), lean("ringOarSwing", "Ring dome (oarsmen lean in)", 94.6, 25.3, -26),
   field("ringOar", "Ring dome breathes", 94.6, 15.25, swell(7.5, 40, 70)),
   hold("fogRing", "Fog round the ring", 109.9, 10, 80), shot("ringSuper", "Ring shooters in the fog", 110, 1.5, 80),
   shot("smallSuper", "Small ring answers", 114.06, 1, 80), hold("allLight", "Groove light", 75.9, 44, LAMP));
 // 120 – 134 · DROP: everything on the beat; shooters fire in alternating halves (receivers refill)
 sec(field("lineMini", "Drop · line pumps on the beat", 119.9, 14, travel(1, 8, 1.875, 25, 85)),
-  field("lineOar", "Drop · oarsmen full", 119.9, 14, swell(0.94, 60, 90)), ...scissors("Drop · scissors on the beat", 119.9, 14, 7, 26),
+  field("lineOar", "Drop · oarsmen full", 119.9, 14, swell(0.94, 60, 90)), ...cross("Drop · pairs cross", 119.9, 15, 4, 22),
   shot("lineSuperA", "Drop shot · odd shooters", 121.77, 0.8, 90), shot("lineSuperB", "Drop shot · even shooters", 125.5, 0.8, 90),
   shot("lineSuperA", "Drop shot · odd shooters", 129.25, 0.8, 90), shot("xtEnds", "Drop · end extremes", 127.4, 0.4, 100, 1),
   field("ringMini", "Drop · ring spins", 119.9, 14, travel(1, 6, 1.875, 25, 85)), field("innerMini", "Drop · inner ring counter-spins", 119.9, 14, travel(-1, 6, 1.875, 20, 80)),
-  swing("ringOarSwing", "Drop · ring breathes in and out", 119.9, 14, 7, 25, 0), field("ringOar", "Drop · ring oarsmen", 119.9, 14, swell(1.875, 55, 85)),
+  swing("ringOarSwing", "Drop · ring breathes in and out", 119.9, 14, 4, 20), field("ringOar", "Drop · ring oarsmen", 119.9, 14, swell(1.875, 55, 85)),
   field("smallMini", "Drop · small ring", 119.9, 14, swell(0.94, 30, 80)), hold("allLight", "Drop light", 119.9, 14, 100));
 // 134 – 150 · breakdown: fog over the lake, the ring alone, slow columns in the haze
 sec(hold("fogAll", "Breakdown fog", 133.9, 16, 90), fall("lineMini", "Line falls", 133.9, 2, 60), fall("lineOar", "Line oarsmen fall", 133.9, 3, 70),
-  field("ringOar", "Ring low in the fog", 133.9, 16, swell(7.5, 18, 40)), lean("ringOarSwing", "Ring dome in the fog", 133.9, 16, -35),
+  field("ringOar", "Ring low in the fog", 133.9, 16, swell(7.5, 18, 40)), lean("ringOarSwing", "Ring dome in the fog", 133.9, 15.6, -28, 2),
   drawOn("innerMini", "Inner ring columns in the haze", 137.6, 12.4, 6, 55), ramp("allLight", "Light dims to the ring", 133.9, 2, 100, 30),
   hold("ringLight", "Ring glows in the fog", 135.9, 14, 70));
 // 150 – 180 · walls and tall shooters (film 2:24–3:00); hits 149.5, 157.4
 sec(drawOn("lineMini", "The wall rises", 149.5, 22.5, 2, 80), field("lineOar", "Leaning arcs on the wall", 150.5, 21.5, travel(1, 2, 7.5, 50, 80)),
-  ...fan("Fan · halves open out and close", 150.5, 21.5, 3, 44), shot("lineSuper", "Shooters race the line", 157.4, 5, 85),
+  ...bouquets("Wall · bouquets", 150.5, 2, 20), ...flow("Wall · leaning wave", 158, 7.5, 1, 22), ...bouquets("Wall · bouquets again", 165.5, 2, 20), shot("lineSuper", "Shooters race the line", 157.4, 5, 85),
   field("ringMini", "Ring wall", 149.5, 22.5, swell(3.75, 50, 80)), field("ringOar", "Ring crown high", 149.5, 22.5, swell(3.75, 60, 85)),
-  lean("ringOarSwing", "Crown out", 149.5, 22.5, 25), hold("allLight", "Wall light", 149.5, 30.5, LAMP),
+  lean("ringOarSwing", "Crown out", 149.5, 30.4, 22, 2), hold("allLight", "Wall light", 149.5, 30.5, LAMP),
   shot("lineSuperA", "Tall shooters behind the wall", 172, 3, 90), shot("lineSuperB", "Tall shooters behind the wall", 176, 3, 90),
   hold("lineMini", "Wall holds", 172, 7.9, 80), fall("lineMini", "Wall falls", 179.9, 2.5, 80));
 // 180 – 196 · quiet bass section: fog, dome, a slow swell on the line (film top-down shots)
-sec(hold("fogAll", "Fog bank", 179.9, 15.7, 85), lean("ringOarSwing", "Deep dome", 179.9, 15.7, -38), field("ringOar", "Dome breathes with the bass", 179.9, 15.7, swell(3.75, 35, 65)),
-  field("lineOar", "Line ripples slowly", 182, 13.6, travel(1, 1.5, 7.5, 15, 40)), swing("lineOarSwing", "Slow rocking", 182, 13.6, 2, 20, 0.5),
+sec(hold("fogAll", "Fog bank", 179.9, 15.7, 85), lean("ringOarSwing", "Deep dome", 179.9, 15.7, -28), field("ringOar", "Dome breathes with the bass", 179.9, 15.7, swell(3.75, 35, 65)),
+  field("lineOar", "Line ripples slowly", 182, 13.6, travel(1, 1.5, 7.5, 15, 40)), ...flow("Slow rocking", 182, 13.6, 2, 16),
   drawOn("innerMini", "Inner ring rises in the fog", 187.5, 8, 4, 45), hold("allLight", "Low light", 179.9, 15.7, 45));
 // 195.6 BIG HIT · then build and drop (hits 204.1, 209.7, 216.2 flash, 222.8, 227.2)
 sec(shot("allSuper", "Big hit · all super-shooters", 195.63, 1.6, 95), shot("xtAll", "Big hit · all extremes", 195.75, 0.8, 100, 1.3),
   hold("allLight", "Big hit light", 195.6, 2, 100),
-  field("lineOar", "Arcs across the line", 197.8, 18.4, travel(1, 3, 3.75, 40, 85)), swing("lineOarSwing", "Arcs swing across", 197.8, 18.4, 5, 38, 1),
+  field("lineOar", "Arcs across the line", 197.8, 18.4, travel(1, 3, 3.75, 40, 85)), ...flow("Long arcs lean along the line", 197.8, 18.75, 4, 28),
   field("lineMini", "Line pulses", 197.8, 18.4, travel(-1, 4, 1.875, 20, 70)),
   shot("lineSuperA", "Chase · odd shooters", 204.09, 2.5, 85), shot("lineSuperB", "Chase · even shooters", 209.69, 2.5, 85),
   hold("fogAll", "Fog before the flash", 207, 9, 80), field("ringMini", "Ring builds", 197.8, 18.4, finale(3.75, 25, 80)),
   hold("allLight", "Build light", 197.6, 18.6, LAMP), hold("allLight", "FLASH", 216.24, 0.35, 100),
   shot("xtAll", "Flash · extremes", 216.24, 0.3, 100, 0.8), ramp("allLight", "After the flash", 216.6, 1, 100, LAMP),
   field("allMini", "Converge & split", 216.6, 10.7, converge(5.6, 15, 80)),
-  ...rowing("Rowing · the whole line leans together", 216.6, 10.7, 4, 36), field("lineOar", "Oarsmen high", 216.6, 10.7, swell(1.875, 60, 90)),
+  ...rowing("Rowing · the whole line leans together", 216.6, 11.25, 3, 28), field("lineOar", "Oarsmen high", 216.6, 10.7, swell(1.875, 60, 90)),
   shot("ringSuper", "Ring shooters", 222.78, 1.5, 90), shot("smallSuper", "Small ring shooters", 227.24, 1, 90));
 // 227 – 250 · the double ring (film 3:51–4:06), then the dip with fog
 sec(field("ringMini", "Outer ring spins", 227.2, 10, travel(1, 3, 3.75, 30, 85)), field("innerMini", "Inner ring spins the other way", 227.2, 10, travel(-1, 3, 3.75, 30, 85)),
-  lean("ringOarSwing", "Tall crown", 227.2, 10, 18), field("ringOar", "Tall crown", 227.2, 10, swell(3.75, 65, 92)),
+  lean("ringOarSwing", "Tall crown", 227.2, 9.9, 18), field("ringOar", "Tall crown", 227.2, 10, swell(3.75, 65, 92)),
   field("lineMini", "Line under the rings", 227.2, 10, swell(3.75, 15, 45)), fall("lineOar", "Line oarsmen rest", 227.2, 3, 80),
   hold("fogRing", "Fog in the ring", 237.1, 13, 85), ramp("ringMini", "Ring settles", 237.1, 3, 85, 30), field("ringOar", "Ring low", 237.1, 13, swell(7.5, 20, 45)),
-  lean("ringOarSwing", "Ring dome", 237.1, 13, -30), hold("allLight", "Rings lit", 227.2, 22.9, LAMP));
+  lean("ringOarSwing", "Ring dome", 237.1, 13, -26, 2), hold("allLight", "Rings lit", 227.2, 22.9, LAMP));
 // 250 – 270 · Red Lights: the line rises again, rings with shooters, a finale build
-sec(drawOn("lineOar", "Line returns", 250, 20.4, 5, 80), ...cross("Travelling cross · X points run along the line", 250, 20.4, 5, 42, 1),
+sec(drawOn("lineOar", "Line returns", 250, 20.4, 5, 80), ...fan("Fan · the halves lean together and open", 250, 7.5, 2, 26), ...cross("Pairs bow apart and cross", 257.5, 13.12, 4, 20),
   field("lineMini", "Finale build", 255.6, 14.8, finale(3.75, 15, 75)), shot("ringSuper", "Rings with shooters", 255.6, 1.5, 80),
   shot("smallSuper", "Small ring shooters", 258, 1, 80), field("smallMini", "Small ring", 255.6, 14.8, swell(3.75, 30, 70)),
   hold("allLight", "Red Lights", 250, 20.4, LAMP));
 // 270.5 FINALE · everything, shooters in waves, peak 286, last shot 289.2, then the lake goes still
 sec(shot("allSuper", "Finale · super-shooter wave", 270.49, 4, 95), shot("xtAll", "Finale · extremes", 270.6, 1.2, 100, 1.5),
   field("lineMini", "Finale · full line", 270.4, 18.7, travel(1, 6, 1.875, 45, 92)), field("lineOar", "Finale · oarsmen", 270.4, 18.7, swell(0.94, 70, 95)),
-  ...cross("Finale · crossing sweeps", 270.4, 18.7, 9, 28, 1),
+  ...cross("Finale · crossing sweeps", 270.62, 18.75, 5, 22),
   field("ringMini", "Finale · ring", 270.4, 18.7, travel(1, 6, 1.875, 45, 92)), field("innerMini", "Finale · inner ring", 270.4, 18.7, travel(-1, 6, 1.875, 40, 90)),
-  lean("ringOarSwing", "Finale crown", 270.4, 18.7, 25), field("ringOar", "Finale crown", 270.4, 18.7, swell(0.94, 70, 95)),
+  lean("ringOarSwing", "Finale crown", 270.4, 18.7, 22), field("ringOar", "Finale crown", 270.4, 18.7, swell(0.94, 70, 95)),
   field("smallMini", "Finale · small ring", 270.4, 18.7, swell(0.94, 50, 90)), field("smallOar", "Finale · small oarsmen", 270.4, 18.7, swell(0.94, 60, 90)),
   shot("lineSuperB", "Peak · even shooters", 280.2, 1.5, 95), shot("lineSuperA", "Peak · odd shooters", 285.8, 1, 100),
   shot("smallSuper", "Both small rings shoot", bar(151), 0.4, 100, 1.2),
@@ -558,6 +587,8 @@ for (const r of LR) r.color = WARM;
 LR.push(...PR);
 R.push(...LR);
 const recipes = R.filter((r) => r && r.groupId && r.duration > 0 && !/^fog/.test(r.groupId));
+// Swings after the water they aim: an older program lets the later of the two set the nozzle's angle.
+recipes.sort((a, b) => (a.attribute === "motion_angle") - (b.attribute === "motion_angle"));
 // Every clip repeats its pattern's id three times: short ids keep the file small enough to open.
 recipes.forEach((r, i) => { r.id = `p${i + 1}`; });
 
@@ -593,10 +624,21 @@ for (const c of clips) {
   for (let k = 2; k < c.keys.length; k += 2) {
     const dt = c.keys[k] - c.keys[k - 2];
     if (dt <= 0) continue;
-    const rate = (0.9 * Math.abs(c.keys[k + 1] - c.keys[k - 1])) / dt;
+    const rate = ((c.motionScale ?? 0.9) * Math.abs(c.keys[k + 1] - c.keys[k - 1])) / dt;
     if (rate > worstSwing) { worstSwing = rate; worstSwingAt = `${c.name} @ ${r2(c.startTime + c.keys[k])} s`; }
   }
 }
+// A nozzle cannot jump: where one swing pattern hands over to the next while the water runs, the angle must carry on.
+const angleClips = new Map();
+for (const c of clips) if (c.type === "motion_angle") (angleClips.get(c.fixtureId) || angleClips.set(c.fixtureId, []).get(c.fixtureId)).push(c);
+const angleAt = (list, t) => { let a = 0; for (const c of list) if (t >= c.startTime && t < c.startTime + c.duration) a = c.keys ? (c.motionOffset ?? -45) + (c.motionScale ?? 0.9) * levelAt(c, t - c.startTime) : c.value; return a; };
+const jumps = new Map();
+for (const [id, list] of angleClips) for (const t of new Set(list.flatMap((c) => [c.startTime, c.startTime + c.duration]))) {
+  if (t <= 0.01 || (waterLevel.get(id)?.[Math.min(NS - 1, Math.round(t / STEP))] || 0) < 0.08) continue;
+  const d = Math.abs(angleAt(list, t + 0.005) - angleAt(list, t - 0.005));
+  if (d > 6) { const q = jumps.get(r2(t)) || jumps.set(r2(t), { n: 0, worst: 0, f: id }).get(r2(t)); q.n += 1; q.worst = Math.max(q.worst, Math.round(d)); }
+}
+console.log("angle jumps with the water on", JSON.stringify([...jumps].sort((a, b) => a[0] - b[0])));
 console.log("fastest swing", Math.round(worstSwing), "°/s", worstSwingAt);
 if (worstSwing > 90 * 1.05) throw new Error(`swing faster than the 90°/s drive: ${Math.round(worstSwing)}°/s (${worstSwingAt})`);
 console.log("census", census, "fixtures", fixtures.length, "groups", G.length, "patterns", recipes.length, "clips", clips.length, "refill violations", refillViolations);
@@ -654,7 +696,9 @@ camShot(227.2, 250, orbit(RING, 40, 13, 200, 20, 5, RINGC, 50));                
 camShot(250, 270.4, [[W(155, 10, 5), W(60, -15, 10), 50], [W(60, 32, 6), W(-30, -15, 10), 50]]);           // glide from the south end
 camShot(270.4, END, [[W(-85, 110, 6), W(0, -15, 25), 62], [W(0, 124, 9), W(0, -15, 26), 62], [W(85, 110, 7), W(0, -15, 25), 62]]); // finale arc
 if (cameraKeys.some((k) => k.position.y < 3)) throw new Error("camera key below 3 m");
-proj.render = { ...proj.render, environment: "night", cameraMode: "animated", activeCameraView: null, laserHaze: 0.35,
+proj.render = { ...proj.render, environment: "night", cameraMode: "animated", activeCameraView: null, laserHaze: 0.35, studioMist: false,
+  // Clean, slightly thicker water: no loose drops, no spray, no haze over the lake.
+  renderStudio: { ...proj.render?.renderStudio, look: { ...proj.render?.renderStudio?.look, jetLook: "smooth", jetWidth: 2, mist: 0, air: 0.0006, chop: 0.45, exposure: 0.55 } },
   cameraTrack: { enabled: true, keys: cameraKeys },
   cameraViews: [
     { id: "strip", name: "From the Strip (front)", position: W(0, 125, 6), target: W(0, -15, 18), fov: 60 },
