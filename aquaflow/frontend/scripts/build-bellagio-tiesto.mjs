@@ -1,9 +1,10 @@
 // Fountains of Bellagio · Tiësto (2014 medley: Footprints / Rocky / Red Lights), rebuilt on the real layout.
-//   vite-node --root . scripts/build-bellagio-tiesto.mjs <template.aquapkg (with the song)> <out.aquapkg>
+//   vite-node --root . scripts/build-bellagio-tiesto.mjs <template.aquapkg (with the song)> <out.aquapkg> [practice.aquapkg]
+// practice.aquapkg: the same fountain, groups, song and section markers with no patterns at all.
 //
 // Layout, read from the official Bellagio film of this show (YouTube iNQpcDuE6e4, drone shots 0:15–0:33,
 // top-down at 2:42) and the front-view film (DS_Z432yaiE): one long curved line of nozzles across the lake,
-// a big double ring and a small ring, both tangent to the front of the line, white light only, fog.
+// a big double ring and two small rings, one on each side of it (film 0:06, 0:55, 4:17, 4:45), tangent to the front of the line, white light only, fog.
 // Equipment counts are Bellagio's published ones (Wikipedia, Fountains of Bellagio): 208 oarsmen,
 // 798 mini-shooters, 192 super-shooters, 16 extreme-shooters = 1,214 nozzles; reach 100 / 240 / 460 ft.
 // Oarsmen are modelled as 1D swing nozzles (one axis): along the line they swing along the line, on the
@@ -19,7 +20,7 @@ import { readZip, zipText, createZip } from "/src/project/zipStore.js";
 import { compileStudio, inventory, newRecipe, readStudio } from "/src/show/showModel.js";
 import { getDefaultEngineering } from "/src/data/fixtureLibrary.js";
 
-const [srcPath, out] = process.argv.slice(2);
+const [srcPath, out, practiceOut] = process.argv.slice(2);
 if (!srcPath || !out) { console.error("usage: vite-node --root . scripts/build-bellagio-tiesto.mjs <template.aquapkg> <out.aquapkg>"); process.exit(1); }
 
 const zip = readZip(fs.readFileSync(srcPath));
@@ -49,7 +50,7 @@ const along = (s) => {
   return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, ang, nx: -Math.sin(ang), ny: Math.cos(ang) };
 };
 const RING = { cx: 0, cy: lineY(0) + 24, R: 24, Rin: 15 };            // tangent to the line's front
-const SMALL = { cx: 96, cy: lineY(96) + 11, R: 11 };
+const SMALLS = [["N", -96, "north"], ["S", 96, "south"]].map(([key, cx, side]) => ({ key, side, cx, cy: lineY(cx) + 11, R: 11 }));
 
 const fixtures = [];
 const add = (id, type, label, x, y, eng = {}, extra = {}) => {
@@ -79,18 +80,19 @@ const SIDE = 0.22;                  // side of the lamp square / nozzle spacing,
 const ids = {};
 const put = (k, id) => (ids[k] ||= []).push(id);
 
-// Line: 128 oarsmen (swing along the line), 508 mini-shooters a metre in front, 136 super-shooters a metre behind.
+// Line: 128 oarsmen (swing along the line), 444 mini-shooters a metre in front, 120 super-shooters a metre behind
+// (the published totals, less what the second small ring takes).
 for (let i = 0; i < 128; i++) {
   const p = along(((i + 0.5) / 128) * LINE_LEN);
   put("lineOar", add(`oar-L-${pad(i + 1)}`, OAR, `Oarsman · line ${i + 1}`, p.x, p.y, oarEng, { rotation: deg(p.ang), groupId: "line_oarsmen" }));
   cluster("lineLight", `light-L-${pad(i + 1)}`, `Lamps · line ${i + 1}`, `oar-L-${pad(i + 1)}`, p.x, p.y, p.ang, (SIDE * LINE_LEN) / 128, "line_lights");
 }
-for (let i = 0; i < 508; i++) {
-  const p = along(((i + 0.5) / 508) * LINE_LEN);
+for (let i = 0; i < 444; i++) {
+  const p = along(((i + 0.5) / 444) * LINE_LEN);
   put("lineMini", add(`mini-L-${pad(i + 1)}`, MINI, `Mini-shooter · line ${i + 1}`, p.x + p.nx * 1, p.y + p.ny * 1, miniEng, { groupId: "line_mini" }));
 }
-for (let i = 0; i < 136; i++) {
-  const p = along(((i + 0.5) / 136) * LINE_LEN);
+for (let i = 0; i < 120; i++) {
+  const p = along(((i + 0.5) / 120) * LINE_LEN);
   put("lineSuper", add(`super-L-${pad(i + 1)}`, SUPER, `Super-shooter · line ${i + 1}`, p.x - p.nx * 1, p.y - p.ny * 1, superEng, { groupId: "line_super" }));
 }
 // Line ends: 3 extreme-shooters each.
@@ -118,11 +120,14 @@ ring("super-R", RING, RING.R - 1.5, 32, SUPER, superEng, "ringSuper", "Super-sho
 ring("mini-I", RING, RING.Rin, 130, MINI, miniEng, "innerMini", "Mini-shooter · inner ring", { groupId: "inner_mini" });
 ring("super-I", RING, RING.Rin - 1.5, 8, SUPER, superEng, "innerSuper", "Super-shooter · inner ring", { groupId: "inner_super" });
 ring("xt-R", RING, 3, 6, SUPER, xtEng, "xtRing", "Extreme-shooter · big ring centre", { groupId: "extreme" });
-ring("oar-S", SMALL, SMALL.R, 32, OAR, oarEng, "smallOar", "Oarsman · small ring", { groupId: "small_oarsmen" });
-ringLamps("smallLight", "light-S", "Lamps · small ring", ids.smallOar, SMALL, SMALL.R, "small_lights");
-ring("mini-S", SMALL, SMALL.R + 1, 64, MINI, miniEng, "smallMini", "Mini-shooter · small ring", { groupId: "small_mini" });
-ring("super-S", SMALL, SMALL.R - 1.5, 16, SUPER, superEng, "smallSuper", "Super-shooter · small ring", { groupId: "small_super" });
-ring("xt-S", SMALL, 2, 4, SUPER, xtEng, "xtSmall", "Extreme-shooter · small ring centre", { groupId: "extreme" });
+for (const c of SMALLS) {
+  const k = c.key, of = (list) => (ids[list] || []).filter((id) => id.includes(`-S${k}-`)), name = `${c.side} small ring`;
+  ring(`oar-S${k}`, c, c.R, 16, OAR, oarEng, "smallOar", `Oarsman · ${name}`, { groupId: "small_oarsmen" });
+  ringLamps("smallLight", `light-S${k}`, `Lamps · ${name}`, of("smallOar"), c, c.R, "small_lights", 0.6);
+  ring(`mini-S${k}`, c, c.R + 1, 64, MINI, miniEng, "smallMini", `Mini-shooter · ${name}`, { groupId: "small_mini" });
+  ring(`super-S${k}`, c, c.R - 1.5, 16, SUPER, superEng, "smallSuper", `Super-shooter · ${name}`, { groupId: "small_super" });
+  ring(`xt-S${k}`, c, 2, 2, SUPER, xtEng, "xtSmall", `Extreme-shooter · ${name} centre`, { groupId: "extreme" });
+}
 // Fog: Bellagio's fog system along the line and round the big ring.
 // No fog: the user does not want it for this show (Bellagio's fog system is left out).
 ids.fogLine = []; ids.fogRing = [];
@@ -186,8 +191,15 @@ group("allOar", "All oarsmen (water)", [...ids.lineOar, ...ids.ringOar, ...ids.s
 group("lineLight", "Line · oarsman lights", ids.lineLight);
 group("ringLight", "Big ring · oarsman lights", ids.ringLight);
 group("smallLight", "Small ring · oarsman lights", ids.smallLight);
+// The two small rings one by one ("Small ring" names above hold both).
+const SMALL_GROUPS = ["smallOar", "smallOarSwing", "smallMini", "smallSuper", "xtSmall", "smallLight"];
+for (const { key, side } of SMALLS) for (const id of SMALL_GROUPS) {
+  const g = G.find((q) => q.id === id);
+  group(`${id}${key}`, `${g.name} · ${side}`, g.memberFixtureIds.filter((f) => f.includes(`-S${key}-`)));
+}
+for (const id of SMALL_GROUPS) { const g = G.find((q) => q.id === id); g.name = g.name.replace(/small ring/i, "Small rings, both"); }
 // Every water group has the matching group of lamps under it.
-const LAMP_GROUP = { lineOar: "lineLight", ringOar: "ringLight", smallOar: "smallLight" };
+const LAMP_GROUP = { lineOar: "lineLight", ringOar: "ringLight", smallOar: "smallLight", smallOarN: "smallLightN", smallOarS: "smallLightS" };
 for (const g of [...G]) {
   if (LAMP_GROUP[g.id] || /Swing$|Odd$|Even$|Left$|Right$/.test(g.id)) continue;
   if (!g.memberFixtureIds.every((id) => lampsAt.has(id))) continue;
@@ -256,8 +268,8 @@ const sec = (...list) => R.push(...list);
 
 // 0 – 6.2  · the lake waits; the rings glow
 sec(hold("ringLight", "Ring glows in the dark", 0, 6.2, 18), hold("smallLight", "Small ring glows", 0, 6.2, 12));
-// 6.2 hit · two columns: the ring and small-ring extremes (film: two tall columns from the air)
-sec(shot("xtRing", "Opening hit · big ring column", 6.24, 0.2, 100, 1.2), shot("xtSmall", "Opening hit · small ring column", 6.24, 0.2, 90, 1.2),
+// 6.2 hit · two columns: every tall shooter of the two small rings at once (film 0:06)
+sec(shot("smallSuper", "Opening hit · both small rings", 6.24, 0.2, 95, 1.2),
   hold("ringLight", "Columns lit", 6.2, 6.8, 70), hold("smallLight", "Columns lit", 6.2, 6.8, 60));
 // 13 – 24 · the big ring draws itself clockwise, inner ring rises; second column on the 12.96 hit
 sec(drawOn("ringMini", "Ring draws clockwise", 12.96, 11, 4.5, 38), shot("xtRing", "Second column", 12.96, 0.2, 75, 1),
@@ -349,6 +361,7 @@ sec(shot("allSuper", "Finale · super-shooter wave", 270.49, 4, 95), shot("xtAll
   lean("ringOarSwing", "Finale crown", 270.4, 18.7, 25), field("ringOar", "Finale crown", 270.4, 18.7, swell(0.94, 70, 95)),
   field("smallMini", "Finale · small ring", 270.4, 18.7, swell(0.94, 50, 90)), field("smallOar", "Finale · small oarsmen", 270.4, 18.7, swell(0.94, 60, 90)),
   shot("lineSuperB", "Peak · even shooters", 280.2, 1.5, 95), shot("lineSuperA", "Peak · odd shooters", 285.8, 1, 100),
+  shot("smallSuper", "Both small rings shoot", bar(151), 0.4, 100, 1.2),
   shot("xtAll", "Last shot", 289.18, 0.6, 100, 1.4), hold("fogAll", "Finale fog", 280, 9, 75), hold("allLight", "Finale light", 270.4, 18.8, 100),
   fall("lineMini", "Line falls", 289.1, 2.5, 92), fall("lineOar", "Oarsmen fall", 289.1, 2.5, 95), fall("ringMini", "Ring falls", 289.1, 2.5, 92),
   fall("innerMini", "Inner ring falls", 289.1, 2.5, 90), fall("ringOar", "Ring oarsmen fall", 289.1, 2.5, 95), fall("smallMini", "Small ring falls", 289.1, 2.5, 90),
@@ -398,6 +411,11 @@ VOCALS.forEach((phrase, i) => {
 // passages the light itself dances over the water (chases, beat flicker, breathing, strobes,
 // spinning rings) and in a few the lamps play alone on a still lake. On the biggest hits every
 // lamp punches to full and settles back (the film's 3:36 flash).
+// The two small rings mirror each other: every small-ring pattern becomes one per ring, played at the same moment.
+for (let i = R.length - 1; i >= 0; i--) if (R[i] && SMALL_GROUPS.includes(R[i].groupId)) {
+  const r = R[i];
+  R.splice(i, 1, ...SMALLS.map(({ key, side }) => ({ ...r, id: newRecipe(r.groupId, r.start).id, groupId: `${r.groupId}${key}`, name: `${r.name} (${side})` })));
+}
 for (let i = R.length - 1; i >= 0; i--) if (R[i] && /Light$/.test(R[i].groupId)) R.splice(i, 1);
 const items = inventory(fixtures);
 const STEP = 0.1, NS = Math.ceil(END / STEP) + 1;
@@ -471,7 +489,7 @@ for (const [s, e, groups] of WINDOWS) for (const g of groups) for (const id of G
 // ── the four lamps of an oarsman play with its power ──
 // Every water pattern of an oarsman group is played by its lamp clusters too: the same wave, at the same moment, between
 // a low glow and the section's full power. Where a light-play window owns the lamps for that time, the window plays.
-const CLUSTERS = { lineOar: "lineLight", ringOar: "ringLight", smallOar: "smallLight" };
+const CLUSTERS = { lineOar: "lineLight", ringOar: "ringLight", smallOarN: "smallLightN", smallOarS: "smallLightS" };
 const GLOW = 14;                    // lamps turned down (%): never out while the group plays
 const PR = [];
 for (const [water, lamps] of Object.entries(CLUSTERS)) {
@@ -617,7 +635,7 @@ const orbit = (c, R, h, a0, a1, n, tgt, fov) => Array.from({ length: n }, (_, i)
   return [W(c.cx + R * Math.cos(a), c.cy + R * Math.sin(a), h), tgt, fov];
 });
 camShot(0, 6.24, [[W(150, 140, 85), W(0, 5, 0), 45], [W(95, 95, 48), W(0, 8, 0), 45]]);                    // the dark lake, ring lamps circling
-camShot(6.24, 12.96, [[W(10, 75, 3), W(0, 12, 40), 58], [W(0, 64, 14), W(0, 12, 48), 58]]);               // crane up the opening columns
+camShot(6.24, 12.96, [[W(45, 165, 30), W(0, -10, 28), 62], [W(20, 150, 42), W(0, -5, 30), 62]]);            // both small rings shoot
 camShot(12.96, 24.36, orbit(RING, 40, 9, 70, 150, 4, RINGC, 50));                                        // orbit as the ring draws on
 camShot(24.36, 37.1, [[W(-158, 8, 5), W(-40, -14, 10), 48], [W(-78, 16, 7), W(30, -14, 11), 48]]);         // track the line drawing on
 camShot(37.1, 59.9, [[W(-30, 62, 5), W(-60, -15, 9), 55], [W(30, 58, 6), W(10, -14, 11), 55]]);           // low glide past the X lattice
@@ -649,3 +667,18 @@ const entries = [{ name: "project.aqua", data: JSON.stringify(proj) }, { name: "
 for (const [k, v] of zip) if (k.startsWith("assets/")) entries.push({ name: k, data: v });
 fs.writeFileSync(out, createZip(entries));
 console.log(`→ ${out} · ${(fs.statSync(out).size / 1048576).toFixed(1)} MB`);
+
+// ─── the practice file: the same design with an empty timeline ─────────────
+if (practiceOut) {
+  const empty = structuredClone({ ...proj, timelineTracks: undefined, programmer: { ...proj.programmer, timelineClips: undefined, studio: undefined } });
+  const title = "Fountains of Bellagio · practice (no patterns)";
+  empty.timelineTracks = proj.timelineTracks.map((t) => ({ ...t, clips: [] }));
+  empty.programmer = { ...empty.programmer, timelineClips: [], cues: [], patternDefinitions: [],
+    studio: { ...studio, recipes: [], groups: G.filter((g) => !/^litWithWater/.test(g.id)) } };   // those groups only served the show's own lamp timing
+  empty.show = { ...empty.show, name: title };
+  empty.project = { ...empty.project, name: title };
+  empty.engineering.name = title;
+  empty.render = { ...empty.render, cameraMode: "named", activeCameraView: "strip", cameraTrack: { enabled: false, keys: [] } };
+  fs.writeFileSync(practiceOut, createZip([{ name: "project.aqua", data: JSON.stringify(empty) }, ...entries.slice(1)]));
+  console.log(`→ ${practiceOut} · ${(fs.statSync(practiceOut).size / 1048576).toFixed(1)} MB · ${empty.programmer.studio.groups.length} groups, no patterns`);
+}

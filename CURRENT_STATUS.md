@@ -8,7 +8,7 @@
 - **Renderers:** a jet is lit by all lamps paired with it (`lightIds`), each lamp drawn as its own point, in the Studio look and in Render. Before, only one paired lamp counted.
 - **Pattern shelf:** 19 new Bellagio patterns (179 in all).
 - **Checked:** stills of the old and new show side by side in both renderers; frontend and Render test suites. Not watched as a film with sound.
-- **Known difference:** the film shows two small rings beside the big one, the model has one.
+- **Then (same day):** second small ring added, as in the film; two new files, `Bellagio_Tiesto_3_Rings_With_Patterns.aquapkg` and `Bellagio_Tiesto_3_Rings_No_Patterns.aquapkg` (for practice). The 4-lamp file is unchanged. Checked with stills in both programs, not as a film with sound.
 - Bridge report: not written (manual session; drive E: is not connected).
 
 ## 2026-12-24 — Empty 3D space, shapes, object animation, LED facades, film camera (Studio 1.2.123, Render 1.9.0)

@@ -161,7 +161,14 @@ In the show:
 - **Renderers:** the Studio look and AquaFlow Render lit a jet with one lamp only. Both now add up all lamps paired with it and draw each lamp as its own point (Studio 1.2.124, Render 1.9.1).
 - **Size:** 3,100 fixtures, 1,245 patterns, 47,842 clips (the app's limit is 50,000), 83 MB.
 
-Still different from the film: at 0:54 and 4:15 it shows **two** small rings, one on each side of the big one. The model has one. The published 4,792 lamps are also not reached.
+The published 4,792 lamps are not reached.
+
+## Two small rings, and a practice file (sixth pass, 2026-12-25)
+
+- **Film (0:06, 0:55, 4:17, 4:45):** a small ring stands on each side of the big one. The opening hit is those two rings, every tall shooter at once.
+- **Model:** the small ring is mirrored to the north side. The published totals stay (1,214 nozzles): each small ring has 16 oarsmen, 64 mini-shooters, 16 super-shooters and 2 extreme-shooters; the line gave up 64 mini-shooters and 16 super-shooters. This split is an estimate.
+- **Show:** every small-ring pattern plays on both rings at the same moment; the opening hit is on both rings; one more shot of both at 4:43. Groups exist for both rings together and for each one.
+- **Files:** `Bellagio_Tiesto_3_Rings_With_Patterns.aquapkg` and `Bellagio_Tiesto_3_Rings_No_Patterns.aquapkg` (same fountain, groups, song and section markers, empty timeline; third argument of the build script).
 
 ## Simplifications (not verified against WET's data)
 
