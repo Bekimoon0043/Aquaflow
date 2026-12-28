@@ -496,14 +496,14 @@ export class RenderEngine {
 
   /** Outlets with water in the air now, and how many particles each gets. */
   _emitters(t, q, all = false) {
-    const { jets, flames, outletsFor } = this.sc, rows = [], cls = [[], [], [], []], smooth = this.look.jetLook === "smooth";   // smooth streams: no loose drops, no spray
+    const { jets, flames, outletsFor } = this.sc, rows = [], cls = [[], [], [], []], smooth = this.look.jetLook === "smooth", real = this.look.jetLook === "real";   // smooth streams: no loose drops, no spray
     const push = (j, ji, ou, k, n) => {
       const H = Math.max(0.15, j.H), flag = ou.sheet ? 1 : j.kind === "mist" ? 2 : j.blast ? 3 : 0, lamp = j.lampRow ?? (j.lamp >= 0 ? j.lamp : -1);
       const foam = ou.foam || j.foam ? 1 : 0, spread = j.blast ? Math.max(0.07, ou.spread) : ou.spread;
       const rad = j.stemM ? j.stemM / 2 : j.blast ? 0.14 + 0.004 * H : foam ? 0.028 + 0.016 * Math.min(H, 4) : (0.009 + 0.0018 * Math.min(H, 30)) * (n > 6 && !ou.sheet ? 0.8 : 1);
       const near = [0, 1, 2, 3].map((i) => j.near?.[i] ?? -1), row = rows.length; const g = this.look.waterGain * (ou.sheet ? 0.30 : 1);
       rows.push([j.x, j.y, j.z, ji, ou.th || 0, ou.ph || 0, spread, j.rot, H, lamp, rad, flag, k, n, ou.splay || 0, j.swing ? 0.22 : 0, g, foam, (ou.mist ? 1.6 / n : 1 / n) * (H > 1.6 || j.kind === "mist" ? 1 : 0.0) * (n > 6 ? 0.6 : 1) * (j.mistK ?? 1), j.swing ? 1 : 0, ...near, j.water ?? 0, j.hideFall ? 1 : 0, 0, 0]);
-      const w = Math.min(5, Math.max(0.55, H / 5)) * (ou.sheet ? 0.5 : 1) * (foam ? 1.9 : 1) * (j.weight ?? 1);
+      const w = Math.min(real ? 24 : 5, Math.max(0.55, H / 5)) * (ou.sheet ? 0.5 : 1) * (foam ? 1.9 : 1) * (j.weight ?? 1);
       if (j.kind !== "mist") { cls[0].push([row, w]); if (!smooth || foam) cls[1].push([row, w * (foam ? 0.5 : 1)]); }
       if ((H > 1.6 && (!smooth || foam)) || j.kind === "mist") cls[2].push([row, ((j.kind === "mist" ? 6 : Math.min(8, 0.6 + H / 5)) / n ** 0.75) * (j.weight ?? 1)]);
     };
@@ -511,8 +511,8 @@ export class RenderEngine {
     flames.forEach((f) => { const ji = f.row; if (!all && this._recent(ji, t, 1.5) < 0.01) return; const row = rows.length; rows.push([f.x, f.y, f.z, ji, 0, 0, 0, 0, f.H, -1, 0.05, 0, 0, 1, 0, 0, 1, 0, 0, 0, -1, -1, -1, -1, f.water ?? 0, 0, 0, 0]); cls[3].push([row, 1]); });
     // Shares are of the whole fountain, not of what runs now: a jet keeps its particles when others start or stop.
     if (all) return cls.map((l) => l.reduce((a, e) => a + e[1], 0));
-    const sw = this.sc.weights || (this.sc.weights = {}), total = sw[smooth] || (sw[smooth] = this._emitters(t, q, true));
-    const budget = [q.stem, q.drops, q.mist, Math.min(6000, flames.length * 512)], chunks = [];
+    const sw = this.sc.weights || (this.sc.weights = {}), total = sw[this.look.jetLook] || (sw[this.look.jetLook] = this._emitters(t, q, true));
+    const fine = real ? 3.5 : 1, budget = [q.stem * fine, q.drops * Math.min(fine, 1.5), q.mist, Math.min(6000, flames.length * 512)], chunks = [];
     cls.forEach((list, c) => { const W = shareBase(total[c], list.reduce((a, e) => a + e[1], 0)); if (!W) return; for (const [row, w] of list) { const m = Math.max(1, Math.round((budget[c] * w) / W / CHUNK)), n = m * CHUNK; for (let i = 0; i < m; i++) chunks.push(row, i * CHUNK, n, c); } });
     const nC = chunks.length / 4, hC = Math.max(1, Math.ceil(nC / CHUNK_TEX_W));
     if (!this.tChunk || this.tChunk.image.height < hC) { this.tChunk?.dispose(); this.tChunk = dataTexture(CHUNK_TEX_W, hC + 4); }
@@ -562,7 +562,7 @@ export class RenderEngine {
     if (this.facade) this.facade.draw(this, set, vp, cam, mirror);   // LED facade pixels, over the lit scene and behind the water
     for (const sh of this.sheets) { const u = sh.mesh.material.uniforms, lv = Math.max(0, Math.min(1, sh.level01(t))); sh.mesh.visible = lv > 0.01; if (!sh.mesh.visible) continue; u.uVP.value = vp; u.uMirror.value = mirror; u.uMH.value = this.mirrorH; u.uTime.value = t; u.uLevel.value = lv; u.tPos.value = g[0]; u.tLamp.value = this.tLamp; u.uCam.value = cam; u.uSite.value.set(L.site[0] * 0.5, L.site[1] * 0.5, L.site[2] * 0.5); this._sky(u); this._sun(u); }
     if (this.sheets.length) this._draw(this.sheetScene, set.hdr);
-    const w = this.water.u; set4(w); w.tChunk.value = this.tChunk; w.tOutlet.value = this.tOutlet; w.tHist.value = this.tHist; w.tLamp.value = this.tLamp; w.uTime.value = t; w.uShutter.value = L.shutter; w.uMirror.value = mirror; w.uMH.value = this.mirrorH; w.uSub.value = i; w.uSubN.value = q.sub; w.uMistGain.value = L.mist * 1.1; w.uSmooth.value = L.jetLook === "smooth" ? 1 : 0; w.uFat.value = Number(L.jetWidth) > 0 ? Number(L.jetWidth) : 1; w.uWind.value.fromArray(L.wind); w.uAmbient.value.set(L.site[0] * 0.10 + 0.002, L.site[1] * 0.10 + 0.002, L.site[2] * 0.10 + 0.003);
+    const w = this.water.u; set4(w); w.tChunk.value = this.tChunk; w.tOutlet.value = this.tOutlet; w.tHist.value = this.tHist; w.tLamp.value = this.tLamp; w.uTime.value = t; w.uShutter.value = L.shutter; w.uMirror.value = mirror; w.uMH.value = this.mirrorH; w.uSub.value = i; w.uSubN.value = q.sub; w.uMistGain.value = L.mist * 1.1; w.uSmooth.value = L.jetLook === "smooth" ? 1 : L.jetLook === "real" ? 2 : 0; w.uFat.value = Number(L.jetWidth) > 0 ? Number(L.jetWidth) : 1; w.uWind.value.fromArray(L.wind); w.uAmbient.value.set(L.site[0] * 0.10 + 0.002, L.site[1] * 0.10 + 0.002, L.site[2] * 0.10 + 0.003);
     { const ln = !mirror && this._lens; if (ln) w.uLens.value.set(ln.jx, ln.jy, 1 / ln.focus, 0); else w.uLens.value.set(0, 0, 0, 0); }   // depth of field: each drop's own point of the lens patch
     // By day spray is white in the light of the whole sky and the sun (night: the sky is too dark for this to count).
     { const sl = L.skyLow, st = L.skyTop, dayK = Math.max(0, Math.min(1, (0.3 * sl[0] + 0.55 * sl[1] + 0.15 * sl[2] - 0.05) / 0.35)); if (dayK > 0) w.uAmbient.value.add(v3([0, 1, 2].map((k) => dayK * ((sl[k] * 2.2 + st[k]) * 0.45 + L.site[k] * 0.25)))); }

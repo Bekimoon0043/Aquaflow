@@ -1,5 +1,15 @@
 # AquaFlow Studio — Current Status
 
+## 2026-12-28 — Bellagio: real water, falling back to the lake (Studio 1.2.126, Render 1.9.3)
+
+- **Asked:** a power cut stopped the film; make a video of the finished frames with the song. Then: water that ends at the top does not look real; bring the falling water back as before, but more realistic.
+- **Video so far:** 3,955 of 7,036 frames were done; joined with the song into `Bellagio_Tiesto_Clean_Water_1080p_first_2m44s.mp4`. That film was not continued.
+- **New look "Real water"** (`renderStudio.look.jetLook: "real"`; "Jets" in Render and in the Studio's Render tab): full jets that break into clumps, end at ragged tops and rain back down, slowed by the air; lit by their lamps only; no fog. Natural and Clean water are unchanged.
+- **Files:** `Bellagio_Tiesto_Real_Water_With_Patterns.aquapkg` and `..._No_Patterns.aquapkg`. The 208 swing nozzles show their falling water again. Older files are unchanged.
+- **Checked:** Render tests 220 passed; frontend 2,974 of 2,976, and the two that failed under load (pool line array) pass alone; stills across the show from both renderers.
+- **Limits:** the Studio draws this look as its natural water, much brighter than Render. The Studio installer was not opened. The full film with the new water is not rendered yet.
+- Bridge report: not written (manual session).
+
 ## 2026-12-25 — Bellagio: swings as on the film, water that looks like water (Studio 1.2.125, Render 1.9.2)
 
 - **Asked:** the 1D nozzles swing differently from the film; water a little fatter, smooth and fast, no loose drops, nothing falling back after the top, no fog; then: it must look like real fountain water, not like light, and be lit by the lamps instead of glowing; then a video.

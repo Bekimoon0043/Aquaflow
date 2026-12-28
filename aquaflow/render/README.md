@@ -271,7 +271,9 @@ group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over 
   that keeps the colour and lets only the hottest light go white.
 - A project may carry a `renderStudio` block: `views`, `streetLamps`, water-screen `pictures`, `look`,
   and `glows`: lights with no fitting, for fire and lava (`{ x, y, z, range, rgb, flicker }`).
-- **Jets** (Water section, `look.jetLook`): `natural` (drops and spray, the default) or `smooth` (Clean water: one unbroken
+- **Jets** (Water section, `look.jetLook`): `natural` (drops and spray, the default), `real` (Real water: a full jet that
+  roughens, tears into spray at a ragged top and rains back down, slowed by the air to a steady speed; `flyReal` in
+  `waterShader.js`, 3.5 times the stem particles, shared by height; the Studio look draws it as natural water) or `smooth` (Clean water: one unbroken
   stream per jet, a bright cord that turns grainy and opens into a soft plume; no loose drops or spray, and it ends at the
   top, so nothing falls back). `look.jetWidth` (0.5–6) is its thickness, `look.mist` 0 leaves out the fog. The Studio look
   reads the same settings. The jets are lit by their lamps only: light inside the cord fades on the way up, the spray shows what
@@ -281,7 +283,7 @@ group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over 
   `props.waterFeatures` is read when the project's own are missing. Design scripts should write both.
 - A model material with glTF `extras.aquaflowFilm` (a see-through running-water film made for the Studio's 3D
   view, see `frontend/scripts/afar_water_film.py`) is left out here: this engine draws that water itself.
-- The window title shows the version ("AquaFlow Render 1.9.2"), so the copy on another PC can be checked.
+- The window title shows the version ("AquaFlow Render 1.9.3"), so the copy on another PC can be checked.
 - A surface lying within 3 cm of the main pool's water level is left out of the mirrored view: it would hide everything the
   water reflects.
 - A pool's `holes` are islands: fixtures there stand on the ground, not on the water level.

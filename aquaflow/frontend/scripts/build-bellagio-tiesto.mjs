@@ -61,7 +61,7 @@ const add = (id, type, label, x, y, eng = {}, extra = {}) => {
 const pad = (n) => String(n).padStart(3, "0");
 const OAR = "motion_nozzle_1d_tilt_motor", MINI = "nozzle_comet_jet_dn25", SUPER = "nozzle_comet_jet_dn80", LIGHT = "light_uw_rgb_54w", FOG = "effect_fog_machine";
 const oarEng = { jetHeightM: 22, flowLpm: 420, pressureBar: 2.7, angleRangeDeg: 120, tiltRangeDeg: 120, speedDegSec: 90, axisCount: 1,
-  fallingWater: "hide",                // the top of a swinging jet melts into mist, no solid arc comes back down (film 1:22)
+  fallingWater: "show",                // the torn water of a swinging jet rains back down
   equipmentModel: "Oarsman (1D swing jet)" };
 const miniEng = { jetHeightM: 30, flowLpm: 520, pressureBar: 3.6, equipmentModel: "Mini-shooter (100 ft)" };
 const superEng = { jetHeightM: 73, flowLpm: 2600, pressureBar: 8.5, equipmentModel: "Super-shooter (240 ft)" };
@@ -697,8 +697,8 @@ camShot(250, 270.4, [[W(155, 10, 5), W(60, -15, 10), 50], [W(60, 32, 6), W(-30, 
 camShot(270.4, END, [[W(-85, 110, 6), W(0, -15, 25), 62], [W(0, 124, 9), W(0, -15, 26), 62], [W(85, 110, 7), W(0, -15, 25), 62]]); // finale arc
 if (cameraKeys.some((k) => k.position.y < 3)) throw new Error("camera key below 3 m");
 proj.render = { ...proj.render, environment: "night", cameraMode: "animated", activeCameraView: null, laserHaze: 0.35, studioMist: false,
-  // Clean, slightly thicker water: no loose drops, no spray, no haze over the lake.
-  renderStudio: { ...proj.render?.renderStudio, look: { ...proj.render?.renderStudio?.look, jetLook: "smooth", jetWidth: 2, mist: 0, air: 0.0006, chop: 0.45, exposure: 0.55 } },
+  // Real water: full jets that tear at the top and rain back down; no haze over the lake.
+  renderStudio: { ...proj.render?.renderStudio, look: { ...proj.render?.renderStudio?.look, jetLook: "real", jetWidth: 1.6, mist: 0, air: 0.0006, chop: 0.45, exposure: 0.75 } },
   cameraTrack: { enabled: true, keys: cameraKeys },
   cameraViews: [
     { id: "strip", name: "From the Strip (front)", position: W(0, 125, 6), target: W(0, -15, 18), fov: 60 },

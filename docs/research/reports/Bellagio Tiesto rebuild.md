@@ -189,6 +189,15 @@ The published 4,792 lamps are not reached.
 
 **Limit:** on the film the ring's oarsmen also sway sideways. Ours have one axis and swing only in and out.
 
+### Real water (2026-12-28)
+
+After seeing the film rendered so far, the user found that water which stops at the top does not look real. The show now uses a third look, "Real water" (`jetLook: "real"`, `jetWidth: 1.6`, `exposure: 0.75`), built on the older drop engine:
+
+- **Up:** the jets are full and rough, break into clumps, and end at ragged tops because the drops tire at different heights.
+- **Down:** the torn water rains back to the lake as fine streaks. The air holds the drops at a steady speed (about 8 to 14 m/s, by jet height and drop size). Swinging nozzles show their falling water again (`fallingWater: "show"`).
+- **Light:** only from the lamps, strongest near them. There is still no fog.
+- **Files:** `Bellagio_Tiesto_Real_Water_With_Patterns.aquapkg` and `Bellagio_Tiesto_Real_Water_No_Patterns.aquapkg`; same design and patterns as the Clean_Water files. They need Studio 1.2.126 and Render 1.9.3. The Studio draws this look as natural water.
+
 ## Simplifications (not verified against WET's data)
 
 - **Dimensions:** the lake outline, the 300 m line, the 48 m and 22 m rings and the spacings are estimated from the drone footage, not surveyed.

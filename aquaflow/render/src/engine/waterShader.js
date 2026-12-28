@@ -11,6 +11,8 @@
 //   2 mist   spray torn off the stream: it stops in the air, hangs, swells and drifts
 //   3 flame  burning gas of a flame effect (same history, its own flight and colour)
 //
+// uSmooth (look.jetLook): 0 natural, 1 clean water (one unbroken stream, ends at the top), 2 real water (tears at the top, rains back down).
+//
 // The launch speed law (v = sqrt(2 g H level), drag 0.35 1/s on the horizontal run) is the one of
 // AquaFlow Studio's EasyScene, so water lands where the design says it lands.
 
@@ -59,6 +61,13 @@ vec3 aimOf(vec4 st, vec4 o1, vec4 o3, bool swing){
   }
   return d;
 }
+// Real water: up as it was thrown, down through the air. Drops are held back by it and reach a steady speed vt.
+float lnCosh(float x){ return x+log(1.0+exp(-2.0*x))-0.693147; }
+float fallTime(float h, float vt){ float a=G*h/(vt*vt); return vt/G*(a+log(1.0+sqrt(max(0.0,1.0-exp(-2.0*a))))); }
+vec3 flyReal(float a, vec3 org, vec3 dd, float vv, float vt){
+  float vy=vv*dd.y, top=max(0.0,vy/G), f=max(0.0,a-top), up=min(a,top);
+  return org+vec3(dd.x,0.0,dd.z)*vv*((1.0-exp(-DRAG*a))/DRAG)+vec3(0.0,vy*up-0.5*G*up*up-vt*vt/G*lnCosh(G*f/vt),0.0)+uWind*0.35*f*f/(1.0+f);
+}
 void die(){ gl_Position=vec4(2.0,2.0,2.0,1.0); vCol=vec3(0.0); vA=0.0; vQ=vec2(0.0); vDist=0.0; vSoft=0.0; vSeed=0.0; vKind=0; vFlow=vec3(0.0); vCord=vec3(0.0); vLit=vec2(0.0); }
 
 void main(){
@@ -73,10 +82,12 @@ void main(){
   int jet=int(o0.w); float H=o2.x; bool swing=o4.w>0.5; bool foam=o4.y>0.5; bool sheet=o2.w>0.5&&o2.w<1.5; bool fog=o2.w>1.5&&o2.w<2.5; bool blast=o2.w>2.5;
   // Seeds belong to the jet and its outlet, never to the table row: rows move when other jets start.
   int who=jet*64+int(o3.x);
+  bool real=uSmooth>1.5&&!foam&&kind<=1;
   uint uid=uint(k)*uint(uSubN)+uint(uSub);
   vec4 r0=rnd(uvec4(uid,uint(who),uint(kind),7u));
   float vmax=sqrt(2.0*G*H), tNom=vmax/G;
   float T = kind==0 ? 2.0*tNom+0.12 : kind==1 ? 2.0*tNom+0.5 : kind==2 ? (fog?7.0:min(5.0,1.5+0.16*H)) : 0.9+0.12*H;
+  float vt0=8.0+0.10*H; if(real) T=tNom+fallTime(H+max(0.0,o0.y-wl),0.8*vt0)+(kind==1?0.45:0.05);
   float total=n*uSubN, u=(float(uid)+r0.x)/total;
   float cyc=uTime/T+u, life=fract(cyc)*T;
   uvec4 sd=uvec4(uid,uint(who),uint(kind)+11u,uint(int(floor(cyc))+100));
@@ -93,7 +104,7 @@ void main(){
   // ── direction at launch ──
   vec3 d=aimOf(st,o1,o3,swing), org=o0.xyz; if(swing) org+=d*o3.w;
 
-  float v0=sqrt(2.0*G*H*L)*(uSmooth>0.5?1.0:1.0+0.012*vn(tau*9.0,o0.w));
+  float v0=sqrt(2.0*G*H*L)*(uSmooth>0.5&&uSmooth<1.5?1.0:1.0+0.012*vn(tau*9.0,o0.w));
   float vy=v0*d.y, y0=org.y-wl;
   float tLand=(vy+sqrt(max(0.0,vy*vy+2.0*G*max(0.0,y0))))/G, tTop=max(0.0,vy/G);
   float spread=o1.z;
@@ -105,7 +116,7 @@ void main(){
   vec4 flow=vec4(0.0); vFlow=vec3(0.0); vCord=vec3(0.0); vLit=vec2(0.0); vec3 toLamp=vec3(0.0,-1.0,0.0);
   vec3 p,q; float br=0.0, fade=1.0, wid, opt; vec3 vel; float landed=0.0;
   #define FLY(A,DD,VV) (org+vec3((DD).x,0.0,(DD).z)*(VV)*((1.0-exp(-DRAG*(A)))/DRAG)+vec3(0.0,(VV)*(DD).y*(A)-0.5*G*(A)*(A),0.0))
-  if(kind==0&&uSmooth>0.5&&!foam){
+  if(kind==0&&uSmooth>0.5&&uSmooth<1.5&&!foam){
     // Smooth streams: every piece joins the water that left just before it to the water that left just after, so
     // the pieces make one unbroken stream that follows the nozzle's swing. It thins out over the last tenth of the
     // height and ends at the top: nothing falls back.
@@ -123,6 +134,39 @@ void main(){
     float tip=(hideFall||d.y>0.96)&&age>back?max(rise,1.0-clamp((p.y-q.y)/back/max(0.1,vy),0.0,1.0)):rise;
     flow=vec4(1.0,tau*17.0+float(who%997)*13.7,(uTime-age2)*17.0+float(who%997)*13.7,tip);
     opt=0.46*plumeLight(rise); if(blast) opt*=1.4;
+  } else if(real){
+    // Real water: a dense jet that roughens, opens and tears into clumps on the way up. Its drops tire at different heights,
+    // so the top is ragged, and they come down again as fine rain round the jet.
+    float age=life, vt=vt0*mix(0.8,1.25,r2.z), tire=(kind==0?0.075:0.15)*r2.w*r2.w, vv=v0*(1.0-tire);
+    br=clamp(age/max(0.15,tLand),0.0,1.0);
+    float grow=kind==0?0.10+0.60*pow(br,1.6):0.25+1.4*pow(br,1.35);
+    vec3 dd=d+spread*grow*vec3(g.x,0.0,g.y)+spread*0.45*br*rope;
+    vy=vv*dd.y; tTop=max(0.0,vy/G); tLand=tTop+fallTime(max(0.0,vy*vy/(2.0*G)+y0),vt);
+    float rise=clamp(age/max(0.02,tTop),0.0,1.0), fall=max(0.0,age-tTop);
+    float body=o2.z*uFat*(kind==0?0.45:0.8)*(1.0+(plumeWidth(rise)-1.0)*0.42*min(1.0,2.0*L)+0.8*fall);
+    vec3 off=vec3(g.x,0.0,g.y)*body; float back=max(uShutter,kind==0?0.020+0.035*smoothstep(0.5,1.0,rise)+0.035*smoothstep(0.0,0.5,fall):0.008);
+    float W0=2.0*o2.z*uFat*0.6, W=2.0*(body*1.3+spread*grow*v0*min(age,tLand)*0.8);
+    float down=smoothstep(0.0,0.5,fall), torn=smoothstep(0.25,1.0,rise);
+    // The jet is made of short strands; torn water is a soft patch of spray too fine to see drop by drop.
+    wid=kind==0?(0.014+0.0010*H)*(1.0+(2.0*torn+2.2*down)*(0.4+1.2*r2.y))+0.03*min(fall,1.5):0.005+0.004*r2.w*r2.w;
+    if(kind==0) wid=max(wid,W*mix(0.05,0.16,max(torn,down))*(0.6+0.8*r2.y));   // a wide plume is made of wider patches, not of loose dots
+    if(age<tLand){
+      p=flyReal(age,org,dd,vv,vt)+off; q=flyReal(max(0.0,age-back),org,dd,vv,vt)+off;
+      if(r2.x>0.62) fade*=1.0-smoothstep(0.1,0.9,fall);   // a part becomes spray too fine to see
+      fade*=1.0-0.45*down;
+      if(hideFall){ float x=clamp(fall/(0.35*(0.6+0.8*r2.y)),0.0,1.0); fade*=1.0-x*x*(3.0-2.0*x); if(fade<0.004){ die(); return; } }
+    } else {
+      float s=age-tLand; if(kind==0||s>0.42||hideFall){ die(); return; }
+      vec3 at=flyReal(tLand,org,dd,vv,vt)+off; float an=6.2832*r2.y, rr=0.25+0.9*r2.z, up=1.0+1.8*r2.w, s2=max(0.0,s-back);
+      p=at+vec3(cos(an)*rr*s,max(0.0,up*s-0.5*G*s*s),sin(an)*rr*s); q=at+vec3(cos(an)*rr*s2,max(0.0,up*s2-0.5*G*s2*s2),sin(an)*rr*s2);
+      fade=0.5*(1.0-s/0.42); landed=1.0; br=1.0;
+    }
+    // Clumps travel with the water; each side of the jet has its own.
+    float side=floor((r1.y+0.08*r2.y)*3.0), clump=1.0+smoothstep(0.05,0.6,br+0.3*rise)*(0.55*vn(tau*11.0,float(who%997)+side*3.0)+0.45*vn(tau*27.0,float(who%997)+side*7.0+1.0));
+    opt=(kind==0?2.3*pow(W0/W,0.60):0.07*pow(W0/W,0.25))*T*W/(n*back*wid)*clump;
+    if(kind==1) opt*=0.7+0.9*r2.y*r2.y;
+    if(blast) opt*=1.5;
+    vCord.x=down; vFlow=vec3(0.0,1.0,kind==0?max(torn,down):0.0);
   } else if(kind<=1){
     float age=life; br=clamp(age/max(0.15,tLand),0.0,1.0);
     float grow = kind==0 ? 0.08+0.50*pow(br,1.7) : 0.25+1.5*pow(br,1.35);
@@ -211,6 +255,11 @@ void main(){
       col=lc.rgb*mix(vec3(1.0),vec3(1.08,1.02,0.90),clamp(dB/reach,0.0,1.0))*(3.6*cone/(1.0+pow(dB/reach,2.0))+1.6*exp(-dB/(1.6*hotR)))*ph;
       vCord=lc.rgb*mix(vec3(1.15,1.18,1.25),vec3(1.05,1.03,0.95),clamp(up/30.0,0.0,1.0))*(0.10+1.9*exp(-up/(9.0+0.30*H))+5.5*exp(-dB/hotR))*ph*o4.x;
       toLamp=-ld/max(dB,1e-3);
+    } else if(real){
+      // Water has no light of its own: it shows the lamp's upward beam, and on the way up what travels inside the stream.
+      float h=max(0.0,p.y-lp.y), r=length(ld.xz), cone=0.2+0.8*exp(-pow(r/(1.2+0.62*h),2.0)), reach=0.35*H+3.0;
+      float path=2.0*H*L*clamp(life/max(0.05,tLand),0.0,1.0), rising=1.0-vCord.x; vCord=vec3(0.0);
+      col=lc.rgb*mix(vec3(1.06,1.07,1.10),vec3(1.0),clamp(dB/reach,0.0,1.0))*(1.5*cone/(1.0+pow(dB/reach,2.0))+0.9*exp(-dB/(1.5*hotR))+rising*(1.0-landed)*(0.12+0.9*exp(-path/(12.0+0.5*H))))*ph;
     } else {
       // Light enters the stream at the nozzle, runs up inside it and leaks out where it breaks.
       float path=landed>0.5?2.0*H*L:2.0*H*L*clamp(life/max(0.05,tLand),0.0,1.0);
@@ -229,6 +278,7 @@ void main(){
   // Depth of field: every drop looks through its own point of this sub-frame's lens patch, so a blurred jet is a soft band, not a fan of copies.
   if(uLens.z>0.0){ vec4 rl=rnd(sd+uvec4(0u,0u,41u,0u)); vec2 lj=uLens.xy*sqrt(rl.x)*vec2(cos(rl.y*6.2832),sin(rl.y*6.2832)); c0.xy+=lj*(c0.w*uLens.z-1.0); c1.xy+=lj*(c1.w*uLens.z-1.0); }
   vec2 cor=position.xy; float pxm=uRes.y*0.5/c0.w*length(vec3(uVP[0][1],uVP[1][1],uVP[2][1]));
+  if(real) fade*=smoothstep(1.5,9.0,c0.w)*(1.0-0.95*smoothstep(0.014,0.045,wid*pxm/uRes.y));   // drops right at the camera are out of its focus
   float wpx=wid*pxm; float mn=kind<=1?1.15:1.5, e=1.0;
   if(wpx<mn){ e=kind<=1?wpx/mn:(wpx*wpx)/(mn*mn); wpx=mn; }
   vec2 s0=c0.xy/c0.w*uRes*0.5, s1=c1.xy/c1.w*uRes*0.5, dir=s0-s1; float len=length(dir); dir=len>1e-3?dir/len:vec2(0.0,1.0);
@@ -258,6 +308,10 @@ void main(){
     vec3 w=waterParts(vQ.x,vFlow.x,vFlow.y,vFlow.z); float d=w.x+w.y; if(d<1e-4) discard;
     lit=waterLit(vCol,vCord,w,vQ.x,vLit)/d; k=d*(1.0-smoothstep(0.55,1.0,abs(vQ.y)));
   }
+  else if(vFlow.y>0.5){   // real water: strands with soft ends, torn into uneven spray higher up
+    k=exp(-vQ.x*vQ.x*2.6)*exp(-vQ.y*vQ.y*2.6); k=max(0.0,k-0.075)*1.08*(1.0-smoothstep(0.8,1.0,abs(vQ.y)));
+    k*=mix(1.0,0.25+1.5*smoothstep(0.25,0.8,texture(tNoise,vQ*vec2(0.10,0.07)+vec2(vSeed*7.3,vSeed*3.1)).r),vFlow.z);
+  }
   else if(vKind<=1){ k=exp(-vQ.x*vQ.x*2.6)*(1.0-smoothstep(0.75,1.0,abs(vQ.y))*0.8); }
   else {
     float r2=dot(vQ,vQ); if(r2>1.0) discard;
@@ -269,5 +323,5 @@ void main(){
   k*=clamp((sd-vDist)/vSoft+(vKind<=1?1.0:0.0),0.0,1.0);
   float a=vA*k; if(a<1e-5) discard;
   // White water scatters light and hides what is behind it.
-  outC=vec4(lit*min(a,24.0), vKind==3?0.0:min(0.92,a*(vKind==2?0.75:0.55)));
+  outC=vec4(lit*min(a,24.0), vKind==3?0.0:min(0.92,a*(vKind==2?0.75:vFlow.x<=0.0&&vFlow.y>0.5?0.85:0.55)));
 }`;
