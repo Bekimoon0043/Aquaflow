@@ -278,12 +278,23 @@ group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over 
   top, so nothing falls back). `look.jetWidth` (0.5–6) is its thickness, `look.mist` 0 leaves out the fog. The Studio look
   reads the same settings. The jets are lit by their lamps only: light inside the cord fades on the way up, the spray shows what
   the beam reaches, and the side away from the lamp is shaded. The shape and the lighting are in `frontend/src/engineering/waterGrain.js`, shared by both.
+- **Water hits objects** (Water section, `look.collide`, on by default): water stops where it meets a model (play
+  equipment, parasols, shade sails, people, slides, caps) and splashes there; water that strikes something from below
+  runs a little along it and drips down. Every frame `engine._colMap` looks at the solid models from straight above
+  (five depth-peeling passes and the lowest point, 2048² over the site) and packs each texel into up to three solid
+  intervals (`COL_PACK_FRAG`: surfaces closer than 6 cm are one slab, a slab with an odd number of surfaces pairs with
+  the next one below, so a parasol over a floor jet leaves the air between them open and a post is solid from cap to
+  foot). Each drop, stream and spray (`COLLIDE` in `waterShader.js`) tests its flight in 10 steps and 4 halvings. A step
+  that leaves the body the water starts in (the cover plate of a floor jet) is no hit. Only jets with a model's box
+  within reach do it, so a fountain without models costs nothing extra; a park with many models renders about 1.7 times
+  slower. Off: the water passes through everything, as before. The Studio look does the same on the CPU
+  (`frontend/src/components/preview/waterCollision.js`, a top-down field of the models rebuilt when they change).
 - A Studio that does not know the `renderStudio` block or water features drops them when it saves the project.
   Site model props are kept by every Studio, so a copy in any site model's `props.renderStudio` and
   `props.waterFeatures` is read when the project's own are missing. Design scripts should write both.
 - A model material with glTF `extras.aquaflowFilm` (a see-through running-water film made for the Studio's 3D
   view, see `frontend/scripts/afar_water_film.py`) is left out here: this engine draws that water itself.
-- The window title shows the version ("AquaFlow Render 1.9.5"), so the copy on another PC can be checked.
+- The window title shows the version ("AquaFlow Render 1.9.6"), so the copy on another PC can be checked.
 - A surface lying within 3 cm of the main pool's water level is left out of the mirrored view: it would hide everything the
   water reflects.
 - **Water play equipment** (splash pads, tipping buckets, rotating sprays): a site model with `props.playFeature`

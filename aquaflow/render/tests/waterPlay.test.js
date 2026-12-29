@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildRenderScene, groundSurfaces, outletsFor } from "../src/project.js";
 import { playFixtures } from "@af/engineering/waterPark/playFeature.js";
 import { WATER_VERT } from "../src/engine/waterShader.js";
+import { COL_PACK_FRAG } from "../src/engine/siteShaders.js";
 
 // Water play equipment (the Studio's engineering/waterPark): its nozzles stand on the body and may aim down.
 const site = [
@@ -57,3 +58,26 @@ describe("daylight on the water and wet ground", () => {
     expect(wet.material.color.g).toBeLessThan(dry.material.color.g);
   });
 });
+
+describe("water collision", () => {
+  it("tests each flight against the collision map of the models and lands it where it first enters one", () => {
+    expect(WATER_VERT).toContain("bool solidAt(vec3 p, vec3 pr)");
+    expect(WATER_VERT).toContain("COLLIDE(flyReal(A,org,dd,vv,vt))");
+    expect(WATER_VERT).toContain("COLLIDE(FLY(A,dd,vv))");
+    // only for jets with a model in reach (row texel 6 w), and water struck from below drips down
+    expect(WATER_VERT).toContain("O(row,6).w>0.5");
+    expect(WATER_VERT).toContain("hitUp?up*s-0.5*G*s*s");
+  });
+  it("arms the water from its nozzle, lets it out of the body it starts in, and stops its spray too", () => {
+    expect(WATER_VERT).toContain("bool armed=!insideAt(org)");
+    expect(WATER_VERT).toContain("!(same&&py<=hi+0.01&&py>=lo-0.01)");   // leaving a body (same texel) is no hit
+    expect(WATER_VERT).toContain("float age=det, vv=v0, tFree=tLand; COLLIDE(FLY(A,dd,vv))");
+    expect(WATER_VERT).toContain("vv=v0; vec3 dd=d; COLLIDE(FLY(A,dd,vv))");   // Clean water streams end where they hit
+  });
+  it("packs the peeled surfaces into solid intervals: close ones are one slab, odd slabs pair up", () => {
+    expect(COL_PACK_FRAG).toContain("lo-s[i]<=0.06");
+    expect(COL_PACK_FRAG).toContain("if(open>-1e4){ if(odd){ put(open,lo); open=-6e4; } }");
+    expect(COL_PACK_FRAG).toContain("uPart<0.5?vec4(I[0],I[1],I[2],I[3]):vec4(I[4],I[5],0.0,1.0)");
+  });
+});
+

@@ -1144,3 +1144,61 @@ export const SHADOW_FRAG = /* glsl */ `
 precision highp float; precision highp sampler2D;
 uniform vec3 uLP; uniform float uHasMap, uCut; uniform sampler2D map; in vec3 vP; in vec2 vT; out vec4 oD;
 void main(){ if(uHasMap>0.5&&texture(map,vT).a<uCut) discard; oD=vec4(length(vP-uLP),0.0,0.0,1.0); }`;
+
+/** The water's collision map (engine._colMap): every texel keeps the highest point (r) and minus the lowest (g) by max blending. */
+export const COL_VERT = /* glsl */ `
+precision highp float;
+out float vY;
+#include <skinning_pars_vertex>
+void main(){
+  mat4 m=modelMatrix;
+  #ifdef USE_INSTANCING
+  m=m*instanceMatrix;
+  #endif
+  vec3 transformed=position;
+  #ifdef USE_SKINNING
+  #include <skinbase_vertex>
+  #include <skinning_vertex>
+  #endif
+  vec4 w=m*vec4(transformed,1.0); vY=w.y;
+  gl_Position=projectionMatrix*viewMatrix*w;
+}`;
+/** Depth peeling for the collision map: the nearest surface from above, below the last pass's one (uPeel 1). */
+export const COL_PEEL_FRAG = /* glsl */ `
+precision highp float; precision highp sampler2D; uniform sampler2D tPrev; uniform float uPeel; in float vY; out vec4 oC;
+void main(){ if(uPeel>0.5&&vY>=texelFetch(tPrev,ivec2(gl_FragCoord.xy),0).r-0.004) discard; oC=vec4(vY,0.0,0.0,1.0); }`;
+/** The lowest point under each texel: -y, max blended. */
+export const COL_LOW_FRAG = /* glsl */ `
+precision highp float; in float vY; out vec4 oC;
+void main(){ oC=vec4(-vY,0.0,0.0,1.0); }`;
+/**
+ * The solid intervals of a texel from its first five surfaces (t1..t5, from the top) and minus its lowest point (tLow);
+ * -6e4 = none. Surfaces closer than 6 cm are one slab (a parasol's cloth, ribs and seams; a cover plate): a slab with an
+ * even number of surfaces is solid on its own, one with an odd number is the top or underside of something taller and
+ * pairs with the next odd slab below (a post's cap and foot); a slab left alone is itself. Each interval at least 5 cm
+ * thick. When all five surfaces are taken and they lie in more than one slab, what is under the fifth (unseen) reaches
+ * down to the lowest point, as one solid. uPart 0: intervals 1-2 (colRT: hi, lo, hi, lo); 1: interval 3 (colRT2 rg).
+ */
+export const COL_PACK_FRAG = /* glsl */ `
+precision highp float; precision highp sampler2D; uniform sampler2D t1, t2, t3, t4, t5, tLow; uniform float uPart; out vec4 oC;
+float I[6]; int q;
+void put(float h, float l){ l=min(l,h-0.05); if(q<3){ I[q*2]=h; I[q*2+1]=l; q++; } else I[5]=min(I[5],l); }
+void main(){ ivec2 c=ivec2(gl_FragCoord.xy);
+  float s[5]; s[0]=texelFetch(t1,c,0).r; s[1]=texelFetch(t2,c,0).r; s[2]=texelFetch(t3,c,0).r; s[3]=texelFetch(t4,c,0).r; s[4]=texelFetch(t5,c,0).r;
+  float lowY=-texelFetch(tLow,c,0).r;
+  for(int i=0;i<6;i++) I[i]=-6e4; q=0;
+  int n=0; for(int i=0;i<5;i++){ if(s[i]<-1e4) break; n++; }
+  if(n>0){
+    float open=-6e4, openLo=-6e4, hi=s[0], lo=s[0]; int cnt=1, slabs=1;
+    for(int i=1;i<=5;i++){
+      bool end=i>=n; if(!end&&lo-s[i]<=0.06){ cnt++; lo=s[i]; continue; }
+      bool odd=cnt-(cnt/2)*2==1;
+      if(open>-1e4){ if(odd){ put(open,lo); open=-6e4; } }
+      else if(odd){ open=hi; openLo=lo; } else put(hi,lo);
+      if(end) break; hi=lo=s[i]; cnt=1; slabs++;
+    }
+    bool more=n==5&&slabs>1&&lowY<6e3;
+    if(open>-1e4) put(open, more?min(openLo,lowY):openLo);
+    else if(more) put(s[4], lowY);
+  }
+  oC=uPart<0.5?vec4(I[0],I[1],I[2],I[3]):vec4(I[4],I[5],0.0,1.0); }`;

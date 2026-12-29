@@ -83,6 +83,8 @@ const StudioShowView = forwardRef(function StudioShowView({ cameraTrack, followC
     // Water flows the designer drew (engineering/waterFlow.js), lying on those models.
     flowsRef.current = new WaterFlowLayer(THREE, scene.scene);
     flowsRef.current.setSurfaces(() => modelsRef.current?.root.children || []);
+    // The water hits those models: it splashes on them and drips from what it strikes from below (waterCollision.js).
+    scene.collisionRoot = () => modelsRef.current?.root;
     // LED screens on the buildings and projector pictures: content and videos on the show clock (scene.time).
     const screens = new ScreenLayer(THREE, scene.scene, { source: "studio" });
     const projectors = createProjectorMedia();

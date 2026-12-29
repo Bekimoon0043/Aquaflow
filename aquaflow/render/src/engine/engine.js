@@ -192,7 +192,7 @@ export class RenderEngine {
     this.smVP = M(); this.smLP = v3(); this.smSkip = new THREE.MeshBasicMaterial({ visible: false }); this.smDrawn = new Map(); this.smAim = new Map(); this.smLast = new Map(); this.smPlan = null; this.smInfo = dataTexture(SHADOW_INFO_TEXELS, 64);
     this.noProf = halfTexture(new Uint16Array(1), 1, 1); this.noSmap = dataTexture(1, 1, 1e9);
     this.glowPass = this._inst(S.GLOW_VERT, S.GLOW_FRAG, { tLamp: null, uBox: new THREE.Vector4() }, add);
-    this.water = this._inst(WATER_VERT, WATER_FRAG, { tSunMap: no, uSunVP: M(), uSunL: v3(), uSunLP: v3(), uSunOn: 0, uSunTexel: 0.05, uSunSeed: 0, uSunC: v3(), tChunk: null, tOutlet: null, tHist: null, tLamp: null, tPos: null, tNoise: no, uVP: M(), uCam: v3(), uRes: v2(), uTime: 0, uShutter: 0.02, uHistRate: HIST_RATE, uHistW: HIST_W, uMirror: 0, uMH: 0, uSub: 0, uSubN: 1, uMistGain: 1, uSmooth: 0, uFat: 1, uWorkLight: 0.25, uWind: v3(), uAmbient: v3(), uBase: 0, uLens: new THREE.Vector4() }, over);
+    this.colVP = M(); this.water = this._inst(WATER_VERT, WATER_FRAG, { tCol: this.black, tCol2: this.black, uColVP: this.colVP, uColOn: 0, tSunMap: no, uSunVP: M(), uSunL: v3(), uSunLP: v3(), uSunOn: 0, uSunTexel: 0.05, uSunSeed: 0, uSunC: v3(), tChunk: null, tOutlet: null, tHist: null, tLamp: null, tPos: null, tNoise: no, uVP: M(), uCam: v3(), uRes: v2(), uTime: 0, uShutter: 0.02, uHistRate: HIST_RATE, uHistW: HIST_W, uMirror: 0, uMH: 0, uSub: 0, uSubN: 1, uMistGain: 1, uSmooth: 0, uFat: 1, uWorkLight: 0.25, uWind: v3(), uAmbient: v3(), uBase: 0, uLens: new THREE.Vector4() }, over);
     this.lens = this._inst(LENS_VERT, LENS_FRAG, { tLamp: null, tPos: null, tWaveB: this.tWaveB, uVP: M(), uRes: v2(), uSeed: 0, uGain: 1 }, add);
     this.poolMat = this._mat(S.POOL_VERT, S.POOL_FRAG, { tMir: null, tMirPos: null, tWaveA: this.tWaveA, tWaveB: this.tWaveB, tGlow: null, tChurn: null, tNoise: no, tScene: null, tPos: null, tContact: null, uCBox: new THREE.Vector4(), uAbsorb: v3(), uScat: v3(), uCaustic: 1, uVP: M(), uVPM: M(), uCam: v3(), uWater: v3(), uFloor: v3(), uBox: new THREE.Vector4(), uPatch: v2(this.waveA.size, this.waveB.size), uMH: 0, uSiteK: v3(), uTime: 0, uSeed: 0, uReflect: 1, uChop: 1, uDepth: 0.6, uSkyTop: v3(), uSkyLow: v3(), uStars: 0 }, { ...over, depthTest: true, depthFunc: THREE.LessEqualDepth, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
     this.refl = this._full(S.REFL_FRAG, { tPos: null, tNor: null, tAlb: null, tEmi: null, tScene: null, tMir: null, tMirPos: null, tNoise: no, uVP: M(), uVPM: M(), uCam: v3(), uSite: v3(), uGround: v3(), uRes: v2(), uSkyTop: v3(), uSkyLow: v3(), uStars: 0, uTime: 0, uSeed: 0, uMH: 0, uMirror: 0, uPlanar: 0, uReflect: 1, uSteps: 0 }, add);
@@ -497,18 +497,24 @@ export class RenderEngine {
   /** Outlets with water in the air now, and how many particles each gets. */
   _emitters(t, q, all = false) {
     const { jets, flames, outletsFor } = this.sc, rows = [], cls = [[], [], [], []], smooth = this.look.jetLook === "smooth", real = this.look.jetLook === "real";   // smooth streams: no loose drops, no spray
+    // A jet tests its water against the collision map only when a model stands within its reach (row[27]).
+    const boxes = this.colOn ? this.colBoxes || [] : [], nearJet = (j) => {
+      if (!boxes.length) return false; const R = 2.5 * Math.max(0.15, j.H) + 2 + (j.play ? 2 : 0);
+      return boxes.some(([x0, z0, x1, z1]) => Math.hypot(Math.max(x0 - j.x, 0, j.x - x1), Math.max(z0 - j.z, 0, j.z - z1)) <= R);
+    };
+    let near = false;
     const push = (j, ji, ou, k, n) => {
       const H = Math.max(0.15, j.H), flag = ou.sheet ? 1 : j.kind === "mist" ? 2 : j.blast ? 3 : 0, lamp = j.lampRow ?? (j.lamp >= 0 ? j.lamp : -1);
       const foam = ou.foam || j.foam ? 1 : 0, spread = j.blast ? Math.max(0.07, ou.spread) : ou.spread;
       const rad = ou.rad ? ou.rad : j.stemM ? j.stemM / 2 : j.blast ? 0.14 + 0.004 * H : foam ? 0.028 + 0.016 * Math.min(H, 4) : (0.009 + 0.0018 * Math.min(H, 30)) * (n > 6 && !ou.sheet ? 0.8 : 1);
-      const near = [0, 1, 2, 3].map((i) => j.near?.[i] ?? -1), row = rows.length; const g = this.look.waterGain * (ou.sheet ? 0.30 : 1);
+      const lampsNear = [0, 1, 2, 3].map((i) => j.near?.[i] ?? -1), row = rows.length; const g = this.look.waterGain * (ou.sheet ? 0.30 : 1);
       // A play outlet (water play equipment) stands where it is on the body (dx, dy, dz) and flies until it lands: row[26] = 1.
-      rows.push([j.x + (ou.dx || 0), j.y + (ou.dy || 0), j.z + (ou.dz || 0), ji, ou.th || 0, ou.ph || 0, spread, j.rot, H, lamp, rad, flag, k, n, ou.splay || 0, j.swing ? 0.22 : 0, g, foam, (ou.mist ? 1.6 / n : 1 / n) * (H > 1.6 || j.kind === "mist" ? 1 : 0.0) * (n > 6 ? 0.6 : 1) * (j.mistK ?? 1), j.swing ? 1 : 0, ...near, j.water ?? 0, j.hideFall ? 1 : 0, ou.play ? 1 : 0, 0]);
+      rows.push([j.x + (ou.dx || 0), j.y + (ou.dy || 0), j.z + (ou.dz || 0), ji, ou.th || 0, ou.ph || 0, spread, j.rot, H, lamp, rad, flag, k, n, ou.splay || 0, j.swing ? 0.22 : 0, g, foam, (ou.mist ? 1.6 / n : 1 / n) * (H > 1.6 || j.kind === "mist" ? 1 : 0.0) * (n > 6 ? 0.6 : 1) * (j.mistK ?? 1), j.swing ? 1 : 0, ...lampsNear, j.water ?? 0, j.hideFall ? 1 : 0, ou.play ? 1 : 0, near ? 1 : 0]);
       const w = Math.min(real ? 24 : 5, Math.max(0.55, H / 5)) * (ou.sheet ? 0.5 : 1) * (foam ? 1.9 : 1) * (j.weight ?? 1);
       if (j.kind !== "mist") { cls[0].push([row, w]); if (!smooth || foam) cls[1].push([row, w * (foam ? 0.5 : 1)]); }
       if ((H > 1.6 && (!smooth || foam)) || j.kind === "mist") cls[2].push([row, ((j.kind === "mist" ? 6 : Math.min(8, 0.6 + H / 5)) / n ** 0.75) * (j.weight ?? 1)]);
     };
-    jets.forEach((j, ji) => { if (!all) { const air = 2 * Math.sqrt((2 * j.H) / 9.81) + Math.min(6, 1.6 + 0.17 * j.H); if (this._recent(ji, t, Math.min(KEEP_S, air)) < 0.01) return; } const os = outletsFor(j, t); os.forEach((o, k) => push(j, ji, o, k, os.length)); });
+    jets.forEach((j, ji) => { if (!all) { const air = 2 * Math.sqrt((2 * j.H) / 9.81) + Math.min(6, 1.6 + 0.17 * j.H); if (this._recent(ji, t, Math.min(KEEP_S, air)) < 0.01) return; } const os = outletsFor(j, t); near = nearJet(j); os.forEach((o, k) => push(j, ji, o, k, os.length)); });
     flames.forEach((f) => { const ji = f.row; if (!all && this._recent(ji, t, 1.5) < 0.01) return; const row = rows.length; rows.push([f.x, f.y, f.z, ji, 0, 0, 0, 0, f.H, -1, 0.05, 0, 0, 1, 0, 0, 1, 0, 0, 0, -1, -1, -1, -1, f.water ?? 0, 0, 0, 0]); cls[3].push([row, 1]); });
     // Shares are of the whole fountain, not of what runs now: a jet keeps its particles when others start or stop.
     if (all) return cls.map((l) => l.reduce((a, e) => a + e[1], 0));
@@ -563,7 +569,7 @@ export class RenderEngine {
     if (this.facade) this.facade.draw(this, set, vp, cam, mirror);   // LED facade pixels, over the lit scene and behind the water
     for (const sh of this.sheets) { const u = sh.mesh.material.uniforms, lv = Math.max(0, Math.min(1, sh.level01(t))); sh.mesh.visible = lv > 0.01; if (!sh.mesh.visible) continue; u.uVP.value = vp; u.uMirror.value = mirror; u.uMH.value = this.mirrorH; u.uTime.value = t; u.uLevel.value = lv; u.tPos.value = g[0]; u.tLamp.value = this.tLamp; u.uCam.value = cam; u.uSite.value.set(L.site[0] * 0.5, L.site[1] * 0.5, L.site[2] * 0.5); this._sky(u); this._sun(u); }
     if (this.sheets.length) this._draw(this.sheetScene, set.hdr);
-    const w = this.water.u; set4(w); w.tChunk.value = this.tChunk; w.tOutlet.value = this.tOutlet; w.tHist.value = this.tHist; w.tLamp.value = this.tLamp; w.uTime.value = t; w.uShutter.value = L.shutter; w.uMirror.value = mirror; w.uMH.value = this.mirrorH; w.uSub.value = i; w.uSubN.value = q.sub; w.uMistGain.value = L.mist * 1.1; w.uSmooth.value = L.jetLook === "smooth" ? 1 : L.jetLook === "real" ? 2 : 0; w.uFat.value = Number(L.jetWidth) > 0 ? Number(L.jetWidth) : 1; w.uWind.value.fromArray(L.wind); w.uAmbient.value.set(L.site[0] * 0.10 + 0.002, L.site[1] * 0.10 + 0.002, L.site[2] * 0.10 + 0.003); this._sun(w); (w.uSunC ??= { value: v3() }).value.fromArray(this._day ? this._day.sunC : [0, 0, 0]);
+    const w = this.water.u; set4(w); w.tChunk.value = this.tChunk; w.tOutlet.value = this.tOutlet; w.tHist.value = this.tHist; w.tLamp.value = this.tLamp; w.uTime.value = t; w.uShutter.value = L.shutter; w.uMirror.value = mirror; w.uMH.value = this.mirrorH; w.uSub.value = i; w.uSubN.value = q.sub; w.uMistGain.value = L.mist * 1.1; w.uSmooth.value = L.jetLook === "smooth" ? 1 : L.jetLook === "real" ? 2 : 0; w.uFat.value = Number(L.jetWidth) > 0 ? Number(L.jetWidth) : 1; w.uWind.value.fromArray(L.wind); w.uAmbient.value.set(L.site[0] * 0.10 + 0.002, L.site[1] * 0.10 + 0.002, L.site[2] * 0.10 + 0.003); w.tCol.value = this.colOn ? this.colRT.texture : this.black; w.tCol2.value = this.colOn ? this.colRT2.texture : this.black; w.uColOn.value = this.colOn ? 1 : 0; this._sun(w); (w.uSunC ??= { value: v3() }).value.fromArray(this._day ? this._day.sunC : [0, 0, 0]);
     { const ln = !mirror && this._lens; if (ln) w.uLens.value.set(ln.jx, ln.jy, 1 / ln.focus, 0); else w.uLens.value.set(0, 0, 0, 0); }   // depth of field: each drop's own point of the lens patch
     // By day spray is white in the light of the whole sky and the sun (night: the sky is too dark for this to count).
     { const sl = L.skyLow, st = L.skyTop, dayK = Math.max(0, Math.min(1, (0.3 * sl[0] + 0.55 * sl[1] + 0.15 * sl[2] - 0.05) / 0.35)); if (dayK > 0) w.uAmbient.value.add(v3([0, 1, 2].map((k) => dayK * ((sl[k] * 2.2 + st[k]) * 0.45 + L.site[k] * 0.25)))); }
@@ -746,11 +752,71 @@ export class RenderEngine {
   }
 
   /**
+   * The collision map of the water (WATER_VERT solidAt): the site's models (the solid ones, as they stand at this show
+   * time: buckets tipped, spinners turned) seen from straight above. Per texel the first five surfaces from the top (by
+   * depth peeling) and the lowest point (max blending) become up to three solid intervals (COL_PACK_FRAG: close
+   * surfaces are one slab, odd slabs pair up; colRT = hi, lo, hi, lo; colRT2 = hi, lo), so the air between a parasol
+   * (cloth, ribs) and the floor jet under it stays open, and a post is solid from cap to foot. Not the ground, pools or
+   * water surfaces: the water's own level stops it there. Drawn every frame (models move); off without models or with
+   * look.collide false.
+   */
+  _colMap() {
+    const r = this.renderer, meshes = [];
+    this.models.updateMatrixWorld(true);
+    this.models.traverse((o) => { if (o.isMesh && o.visible && [].concat(o.material).some((m) => m?.userData?.cast)) meshes.push(o); });
+    this.colOn = 0; this.colBoxes = []; if (!meshes.length || this.look?.collide === false) return;   // look.collide false: the water passes through, as before
+    const box = new THREE.Box3(), bb = new THREE.Box3(), boxes = [];
+    for (const o of meshes) {   // one box per mesh (models may sit in one wrapper group), for the jets' near test
+      if (o.isInstancedMesh) { if (!o.boundingBox) o.computeBoundingBox(); bb.copy(o.boundingBox).applyMatrix4(o.matrixWorld); }   // all its copies
+      else { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); bb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); }
+      box.union(bb);
+      boxes.push([bb.min.x, bb.min.z, bb.max.x, bb.max.z]);
+    }
+    this.colBoxes = boxes;
+    const c = box.getCenter(new THREE.Vector3()), w = this.box && this.box.z > 0 ? new THREE.Vector3(this.box.x + this.box.z / 2, c.y, this.box.y + this.box.w / 2) : c;
+    for (const k of ["x", "z"]) { box.min[k] = Math.max(box.min[k], w[k] - SUN_REACH); box.max[k] = Math.min(box.max[k], w[k] + SUN_REACH); }
+    if (box.isEmpty()) return;
+    box.getCenter(c); const half = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2 + 0.5, size = 2048;
+    const cam = this._colCam || (this._colCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10));
+    Object.assign(cam, { left: -half, right: half, top: half, bottom: -half, near: 0.1, far: box.max.y - box.min.y + 20 });
+    cam.up.set(0, 0, -1); cam.position.set(c.x, box.max.y + 10, c.z); cam.lookAt(c.x, box.min.y, c.z); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+    this.colVP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+    const rt = (type, depth) => new THREE.WebGLRenderTarget(size, size, { type, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: depth, generateMipmaps: false });
+    if (!this.colRT) {
+      this.colPeel = [1, 2, 3, 4, 5].map(() => rt(THREE.FloatType, true)); this.colLow = rt(THREE.HalfFloatType, false);
+      const packed = (format) => new THREE.WebGLRenderTarget(size, size, { type: THREE.FloatType, format, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false, generateMipmaps: false });
+      this.colRT = packed(THREE.RGBAFormat); this.colRT2 = packed(THREE.RGFormat);
+      this.colPeelMat = this._mat(S.COL_VERT, S.COL_PEEL_FRAG, { tPrev: this.black, uPeel: 0 }, { depthTest: true, depthWrite: true });
+      this.colLowMat = this._mat(S.COL_VERT, S.COL_LOW_FRAG, {}, { blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
+      this.colPack = this._full(S.COL_PACK_FRAG, { t1: null, t2: null, t3: null, t4: null, t5: null, tLow: null, uPart: 0 });
+    }
+    const kept = []; this.models.traverse((o) => { if (!o.isMesh) return; kept.push([o, o.material, o.visible]); if (!meshes.includes(o)) o.visible = false; });
+    const auto = r.autoClear, gl = r.getContext(), use = (m) => { for (const o of meshes) o.material = m; };
+    try {
+      r.autoClear = false; r.state.buffers.color.setMask(true); r.state.buffers.depth.setMask(true);
+      const P = this.colPeel, low = this.colLow, pm = this.colPeelMat.uniforms;
+      // the first five surfaces from the top: each pass keeps the nearest surface below the last one
+      use(this.colPeelMat);
+      P.forEach((dst, i) => { const prev = i ? P[i - 1] : null;
+        pm.uPeel.value = prev ? 1 : 0; pm.tPrev.value = prev ? prev.texture : this.black;
+        r.setRenderTarget(dst); gl.clearBufferfv(gl.COLOR, 0, [-6e4, 0, 0, 1]); r.clear(false, true, false); r.render(this.models, cam);
+      });
+      // the lowest point: max of -y
+      use(this.colLowMat); r.setRenderTarget(low); gl.clearBufferfv(gl.COLOR, 0, [-6e4, 0, 0, 1]); r.render(this.models, cam);
+      const u = this.colPack.u; [u.t1, u.t2, u.t3, u.t4, u.t5].forEach((x, i) => { x.value = P[i].texture; }); u.tLow.value = low.texture;
+      for (const [o, m, v] of kept) { o.material = m; o.visible = v; } kept.length = 0;
+      u.uPart.value = 0; r.setRenderTarget(this.colRT); r.render(this.colPack, this.cam); u.uPart.value = 1; r.setRenderTarget(this.colRT2); r.render(this.colPack, this.cam);
+      this.colOn = 1;
+    } finally { for (const [o, m, v] of kept) { o.material = m; o.visible = v; } r.setRenderTarget(null); r.autoClear = auto; }
+  }
+
+  /**
    * Render show time t into the canvas. camera: { position, target, fov, roll? }.
    * `yieldEvery` lets the window stay responsive between sub-frames.
    */
   async renderFrame(t, camera, opt = {}) {
     this.beforeFrame?.(t);   // the host puts moving models at this show time first (motion.js poseModels)
+    this._colMap();   // then the water's collision map of them
     // The look of this frame with its sky preset (skyLook): the engine's own look object is not changed.
     const own = this.look, L = waterLook(skyLook(own)); this.look = L;
     const dl = SKIES[L.sky] ? daylight(L) : null;   // the direct sun follows the site light (its slider): sun × site / preset site

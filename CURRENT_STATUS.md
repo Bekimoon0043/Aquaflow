@@ -1,5 +1,14 @@
 # AquaFlow Studio — Current Status
 
+## 2026-12-29 — Water that hits things: collision with the models in Render and the Studio (Studio 1.2.129, Render 1.9.6)
+
+- **Asked:** make the water collide.
+- **Render:** each frame the solid models are seen from straight above (5 depth-peeling passes plus the lowest point, 2048² over the site) and packed into up to 3 solid intervals per texel: close surfaces are one slab, odd slabs pair up, so the air between a parasol and the floor jet under it stays open. Drops, streams, Clean-water cords and mist test their flight against it (10 steps, 4 halvings) and land where they first hit; water that strikes from below runs along it and drips down. Water leaving the body it starts in (a floor jet's cover plate) is not stopped. Only jets with a model within reach pay for it. Switch: **Water hits objects** (`look.collide`, on by default).
+- **Studio look:** the same rule on the CPU (`frontend/src/components/preview/waterCollision.js`), a top-down field of the models rebuilt when they change; streams and drops land on what they hit.
+- **Checked:** a jet under a parasol: with collision on it stops at the cloth's underside and drips down, with it off it goes through (Render stills at 2.7 m and 5 m, real and Clean water; in the Studio 0 drops above the cloth, against 381). Render 23 files / 230 tests, frontend preview/designer/water park 101 files / 1,179 tests passed. A park with many models renders about 1.7 times slower with it on; the Bellagio show (no models) costs the same.
+- **Limits:** the map sees five surfaces per spot from above, so in very cluttered places (a figure under a roof under a sail) the lowest things merge into one solid; water does not yet run down the slides.
+- Bridge report: not written (manual session).
+
 ## 2026-12-29 — Realistic water park: sunlit water, heavy bucket dumps, wet pads, a park round it (Studio 1.2.128, Render 1.9.5)
 
 - **Asked:** AquaFlow should create a realistic water park; the water too must look real.

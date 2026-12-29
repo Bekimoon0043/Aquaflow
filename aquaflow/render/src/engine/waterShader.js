@@ -45,6 +45,33 @@ float h1(float n){ return fract(sin(n*91.3458)*47453.5453); }
 float vn(float x, float s){ float i=floor(x), f=x-i; f=f*f*(3.0-2.0*f); return mix(h1(i+s*17.31),h1(i+1.0+s*17.31),f)*2.0-1.0; }
 vec4 O(int row,int k){ return texelFetch(tOutlet, ivec2(k,row), 0); }
 
+// Collision (engine._colMap): what stands on the site seen from straight above, per texel up to three solid intervals
+// (tCol: hi, lo, hi, lo; tCol2: hi, lo; -6e4 = none; COL_PACK_FRAG). The last step of the water (pr to p) hits one it
+// ends in or crosses, so a thin roof or cap is not jumped over, unless it started inside it in the same texel: leaving a
+// body (the cover plate a floor jet stands in) is no hit, coming from the side into a post is.
+uniform sampler2D tCol, tCol2; uniform mat4 uColVP; uniform float uColOn;
+bool inSolid(float y, float py, float hi, float lo, bool same){ return hi>-1e4&&!(same&&py<=hi+0.01&&py>=lo-0.01)&&max(y,py)>=lo-0.01&&min(y,py)<=hi+0.01; }
+vec2 colUV(vec3 p){ vec4 c=uColVP*vec4(p,1.0); return c.xy/c.w*0.5+0.5; }
+// Is p itself inside something (no margin)? Water is armed when its nozzle is not, or once it has been in the open.
+bool insideAt(vec3 p){
+  vec2 uv=colUV(p); if(uv.x<0.0||uv.y<0.0||uv.x>1.0||uv.y>1.0) return false;
+  vec4 h=textureLod(tCol,uv,0.0); vec2 g=textureLod(tCol2,uv,0.0).rg;
+  return (h.x>-1e4&&p.y<=h.x&&p.y>=h.y)||(h.z>-1e4&&p.y<=h.z&&p.y>=h.w)||(g.x>-1e4&&p.y<=g.x&&p.y>=g.y);
+}
+bool solidAt(vec3 p, vec3 pr){
+  vec2 uv=colUV(p);
+  if(uv.x<0.0||uv.y<0.0||uv.x>1.0||uv.y>1.0) return false;
+  vec4 h=textureLod(tCol,uv,0.0); if(h.x<-1e4) return false;
+  vec2 n=vec2(textureSize(tCol,0)); bool same=all(equal(floor(uv*n),floor(colUV(pr)*n)));
+  if(inSolid(p.y,pr.y,h.x,h.y,same)||inSolid(p.y,pr.y,h.z,h.w,same)) return true;
+  vec2 g=textureLod(tCol2,uv,0.0).rg; return inSolid(p.y,pr.y,g.x,g.y,same);
+}
+// The first time a flight (EXPR, a point at flight time A) enters something solid, once it is armed: at once when its
+// nozzle is in the open, else (a nozzle on a body starts inside it) after it has been in the open once; the water lands there: tLand becomes that time, and hitUp says
+// it struck from below (it drips down from there). Steps of a 10th of the flight, only as far as the water has flown
+// (age), then 4 halvings. Only for jets with a model within reach (engine._emitters, row texel 6 w).
+#define COLLIDE(EXPR) if(uColOn>0.5&&O(row,6).w>0.5){ float dtc=tLand/10.0, A=0.0; bool armed=!insideAt(org); vec3 pr=org; for(int kc=1;kc<=10;kc++){ A=dtc*float(kc); if(A>age+dtc) break; vec3 pk=EXPR; bool sk=solidAt(pk,pr); if(sk&&armed){ float a0=A-dtc, a1=A; A=a0; vec3 pa=EXPR; for(int b=0;b<4;b++){ A=0.5*(a0+a1); vec3 pm=EXPR; if(solidAt(pm,pa)) a1=A; else { a0=A; pa=pm; } } if(a1<tLand){ tLand=a1; A=a1; vec3 ph=EXPR; hitUp=ph.y>pa.y; } break; } if(!armed&&!insideAt(pk)) armed=true; pr=pk; } }
+
 vec4 histAt(int jet, float tau, bool hard){
   float x = max(0.0,tau)*uHistRate; float f = floor(x); float u = x-f; int k=int(f);
   vec4 a=texelFetch(tHist,ivec2(k%uHistW,jet),0), b=texelFetch(tHist,ivec2((k+1)%uHistW,jet),0);
@@ -119,13 +146,14 @@ void main(){
   vec3 rope=vec3(vn(tau*13.0,float(who%997)+1.0)+0.5*vn(tau*31.0,float(who%997)+2.0),0.0,vn(tau*13.0,float(who%997)+3.0)+0.5*vn(tau*31.0,float(who%997)+4.0));
 
   vec4 flow=vec4(0.0); vFlow=vec3(0.0); vCord=vec3(0.0); vLit=vec2(0.0); vec3 toLamp=vec3(0.0,-1.0,0.0);
-  vec3 p,q; float br=0.0, fade=1.0, wid, opt; vec3 vel; float landed=0.0;
+  vec3 p,q; float br=0.0, fade=1.0, wid, opt; vec3 vel; float landed=0.0; bool hitUp=false;
   #define FLY(A,DD,VV) (org+vec3((DD).x,0.0,(DD).z)*(VV)*((1.0-exp(-DRAG*(A)))/DRAG)+vec3(0.0,(VV)*(DD).y*(A)-0.5*G*(A)*(A),0.0))
   if(kind==0&&uSmooth>0.5&&uSmooth<1.5&&!foam){
     // Smooth streams: every piece joins the water that left just before it to the water that left just after, so
     // the pieces make one unbroken stream that follows the nozzle's swing. It thins out over the last tenth of the
     // height and ends at the top: nothing falls back.
-    float age=life, back=2.5*T/n, age2=max(0.0,age-back); br=clamp(age/max(0.15,tLand),0.0,1.0);
+    float age=life, back=2.5*T/n, age2=max(0.0,age-back), vv=v0; vec3 dd=d; COLLIDE(FLY(A,dd,vv))   // a stream that hits something ends there
+    br=clamp(age/max(0.15,tLand),0.0,1.0);
     if(age>=tLand){ die(); return; }
     if(hideFall||d.y>0.96){ float x=clamp((age/max(0.02,tTop)-0.65)/0.35,0.0,1.0); fade=1.0-x*x*(3.0-2.0*x); if(fade<0.004){ die(); return; } }
     p=FLY(age,d,v0);
@@ -147,6 +175,7 @@ void main(){
     float grow=kind==0?0.10+0.60*pow(br,1.6):0.25+1.4*pow(br,1.35);
     vec3 dd=d+spread*grow*vec3(g.x,0.0,g.y)+spread*0.45*br*rope;
     vy=vv*dd.y; tTop=max(0.0,vy/G); tLand=tTop+fallTime(max(0.0,vy*vy/(2.0*G)+y0),vt);
+    COLLIDE(flyReal(A,org,dd,vv,vt))
     float rise=clamp(age/max(0.02,tTop),0.0,1.0), fall=max(0.0,age-tTop);
     float body=o2.z*uFat*(kind==0?0.45:0.8)*(1.0+(plumeWidth(rise)-1.0)*0.42*min(1.0,2.0*L)+0.8*fall);
     vec3 off=vec3(g.x,0.0,g.y)*body; float back=max(uShutter,kind==0?0.020+0.035*smoothstep(0.5,1.0,rise)+0.035*smoothstep(0.0,0.5,fall):0.008);
@@ -161,9 +190,10 @@ void main(){
       fade*=1.0-0.45*down;
       if(hideFall){ float x=clamp(fall/(0.35*(0.6+0.8*r2.y)),0.0,1.0); fade*=1.0-x*x*(3.0-2.0*x); if(fade<0.004){ die(); return; } }
     } else {
-      float s=age-tLand; if(kind==0||s>0.42||hideFall){ die(); return; }
-      vec3 at=flyReal(tLand,org,dd,vv,vt)+off; float an=6.2832*r2.y, rr=0.25+0.9*r2.z, up=1.0+1.8*r2.w, s2=max(0.0,s-back);
-      p=at+vec3(cos(an)*rr*s,max(0.0,up*s-0.5*G*s*s),sin(an)*rr*s); q=at+vec3(cos(an)*rr*s2,max(0.0,up*s2-0.5*G*s2*s2),sin(an)*rr*s2);
+      float s=age-tLand; if(kind==0||s>(hitUp?0.9:0.42)||hideFall){ die(); return; }
+      vec3 at=flyReal(tLand,org,dd,vv,vt)+off; float an=6.2832*r2.y, rr=0.25+0.9*r2.z, up=hitUp?-0.3-0.6*r2.w:1.0+1.8*r2.w, s2=max(0.0,s-back);
+      if(hitUp) rr*=0.35;   // struck from below: it runs along the underside a little and drips down
+      p=at+vec3(cos(an)*rr*s,(hitUp?up*s-0.5*G*s*s:max(0.0,up*s-0.5*G*s*s)),sin(an)*rr*s); q=at+vec3(cos(an)*rr*s2,(hitUp?up*s2-0.5*G*s2*s2:max(0.0,up*s2-0.5*G*s2*s2)),sin(an)*rr*s2);
       fade=0.5*(1.0-s/0.42); landed=1.0; br=1.0;
     }
     // Clumps travel with the water; each side of the jet has its own.
@@ -181,6 +211,7 @@ void main(){
     if(foam){ float hk=1.0-0.88*pow(r1.z,1.6); vv=v0*sqrt(hk); dd=normalize(d+spread*(0.12+0.95*(1.0-hk))*vec3(g.x,0.0,g.y)); tLand=1.0; }
     vy=vv*dd.y;
     tLand=(vy+sqrt(max(0.0,vy*vy+2.0*G*max(0.0,y0))))/G; tTop=max(0.0,vy/G);
+    COLLIDE(FLY(A,dd,vv))
     float jw=o2.z*(kind==0?0.45:0.9);
     vec3 off=vec3(g.x,0.0,g.y)*jw;
     float back=max(uShutter, kind==0?0.012:0.004);
@@ -192,11 +223,11 @@ void main(){
       if(kind==1) fade*=1.0-0.35*vert*step(tTop,age);
       if(hideFall){ float x=clamp((age-tTop)/(0.35*(0.6+0.8*r2.z)),0.0,1.0); fade*=1.0-x*x*(3.0-2.0*x); if(fade<0.004){ die(); return; } }
     } else {
-      float s=age-tLand; if(kind==0||s>0.42||hideFall){ die(); return; }
+      float s=age-tLand; if(kind==0||s>(hitUp?0.9:0.42)||hideFall){ die(); return; }
       vec3 at=FLY(tLand,dd,vv)+off; float imp=min(1.4,(abs(vy-G*tLand))/9.0);
-      float an=6.2832*r2.y, rr=(0.25+1.0*r2.z)*imp, up=(1.1+2.0*r2.w)*imp;
-      p=at+vec3(cos(an)*rr*s,max(0.0,up*s-0.5*G*s*s),sin(an)*rr*s); float s2=max(0.0,s-back);
-      q=at+vec3(cos(an)*rr*s2,max(0.0,up*s2-0.5*G*s2*s2),sin(an)*rr*s2);
+      float an=6.2832*r2.y, rr=(0.25+1.0*r2.z)*imp*(hitUp?0.35:1.0), up=hitUp?-0.3-0.6*r2.w:(1.1+2.0*r2.w)*imp;
+      p=at+vec3(cos(an)*rr*s,(hitUp?up*s-0.5*G*s*s:max(0.0,up*s-0.5*G*s*s)),sin(an)*rr*s); float s2=max(0.0,s-back);
+      q=at+vec3(cos(an)*rr*s2,(hitUp?up*s2-0.5*G*s2*s2:max(0.0,up*s2-0.5*G*s2*s2)),sin(an)*rr*s2);
       fade=0.55*(1.0-s/0.42); landed=1.0; br=1.0;
     }
     // Width of the whole stream here, and how much water the eye should find across it.
@@ -211,10 +242,13 @@ void main(){
     // Loose drops are not alike: a few big ones catch the light.
     if(kind==1) opt*=0.5+1.5*r2.y*r2.y;
   } else if(kind==2){
-    float s=life, a=min(det,tLand*0.93);
+    float s=life; br=1.0; vec3 dd=d+spread*1.3*vec3(g.x,0.0,g.y)+spread*0.9*rope;
+    // Spray only from water that got there: a jet stopped by a parasol tears off under it, and slowly.
+    float age=det, vv=v0, tFree=tLand; COLLIDE(FLY(A,dd,vv))
+    float a=min(det,tLand*0.93);
     if(hideFall) a=min(a,tTop*(0.8+0.2*r2.z));   // no spray tears off water that is no longer there
-    br=1.0; vec3 dd=d+spread*1.3*vec3(g.x,0.0,g.y)+spread*0.9*rope;
     p=FLY(a,dd,v0); vec3 v=vec3(dd.x*v0*exp(-DRAG*a),vy-G*a,dd.z*v0*exp(-DRAG*a));
+    if(tLand<tFree){ v*=0.15; v.y=min(v.y,0.0); }
     float tr=fog?0.9:0.30+0.02*H, e=tr*(1.0-exp(-s/tr));
     p+=v*e+uWind*(s-e)*(fog?0.6:1.0)-vec3(0.0,(fog?-0.15:0.32)*s*(1.0-0.3*r2.w),0.0);
     float sw=0.06+0.014*H;   // rolling of the cloud

@@ -24,6 +24,7 @@ import { flatGeometry } from "../../../../engineering/surfaceCut";
 import { emittersOf } from "../../../../engineering/lightDesign";
 import { plumeLight, plumeWidth } from "../../../../engineering/waterGrain";
 import { createStreamMesh, createStreamWriter, streamSegments, streamWidth } from "./streamRibbons";
+import { collisionField, firstHit } from "../../../preview/waterCollision";
 
 const G = 9.81;
 const MODEL_SCALE = 1;            // equipment at its real size; the coloured base disc keeps small parts easy to grab
@@ -1404,10 +1405,27 @@ export class EasyScene {
     else this.renderer.render(this.scene, this.camera);
   }
 
+  /**
+   * The collision field of the site's models (waterCollision.js), or null: this.collisionRoot() gives their root
+   * (StudioShowView: the ModelLayer), this.collide false turns it off. Rebuilt when the number of meshes changes,
+   * checked once a second. The live view tests each flight in 8 steps (AquaFlow Render: 14).
+   */
+  _collisionField() {
+    if (this.collide === false || !this.collisionRoot || !this.realistic) return null;   // not in the fast view for slow computers
+    const now = performance.now();
+    if (this._colAt && now - this._colAt < 1000) return this._col;
+    this._colAt = now;
+    const root = this.collisionRoot(); if (!root) return (this._col = null);
+    let meshes = 0; root.traverse((o) => { if (o.isMesh) meshes += 1; });
+    const key = `${root.uuid}|${meshes}`;
+    if (key !== this._colKey) { this._colKey = key; this._col = collisionField(THREE, root, { skip: (o) => o.material?.transparent && o.material?.opacity < 0.5 }); }
+    return this._col;
+  }
+
   _updateShowWater() {
     const src = this.showSource, jets = this.data.jets || [];
     const pos = this.pPos, col = this.pCol, jit = this.jitter, max = this.maxParticles;
-    const t = this.time;
+    const t = this.time, cf = this._collisionField();
     // Jets with water now or still in the air from the last few seconds.
     const active = [];
     for (const j of jets) {
@@ -1501,7 +1519,9 @@ export class EasyScene {
             const launched = age;
             launch(t - age);
             const v0 = Math.sqrt(2 * G * H * L), vy = v0 * dy;
-            const tLand = (vy + Math.sqrt(Math.max(0, vy * vy + 2 * G * y0))) / G;
+            let tLand = (vy + Math.sqrt(Math.max(0, vy * vy + 2 * G * y0))) / G;
+            // Water that hits a model ends there (waterCollision.js).
+            if (cf) { const hit = firstHit(cf, (A, o) => { const f = (1 - Math.exp(-DRAG * A)) / DRAG; o[0] = ox + v0 * dx * f; o[1] = y0 + vy * A - 0.5 * G * A * A; o[2] = oz + v0 * dz * f; }, tLand, age, 8); if (hit) tLand = hit.t; }
             // Falling water hidden: the stream ends where its water has dissolved past the apex.
             // Smooth: it ends at the top; older, weaker water hanging below newer water (the power is rising) is left out too.
             const upOnly = smooth && (jet.hideFall || dy > 0.96), yNow = y0 + vy * age - 0.5 * G * age * age;
@@ -1578,10 +1598,13 @@ export class EasyScene {
           const v0 = Math.sqrt(2 * G * H * L);
           launch(tau);
           const vy = v0 * dy * (1 + out.spread * 0.4 * jit[j + 2]);
-          const tLand = (vy + Math.sqrt(Math.max(0, vy * vy + 2 * G * y0))) / G;
+          let tLand = (vy + Math.sqrt(Math.max(0, vy * vy + 2 * G * y0))) / G;
           const breakup = Math.min(1, age / Math.max(0.2, tLand));
           const s = out.spread * (0.25 + 1.4 * breakup ** 1.6);
           const vx = v0 * (dx + s * jit[j]), vz = v0 * (dz + s * jit[j + 1]);
+          // A drop that hits a model lands there: it splashes on top, or drips from what it struck from below.
+          const hit = cf ? firstHit(cf, (A, o) => { const f = (1 - Math.exp(-DRAG * A)) / DRAG; o[0] = ox + vx * f; o[1] = y0 + vy * A - 0.5 * G * A * A; o[2] = oz + vz * f; }, tLand, age, 8) : null;
+          if (hit) tLand = hit.t;
           const k = n * 3;
           // Past its apex a crown drop either falls back (a few) or fades away as spray (most).
           const faller = Math.abs(jit[(j + 5) % jit.length]) < FALL_KEEP;
@@ -1625,7 +1648,8 @@ export class EasyScene {
             const impact = Math.min(1.5, Math.abs(vy - G * tLand) / 8);
             const r = (0.05 + 1.1 * sp) * (0.3 + 0.7 * Math.abs(jit[j + 2])) * impact;
             const a = 6.283 * (0.5 + 0.5 * jit[j]);
-            const px = ox + vx * fx + r * Math.cos(a), py = 0.02 + 3.2 * impact * sp * (SPLASH_S - sp), pz = oz + vz * fx + r * Math.sin(a);
+            const yL = hit ? y0 + vy * tLand - 0.5 * G * tLand * tLand : 0.02;
+            const px = ox + vx * fx + r * (hit?.up ? 0.35 : 1) * Math.cos(a), py = hit?.up ? yL - 0.5 * G * sp * sp : yL + 3.2 * impact * sp * (SPLASH_S - sp), pz = oz + vz * fx + r * (hit?.up ? 0.35 : 1) * Math.sin(a);
             pos[k] = px; pos[k + 1] = py; pos[k + 2] = pz;
             // White water scatters strongly but is lit only if it lands near a lamp.
             const dB = Math.hypot(px - lx, py + LAMP_DEPTH, pz - lz);
