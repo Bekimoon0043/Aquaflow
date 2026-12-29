@@ -28,6 +28,8 @@ export function normalizeSiteSurface(surface = {}, index = 0) {
     elevation: finite(surface.elevation, 0.02),
     visible: surface.visible !== false,
     points,
+    // How wet it is, 0..1 (a splash pad under play water): darker and glossy. Kept only when set.
+    ...(finite(surface.wet, 0) > 0 ? { wet: Math.min(1, finite(surface.wet, 0)) } : {}),
   };
 }
 

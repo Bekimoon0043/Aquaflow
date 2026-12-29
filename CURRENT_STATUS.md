@@ -1,5 +1,17 @@
 # AquaFlow Studio — Current Status
 
+## 2026-12-29 — Realistic water park: sunlit water, heavy bucket dumps, wet pads, a park round it (Studio 1.2.128, Render 1.9.5)
+
+- **Asked:** AquaFlow should create a realistic water park; the water too must look real.
+- **Water (Render):** in daylight the sun now lights every jet, curtain and mist where nothing shades it (sun shadow map): white glow with the sun behind the water, sparkling drops, a faint rainbow in mist opposite the sun. Night shows unchanged. Tipping buckets pour a thick streaky sheet (narrow aim, 6 cm stream, 3× particles); mushroom and umbrella curtains run as fat ribbons.
+- **Ground:** site surfaces can be wet (`wet` 0..1): darker and glossy, mirroring equipment and sky; the splash pads use 0.85.
+- **Park furniture** (Library → Water park → "Park furniture (no water)"): parasol, shade sail (smooth twisted cloth, new `sheet` part), sun lounger, bench, palm tree, pool fence, lifeguard chair.
+- **Splash_Park.aquapkg rebuilt:** lawn to the horizon, 34 trees, 19 people (parents and children), shade sails, parasols with loungers, palms, benches, lifeguard chairs, fence; sunny day with little haze; light-blue pool floors. 1080p pictures of all 7 views in `Shows\Water Park\Pictures`. Guide updated.
+- **Also:** regenerated the CAD layer standard (it was stale after the water-play nozzle was added on the same day).
+- **Checked:** water park 92 tests, Render 226 passed; frontend suites pass, with the known canvas tests that time out under load passing alone.
+- **Limits:** the Studio look was not checked in pictures; water does not yet run down the slides; children are scaled adult figures.
+- Bridge report: not written (manual session).
+
 ## 2026-12-29 — Water parks: design and simulate splash pads and play equipment (Studio 1.2.127, Render 1.9.4)
 
 - **Asked:** look at the water park items in the Chongming "AS spraying series" quotation (PDF) and make AquaFlow able to design and simulate a full water park.

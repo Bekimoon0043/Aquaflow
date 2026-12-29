@@ -283,13 +283,18 @@ group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over 
   `props.waterFeatures` is read when the project's own are missing. Design scripts should write both.
 - A model material with glTF `extras.aquaflowFilm` (a see-through running-water film made for the Studio's 3D
   view, see `frontend/scripts/afar_water_film.py`) is left out here: this engine draws that water itself.
-- The window title shows the version ("AquaFlow Render 1.9.4"), so the copy on another PC can be checked.
+- The window title shows the version ("AquaFlow Render 1.9.5"), so the copy on another PC can be checked.
 - A surface lying within 3 cm of the main pool's water level is left out of the mirrored view: it would hide everything the
   water reflects.
 - **Water play equipment** (splash pads, tipping buckets, rotating sprays): a site model with `props.playFeature`
   (`{ item, colors?, power? }`, items in `frontend/src/engineering/waterPark/catalog.js`) is built from its catalogue
   parts; each of its water outlets is a play fixture (`engineering.playOutlets`, made by `playFixtures`) whose drops leave
   from their place on the body and fly until they land. Buckets tip and spinners turn with the show (`layer.playLevel`).
+  A bucket pours a thick gush (outlet `rad` 6 cm, three times the particles); a curtain runs in fat ribbons.
+- **Daylight on the water:** with a sky preset the sun lights every jet, mist and drop where nothing shades it (the
+  sun's shadow map): most strongly with the sun behind the water, a few drops flash, and mist opposite the sun shows a
+  faint rainbow. Night shows are unchanged.
+- A ground surface may be wet (`site_surfaces[].wet` 0..1, a splash pad): darker and glossy, it mirrors the sky.
 - A pool's `holes` are islands: fixtures there stand on the ground, not on the water level.
 - A fall under 20 L/s per metre is a thin veil and only lightly stirs the water where it lands.
 

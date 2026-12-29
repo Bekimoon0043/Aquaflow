@@ -851,6 +851,13 @@
       "label": "UV Sterilizer 80W"
     },
     {
+      "name": "AF-NOZ-PLAY_SPRAY",
+      "key": "nozzle_play_spray",
+      "code": "NOZ",
+      "category": "Nozzles",
+      "label": "Water play outlet set (splash pad equipment)"
+    },
+    {
       "name": "AF-NOZ-STRAIGHT_JET_DN15",
       "key": "nozzle_straight_jet_dn15",
       "code": "NOZ",

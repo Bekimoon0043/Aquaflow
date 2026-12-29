@@ -17,6 +17,7 @@
 // AquaFlow Studio's EasyScene, so water lands where the design says it lands.
 
 import { GRAIN_GLSL, PLUME_GLSL } from "@af/engineering/waterGrain.js";
+import { SUN } from "./siteShaders.js";
 
 export const CHUNK = 64;           // particles per table entry
 export const CHUNK_TEX_W = 256;
@@ -29,6 +30,8 @@ uniform mat4 uVP; uniform vec3 uCam; uniform vec2 uRes;
 uniform float uTime, uShutter, uHistRate, uMirror, uMH, uSub, uSubN, uMistGain, uWorkLight, uSmooth, uFat;
 uniform int uHistW, uBase;
 uniform vec3 uWind, uAmbient;
+uniform vec3 uSunC;   // daylight: the sun's direct light (0 at night); its direction and shadow map come with SUN (uSunL, sunVis)
+${SUN}
 uniform vec4 uLens;   // depth of field: xy = the lens patch one sub-frame stands for (m × projection scale), z = 1 / focus distance (0 = off)
 out vec3 vCol; out float vA; out vec2 vQ; out float vDist; out float vSoft; out float vSeed; flat out int vKind;
 out vec3 vCord; out vec2 vLit;   // clean jets: light inside the stream; direction to the lamp across the ribbon and towards the eye
@@ -271,6 +274,18 @@ void main(){
     // Light from the neighbours' lamps.
     for(int i=0;i<4;i++){ float ix=o5[i]; if(ix<0.0) continue; vec4 q0=texelFetch(tLamp,ivec2(0,int(ix)),0), q1=texelFetch(tLamp,ivec2(1,int(ix)),0);
       vec3 e=p-q0.xyz; float d2=dot(e,e); col+=q1.rgb*0.32/(1.0+0.55*d2)*(0.4+0.6*max(0.0,e.y/sqrt(d2+1e-4))); }
+    // Daylight: the sun lights the water where nothing shades it. Drops send most of it on forward (spray between the sun and
+    // the eye glows white), some sideways; a few drops flash it back like a mirror, and fine spray opposite the sun shows a
+    // faint rainbow (42° from the point opposite the sun).
+    if(uSunC.r+uSunC.g+uSunC.b>0.0){
+      float vis=sunVis(p,uSunL), fwd=max(0.0,dot(-uSunL,toCam)), anti=dot(toCam,uSunL);
+      vec3 sun=uSunC*vis;
+      float lobe=kind==2?0.05+0.55*pow(fwd,4.0)+0.12*pow(fwd,1.5):0.035+0.45*pow(fwd,6.0)+0.10*pow(fwd,1.5);
+      float glint=kind==1?step(0.86,fract(r2.y*7.31+r2.x*3.17))*(0.18+0.5*pow(fract(uTime*3.0+r2.z),8.0)):0.0;
+      float bow=kind!=0?exp(-pow((acos(clamp(anti,-1.0,1.0))-0.7330)/0.035,2.0)):0.0;
+      vec3 rb=clamp(vec3(1.5)-abs(vec3(0.0,0.5,1.0)-(acos(clamp(anti,-1.0,1.0))-0.6981)/0.0698)*3.0,0.0,1.0);
+      col+=sun*(lobe+glint)+uSunC*vis*bow*rb*(kind==2?0.30:0.08);
+    }
     vCol=(col+uAmbient)*o4.x;
   }
   // ── onto the screen ──

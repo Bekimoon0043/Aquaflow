@@ -4,7 +4,7 @@
 
 Draw in AutoCAD on these layers and AquaFlow imports the drawing item for item, with no
 mapping step: every basin, island, depth zone, land surface, pipe, guide line and every
-one of the 893 catalogue items has its own layer.
+one of the 894 catalogue items has its own layer.
 
 - **Easiest:** load the AquaFlow AutoCAD plugin (`tools/autocad`, see its README) and type
   `AF`: one window with every step, and a button that sends the drawing to AquaFlow. It puts each item on
@@ -79,7 +79,7 @@ one of the 893 catalogue items has its own layer.
 
 ## Item layers
 
-### Nozzles (NOZ, 274)
+### Nozzles (NOZ, 275)
 
 | Layer | Item | Key |
 |---|---|---|
@@ -103,6 +103,7 @@ one of the 893 catalogue items has its own layer.
 | `AF-NOZ-CASCADE_WEIR` | Cascade Weir | `nozzle_cascade_weir` |
 | `AF-NOZ-CASCADE_CURTAIN` | Curtain Fall | `nozzle_cascade_curtain` |
 | `AF-NOZ-VOLCANO` | Volcano Jet | `nozzle_volcano` |
+| `AF-NOZ-PLAY_SPRAY` | Water play outlet set (splash pad equipment) | `nozzle_play_spray` |
 | `AF-NOZ-STRAIGHT_JET_DN15` | Straight Jet DN15 | `nozzle_straight_jet_dn15` |
 | `AF-NOZ-STRAIGHT_JET_DN20` | Straight Jet DN20 | `nozzle_straight_jet_dn20` |
 | `AF-NOZ-STRAIGHT_JET_DN25` | Straight Jet DN25 | `nozzle_straight_jet_dn25` |

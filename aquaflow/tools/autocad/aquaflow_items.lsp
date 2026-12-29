@@ -157,6 +157,7 @@
   ("AF-FLT-SAND_DN900" "filter_sand_dn900" "FLT" "Sand Filter D900" "FLT" "Sand Filters")
   ("AF-WTR-DOSING_CHLORINE_PUMP" "dosing_chlorine_pump" "WTR" "Chemical Dosing Pump" "WTR" "Dosing Systems")
   ("AF-WTR-UV_STERILIZER_80W" "uv_sterilizer_80w" "WTR" "UV Sterilizer 80W" "WTR" "UV Systems")
+  ("AF-NOZ-PLAY_SPRAY" "nozzle_play_spray" "NOZ" "Water play outlet set (splash pad equipment)" "NOZ" "Water Play")
   ("AF-NOZ-STRAIGHT_JET_DN15" "nozzle_straight_jet_dn15" "NOZ" "Straight Jet DN15" "NOZ" "Vertical Jets")
   ("AF-NOZ-STRAIGHT_JET_DN20" "nozzle_straight_jet_dn20" "NOZ" "Straight Jet DN20" "NOZ" "Vertical Jets")
   ("AF-NOZ-STRAIGHT_JET_DN25" "nozzle_straight_jet_dn25" "NOZ" "Straight Jet DN25" "NOZ" "Vertical Jets")

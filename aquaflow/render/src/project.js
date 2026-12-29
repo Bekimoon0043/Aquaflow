@@ -140,7 +140,7 @@ export function buildRenderScene({ fixtures, geometry, params, poolType, basins,
   const baseY = (f, p) => (num(f.z) !== 0 ? num(f.z) : levelAt(p.x, p.z));
   const jets = showJets(visible.filter((f) => !isScreen(f) && !isWeir(f))).map((j) => {
     const f = byId.get(j.id), p = at(f), e = f.engineering || {};
-    return { ...j, label: f.label || f.id, uuid: f.uuid || null, zone: f.zone || null, x: p.x, z: p.z, water: levelAt(p.x, p.z, num(f.z) !== 0 ? num(f.z) + 0.3 : Infinity), y: j.play ? num(f.z) : baseY(f, p) + (j.swing ? 0.1 : 0.06), H: Math.max(0.15, j.nominalHeightM), rot: num(f.rotation) * RAD, lamp: -1, foam: j.kind === "geyser" || /foam|bubbl/i.test(f.type), outletCount: j.kind === "ring" ? 30 : 1, stemM: num(e.streamDiameterM, 0) };
+    return { ...j, label: f.label || f.id, uuid: f.uuid || null, zone: f.zone || null, x: p.x, z: p.z, water: levelAt(p.x, p.z, num(f.z) !== 0 ? num(f.z) + 0.3 : Infinity), y: j.play ? num(f.z) : baseY(f, p) + (j.swing ? 0.1 : 0.06), H: Math.max(0.15, j.nominalHeightM), rot: num(f.rotation) * RAD, lamp: -1, foam: j.kind === "geyser" || /foam|bubbl/i.test(f.type), outletCount: j.kind === "ring" ? 30 : 1, stemM: num(e.streamDiameterM, 0), ...(j.play?.role === "dump" ? { weight: 3 } : j.play?.role === "curtain" ? { weight: 2 } : {}) };
   });
   const jetOfLight = new Map(); jets.forEach((j, i) => { for (const id of j.lightIds?.length ? j.lightIds : j.lightId ? [j.lightId] : []) if (!jetOfLight.has(id)) jetOfLight.set(id, i); });
   const clearOf = new Map((basins || []).map((b) => [b.id, b.clearWater]));
@@ -259,7 +259,9 @@ export function groundSurfaces(surfaces, center, basins = []) {
   return toPreviewSiteSurfaces(surfaces || [], center).filter((s) => s.visible !== false).map((s) => {
     const g = cutGroundGeometry(s.points.map((p) => [p.x, p.z]), holes, Math.max(0, Number(s.elevation) || 0), THREE);
     if (!g) return null;
-    const m = new THREE.MeshStandardMaterial({ color: s.color, roughness: LAND_SURFACE_TYPES.find((k) => k.key === s.type)?.roughness ?? 0.95, metalness: 0 }); m.name = `site ground ${s.id}`;
+    // A wet surface (s.wet 0..1, a splash pad under play water) is darker and glossy: water fills its pores and mirrors the sky.
+    const wet = Math.max(0, Math.min(1, Number(s.wet) || 0)), rough = LAND_SURFACE_TYPES.find((k) => k.key === s.type)?.roughness ?? 0.95;
+    const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(s.color).multiplyScalar(1 - 0.35 * wet), roughness: rough + (0.12 - rough) * wet, metalness: 0 }); m.name = `site ground ${s.id}`;
     const o = new THREE.Mesh(g, m); o.name = `ground: ${s.label}`; o.userData.kind = 0; o.userData.siteSurface = s.type; return o;
   }).filter(Boolean);
 }

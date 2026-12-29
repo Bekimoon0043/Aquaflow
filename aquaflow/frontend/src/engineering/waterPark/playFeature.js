@@ -137,6 +137,7 @@ export function playFeatureSummary(spec) {
 function partTop(p) {
   const y = num(p.p?.[1]);
   switch (p.t) {
+    case "sheet": return Math.max(...(p.corners || [[0, 0, 0]]).map((q) => num(q[1])));
     case "tube": case "trough": return Math.max(...(p.pts || []).map((q) => num(q[1]))) + num(p.r, 0);
     case "cyl": case "cone": return y + num(p.h);
     case "ball": return y + num(p.r) * num(p.s?.[1], 1);
@@ -207,6 +208,15 @@ export function playJetOf(fixture) {
 }
 
 /**
+ * The half width (m) of the water leaving one outlet of a play nozzle, for AquaFlow Render, or null for the usual jet.
+ * A bucket pours over its whole lip at once: a thick, heavy gush, not a thin jet. A curtain runs off a rim in ribbons.
+ */
+export function playStreamRadius(play) {
+  // A curtain is a ring of streams that run off a cap's rim: fat, glassy ribbons rather than fine jets.
+  return play?.role === "dump" ? 0.06 : play?.role === "curtain" ? 0.014 : null;
+}
+
+/**
  * Outlets of a play nozzle at time t, for the water renderers (EasyScene, AquaFlow Render): its aim
  * (th from up, ph plan direction from +x toward +z, radians, in the world) and where on the body it is (dx, dy, dz,
  * metres from the fixture, in the world). rot: the fixture's turn (radians, from +x toward +z). A spinning emitter
@@ -214,11 +224,13 @@ export function playJetOf(fixture) {
  */
 export function playOutletsAt(play, t, rot = 0) {
   const spin = play.spin, a = spin ? (num(spin.rpm) / 60) * 2 * Math.PI * (Number(t) || 0) : 0;
-  const ca = Math.cos(a), sa = Math.sin(a), cr = Math.cos(rot), sr = Math.sin(rot);
+  const ca = Math.cos(a), sa = Math.sin(a), cr = Math.cos(rot), sr = Math.sin(rot), rad = playStreamRadius(play);
   return play.outlets.map((o) => {
     let lx = num(o.x), lz = num(o.z);
     if (spin) { const px = lx - num(spin.x), pz = lz - num(spin.z); lx = num(spin.x) + px * ca - pz * sa; lz = num(spin.z) + px * sa + pz * ca; }
-    return { th: num(o.th) * D2R, ph: num(o.az) * D2R + a + rot, spread: num(o.s, 0.03), dx: lx * cr - lz * sr, dy: num(o.y), dz: lx * sr + lz * cr, play: true };
+    const out = { th: num(o.th) * D2R, ph: num(o.az) * D2R + a + rot, spread: num(o.s, 0.03), dx: lx * cr - lz * sr, dy: num(o.y), dz: lx * sr + lz * cr, play: true };
+    if (rad) out.rad = rad;
+    return out;
   });
 }
 

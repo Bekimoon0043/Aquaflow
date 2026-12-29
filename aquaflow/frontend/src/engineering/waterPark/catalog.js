@@ -91,7 +91,7 @@ function tipBucket(key, at, r, r2, h, c = 2, { deg = 125, fillS = 24, n = 18, H 
   const parts = [bucketShell([x, bottom, z], r, r2, h, c, 0.03, key), { t: "torus", p: [x, y, z], R: r2 + 0.03, r: 0.022, rot: [0, 90, 0], arc: 360, c: 3, m: key }];
   // Where the rim is once the bucket has tipped: the top centre turned about the pivot's x axis.
   const top = h * 0.45, a = deg * D2R, lipY = y + top * Math.cos(a) - r2 * Math.sin(a) * 0.4, lipZ = z + top * Math.sin(a) + r2 * 0.5;
-  const outlets = Array.from({ length: n }, (_, i) => ({ p: [r3(x + (i / (n - 1) - 0.5) * r2 * 1.6), r3(lipY), r3(lipZ)], th: 150 + (i % 3) * 10, az: 90, s: 0.22 }));
+  const outlets = Array.from({ length: n }, (_, i) => ({ p: [r3(x + (i / (n - 1) - 0.5) * r2 * 1.6), r3(lipY), r3(lipZ)], th: 155 + (i % 3) * 8, az: 90, s: 0.06 }));
   return { parts, move: { key, kind: "tip", at, axis: "x", deg, emitter: `${key}-dump`, fillS, h, r2, bottom: bottom - y },
     emitter: { key: `${key}-dump`, label: "Bucket dump", role: "dump", H, dmm: 30, outlets } };
 }
@@ -110,6 +110,7 @@ export const PLAY_CATEGORIES = [
   { id: "characters", label: "Characters" },
   { id: "floor", label: "Floor jets" },
   { id: "slides", label: "Slides & towers" },
+  { id: "park", label: "Park furniture (no water)" },
 ];
 
 export const PLAY_ITEMS = [
@@ -424,7 +425,47 @@ export const PLAY_ITEMS = [
       for (let i = 4; i < path.length - 2; i += 5) parts.push({ t: "cyl", p: [path[i][0], 0, path[i][2]], r: 0.08, h: path[i][1] - 0.15, c: 3 });
       return { parts, emitters: [{ key: "slides", label: "Slide start water", role: "spray", H: 0.2, dmm: 15, outlets: [{ p: [0, Hp + 0.25, 1.05], th: 110, az: 90, s: 0.05 }] }] };
     } },
+  // ── park furniture and landscaping (no water): what makes a play area look like a real park ──
+  { id: "parasol", name: "Parasol", zh: "遮阳伞", cat: "park", size: "Ø 3 m · H 2.6 m", material: "Aluminium + polyester canopy", colors: ["#f4efe6", "#d94f3d", "#9aa3ab", "#3a3a3a"], dry: true,
+    build: () => ({ parts: [{ t: "cyl", p: [0, 0, 0], r: 0.25, r2: 0.2, h: 0.12, c: 3 }, post(0, 0, 2.6, 0.025, 2),
+      { t: "lathe", p: [0, 2.15, 0], prof: [[0, 0.55], [0.3, 0.5], [0.9, 0.35], [1.5, 0.05], [1.5, 0], [1.45, 0.02], [0.88, 0.32], [0.3, 0.47], [0, 0.52]], c: 0 },
+      ...Array.from({ length: 8 }, (_, i) => { const a = i * 45 * D2R; return { t: "tube", pts: [[0, 2.68, 0], [r3(0.75 * Math.cos(a)), 2.52, r3(0.75 * Math.sin(a))], [r3(1.48 * Math.cos(a)), 2.17, r3(1.48 * Math.sin(a))]], r: 0.012, c: 1 }; }),
+      { t: "ball", p: [0, 2.72, 0], r: 0.05, c: 2 }], emitters: [] }) },
+  { id: "shade_sail", name: "Shade Sail", zh: "遮阳帆", cat: "park", size: "6 × 6 m on 4 masts (3.0 / 4.2 m)", material: "HDPE shade cloth + galvanised masts", colors: ["#f4efe6", "#2a9d8f", "#9aa3ab", "#3a3a3a"], dry: true,
+    build: () => {
+      const c = [[-3, -3, 3.0], [3, -3, 4.2], [3, 3, 3.0], [-3, 3, 4.2]], parts = c.map(([x, z, h]) => post(x, z, h + 0.2, 0.06, 2));
+      // The sail: a twisted square (hypar) between the mast tops, its edges pulled in a little, sagging in the middle.
+      parts.push({ t: "sheet", corners: c.map(([x, z, h]) => [r3(x * 0.97), h, r3(z * 0.97)]), sag: 0.25, c: 1 });
+      return { parts, emitters: [] };
+    } },
+  { id: "sun_lounger", name: "Sun Lounger", zh: "躺椅", cat: "park", size: "1.95 × 0.7 m", material: "Aluminium + textilene", colors: ["#f4efe6", "#3d6fb6", "#c9ccd1", "#3a3a3a"], dry: true,
+    build: () => ({ parts: [...[[-0.85, -0.3], [-0.85, 0.3], [0.55, -0.3], [0.55, 0.3]].map(([x, z]) => post(x, z, 0.32, 0.018, 2)),
+      { t: "box", p: [-0.15, 0.34, 0], s: [1.4, 0.05, 0.66], c: 1 }, { t: "box", p: [0.75, 0.6, 0], s: [0.62, 0.05, 0.66], rot: [0, 0, 50], c: 1 },
+      { t: "box", p: [-0.15, 0.3, -0.33], s: [1.5, 0.04, 0.03], c: 2 }, { t: "box", p: [-0.15, 0.3, 0.33], s: [1.5, 0.04, 0.03], c: 2 }], emitters: [] }) },
+  { id: "bench", name: "Park Bench", zh: "长椅", cat: "park", size: "1.8 m", material: "Hardwood slats + cast iron", colors: ["#9b6a3f", "#2f3a33", "#9aa3ab", "#3a3a3a"], dry: true,
+    build: () => ({ parts: [...[-0.75, 0.75].flatMap((x) => [{ t: "box", p: [x, 0.22, 0], s: [0.06, 0.44, 0.5], c: 1 }, { t: "box", p: [x, 0.62, 0.2], s: [0.06, 0.4, 0.06], rot: [-12, 0, 0], c: 1 }]),
+      ...[-0.15, 0, 0.15].map((z) => ({ t: "box", p: [0, 0.46, z], s: [1.8, 0.035, 0.11], c: 0 })),
+      ...[0.58, 0.72].map((y) => ({ t: "box", p: [0, y, r3(0.22 + (y - 0.5) * 0.2)], s: [1.8, 0.1, 0.03], rot: [-12, 0, 0], c: 0 }))], emitters: [] }) },
+  { id: "palm_tree", name: "Palm Tree", zh: "棕榈树", cat: "park", size: "H 6 m", material: "Planting", colors: ["#8a7458", "#3f7d2c", "#5c9a3a", "#6b5a44"], dry: true,
+    build: () => {
+      const top = [0.5, 5.6, 0.2], parts = [{ t: "tube", pts: [[0, 0, 0], [0.12, 2, 0.05], [0.35, 4, 0.15], top], r: 0.17, c: 0 }];
+      for (let k = 1; k < 14; k++) parts.push({ t: "torus", p: [r3(0.5 * (k / 14) ** 2), r3(0.4 * k), r3(0.2 * (k / 14) ** 2)], R: 0.17, r: 0.025, rot: [90, 0, 0], c: 3 });
+      for (let i = 0; i < 11; i++) { const a = (i * 360) / 11 + 12 * Math.sin(i), cs = Math.cos(a * D2R), sn = Math.sin(a * D2R), L = 2.4 + 0.3 * Math.sin(i * 1.7), droop = 0.55 + 0.3 * Math.cos(i * 2.3);
+        parts.push({ t: "tube", pts: [top, [r3(top[0] + cs * L * 0.4), r3(top[1] + 0.35), r3(top[2] + sn * L * 0.4)], [r3(top[0] + cs * L * 0.75), r3(top[1] + 0.05), r3(top[2] + sn * L * 0.75)], [r3(top[0] + cs * L), r3(top[1] - droop), r3(top[2] + sn * L)]], r: 0.02, c: 3 });
+        for (let k = 1; k <= 6; k++) { const u = k / 7, r = L * (0.15 + 0.8 * u), y = top[1] + 0.35 * Math.sin(u * PI * 0.9) - droop * u ** 2.2;
+          for (const sd of [-1, 1]) parts.push({ t: "petal", p: [r3(top[0] + cs * r - sn * sd * 0.22), r3(y - 0.08), r3(top[2] + sn * r + cs * sd * 0.22)], s: [0.13, 0.01, 0.5 - 0.3 * u], rot: [0, r3(-a), r3(sd * -12)], c: k % 2 ? 1 : 2 }); } }
+      return { parts, emitters: [] };
+    } },
+  { id: "pool_fence", name: "Pool Fence", zh: "泳池护栏", cat: "park", size: "2.4 m panel · H 1.2 m", material: "Powder-coated aluminium", colors: ["#f4f4f2", "#f4f4f2", "#9aa3ab", "#3a3a3a"], dry: true,
+    build: () => ({ parts: [post(-1.2, 0, 1.2, 0.035, 0), post(1.2, 0, 1.2, 0.035, 0), { t: "box", p: [0, 1.15, 0], s: [2.4, 0.04, 0.04], c: 1 }, { t: "box", p: [0, 0.1, 0], s: [2.4, 0.04, 0.04], c: 1 },
+      ...Array.from({ length: 23 }, (_, i) => ({ t: "box", p: [r3(-1.1 + i * 0.1), 0.62, 0], s: [0.016, 1.04, 0.016], c: 1 }))], emitters: [] }) },
+  { id: "lifeguard_chair", name: "Lifeguard Chair", zh: "救生员椅", cat: "park", size: "H 2.2 m", material: "Galvanised steel + HDPE", colors: ["#f4f4f2", "#d94f3d", "#9aa3ab", "#3a3a3a"], dry: true,
+    build: () => ({ parts: [...[[-0.35, -0.3], [0.35, -0.3]].map(([x, z]) => ({ t: "tube", pts: [[x, 0, z - 0.25], [x, 1.5, z]], r: 0.03, c: 2 })), ...[[-0.35, 0.3], [0.35, 0.3]].map(([x, z]) => ({ t: "tube", pts: [[x, 0, z + 0.35], [x, 1.5, z]], r: 0.03, c: 2 })),
+      ...[0.4, 0.8, 1.2].map((y) => ({ t: "box", p: [0, y, r3(0.3 + 0.35 * (1 - y / 1.5))], s: [0.7, 0.03, 0.12], c: 0 })),
+      { t: "box", p: [0, 1.52, 0], s: [0.8, 0.05, 0.7], c: 0 }, { t: "box", p: [0, 1.85, -0.33], s: [0.8, 0.6, 0.04], c: 1 },
+      { t: "box", p: [-0.4, 1.7, 0], s: [0.04, 0.04, 0.7], c: 2 }, { t: "box", p: [0.4, 1.7, 0], s: [0.04, 0.04, 0.7], c: 2 }], emitters: [] }) },
 ];
+
 
 /** Items by id. */
 export const PLAY_ITEM_BY_ID = new Map(PLAY_ITEMS.map((item) => [item.id, item]));

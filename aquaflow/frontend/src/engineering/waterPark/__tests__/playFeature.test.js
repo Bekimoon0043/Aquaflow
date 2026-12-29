@@ -5,6 +5,7 @@ import {
   playOutletsAt, playJetOf, playFeatureSummary, bucketTip, bucketFill, emitterFlowLpm, playFeatureSpec, paletteOf,
 } from "../playFeature.js";
 import { playFeatureObject, partGeometry } from "../../../components/preview/playFeatures.js";
+import { PLAY_ITEM_BY_ID } from "../catalog.js";
 import { nozzleKind } from "../../../show/generator/fountainDesign.js";
 import { roleOf } from "../../../fx/easyDesigner.js";
 import { showJets } from "../../../components/panels/designer/easy/sceneData.js";
@@ -28,9 +29,9 @@ describe("the water play catalogue", () => {
   });
 
   it.each(PLAY_ITEMS.map((i) => [i.id]))("%s builds: parts with real geometry, emitters with outlets in range", (id) => {
-    const f = buildPlayFeature({ item: id });
+    const f = buildPlayFeature({ item: id }), dry = PLAY_ITEM_BY_ID.get(id).dry;
     expect(f.parts.length).toBeGreaterThan(0);
-    expect(f.emitters.length).toBeGreaterThan(0);
+    if (dry) expect(f.emitters.length).toBe(0); else expect(f.emitters.length).toBeGreaterThan(0);
     for (const p of f.parts) {
       expect(p.c, `${id} ${p.t}`).toMatch(/^#[0-9a-f]{6}$/);
       const g = partGeometry(THREE, p);
@@ -54,8 +55,7 @@ describe("the water play catalogue", () => {
     }
     for (const m of f.moves) if (m.kind === "tip") expect(f.emitters.some((e) => e.key === m.emitter && e.role === "dump")).toBe(true);
     const s = playFeatureSummary({ item: id });
-    expect(s.flowLpm).toBeGreaterThan(0);
-    expect(s.heightM).toBeGreaterThan(0);
+    if (!dry) { expect(s.flowLpm).toBeGreaterThan(0); expect(s.heightM).toBeGreaterThan(0); }
   });
 
   it("matches the quoted heights to within a fifth", () => {
@@ -198,3 +198,21 @@ describe("the day program of a splash pad", () => {
     }
   });
 });
+
+describe("park furniture", () => {
+  it("brings no water and no nozzles", () => {
+    for (const item of PLAY_ITEMS.filter((i) => i.cat === "park")) {
+      const site = [{ id: `f-${item.id}`, type: "model", transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 }, scale: 1 }, props: { playFeature: { item: item.id } } }];
+      expect(playFixtures(site, { cx: 0, cy: 0 })).toHaveLength(0);
+    }
+  });
+
+  it("draws a shade sail as one smooth cloth through its four mast tops", () => {
+    const sail = buildPlayFeature({ item: "shade_sail" }).parts.find((p) => p.t === "sheet");
+    const g = partGeometry(THREE, sail); g.computeBoundingBox();
+    expect(g.boundingBox.max.y).toBeCloseTo(4.2, 1);
+    expect(g.boundingBox.min.y).toBeLessThan(3.0);
+    expect(g.index.count).toBe(2 * 16 * 16 * 6);
+  });
+});
+

@@ -93,8 +93,39 @@ place("D", "sail_banner", -26, -15, { turn: 30 });
 place("D", "anthurium_flower", -7.5, -19.5, { turn: 200 });
 place("D", "sunflower_spray", -26, -21, { turn: 60 });
 
+// P: the park round the play areas (no water): shade, seats, palms, a lifeguard chair; trees and people from the model library
+const furnish = (item, x, y, o = {}) => place("P", item, x, y, o);
+furnish("shade_sail", -15.5, 5, { turn: 15, colors: ["#f4efe6", "#f2a93b", "#9aa3ab", "#3a3a3a"] });
+furnish("shade_sail", 3, -17, { turn: -10 });
+furnish("shade_sail", 26, 16.5, { turn: 20, colors: ["#f4efe6", "#e76f51", "#9aa3ab", "#3a3a3a"] });
+const canopy = ["#d94f3d", "#2a9d8f", "#f2a93b", "#3d6fb6"];
+[[11, 18.5], [15.5, 19], [20, 18.6], [31.5, 15], [32.5, 9], [33, 2], [32.5, -5], [12, -14.5], [18, -15], [24, -14.5], [30, -15]].forEach(([x, y], i) => {
+  furnish("parasol", x, y, { colors: ["#f4efe6", canopy[i % 4], "#9aa3ab", "#3a3a3a"] });
+  furnish("sun_lounger", x - 1.0, y + (y > 0 ? 0.4 : -0.4), { turn: y > 0 ? 80 : -80 });
+  furnish("sun_lounger", x + 1.0, y + (y > 0 ? 0.4 : -0.4), { turn: y > 0 ? 100 : -100 });
+});
+for (const [x, y, t] of [[-22, 13.5, 0], [-9, 13.5, 0], [-8, -4, 90], [10.5, 11.5, 180], [-24, -3, 90]]) furnish("bench", x, y, { turn: t });
+for (const [x, y] of [[-32, 20], [-32, -26], [34, 20], [34, -26], [-24, 18.5], [10, 21], [29.5, 20.5], [-3, -25], [8, -25], [33.5, -12], [-31.5, 0], [-27.5, -24], [10.5, -9], [-6.5, 12]]) furnish("palm_tree", x, y, { turn: (x * 37 + y * 11) % 360, scale: 0.85 + ((x * 13 + y * 7) % 30 + 30) % 30 / 100 });
+furnish("lifeguard_chair", 29.5, 2, { turn: 180 });
+furnish("lifeguard_chair", -7.5, -14, { turn: 0 });
+for (let i = 0; i < 10; i++) furnish("pool_fence", -33 + i * 2.45, -27.2, { turn: 0 });
+
+const decor = [];
+const asset = (assetId, x, y, { turn = 0, scale = 1, name = null } = {}) => decor.push({ id: `decor-${decor.length + 1}`, name: name || assetId.split(":")[1], type: "model", parentId: null, visible: true, locked: false,
+  transform: { position: { x: r3(x), y: 0, z: r3(y) }, rotation: { x: 0, y: r3((-turn * Math.PI) / 180), z: 0 }, scale }, props: { assetId } });
+// Trees round the park, outside the deck: they close the view instead of an empty plain.
+for (let i = 0; i < 34; i++) {
+  const a = (i / 34) * 2 * Math.PI, rx = 46 + 6 * Math.sin(i * 2.7), ry = 36 + 5 * Math.cos(i * 1.9);
+  asset(`venue:tree-common-${1 + (i % 3)}`, Math.cos(a) * rx, Math.sin(a) * ry - 3, { turn: i * 47, scale: 1.1 + 0.35 * Math.abs(Math.sin(i * 1.3)) });
+}
+// People: parents standing by the pads, a few walking; children (the same figures, smaller) among the sprays.
+const adults = ["venue:woman-standing", "venue:man-standing", "venue:woman-walking", "venue:man-waving", "venue:person-walking"];
+[[-23, 11, 120], [-8.5, 12, 200], [-9, -2, 250], [11, 12.5, 160], [9.5, -6.5, 300], [28.5, 11, 210], [-4, 14, 90], [-26, -6, 30], [12.5, -11, 20]].forEach(([x, y, t], i) => asset(adults[i % adults.length], x, y, { turn: t }));
+[[-16.8, 4.2, 30], [-13.6, 6.8, 210], [-18.2, 7.1, 150], [-0.5, -1.8, 80], [4.8, 1.6, 260], [-2.2, 5.0, 10], [7.0, 6.0, 330], [2.2, 8.0, 190], [-4.0, 1.2, 120], [8.2, -1.0, 40]].forEach(([x, y, t], i) =>
+  asset(i % 2 ? "venue:person-walking" : "venue:woman-walking", x, y, { turn: t, scale: 0.6 + 0.08 * (i % 3), name: `child ${i + 1}` }));
+
 // ── nozzles, pumps ─────────────────────────────────────────────────────────────────────────────
-const play = playFixtures(models, { cx: 0, cy: 0 });
+const play = playFixtures(models, { cx: 0, cy: 0 });   // the furniture has no water and brings no nozzles
 const pumps = [];
 for (const zone of ["A", "B", "C", "D"]) {
   const list = play.filter((f) => zoneOf.get(f.engineering.playFeatureId) === zone), flow = list.reduce((s, f) => s + (Number(f.engineering.flowLpm) || 0), 0);
@@ -119,11 +150,10 @@ const basins = [
   { id: "basin-runout", name: "Slide run-out pool (1.0 m)", type: "polygon", closed: true, outer: runout, holes: [], depthZones: [], waterLevel: 0, clearWater: true },
 ];
 const site_surfaces = [
-  { id: "deck", label: "Pool deck", type: "paving", color: "#d8d2c4", elevation: 0.0, visible: true, points: rect(-34, -28, 36, 22) },
-  { id: "pad-a", label: "Toddler pad (soft blue)", type: "paving", color: "#5aa9d6", elevation: 0.01, visible: true, points: ellipse(-15.5, 5, 7.5, 6.8) },
-  { id: "pad-b", label: "Splash pad (teal)", type: "paving", color: "#3fb6a8", elevation: 0.01, visible: true, points: rect(-7.5, -7, 10, 11) },
-  { id: "floor-kids", label: "Kids' pool floor (light blue)", type: "paving", color: "#8fd3e8", elevation: -0.35, visible: true, points: ellipse(19.5, 2, 8.9, 8.5) },
-  { id: "floor-runout", label: "Run-out pool floor (light blue)", type: "paving", color: "#8fd3e8", elevation: -1.0, visible: true, points: rect(-14.4, -18.4, -9.6, -12.1) },
+  { id: "park-lawn", label: "Park lawn", type: "grass", color: "#5b8f3e", elevation: 0.0, visible: true, points: rect(-260, -240, 260, 240) },
+  { id: "deck", label: "Pool deck", type: "paving", color: "#d8d2c4", elevation: 0.01, visible: true, points: rect(-34, -28, 36, 22) },
+  { id: "pad-a", label: "Toddler pad (soft blue)", type: "paving", color: "#5aa9d6", elevation: 0.02, wet: 0.85, visible: true, points: ellipse(-15.5, 5, 7.5, 6.8) },
+  { id: "pad-b", label: "Splash pad (teal)", type: "paving", color: "#3fb6a8", elevation: 0.02, wet: 0.85, visible: true, points: rect(-7.5, -7, 10, 11) },
   { id: "lawn-w", label: "Lawn west", type: "grass", color: "#4f8a3a", elevation: 0.02, visible: true, points: rect(-34, 13, -8, 22) },
   { id: "lawn-e", label: "Lawn east", type: "grass", color: "#4f8a3a", elevation: 0.02, visible: true, points: rect(-34, -28, -28, 12) },
 ];
@@ -134,7 +164,7 @@ const proj = JSON.parse(zipText(files.get("project.aqua")));
 Object.assign(proj.engineering, {
   name: "Splash Park", id: "aquaflow-splash-park", projectName: NAME, pool_type: "polygon", blank_site: true,
   params: { units: "m", siteOrigin: true, depth: 0.35 }, geometry: { type: "polygon", closed: true, points: kidsPool, source: { units: "meters" } },
-  basins, fixtures, groups: [], site_models: models, site_surfaces, cad_underlay: null, measurements: [], manualPipes: [], pipes: [], guide_paths: [],
+  basins, fixtures, groups: [], site_models: [...models, ...decor], site_surfaces, cad_underlay: null, measurements: [], manualPipes: [], pipes: [], guide_paths: [],
   water_features: [], media_surfaces: [], media_library: [], led_facades: [], object_tracks: {},
   depth_zones: [{ id: "kids", zone: "kids", label: "Kids' pool", depth: 0.35, color: "#3b8fc4", points: kidsPool }],
   hydraulics: null, solved_hydraulics: null, bom: null, exported_at: now,
@@ -157,13 +187,14 @@ proj.project = { ...proj.project, id: "aquaflow-splash-park", name: NAME, revisi
 const views = [
   { id: "overview", name: "Overview (from the lawn)", position: { x: -2, y: 22, z: 38 }, target: { x: 0, y: 0, z: -2 }, fov: 50 },
   { id: "splash", name: "Big splash pad", position: { x: 2, y: 3.2, z: 17 }, target: { x: 1, y: 1.8, z: 1 }, fov: 50 },
-  { id: "bucket", name: "Tumble bucket, close", position: { x: 6.5, y: 2.0, z: 4.5 }, target: { x: 1.5, y: 2.2, z: -3 }, fov: 45 },
+  { id: "bucket", name: "Tumble bucket, close", position: { x: 7.5, y: 1.7, z: -7.5 }, target: { x: 1.5, y: 2.0, z: -3 }, fov: 45 },
   { id: "toddler", name: "Toddler pad", position: { x: -15.5, y: 3.0, z: 17 }, target: { x: -15.5, y: 0.6, z: 4.5 }, fov: 45 },
   { id: "pool", name: "Kids' pool and octopus", position: { x: 19.5, y: 4.5, z: 20 }, target: { x: 19.5, y: 1.4, z: 2 }, fov: 50 },
   { id: "slide", name: "Slide tower", position: { x: -4, y: 6, z: -4 }, target: { x: -15, y: 3, z: -16 }, fov: 50 },
 ];
 // A sunny day: the sky preset sets the sun, sky, site light and exposure (engine.js SKIES / skyLook).
-const look = { sky: "sunny", air: 0.002, daylight: true, jetLook: "real" };
+// Pools: a light blue tiled floor seen through clear, slightly turquoise water.
+const look = { sky: "sunny", haze: 0.06, air: 0.001, daylight: true, jetLook: "real", floor: [0.42, 0.62, 0.70], water: [0.02, 0.09, 0.10] };
 const renderStudio = { version: 1, views, streetLamps: [], pictures: [], look };
 proj.renderStudio = renderStudio;
 proj.render = { ...proj.render, environment: "day", studioLook: true, cameraMode: "named", activeCameraView: "splash", cameraViews: views, cameraTrack: { enabled: false, keys: [] }, bakeStart: 0, bakeDuration: END, bakeAudio: false,

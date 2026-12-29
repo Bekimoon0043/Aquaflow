@@ -112,6 +112,7 @@ AF-FLT-SAND_DN650,Filtration,item,filter_sand_dn650,Sand Filter Ø650,"Block (AF
 AF-FLT-SAND_DN900,Filtration,item,filter_sand_dn900,Sand Filter Ø900,"Block (AFITEM), circle or point",Sand Filter Ø900,132
 AF-WTR-DOSING_CHLORINE_PUMP,Water Treatment,item,dosing_chlorine_pump,Chemical Dosing Pump,"Block (AFITEM), circle or point",Chemical Dosing Pump,172
 AF-WTR-UV_STERILIZER_80W,Water Treatment,item,uv_sterilizer_80w,UV Sterilizer 80W,"Block (AFITEM), circle or point",UV Sterilizer 80W,172
+AF-NOZ-PLAY_SPRAY,Nozzles,item,nozzle_play_spray,Water play outlet set (splash pad equipment),"Block (AFITEM), circle or point",Water play outlet set (splash pad equipment),4
 AF-NOZ-STRAIGHT_JET_DN15,Nozzles,item,nozzle_straight_jet_dn15,Straight Jet DN15,"Block (AFITEM), circle or point",Straight Jet DN15,4
 AF-NOZ-STRAIGHT_JET_DN20,Nozzles,item,nozzle_straight_jet_dn20,Straight Jet DN20,"Block (AFITEM), circle or point",Straight Jet DN20,4
 AF-NOZ-STRAIGHT_JET_DN25,Nozzles,item,nozzle_straight_jet_dn25,Straight Jet DN25,"Block (AFITEM), circle or point",Straight Jet DN25,4

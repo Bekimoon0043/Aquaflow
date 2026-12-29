@@ -27,6 +27,7 @@ export function partGeometry(T, p) {
       return g;                                                 // already in place
     }
     case "trough": return troughGeometry(T, (p.pts || []).map(V3), p.w || 0.7, p.h || 0.25);
+    case "sheet": return sheetGeometry(T, p.corners || [], p.sag || 0, p.k ?? 0.015);
     case "cyl": g = new T.CylinderGeometry(p.r2 ?? p.r, p.r, p.h || 0.1, 24, 1); g.translate(0, (p.h || 0.1) / 2, 0); break;
     case "cone": g = new T.ConeGeometry(p.r || 0.1, p.h || 0.2, 20, 1); g.translate(0, (p.h || 0.2) / 2, 0); if (p.down) g.rotateX(Math.PI); break;
     case "ball": g = new T.SphereGeometry(p.r || 0.1, 24, 16); break;
@@ -41,6 +42,29 @@ export function partGeometry(T, p) {
   if (p.rot) g.applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler((p.rot[0] || 0) * D2R, (p.rot[1] || 0) * D2R, (p.rot[2] || 0) * D2R)));
   const at = p.p || [0, 0, 0];
   g.translate(at[0] || 0, at[1] || 0, at[2] || 0);
+  return g;
+}
+
+/**
+ * A tensioned cloth between four corners (a shade sail): the twisted surface through them, sagging by `sag` (m) in the
+ * middle, `k` thick (both faces drawn, so it shows from above and below). Already in place.
+ */
+export function sheetGeometry(T, corners, sag = 0, k = 0.015) {
+  if (corners.length !== 4) return null;
+  const N = 16, pos = [], idx = [], c = corners.map((q) => q.map((v) => Number(v) || 0));
+  for (const side of [0, 1]) for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) {
+    const u = i / N, v = j / N, w = [(1 - u) * (1 - v), u * (1 - v), u * v, (1 - u) * v];
+    const P = [0, 1, 2].map((a) => w.reduce((s, x, n) => s + x * c[n][a], 0));
+    pos.push(P[0], P[1] - sag * Math.sin(u * Math.PI) * Math.sin(v * Math.PI) - side * k, P[2]);
+  }
+  const at = (side, i, j) => side * (N + 1) * (N + 1) + i * (N + 1) + j;
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+    const a = at(0, i, j), b = at(0, i + 1, j), d = at(0, i, j + 1), e = at(0, i + 1, j + 1);
+    idx.push(a, d, b, b, d, e);
+    const A = at(1, i, j), B = at(1, i + 1, j), D = at(1, i, j + 1), E = at(1, i + 1, j + 1);
+    idx.push(A, B, D, B, E, D);
+  }
+  const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
   return g;
 }
 
