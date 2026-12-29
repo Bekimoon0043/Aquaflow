@@ -1,5 +1,16 @@
 # AquaFlow Studio — Current Status
 
+## 2026-12-29 — Full water park and a 30-second film; water runs down the slides (Studio 1.2.130, Render 1.9.7)
+
+- **Asked:** build a fully realistic water park and a 30-second video that shows different things.
+- **Park** (`frontend/scripts/build-water-park.mjs` → `Desktop\AquaFlow\Shows\Water Park\Water_Park.aquapkg`): a fifth zone, a 1.0 m family pool on an island inside a 3 m lazy river (one keyhole outline, a timber footbridge over its seam), water cannons and drip buckets; 18 bathers standing in the pools; two denser tree rings (96 trees) and three buildings closing the view. 69 play items, 81 valves, 655 outlets, ~212 m³/h, 5 zone pumps.
+- **Slides:** every slide trough carries a sheet of water (`playFeatures.js slideWaterGeometry`, material `play slide water`; the trough itself is now `play slide`); the example runs it downhill in Render with `props.waterFlow`.
+- **Film:** the project's camera track is 7 shots with cuts, show time 60–90 s (aerial, splash pad, toddler pad, kids' pool, buckets tipping at 79–81 s, slide tower, family pool and river). Rendered headless, 1280×720, 24 fps, Draft quality, 180° shutter (~5 s a frame): `Desktop\AquaFlow\Shows\Water Park\Water_Park_30s.mp4`, no sound.
+- **Installer:** AquaFlow Render 1.9.7 (collision and slide water) in `Desktop\AquaFlow\Installers\AquaFlow Render Setup`, 1.9.3 moved to Older versions. Guide and Render README updated.
+- **Checked:** stills of every shot; one shot first flew through a standing figure, moved and re-rendered. Frontend preview + water park 95 files / 1,138 tests passed.
+- **Limits:** Draft quality (Good would take about 4 hours); the trees and people are the simple library models; the slide water is a glossy moving sheet, not particles; the pool cannons are paused in the last shot by the spray chase.
+- Bridge report: not written (manual session).
+
 ## 2026-12-29 — Water that hits things: collision with the models in Render and the Studio (Studio 1.2.129, Render 1.9.6)
 
 - **Asked:** make the water collide.

@@ -4,7 +4,7 @@ import {
   PLAY_ITEMS, PLAY_CATEGORIES, PLAY_NOZZLE_TYPE, normalizePlayFeature, playFeatureOf, buildPlayFeature, playFixtures, withPlayFixtures,
   playOutletsAt, playJetOf, playFeatureSummary, bucketTip, bucketFill, emitterFlowLpm, playFeatureSpec, paletteOf,
 } from "../playFeature.js";
-import { playFeatureObject, partGeometry } from "../../../components/preview/playFeatures.js";
+import { playFeatureObject, partGeometry, SLIDE_MATERIAL, SLIDE_WATER_MATERIAL } from "../../../components/preview/playFeatures.js";
 import { PLAY_ITEM_BY_ID } from "../catalog.js";
 import { nozzleKind } from "../../../show/generator/fountainDesign.js";
 import { roleOf } from "../../../fx/easyDesigner.js";
@@ -150,6 +150,22 @@ describe("the 3D body", () => {
     expect(pivot.rotation.x).toBeCloseTo(130 * D2R, 3);
     g.userData.animate(20, () => 0);
     expect(pivot.rotation.x).toBe(0);
+  });
+
+  it("runs a sheet of water down every slide, in the bottom of the trough, with materials a project can pick", () => {
+    const g = playFeatureObject(THREE, { item: "body_slide_tower" }, "n1");
+    const named = (n) => { const out = []; g.traverse((o) => { if (o.isMesh && o.material.name === n) out.push(o); }); return out; };
+    const [trough] = named(SLIDE_MATERIAL), [water] = named(SLIDE_WATER_MATERIAL);
+    expect(trough).toBeTruthy(); expect(water).toBeTruthy();
+    trough.geometry.computeBoundingBox(); water.geometry.computeBoundingBox();
+    const tb = trough.geometry.boundingBox, wb = water.geometry.boundingBox;
+    // inside the trough, and no higher up its walls than a few centimetres over its floor
+    expect(tb.containsBox(wb)).toBe(true);
+    expect(wb.max.y).toBeLessThan(tb.max.y);
+    expect(named("play painted FRP").length).toBeGreaterThan(0);
+    // items without slides have no slide water
+    const n = []; playFeatureObject(THREE, { item: "rain_mushroom" }, "n2").traverse((o) => { if (o.isMesh && o.material.name === SLIDE_WATER_MATERIAL) n.push(o); });
+    expect(n).toHaveLength(0);
   });
 
   it("is saved with the site models and its nozzles are rebuilt from the 3D scene, never edited on their own", () => {

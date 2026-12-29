@@ -96,10 +96,38 @@ export function troughGeometry(T, pts, w = 0.7, h = 0.25) {
   return g;
 }
 
-/** A material for a part: glossy painted FRP / steel, or clear PC plate. */
-function partMaterial(T, color, glass) {
-  const m = new T.MeshStandardMaterial({ color, roughness: glass ? 0.12 : 0.42, metalness: 0 });
-  m.name = glass ? "play PC panel" : "play painted FRP";
+/**
+ * The water running down a slide: a thin curved sheet lying in the bottom of the trough (troughGeometry, same
+ * points and width), 1.2 cm over its floor, across the lower 100° of the half pipe.
+ */
+export function slideWaterGeometry(T, pts, w = 0.7) {
+  if (pts.length < 2) return null;
+  const curve = new T.CatmullRomCurve3(pts, false, "centripetal"), n = Math.max(12, pts.length * 10), R = w / 2, r = R - 0.012;
+  const ring = 8, pos = [], idx = [], up = new T.Vector3(0, 1, 0), span = (100 * Math.PI) / 180;
+  const prof = Array.from({ length: ring + 1 }, (_, i) => { const a = 1.5 * Math.PI - span / 2 + (span * i) / ring; return [Math.cos(a) * r, R + Math.sin(a) * r]; });
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, c = curve.getPointAt(u), tan = curve.getTangentAt(u), side = new T.Vector3().crossVectors(up, tan);
+    if (side.lengthSq() < 1e-6) side.set(1, 0, 0); side.normalize();
+    const lift = new T.Vector3().crossVectors(tan, side).normalize();
+    for (const [x, y] of prof) pos.push(c.x + side.x * x + lift.x * y, c.y + side.y * x + lift.y * y, c.z + side.z * x + lift.z * y);
+  }
+  const m = prof.length;
+  for (let i = 0; i < n; i++) for (let j = 0; j < m - 1; j++) { const a = i * m + j, b = a + 1, c = a + m, d = c + 1; idx.push(a, c, b, b, c, d); }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+/** Material name of the water in a slide (AquaFlow Render runs it downhill: site model props.waterFlow.materials). */
+export const SLIDE_WATER_MATERIAL = "play slide water";
+
+/**
+ * A material for a part: glossy painted FRP / steel, or clear PC plate. A slide's trough has a name of its own
+ * ("play slide"), so a project can run water down the slides only (site model props.waterFlow.materials).
+ */
+export const SLIDE_MATERIAL = "play slide";
+function partMaterial(T, color, glass, slide = false) {
+  const m = new T.MeshStandardMaterial({ color, roughness: glass ? 0.12 : slide ? 0.3 : 0.42, metalness: 0 });
+  m.name = glass ? "play PC panel" : slide ? SLIDE_MATERIAL : "play painted FRP";
   if (glass) { m.transparent = true; m.opacity = 0.6; m.depthWrite = false; }
   else { m.emissive.copy(m.color); m.emissiveIntensity = SHAPE_NIGHT_FILL; }      // the night fill of placed shapes
   return m;
@@ -115,7 +143,7 @@ export function playFeatureObject(T, spec, nodeId = "") {
   group.name = "Play feature";
   if (!f) return group;
   group.name = f.item.name;
-  const materials = new Map(), mat = (c, glass) => { const key = `${c}|${glass ? 1 : 0}`; if (!materials.has(key)) materials.set(key, partMaterial(T, c, glass)); return materials.get(key); };
+  const materials = new Map(), mat = (c, glass, slide) => { const key = `${c}|${glass ? 1 : 0}|${slide ? 1 : 0}`; if (!materials.has(key)) materials.set(key, partMaterial(T, c, glass, slide)); return materials.get(key); };
   const pivots = new Map();
   for (const mv of f.moves) {
     const pivot = new T.Group(); pivot.name = `${mv.kind} ${mv.key}`; pivot.position.set(mv.at[0], mv.at[1], mv.at[2]);
@@ -124,10 +152,18 @@ export function playFeatureObject(T, spec, nodeId = "") {
   for (const p of f.parts) {
     const geo = partGeometry(T, p);
     if (!geo) continue;
-    const mesh = new T.Mesh(geo, mat(p.c, p.glass));
+    const mesh = new T.Mesh(geo, mat(p.c, p.glass, !p.glass && p.t === "trough"));
     mesh.castShadow = true; mesh.receiveShadow = true; mesh.name = p.t;
     const pv = p.m && pivots.get(p.m);
     if (pv) { mesh.position.set(-pv.move.at[0], -pv.move.at[1], -pv.move.at[2]); pv.pivot.add(mesh); } else group.add(mesh);
+    if (p.t === "trough" && !p.dry) {
+      // Water runs down every slide: a clear, glossy sheet in the bottom of the trough.
+      // Clear water over the slide: the slide's own colour, a little lighter and bluer, and polished.
+      const key = `slide water|${p.c}`;
+      if (!materials.has(key)) { const w = new T.MeshStandardMaterial({ color: new T.Color(p.c).lerp(new T.Color(0xdff3f6), 0.3), roughness: 0.03, metalness: 0 }); w.name = SLIDE_WATER_MATERIAL; materials.set(key, w); }
+      const water = new T.Mesh(slideWaterGeometry(T, (p.pts || []).map((q) => new T.Vector3(Number(q[0]) || 0, Number(q[1]) || 0, Number(q[2]) || 0)), p.w || 0.7), materials.get(key));
+      water.name = "slide water"; water.receiveShadow = true; group.add(water);
+    }
   }
   // Water standing in each bucket: a disc that rises as it fills.
   for (const pv of pivots.values()) {

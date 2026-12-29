@@ -4,6 +4,9 @@
 //   B  big splash pad: the tumble bucket, the 6-bucket tower, arches, mushrooms, umbrella, flowers, rattles
 //   C  kids' pool (0.35 m): octopus slide, fruit slides, sea creatures, sailing boat
 //   D  slide tower with an open spiral body slide into its run-out pool
+//   E  family pool (1.0 m) on an island inside a lazy river (0.9 m, with a footbridge), cannons and drip buckets
+// Water runs down every slide; bathers stand in the pools; trees, the changing rooms and a café close the view.
+// A 30 s film is on the camera track: seven shots from 60 s to 90 s (Render: View "Camera track of the show").
 // The play nozzles are derived from the placed equipment (playFixtures), one pump per zone; a 4-minute day program
 // (playProgram): busy and calm parts, floor-jet chases, buckets that tip when full, a big splash at the end.
 //   vite-node --root . scripts/build-water-park.mjs <template.aquapkg> <out.aquapkg>
@@ -93,6 +96,11 @@ place("D", "sail_banner", -26, -15, { turn: 30 });
 place("D", "anthurium_flower", -7.5, -19.5, { turn: 200 });
 place("D", "sunflower_spray", -26, -21, { turn: 60 });
 
+// E: family pool (1.0 m) with a lazy river round it, south of the park: cannons on its north deck shoot into it
+for (const x of [2, 8, 16, 22]) place("E", "water_cannon", x, -31.6, { turn: -90 });
+place("E", "water_droplet", -3, -36.5, { turn: 90 });
+place("E", "water_droplet", 27, -36.5, { turn: -90 });
+
 // P: the park round the play areas (no water): shade, seats, palms, a lifeguard chair; trees and people from the model library
 const furnish = (item, x, y, o = {}) => place("P", item, x, y, o);
 furnish("shade_sail", -15.5, 5, { turn: 15, colors: ["#f4efe6", "#f2a93b", "#9aa3ab", "#3a3a3a"] });
@@ -105,7 +113,7 @@ const canopy = ["#d94f3d", "#2a9d8f", "#f2a93b", "#3d6fb6"];
   furnish("sun_lounger", x + 1.0, y + (y > 0 ? 0.4 : -0.4), { turn: y > 0 ? 100 : -100 });
 });
 for (const [x, y, t] of [[-22, 13.5, 0], [-9, 13.5, 0], [-8, -4, 90], [10.5, 11.5, 180], [-24, -3, 90]]) furnish("bench", x, y, { turn: t });
-for (const [x, y] of [[-32, 20], [-32, -26], [34, 20], [34, -26], [-24, 18.5], [10, 21], [29.5, 20.5], [-3, -25], [8, -25], [33.5, -12], [-31.5, 0], [-27.5, -24], [10.5, -9], [-6.5, 12]]) furnish("palm_tree", x, y, { turn: (x * 37 + y * 11) % 360, scale: 0.85 + ((x * 13 + y * 7) % 30 + 30) % 30 / 100 });
+for (const [x, y] of [[-32, 20], [-32, -26], [34, 20], [34, -26], [-24, 18.5], [10, 21], [29.5, 20.5], [-3, -22], [8, -22], [33.5, -12], [-31.5, 0], [-27.5, -24], [10.5, -9], [-6.5, 12]]) furnish("palm_tree", x, y, { turn: (x * 37 + y * 11) % 360, scale: 0.85 + ((x * 13 + y * 7) % 30 + 30) % 30 / 100 });
 furnish("lifeguard_chair", 29.5, 2, { turn: 180 });
 furnish("lifeguard_chair", -7.5, -14, { turn: 0 });
 for (let i = 0; i < 10; i++) furnish("pool_fence", -33 + i * 2.45, -27.2, { turn: 0 });
@@ -114,20 +122,43 @@ const decor = [];
 const asset = (assetId, x, y, { turn = 0, scale = 1, name = null } = {}) => decor.push({ id: `decor-${decor.length + 1}`, name: name || assetId.split(":")[1], type: "model", parentId: null, visible: true, locked: false,
   transform: { position: { x: r3(x), y: 0, z: r3(y) }, rotation: { x: 0, y: r3((-turn * Math.PI) / 180), z: 0 }, scale }, props: { assetId } });
 // Trees round the park, outside the deck: they close the view instead of an empty plain.
-for (let i = 0; i < 34; i++) {
-  const a = (i / 34) * 2 * Math.PI, rx = 46 + 6 * Math.sin(i * 2.7), ry = 36 + 5 * Math.cos(i * 1.9);
-  asset(`venue:tree-common-${1 + (i % 3)}`, Math.cos(a) * rx, Math.sin(a) * ry - 3, { turn: i * 47, scale: 1.1 + 0.35 * Math.abs(Math.sin(i * 1.3)) });
+// Two rings, the outer one denser and taller, so no empty plain shows between them.
+for (const [n, RX, RY, s0] of [[40, 52, 46, 1.1], [56, 66, 58, 1.4]]) for (let i = 0; i < n; i++) {
+  const a = (i / n) * 2 * Math.PI + (n === 56 ? 0.05 : 0), rx = RX + 5 * Math.sin(i * 2.7), ry = RY + 4 * Math.cos(i * 1.9);
+  asset(`venue:tree-common-${1 + (i % 3)}`, Math.cos(a) * rx, Math.sin(a) * ry - 10, { turn: i * 47, scale: s0 + 0.35 * Math.abs(Math.sin(i * 1.3)) });
 }
+// A timber footbridge over the lazy river at its east end (over the seam of its outline, below).
+const shape = (name, primitive, x, y, h, material) => decor.push({ id: `decor-${decor.length + 1}`, name, type: "model", parentId: null, visible: true, locked: false,
+  transform: { position: { x: r3(x), y: r3(h), z: r3(y) }, rotation: { x: 0, y: 0, z: 0 }, scale: 1 }, props: { primitive, material } });
+const timber = { color: "#8a6446", roughness: 0.8, metalness: 0 };
+shape("Footbridge deck", { kind: "slab", width: 7, depth: 2.4, thickness: 0.22 }, 31.5, -37, 0.12, timber);
+for (const dy of [-1.17, 1.17]) shape("Footbridge rail", { kind: "wall", length: 7, height: 0.9, thickness: 0.08 }, 31.5, -37 + dy, 0.34, timber);
+
+// The park's buildings behind the family pool: changing rooms, the café, the plant room.
+asset("venue:building-medium", -24, -56, { turn: 0, name: "Changing rooms" });
+asset("venue:building-small", -6, -56, { turn: 0, name: "Café" });
+asset("venue:building-small", 30, -56, { turn: 0, name: "Plant room" });
+// Bathers: grown-ups standing in the family pool and the river (chest deep), children in the kids' pool.
+const inWater = (assetId, x, y, h, t, scale = 1, name = null) => { asset(assetId, x, y, { turn: t, scale, name }); decor.at(-1).transform.position.y = h; };
+[[3, -35, 30], [6.5, -38.5, 200], [11, -34.2, 120], [14.5, -39, 300], [19, -35.5, 80], [21.5, -38.6, 250], [9, -37, 10]].forEach(([x, y, t], i) =>
+  inWater(["venue:man-standing", "venue:woman-standing", "venue:man-waving"][i % 3], x, y, -0.95, t, 1, `bather ${i + 1}`));
+[[-7.5, -38, 90], [31.5, -35, 270], [9, -47.5, 0], [16, -26.5, 180], [-4.5, -30.5, 60], [27, -45, 300]].forEach(([x, y, t], i) =>
+  inWater(i % 2 ? "venue:woman-standing" : "venue:man-standing", x, y, -0.85, t, 1, `river bather ${i + 1}`));
+[[16, 4.5, 40], [22.5, 5.5, 220], [18, -1.5, 130], [23, -0.5, 300], [15.5, 0.8, 10]].forEach(([x, y, t], i) =>
+  inWater(i % 2 ? "venue:person-walking" : "venue:woman-walking", x, y, POOL_FLOOR, t, 0.62 + 0.06 * (i % 3), `pool child ${i + 1}`));
 // People: parents standing by the pads, a few walking; children (the same figures, smaller) among the sprays.
 const adults = ["venue:woman-standing", "venue:man-standing", "venue:woman-walking", "venue:man-waving", "venue:person-walking"];
 [[-23, 11, 120], [-8.5, 12, 200], [-9, -2, 250], [11, 12.5, 160], [9.5, -6.5, 300], [28.5, 11, 210], [-4, 14, 90], [-26, -6, 30], [12.5, -11, 20]].forEach(([x, y, t], i) => asset(adults[i % adults.length], x, y, { turn: t }));
 [[-16.8, 4.2, 30], [-13.6, 6.8, 210], [-18.2, 7.1, 150], [-0.5, -1.8, 80], [4.8, 1.6, 260], [-2.2, 5.0, 10], [7.0, 6.0, 330], [2.2, 8.0, 190], [-4.0, 1.2, 120], [8.2, -1.0, 40]].forEach(([x, y, t], i) =>
   asset(i % 2 ? "venue:person-walking" : "venue:woman-walking", x, y, { turn: t, scale: 0.6 + 0.08 * (i % 3), name: `child ${i + 1}` }));
 
+// Water runs down every slide (the water sheet in their troughs: playFeatures.js SLIDE_WATER_MATERIAL), all day.
+for (const m of models) if (["body_slide_tower", "octopus_slide", "strawberry", "pineapple", "grape"].includes(m.props.playFeature.item)) m.props.waterFlow = { amount: 1, speed: 3, materials: ["play slide water"] };
+
 // ── nozzles, pumps ─────────────────────────────────────────────────────────────────────────────
 const play = playFixtures(models, { cx: 0, cy: 0 });   // the furniture has no water and brings no nozzles
 const pumps = [];
-for (const zone of ["A", "B", "C", "D"]) {
+for (const zone of ["A", "B", "C", "D", "E"]) {
   const list = play.filter((f) => zoneOf.get(f.engineering.playFeatureId) === zone), flow = list.reduce((s, f) => s + (Number(f.engineering.flowLpm) || 0), 0);
   const head = 12 + Math.max(...list.map((f) => (Number(f.z) || 0) + (Number(f.engineering.pressureBar) || 0.5) * 10.197 + 4));
   const kw = (flow / 60000) * 1000 * 9.81 * head / 0.65 / 1000;
@@ -145,13 +176,22 @@ const fixtures = [...play, ...pumps];
 const rect = (x0, y0, x1, y1) => [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }];
 const ellipse = (cx, cy, rx, ry, n = 40) => Array.from({ length: n }, (_, i) => ({ x: r3(cx + rx * Math.cos((2 * Math.PI * i) / n)), y: r3(cy + ry * Math.sin((2 * Math.PI * i) / n)) }));
 const kidsPool = ellipse(19.5, 2, 9, 8.6), runout = rect(-14.5, -18.5, -9.5, -12.0);
+const rounded = (cx, cy, w, d, r, n = 8) => { const out = []; for (const [sx, sy, a0] of [[1, 1, 0], [-1, 1, 90], [-1, -1, 180], [1, -1, 270]]) for (let i = 0; i <= n; i++) { const a = ((a0 + (90 * i) / n) * Math.PI) / 180; out.push({ x: r3(cx + sx * (w / 2 - r) + r * Math.cos(a)), y: r3(cy + sy * (d / 2 - r) + r * Math.sin(a)) }); } return out; };
+const familyPool = rounded(12, -37, 26, 9, 2.5);
+// The lazy river: a ring of water 3 m wide round the family pool, 0.9 m deep. One outline: round the outside, across at
+// the east end, back round the inside (the island), and out again 5 cm further on; the footbridge covers that seam.
+const SEAM = 0.0025;   // radians: 5 cm at the outer bank
+const ring = (rx, ry, n, rev) => Array.from({ length: n + 1 }, (_, i) => { const a = SEAM + (rev ? 1 - i / n : i / n) * (2 * Math.PI - 2 * SEAM); return { x: r3(12 + rx * Math.cos(a)), y: r3(-37 + ry * Math.sin(a)) }; });
+const riverOuter = [...ring(21, 12, 96, false), ...ring(18, 9, 96, true)];
 const basins = [
   { id: "basin-kids-pool", name: "Kids' pool (0.35 m)", type: "polygon", closed: true, outer: kidsPool, holes: [], depthZones: [], waterLevel: 0, clearWater: true },
   { id: "basin-runout", name: "Slide run-out pool (1.0 m)", type: "polygon", closed: true, outer: runout, holes: [], depthZones: [], waterLevel: 0, clearWater: true },
+  { id: "basin-lazy-river", name: "Lazy river (0.9 m)", type: "polygon", closed: true, outer: riverOuter, holes: [], depthZones: [], waterLevel: 0, clearWater: true },
+  { id: "basin-family-pool", name: "Family pool (1.0 m)", type: "polygon", closed: true, outer: familyPool, holes: [], depthZones: [], waterLevel: 0, clearWater: true },
 ];
 const site_surfaces = [
   { id: "park-lawn", label: "Park lawn", type: "grass", color: "#5b8f3e", elevation: 0.0, visible: true, points: rect(-260, -240, 260, 240) },
-  { id: "deck", label: "Pool deck", type: "paving", color: "#d8d2c4", elevation: 0.01, visible: true, points: rect(-34, -28, 36, 22) },
+  { id: "deck", label: "Pool deck", type: "paving", color: "#d8d2c4", elevation: 0.01, visible: true, points: rect(-34, -52, 36, 22) },
   { id: "pad-a", label: "Toddler pad (soft blue)", type: "paving", color: "#5aa9d6", elevation: 0.02, wet: 0.85, visible: true, points: ellipse(-15.5, 5, 7.5, 6.8) },
   { id: "pad-b", label: "Splash pad (teal)", type: "paving", color: "#3fb6a8", elevation: 0.02, wet: 0.85, visible: true, points: rect(-7.5, -7, 10, 11) },
   { id: "lawn-w", label: "Lawn west", type: "grass", color: "#4f8a3a", elevation: 0.02, visible: true, points: rect(-34, 13, -8, 22) },
@@ -166,13 +206,14 @@ Object.assign(proj.engineering, {
   params: { units: "m", siteOrigin: true, depth: 0.35 }, geometry: { type: "polygon", closed: true, points: kidsPool, source: { units: "meters" } },
   basins, fixtures, groups: [], site_models: [...models, ...decor], site_surfaces, cad_underlay: null, measurements: [], manualPipes: [], pipes: [], guide_paths: [],
   water_features: [], media_surfaces: [], media_library: [], led_facades: [], object_tracks: {},
-  depth_zones: [{ id: "kids", zone: "kids", label: "Kids' pool", depth: 0.35, color: "#3b8fc4", points: kidsPool }],
+  depth_zones: [{ id: "kids", zone: "kids", label: "Kids' pool", depth: 0.35, color: "#3b8fc4", points: kidsPool }, { id: "family", zone: "family", label: "Family pool", depth: 1.0, color: "#2f7fb8", points: familyPool }],
   hydraulics: null, solved_hydraulics: null, bom: null, exported_at: now,
 });
 Object.assign(proj, { nodes: [], connections: [], devices: [] });
 
 const items = inventory(fixtures);
 const program = playProgram(fixtures, { duration: END });
+for (const g of program.groups.filter((x) => x.id.startsWith("play-bucket"))) console.log(g.name, program.recipes.filter((r) => r.groupId === g.id || r.group === g.id).map((r) => r.start ?? r.startTime).join(" "));
 const studio = { ...readStudio({}), groups: program.groups, recipes: program.recipes, markers: program.markers };
 const { clips, issues } = compileStudio(studio, items);
 if (issues.length) { console.log("ISSUES", issues.slice(0, 10)); process.exitCode = 1; }
@@ -192,12 +233,31 @@ const views = [
   { id: "pool", name: "Kids' pool and octopus", position: { x: 19.5, y: 4.5, z: 20 }, target: { x: 19.5, y: 1.4, z: 2 }, fov: 50 },
   { id: "slide", name: "Slide tower", position: { x: -4, y: 6, z: -4 }, target: { x: -15, y: 3, z: -16 }, fov: 50 },
 ];
+// The film: 30 s of the busy part from 60 s to 90 s (floor chase, ripple and wave; the buckets tip at 79 to 81 s),
+// seven shots with cuts between them. Each shot drifts at constant speed; its last key cuts to the next shot.
+const P = (x, y, z) => ({ x, y, z });
+const shots = [
+  ["Aerial over the park", 60, [[P(-30, 30, 48), P(-2, 0, -12), 50], [P(24, 26, 44), P(2, 0, -12), 50]]],
+  ["Through the splash pad", 65, [[P(2.8, 1.6, 16), P(1, 1.7, 2), 52], [P(2.2, 1.5, 11.5), P(0.5, 1.8, 0), 52]]],
+  ["Toddler pad under the sail", 69, [[P(-19.5, 1.5, 14.5), P(-15.5, 0.8, 4.5), 48], [P(-16.5, 1.4, 15), P(-15.5, 0.9, 4.5), 48]]],
+  ["Kids' pool and the octopus", 73, [[P(28, 3.5, 9.5), P(19.5, 1.2, 2), 50], [P(24.5, 3.3, 12.5), P(19.5, 1.2, 2), 50], [P(18, 3.2, 13.2), P(19.5, 1.2, 2), 50]]],
+  ["The buckets tip", 77, [[P(5.5, 1.9, -10.5), P(-0.5, 1.3, -3.3), 55], [P(4.0, 1.8, -8.5), P(-0.5, 1.3, -3.3), 55]]],
+  ["Slide tower", 83, [[P(-4.5, 1.8, -9), P(-13, 2, -15), 50], [P(-5.5, 5.5, -6), P(-15, 3.2, -16.5), 50]]],
+  ["Family pool and lazy river", 87, [[P(12, 9, -22), P(12, 0, -37), 55], [P(22, 12, -20), P(12, 0, -38), 55]]],
+];
+const FILM = { from: 60, to: 90 };
+const cameraKeys = shots.flatMap(([label, t0, ks], si) => {
+  const t1 = si + 1 < shots.length ? shots[si + 1][1] : FILM.to;
+  return ks.map(([position, target, fov], i) => ({ id: `film-${si + 1}-${i + 1}`, t: r3(i === ks.length - 1 ? t1 - 0.01 : t0 + ((t1 - t0) * i) / (ks.length - 1)),
+    position, target, fov, roll: 0, ease: i === ks.length - 1 ? "cut" : "linear", ...(i === 0 ? { label } : {}) }));
+});
+
 // A sunny day: the sky preset sets the sun, sky, site light and exposure (engine.js SKIES / skyLook).
 // Pools: a light blue tiled floor seen through clear, slightly turquoise water.
 const look = { sky: "sunny", haze: 0.06, air: 0.001, daylight: true, jetLook: "real", floor: [0.42, 0.62, 0.70], water: [0.02, 0.09, 0.10] };
 const renderStudio = { version: 1, views, streetLamps: [], pictures: [], look };
 proj.renderStudio = renderStudio;
-proj.render = { ...proj.render, environment: "day", studioLook: true, cameraMode: "named", activeCameraView: "splash", cameraViews: views, cameraTrack: { enabled: false, keys: [] }, bakeStart: 0, bakeDuration: END, bakeAudio: false,
+proj.render = { ...proj.render, environment: "day", studioLook: true, cameraMode: "animated", activeCameraView: "splash", cameraViews: views, cameraTrack: { enabled: true, keys: cameraKeys }, bakeStart: 0, bakeDuration: END, bakeAudio: false,
   renderStudio: { ...(proj.render?.renderStudio || {}), look } };
 proj.workspace = { activePanel: "preview" };
 proj.automation = { ...(proj.automation || {}), audioData: null };
@@ -207,4 +267,5 @@ fs.writeFileSync(out, createZip([{ name: "project.aqua", data: JSON.stringify(pr
 
 const sums = models.map((m) => playFeatureSummary(m.props.playFeature));
 console.log(`${models.length} pieces of play equipment · ${play.length} play valves · ${sums.reduce((s, x) => s + x.outlets, 0)} outlets · ${Math.round(sums.reduce((s, x) => s + x.flowLpm, 0))} L/min (${(sums.reduce((s, x) => s + x.flowLpm, 0) * 0.06).toFixed(0)} m³/h)`);
+console.log(`film: camera track of ${shots.length} shots, ${FILM.from}–${FILM.to} s (Render: View "Camera track of the show", From ${FILM.from} To ${FILM.to})`);
 console.log(`program: ${JSON.stringify(program.summary)} · ${clips.length} clips · ${END} s loop → ${out} (${(fs.statSync(out).size / 1024).toFixed(0)} KB)`);

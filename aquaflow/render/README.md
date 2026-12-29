@@ -278,6 +278,11 @@ group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over 
   top, so nothing falls back). `look.jetWidth` (0.5–6) is its thickness, `look.mist` 0 leaves out the fog. The Studio look
   reads the same settings. The jets are lit by their lamps only: light inside the cord fades on the way up, the spray shows what
   the beam reaches, and the side away from the lamp is shaded. The shape and the lighting are in `frontend/src/engineering/waterGrain.js`, shared by both.
+- **Water on the slides**: every slide of the water play catalogue (its trough, `play slide`) carries a sheet of water
+  in its bottom (`play slide water`, `frontend/src/components/preview/playFeatures.js slideWaterGeometry`): the slide's
+  colour, lighter and polished. A project runs it downhill with `props.waterFlow = { amount, speed, materials:
+  ["play slide water"] }` on the slide's site model (the Splash Park example does: speed 3): darker, glossy streaks that
+  move down the slide, as on any model that carries water.
 - **Water hits objects** (Water section, `look.collide`, on by default): water stops where it meets a model (play
   equipment, parasols, shade sails, people, slides, caps) and splashes there; water that strikes something from below
   runs a little along it and drips down. Every frame `engine._colMap` looks at the solid models from straight above
@@ -294,7 +299,7 @@ group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over 
   `props.waterFeatures` is read when the project's own are missing. Design scripts should write both.
 - A model material with glTF `extras.aquaflowFilm` (a see-through running-water film made for the Studio's 3D
   view, see `frontend/scripts/afar_water_film.py`) is left out here: this engine draws that water itself.
-- The window title shows the version ("AquaFlow Render 1.9.6"), so the copy on another PC can be checked.
+- The window title shows the version ("AquaFlow Render 1.9.7"), so the copy on another PC can be checked.
 - A surface lying within 3 cm of the main pool's water level is left out of the mirrored view: it would hide everything the
   water reflects.
 - **Water play equipment** (splash pads, tipping buckets, rotating sprays): a site model with `props.playFeature`
