@@ -283,9 +283,13 @@ group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over 
   `props.waterFeatures` is read when the project's own are missing. Design scripts should write both.
 - A model material with glTF `extras.aquaflowFilm` (a see-through running-water film made for the Studio's 3D
   view, see `frontend/scripts/afar_water_film.py`) is left out here: this engine draws that water itself.
-- The window title shows the version ("AquaFlow Render 1.9.3"), so the copy on another PC can be checked.
+- The window title shows the version ("AquaFlow Render 1.9.4"), so the copy on another PC can be checked.
 - A surface lying within 3 cm of the main pool's water level is left out of the mirrored view: it would hide everything the
   water reflects.
+- **Water play equipment** (splash pads, tipping buckets, rotating sprays): a site model with `props.playFeature`
+  (`{ item, colors?, power? }`, items in `frontend/src/engineering/waterPark/catalog.js`) is built from its catalogue
+  parts; each of its water outlets is a play fixture (`engineering.playOutlets`, made by `playFixtures`) whose drops leave
+  from their place on the body and fly until they land. Buckets tip and spinners turn with the show (`layer.playLevel`).
 - A pool's `holes` are islands: fixtures there stand on the ground, not on the water level.
 - A fall under 20 L/s per metre is a thin veil and only lightly stirs the water where it lands.
 

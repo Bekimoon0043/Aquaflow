@@ -71,6 +71,8 @@ export function partRole(item) {
 /** The kind of a nozzle from its type, name and datasheet fields. */
 export function nozzleKind(item) {
   const e = item?.engineering || {};
+  // Water play outlets (engineering/waterPark) are what their outlets say, whatever their name ("Rain Mushroom").
+  if (Array.isArray(e.playOutlets) && e.playOutlets.length) return NOZZLE_KINDS.at(-1);
   if (hasTrack(item, /^motion_(pan|tilt|angle)$/)) return NOZZLE_KINDS.find((k) => k.id === 'swing');
   // Type and datasheet fields first; the name only when they say nothing, and without layout
   // words ("perimeter ring", "front row") that describe where a jet stands, not what it is.

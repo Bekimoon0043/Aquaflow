@@ -43,12 +43,13 @@ function atWater(layer, ids, water) {
  */
 export function poseModels(project, engine, t) {
   const layer = project?.layer;
-  if (!layer || (!layer.tracks && !layer.clipCount)) return false;
+  if (!layer || (!layer.tracks && !layer.clipCount && !layer.playMovers)) return false;
   let s = states.get(layer);
   if (!s) { s = { t: null, wet: true, ids: null }; states.set(layer, s); layer.onPosed = (ids) => { s.ids = ids; }; }
   const before = layer.posedRevision; s.ids = null;
   layer.advance(0, t);
-  const playing = layer.clipCount > 0 && s.t !== t, moved = layer.posedRevision !== before;
+  // Spinning heads and tipping buckets of water play equipment move like a model's clip: every new time.
+  const playing = (layer.clipCount > 0 || layer.playMovers > 0) && s.t !== t, moved = layer.posedRevision !== before;
   s.t = t;
   if (!moved && !playing) return false;
   layer.root.updateMatrixWorld(true);

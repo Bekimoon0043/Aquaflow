@@ -1,0 +1,138 @@
+/**
+ * playFeatures.js - the bodies of water play equipment (engineering/waterPark), as three.js objects.
+ *
+ * playFeatureObject(T, spec) builds the parts of one item (catalog.js) into a group, origin at the middle of its
+ * base, +Y up, coloured by the feature's palette. Moving parts hang in pivot groups:
+ *   spin  turns about its upright at the item's rpm (the same turn the water renderers give its outlets);
+ *   tip   a bucket, tipped while its dump nozzle runs and filling again after (its water shows inside it).
+ * group.userData.animate(t, level) puts them at show time t; level(fixtureId, t) is the show's level of a nozzle
+ * (0..1), or null without a show. ModelLayer (modelLibrary.js) owns the objects, so the 3D view, the Studio look
+ * and AquaFlow Render draw the same bodies.
+ */
+import { buildPlayFeature, bucketTip, bucketFill } from "../../engineering/waterPark/playFeature.js";
+import { SHAPE_NIGHT_FILL } from "./objectMaterial.js";
+
+const D2R = Math.PI / 180;
+
+/** Geometry of one part in the item's frame (catalog.js), or null for a part it cannot read. */
+export function partGeometry(T, p) {
+  const V3 = (q) => new T.Vector3(Number(q[0]) || 0, Number(q[1]) || 0, Number(q[2]) || 0);
+  let g = null;
+  switch (p.t) {
+    case "tube": {
+      const pts = (p.pts || []).map(V3);
+      if (pts.length < 2) return null;
+      const curve = pts.length === 2 ? new T.LineCurve3(pts[0], pts[1]) : new T.CatmullRomCurve3(pts, false, "centripetal");
+      g = new T.TubeGeometry(curve, Math.max(6, pts.length * 6), p.r || 0.05, 12, false);
+      return g;                                                 // already in place
+    }
+    case "trough": return troughGeometry(T, (p.pts || []).map(V3), p.w || 0.7, p.h || 0.25);
+    case "cyl": g = new T.CylinderGeometry(p.r2 ?? p.r, p.r, p.h || 0.1, 24, 1); g.translate(0, (p.h || 0.1) / 2, 0); break;
+    case "cone": g = new T.ConeGeometry(p.r || 0.1, p.h || 0.2, 20, 1); g.translate(0, (p.h || 0.2) / 2, 0); if (p.down) g.rotateX(Math.PI); break;
+    case "ball": g = new T.SphereGeometry(p.r || 0.1, 24, 16); break;
+    case "petal": g = new T.SphereGeometry(1, 20, 12); break;
+    case "lathe": g = new T.LatheGeometry((p.prof || []).map(([r, y]) => new T.Vector2(Math.max(0, Number(r) || 0), Number(y) || 0)), 36); break;
+    case "torus": g = new T.TorusGeometry(p.R || 0.3, p.r || 0.03, 10, 48, (p.arc ?? 360) * D2R); break;
+    case "box": g = new T.BoxGeometry(...(p.s || [0.2, 0.2, 0.2])); break;
+    default: return null;
+  }
+  const s = p.t === "petal" ? (p.s || [0.2, 0.02, 0.1]) : p.s && p.t !== "box" ? p.s : null;
+  if (s) g.scale(s[0], s[1], s[2]);
+  if (p.rot) g.applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler((p.rot[0] || 0) * D2R, (p.rot[1] || 0) * D2R, (p.rot[2] || 0) * D2R)));
+  const at = p.p || [0, 0, 0];
+  g.translate(at[0] || 0, at[1] || 0, at[2] || 0);
+  return g;
+}
+
+/**
+ * An open slide channel along the points: a half pipe of width w (inside), walls h high, 4 cm thick, its floor on
+ * the points. Ends open.
+ */
+export function troughGeometry(T, pts, w = 0.7, h = 0.25) {
+  if (pts.length < 2) return null;
+  const curve = new T.CatmullRomCurve3(pts, false, "centripetal"), n = Math.max(12, pts.length * 10), R = w / 2, k = 0.04;
+  const ring = 14, pos = [], idx = [], up = new T.Vector3(0, 1, 0);
+  // Cross-section: the inner half circle (wall tops at height h over the floor), then back along the outer one.
+  const half = (rad) => Array.from({ length: ring + 1 }, (_, i) => { const a = Math.PI + (Math.PI * i) / ring; return [Math.cos(a) * rad, R + Math.sin(a) * rad]; });
+  const top = Math.max(h, R);
+  const prof = [[-R, top], ...half(R), [R, top], [R + k, top], ...half(R + k).reverse(), [-(R + k), top]];
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, c = curve.getPointAt(u), tan = curve.getTangentAt(u), side = new T.Vector3().crossVectors(up, tan);
+    if (side.lengthSq() < 1e-6) side.set(1, 0, 0); side.normalize();
+    const lift = new T.Vector3().crossVectors(tan, side).normalize();
+    for (const [x, y] of prof) pos.push(c.x + side.x * x + lift.x * y, c.y + side.y * x + lift.y * y, c.z + side.z * x + lift.z * y);
+  }
+  const m = prof.length;
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
+    const a = i * m + j, b = i * m + ((j + 1) % m), c = (i + 1) * m + j, d = (i + 1) * m + ((j + 1) % m);
+    idx.push(a, c, b, b, c, d);
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+
+/** A material for a part: glossy painted FRP / steel, or clear PC plate. */
+function partMaterial(T, color, glass) {
+  const m = new T.MeshStandardMaterial({ color, roughness: glass ? 0.12 : 0.42, metalness: 0 });
+  m.name = glass ? "play PC panel" : "play painted FRP";
+  if (glass) { m.transparent = true; m.opacity = 0.6; m.depthWrite = false; }
+  else { m.emissive.copy(m.color); m.emissiveIntensity = SHAPE_NIGHT_FILL; }      // the night fill of placed shapes
+  return m;
+}
+
+/**
+ * The body of a play feature. nodeId: the scene node (its nozzles are "<nodeId>~<emitter>", for the buckets).
+ * Returns a group with userData.animate(t, level) and userData.moving (true when it has moving parts).
+ */
+export function playFeatureObject(T, spec, nodeId = "") {
+  const f = buildPlayFeature(spec);
+  const group = new T.Group();
+  group.name = "Play feature";
+  if (!f) return group;
+  group.name = f.item.name;
+  const materials = new Map(), mat = (c, glass) => { const key = `${c}|${glass ? 1 : 0}`; if (!materials.has(key)) materials.set(key, partMaterial(T, c, glass)); return materials.get(key); };
+  const pivots = new Map();
+  for (const mv of f.moves) {
+    const pivot = new T.Group(); pivot.name = `${mv.kind} ${mv.key}`; pivot.position.set(mv.at[0], mv.at[1], mv.at[2]);
+    group.add(pivot); pivots.set(mv.key, { move: mv, pivot, water: null });
+  }
+  for (const p of f.parts) {
+    const geo = partGeometry(T, p);
+    if (!geo) continue;
+    const mesh = new T.Mesh(geo, mat(p.c, p.glass));
+    mesh.castShadow = true; mesh.receiveShadow = true; mesh.name = p.t;
+    const pv = p.m && pivots.get(p.m);
+    if (pv) { mesh.position.set(-pv.move.at[0], -pv.move.at[1], -pv.move.at[2]); pv.pivot.add(mesh); } else group.add(mesh);
+  }
+  // Water standing in each bucket: a disc that rises as it fills.
+  for (const pv of pivots.values()) {
+    if (pv.move.kind !== "tip") continue;
+    const r = (pv.move.r2 || 0.3) * 0.92, water = new T.Mesh(new T.CircleGeometry(r, 28).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x7fb8d8, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.75 }));
+    water.material.name = "play bucket water"; water.name = "bucket water"; pv.pivot.add(water); pv.water = water;
+  }
+  group.traverse((o) => { if (o.isMesh) o.userData.nodeId = nodeId; });
+  const moving = [...pivots.values()];
+  group.userData.moving = moving.length > 0;
+  group.userData.animate = (t, level) => {
+    for (const { move, pivot, water } of moving) {
+      if (move.kind === "spin") { pivot.rotation.y = -((Number(move.rpm) || 0) / 60) * 2 * Math.PI * t; continue; }
+      const lv = level ? (tt) => level(`${nodeId}~${move.emitter}`, tt) : null;
+      const tip = bucketTip(lv, t) * (move.deg || 120) * D2R;
+      if (move.axis === "z") pivot.rotation.z = -tip; else pivot.rotation.x = tip;
+      if (water) {
+        const fill = tip > 0.3 ? 0 : bucketFill(lv, t, move.fillS);
+        water.visible = fill > 0.02;
+        water.position.y = (move.bottom || -0.3) + 0.03 + fill * (move.h || 0.5);
+      }
+    }
+  };
+  group.userData.animate(0, null);
+  return group;
+}
+
+/** Free what a play feature object owns. */
+export function disposePlayFeature(group) {
+  const seen = new Set();
+  group?.traverse?.((o) => { if (!o.isMesh) return; o.geometry?.dispose?.(); if (!seen.has(o.material)) { seen.add(o.material); o.material?.dispose?.(); } });
+}

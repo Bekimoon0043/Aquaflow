@@ -41,6 +41,7 @@ const ringDirs = new Map();
 /** Outlets of a jet now. Ring heads get their separate fine arcs; everything else as in the Studio. */
 export function outletsFor(j, t, source) {
   if (j.virtual) return [{ th: 0, ph: 0, spread: 0.35, k: 0 }];
+  if (j.play) return outletsOf(j, t, j.rot, source);   // water play equipment: each outlet where it is on the body (engineering/waterPark)
   if (j.swing) { const n = j.axes >= 3 ? Math.max(1, j.outlets || 1) : 1; return Array.from({ length: n }, (_, k) => ({ th: 0, ph: 0, spread: 0.02, splay: (j.splayDeg || 0) * RAD, k })); }
   if (j.kind === "ring" && !j.bell) {
     const n = j.outlets > 1 ? j.outlets : 30, th = j.aimTiltDeg > 0 ? j.aimTiltDeg * RAD : 0.42, key = `${n}|${th}`;
@@ -139,7 +140,7 @@ export function buildRenderScene({ fixtures, geometry, params, poolType, basins,
   const baseY = (f, p) => (num(f.z) !== 0 ? num(f.z) : levelAt(p.x, p.z));
   const jets = showJets(visible.filter((f) => !isScreen(f) && !isWeir(f))).map((j) => {
     const f = byId.get(j.id), p = at(f), e = f.engineering || {};
-    return { ...j, label: f.label || f.id, uuid: f.uuid || null, zone: f.zone || null, x: p.x, z: p.z, water: levelAt(p.x, p.z, num(f.z) !== 0 ? num(f.z) + 0.3 : Infinity), y: baseY(f, p) + (j.swing ? 0.1 : 0.06), H: Math.max(0.15, j.nominalHeightM), rot: num(f.rotation) * RAD, lamp: -1, foam: j.kind === "geyser" || /foam|bubbl/i.test(f.type), outletCount: j.kind === "ring" ? 30 : 1, stemM: num(e.streamDiameterM, 0) };
+    return { ...j, label: f.label || f.id, uuid: f.uuid || null, zone: f.zone || null, x: p.x, z: p.z, water: levelAt(p.x, p.z, num(f.z) !== 0 ? num(f.z) + 0.3 : Infinity), y: j.play ? num(f.z) : baseY(f, p) + (j.swing ? 0.1 : 0.06), H: Math.max(0.15, j.nominalHeightM), rot: num(f.rotation) * RAD, lamp: -1, foam: j.kind === "geyser" || /foam|bubbl/i.test(f.type), outletCount: j.kind === "ring" ? 30 : 1, stemM: num(e.streamDiameterM, 0) };
   });
   const jetOfLight = new Map(); jets.forEach((j, i) => { for (const id of j.lightIds?.length ? j.lightIds : j.lightId ? [j.lightId] : []) if (!jetOfLight.has(id)) jetOfLight.set(id, i); });
   const clearOf = new Map((basins || []).map((b) => [b.id, b.clearWater]));
@@ -279,6 +280,7 @@ export async function loadRenderProject(bytes, name = "project.aquapkg") {
   const duration = clips.reduce((m, c) => Math.max(m, c.end), 1), history = createShowHistory(source);
   const root = new THREE.Scene(), layer = new ModelLayer(THREE, root), graph = new SceneGraph();
   const warnings = skipped ? [`${skipped} clips use a channel the 3D view cannot show and are left out.`] : []; const warn = console.warn; console.warn = (...a) => { if (String(a[0]).includes("ModelLayer")) warnings.push(`Model not loaded: ${a[1]?.message || a[1]}`); warn(...a); };
+  layer.playLevel = (id, t) => history.level(id, t);   // tipping buckets of water play equipment follow their dump nozzles
   useObjectTracks(layer, eng.objectTracks);   // moving objects (engineering.object_tracks): placed at show time 0, then at every frame's time (motion.js)
   try { importSiteModels(graph, eng.siteModels || []); await layer.syncGraph(graph); } finally { console.warn = warn; }
   layer.root.updateMatrixWorld(true);

@@ -14,6 +14,7 @@
 
 import { NODE_TYPES, compose, invertAffine, multiply } from "./sceneGraph";
 import { shapeOf } from "../shapes";
+import { playFeatureOf, playFixtures, isPlayFixture } from "../../../engineering/waterPark/playFeature.js";
 import { equipmentAssetForEngineeringType } from "../equipmentAssets";
 import { classifyFixtureType, resolveFixtureType, lightConfigOf } from "../../../hooks/fixtureTypeMap";
 import { FIXTURE_LIBRARY } from "../../../data/fixtureLibrary";
@@ -245,6 +246,8 @@ export function importEngineeringFixtures(graph, fixtures = [], { center = { cx:
   };
 
   for (const fixture of fixtures) {
+    // A play feature's nozzles are part of it (engineering/waterPark): they move with it and are rebuilt from it.
+    if (isPlayFixture(fixture)) continue;
     const type = nodeTypeForFixture(fixture.type);
     const mapped = resolveFixtureType(fixture.type);
     const world = engineeringToWorld(fixture, center);
@@ -325,6 +328,8 @@ export function graphToEngineeringFixtures(graph, existingFixtures = [], { cente
       locked: node.locked,
     });
   }
+  // The nozzles of the water play equipment, where the equipment stands now.
+  fixtures.push(...playFixtures(graphToSiteModels(graph), center, existingFixtures));
   return fixtures;
 }
 
@@ -334,7 +339,7 @@ const FIXTURE_NODE_TYPES = new Set([
 ]);
 
 /** A site model the project can keep and draw: a model file (props.assetId) or a shape (props.primitive, shapes.js). */
-const isSiteModel = (props) => Boolean(props?.assetId) || Boolean(shapeOf(props));
+const isSiteModel = (props) => Boolean(props?.assetId) || Boolean(shapeOf(props)) || Boolean(playFeatureOf(props));
 
 /** A plain copy of a node's props: the shape and the look are objects of their own in every copy. */
 function copyModelProps(props) {
@@ -343,6 +348,7 @@ function copyModelProps(props) {
   for (const key of Object.keys(out)) if (out[key] === undefined) delete out[key];
   if (out.primitive && typeof out.primitive === "object") out.primitive = { ...out.primitive };
   if (out.material && typeof out.material === "object") out.material = { ...out.material };
+  if (out.playFeature && typeof out.playFeature === "object") out.playFeature = { ...out.playFeature, ...(Array.isArray(out.playFeature.colors) ? { colors: [...out.playFeature.colors] } : {}) };
   return out;
 }
 

@@ -8,6 +8,7 @@ import { lightSpecOf, isDesignLight } from "../../../../engineering/lightDesign"
 import { aimOf, mountHeightOf } from "../../../preview/elevatedNozzles";
 import { LAND_SURFACE_TYPES, toPreviewSiteSurfaces } from "../../../../engineering/siteSurfaces";
 import { cutPolygon, pieceTriangles } from "../../../../engineering/surfaceCut";
+import { playJetOf } from "../../../../engineering/waterPark/playFeature.js";
 
 /**
  * Where a round or oval pool stands in world space: nothing ({}) when it is centred on the origin, as every
@@ -81,7 +82,8 @@ export function sceneItems(fixtures, center, live = {}) {
     const role = isDesignLight(f) ? "light" : roleOf(f);
     const e = f.engineering || {};
     const laser = effectOf(f) === "laser";
-    return { id: f.id, label: f.label || f.type, role, modelKind: modelKindOf(f), x: w.x, z: w.z,
+    // A play nozzle is part of its play feature's body: no nozzle model of its own.
+    return { id: f.id, label: f.label || f.type, role, modelKind: playJetOf(f) ? null : modelKindOf(f), x: w.x, z: w.z,
       elevation: laser ? Math.max(Number(f.z) || 0, Number(e.mountHeightM ?? 0.5)) : Number(f.z) || 0,
       rotation: Number(f.rotation) || 0, on: live[f.id]?.on !== false,
       color: role === "light" ? lightColorOf(f) : null, intensity: Number(e.intensityPct ?? 100), beamDeg: Number(e.beamAngleDeg) || 40,
@@ -130,7 +132,9 @@ export function showJets(fixtures) {
     const e = f.engineering || {};
     const moving = isMovingNozzle({ type: f.type, key: f.type });
     const H = Number(e.jetHeightM) > 0 ? Number(e.jetHeightM) : moving ? 6 : 2;
-    const motion = motionOf(f);
+    const motion = motionOf(f), play = playJetOf(f);
+    if (play) return { id: f.id, kind: "jet", nominalHeightM: H, swing: false, axes: 0, hideFall: false, splayDeg: 0, aimTiltDeg: 0, aimAzimuthDeg: null, vario: false, varioSpanDeg: 40, bell: false, blast: false,
+      outlets: play.outlets.length, play, lightId: paired ? paired[paired.length - 1] : near, lightIds: paired || (near ? [near] : []) };
     return { id: f.id, kind: nozzleKind(f).id, nominalHeightM: H, swing: !!motion || moving,
       axes: motion?.axes || 0, hideFall: !!motion?.hideFall, splayDeg: motion?.splayDeg || 0, aimTiltDeg: Number(e.aimTiltDeg) || Number(e.aimDeg) || 0,
       // Plan direction of the lean (degrees from +x toward +y), as the classic view reads it; else the rotation.

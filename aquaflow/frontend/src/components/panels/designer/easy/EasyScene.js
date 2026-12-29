@@ -8,6 +8,7 @@
 //   drag a plug at a line's end        → handlers.onReplug(linkId, end, targetId | null)
 // World frame: x right, y up, z = plan depth (geometryContract: world z === engineering y).
 
+import { playOutletsAt } from "../../../../engineering/waterPark/playFeature.js";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
@@ -457,6 +458,8 @@ function outletDir(st, k, n, splay, out) {
 
 /** Outlets of a jet: fixed directions (th, ph) or `at(τ)` for moving / rotating ones. */
 export function outletsOf(jet, t, rot, src = null) {
+  // Water play equipment (engineering/waterPark): every outlet where it is on the body, at any aim, even down.
+  if (jet.play) return playOutletsAt(jet.play, t, rot);
   const kind = jet.kind;
   const out = [];
   if (jet.motion) {
@@ -1441,8 +1444,10 @@ export class EasyScene {
       const o = rec.group.position, rot = -rec.group.rotation.y;
       const H = Math.max(0.2, jet.nominalHeightM || 2);
       const oyBase = o.y + (rec.outletY ?? 0.15);
+      // A play nozzle's outlets stand up on its body: its water flies as long as it takes to fall from the highest.
+      const oyTop = jet.play ? o.y + Math.max(0, ...jet.play.outlets.map((q) => Number(q.y) || 0)) : oyBase;
       const vmax = Math.sqrt(2 * G * H);
-      const T = (vmax + Math.sqrt(vmax * vmax + 2 * G * oyBase)) / G + SPLASH_S;
+      const T = (vmax + Math.sqrt(vmax * vmax + 2 * G * oyTop)) / G + SPLASH_S;
       if (jet.swing) this._aimHead(rec, pose(src.pan(jet.id, t), src.tilt(jet.id, t), rot, src.roll?.(jet.id, t)));
       // Light is instantaneous: every drop in the air now is lit by its lamp's level now. A jet
       // without a lamp keeps a neutral work light so designs without lights stay visible.
@@ -1478,6 +1483,7 @@ export class EasyScene {
         // Direction and outlet at the moment water left the head at τ (a swinging head moves both).
         const launch = (tau) => {
           dx = sdx; dy = sdy; dz = sdz; ox = o.x; oz = o.z; y0 = oyBase;
+          if (out.play) { ox = o.x + out.dx; oz = o.z + out.dz; y0 = o.y + out.dy; }
           if (!out.swing) return;
           const st = pose(src.pan(jet.id, tau), src.tilt(jet.id, tau), rot, src.roll?.(jet.id, tau));
           if (out.n > 1) {
@@ -1776,7 +1782,8 @@ export class EasyScene {
         if (out.pulse && (t % 1.6) / 1.6 > 0.7) continue;
         const v0 = Math.sqrt(2 * G * hh);
         // Cycle = flight of a vertical drop + the splash it makes when it lands.
-        const tFly = (v0 + Math.sqrt(v0 * v0 + 2 * G * oy)) / G;
+        const oyOut = out.play ? o.y + out.dy : oy;
+        const tFly = (v0 + Math.sqrt(v0 * v0 + 2 * G * oyOut)) / G;
         const T = Math.max(0.3, tFly + SPLASH_S);
         let dx = 0, dz = 0, dy = 1;
         if (!out.motion && !out.basket) {
@@ -1787,7 +1794,7 @@ export class EasyScene {
           const j = (q++ * 3) % jit.length;
           const u = (i / each + 0.37 * jit[j + 2] * 0.05 + 1) % 1;
           const age = ((t / T + u) % 1) * T;
-          let lift = 0, ox = o.x, oz = o.z, y0 = oy;
+          let lift = 0, ox = o.x + (out.dx || 0), oz = o.z + (out.dz || 0), y0 = oyOut;
           if (out.motion) {
             // Direction and outlet position at the moment this drop left the nozzle.
             const st = motionState(out.motion, rot, t - age);

@@ -7,6 +7,8 @@ import { venueLayout } from "./venueModels";
 import { EQUIPMENT_ASSETS } from "./equipmentAssets";
 import { IMPORT_ACCEPT, MODEL_EXTENSIONS } from "../../project/modelImportText.js";
 import { shapeGeometry, shapeKey, shapeOf } from "./shapes";
+import { playFeatureObject, disposePlayFeature } from "./playFeatures";
+import { playFeatureOf, playFeatureKey } from "../../engineering/waterPark/playFeature.js";
 import { applyMaterialOverride, applyShapeMaterial, materialKey, normalizeMaterial } from "./objectMaterial";
 
 const EQUIPMENT_MODELS = Object.values(EQUIPMENT_ASSETS).map(asset => ({
@@ -326,6 +328,9 @@ export class ModelLayer {
     this.onPosed = null;        // (ids) => … after animated nodes were put at a new time (the editor moves its handles)
     this.suspend = null;        // () => true while poses must not be written (an object is being dragged)
     this.onClips = null;        // (count) => … when the number of models playing a clip changed
+    // Water play equipment (playFeatures.js): spinning heads and tipping buckets move with the show.
+    this.playMovers = 0;        // play features with moving parts
+    this.playLevel = null;      // (fixtureId, t) => 0..1, the show's level of a nozzle; set by the host that plays the show
   }
 
   /**
@@ -356,11 +361,18 @@ export class ModelLayer {
     const time = Number(t) || 0;
     if (time === this.showTime && !this._poseDirty) return;
     this.showTime = time;
+    if (this.playMovers) this._playParts();
     if (!this.tracks && !this.clipCount) { this._poseDirty = false; return; }
     if (this.suspend?.()) { this._poseDirty = true; return; }   // written once the drag ends
     this._poseDirty = false;
     this._pose();
     if (this.clipCount) this._playClips();
+  }
+
+  /** Spinning heads and tipping buckets of the play features at the show time. */
+  _playParts() {
+    for (const entry of this.instances.values()) if (entry.play && entry.object.userData.moving) entry.object.userData.animate(this.showTime, this.playLevel);
+    this.posedRevision += 1;
   }
 
   /** Write the tracks' poses into the graph and move the drawn objects that stand elsewhere now. */
@@ -462,7 +474,8 @@ export class ModelLayer {
     if (this._poseDirty && this.tracks && !this.suspend?.()) applyObjectTracks(graph, this.tracks, this.showTime);
     const visualTypes = new Set([NODE_TYPES.MODEL, NODE_TYPES.PUMP, NODE_TYPES.VALVE, NODE_TYPES.DISTRIBUTOR]);
     const shapeFor = (node) => (node.type === NODE_TYPES.MODEL ? shapeOf(node.props) : null);
-    const nodes = graph.flatten().map(({ node }) => node).filter(node => visualTypes.has(node.type) && (node.props?.assetId || shapeFor(node)));
+    const playFor = (node) => (node.type === NODE_TYPES.MODEL ? playFeatureOf(node.props) : null);
+    const nodes = graph.flatten().map(({ node }) => node).filter(node => visualTypes.has(node.type) && (node.props?.assetId || shapeFor(node) || playFor(node)));
     const wanted = new Set(nodes.map(node => node.id));
     for (const [id, entry] of this.instances) {
       if (wanted.has(id)) continue;
@@ -471,8 +484,21 @@ export class ModelLayer {
     }
     await Promise.all(nodes.map(async node => {
       let entry = this.instances.get(node.id);
-      const shape = shapeFor(node);
-      if (shape) {
+      const shape = shapeFor(node), play = shape ? null : playFor(node);
+      if (play) {
+        // Water play equipment: a group of coloured parts, rebuilt only when the item or its colours change.
+        const key = playFeatureKey(play);
+        if (!entry || !entry.play || entry.playKey !== key) {
+          if (entry) this._release(entry);
+          const object = playFeatureObject(this.T, play, node.id);
+          object.userData.nodeId = node.id;
+          entry = { assetId: null, play: true, playKey: key, materialKey: "", object };
+          this.root.add(object);
+          this.instances.set(node.id, entry);
+          this._countPlayMovers();
+          object.userData.animate(this.showTime, this.playLevel);
+        }
+      } else if (shape) {
         // A shape: its own geometry and its own material, rebuilt only when a size changes.
         const key = shapeKey(shape);
         if (!entry || !entry.shape) {
@@ -522,6 +548,7 @@ export class ModelLayer {
    * its own copies of them (one per shared material), and gives them back when the look is reset.
    */
   _applyMaterial(entry, material) {
+    if (entry.play) return;                                      // play equipment keeps its painted colours (props.playFeature.colors)
     const key = materialKey(material);
     if (entry.materialKey === key) return;
     entry.materialKey = key;
@@ -543,11 +570,14 @@ export class ModelLayer {
     entry.ownMaterials = [...own.values()];
   }
 
+  _countPlayMovers() { let n = 0; for (const e of this.instances.values()) if (e.play && e.object.userData.moving) n += 1; this.playMovers = n; }
+
   /** Take one object out of the scene; what only it owns (a shape's geometry, its own materials) is freed. */
   _release(entry) {
     this.root.remove(entry.object);
     if (entry.mixer) { if (entry.action) this.clipCount -= 1; entry.mixer.stopAllAction(); entry.mixer.uncacheRoot(entry.object); entry.mixer = entry.action = null; this.onClips?.(this.clipCount); }
     if (entry.shape) { entry.object.geometry?.dispose?.(); entry.object.material?.dispose?.(); }
+    if (entry.play) { disposePlayFeature(entry.object); entry.play = false; this._countPlayMovers(); }
     for (const material of entry.ownMaterials || []) material.dispose();
     entry.ownMaterials = [];
   }

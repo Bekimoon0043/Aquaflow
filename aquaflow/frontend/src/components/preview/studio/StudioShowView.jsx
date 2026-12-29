@@ -114,6 +114,8 @@ const StudioShowView = forwardRef(function StudioShowView({ cameraTrack, followC
 
   // Animated objects and the clips of model files play at the show time of each frame (ModelLayer.advance).
   useEffect(() => { modelsRef.current?.setTracks(objectTracks); }, [objectTracks]);
+  // Tipping buckets of water play equipment follow their dump nozzles in the show (playFeatures.js).
+  useEffect(() => { if (modelsRef.current) { modelsRef.current.playLevel = (id, t) => history.level(id, t); modelsRef.current.invalidatePose(); } }, [history]);
 
   useEffect(() => {
     const layer = modelsRef.current;

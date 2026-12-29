@@ -88,6 +88,8 @@ void main(){
   float vmax=sqrt(2.0*G*H), tNom=vmax/G;
   float T = kind==0 ? 2.0*tNom+0.12 : kind==1 ? 2.0*tNom+0.5 : kind==2 ? (fog?7.0:min(5.0,1.5+0.16*H)) : 0.9+0.12*H;
   float vt0=8.0+0.10*H; if(real) T=tNom+fallTime(H+max(0.0,o0.y-wl),0.8*vt0)+(kind==1?0.45:0.05);
+  // Water play outlets stand up on their equipment and may aim down: their water flies until it has fallen to the ground.
+  if(O(row,6).z>0.5) T=max(T, tNom+sqrt(2.0*(H+max(0.0,o0.y-wl))/G)*1.15+(kind==1?0.5:0.15));
   float total=n*uSubN, u=(float(uid)+r0.x)/total;
   float cyc=uTime/T+u, life=fract(cyc)*T;
   uvec4 sd=uvec4(uid,uint(who),uint(kind)+11u,uint(int(floor(cyc))+100));

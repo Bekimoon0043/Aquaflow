@@ -21,6 +21,7 @@ import { importMessage as describeImport } from "../../../../project/modelImport
 import { SHAPES, SHAPE_KINDS, countShapes, setShapeField, shapeOf, shapeSize, shapeSpec } from "../../shapes";
 import { MAX_GLOW, MIN_OPACITY, SHAPE_MATERIAL, normalizeMaterial, setMaterialField } from "../../objectMaterial";
 import AnimationSection from "../../animation/AnimationSection";
+import { PLAY_ITEMS, PLAY_CATEGORIES, PLAY_ITEM_BY_ID, POWER_MIN, POWER_MAX, countPlayFeatures, paletteOf, playFeatureOf, playFeatureSpec, playFeatureSummary } from "../../../../engineering/waterPark/playFeature.js";
 
 const MONO = "monospace";
 const C = {
@@ -145,8 +146,13 @@ export function LibraryPalette({ editor, compact = false }) {
     return acc;
   }, {});
   const models = [...BUILTIN_MODELS, ...imported];
-  const categories = ["Nozzles", "Lighting", "Hydraulics", "Shapes", "People", "Landscaping", "Buildings", "Imported"];
-  const modelCategory = !["Nozzles", "Lighting", "Hydraulics", "Shapes"].includes(category);
+  const categories = ["Nozzles", "Lighting", "Hydraulics", "Shapes", "Water park", "People", "Landscaping", "Buildings", "Imported"];
+  const modelCategory = !["Nozzles", "Lighting", "Hydraulics", "Shapes", "Water park"].includes(category);
+  // Water play equipment (engineering/waterPark): dragged onto the ground, or double-clicked to stand where the view looks.
+  const addPlay = (id) => {
+    if (!editor?.enabled) return;
+    editor.addAtFocus(playFeatureSpec(id, countPlayFeatures(editor.graph, id) + 1));
+  };
   // A shape: dragged onto the ground, or double-clicked to stand where the view is looking.
   const addShape = (kind) => {
     if (!editor?.enabled) return;
@@ -228,6 +234,34 @@ export function LibraryPalette({ editor, compact = false }) {
             </div>
           ))}
         </div>
+      </div>}
+      {category === "Water park" && <div style={{ marginBottom: 8 }} data-testid="play-library">
+        <div style={{ color: C.dim, fontSize: 9, fontFamily: MONO, marginBottom: 5 }}>
+          Splash pad and water park equipment with its own nozzles. Drag onto the ground or double-click. Its water plays in the show like any nozzle.
+        </div>
+        {PLAY_CATEGORIES.map(cat => {
+          const items = PLAY_ITEMS.filter(item => item.cat === cat.id);
+          if (!items.length) return null;
+          return <div key={cat.id} style={{ marginBottom: 6 }}>
+            <div style={{ color: C.text, fontSize: 9, fontFamily: MONO, marginBottom: 3 }}>{cat.label}</div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 3 }}>
+              {items.map(item => (
+                <div key={item.id} draggable data-testid={`play-${item.id}`}
+                  onDragStart={event => {
+                    setDragKey(`play:${item.id}`);
+                    event.dataTransfer.setData("text/aquaflow-play", item.id);
+                    event.dataTransfer.effectAllowed = "copy";
+                  }}
+                  onDragEnd={() => setDragKey(null)}
+                  onDoubleClick={() => addPlay(item.id)}
+                  title={`${item.name} (${item.zh}). ${item.size}. ${item.material}. Drag it into the 3D view, or double-click.`}
+                  style={{ ...btn(dragKey === `play:${item.id}`), cursor: "grab", textAlign: "center", padding: "4px 2px", userSelect: "none" }}>
+                  {item.name}
+                </div>
+              ))}
+            </div>
+          </div>;
+        })}
       </div>}
       <div style={{ marginTop: compact ? 2 : 10, borderTop: `1px solid ${C.line}`, paddingTop: 8 }}>
         {modelCategory && <>
@@ -612,11 +646,44 @@ function MaterialSection({ editor, node, shape }) {
   );
 }
 
+/** A piece of water play equipment: what it is, its water, its colours (engineering/waterPark). */
+function PlaySection({ editor, node, play }) {
+  const item = PLAY_ITEM_BY_ID.get(play.item), sum = playFeatureSummary(play), colors = paletteOf(play);
+  const set = (patch, key) => editor.setNodeProps(node.id, { playFeature: { ...play, ...patch } }, `playFeature:${key}`);
+  const line = (k, v) => <div style={{ display: "flex", gap: 6, fontSize: 9, fontFamily: MONO }}><span style={{ color: C.dim, minWidth: 64 }}>{k}</span><span style={{ color: C.text }}>{v}</span></div>;
+  return (
+    <div style={{ marginBottom: 8 }} data-testid="play-section">
+      <div style={label}>Water play</div>
+      <div style={{ color: C.bright, fontSize: 10, fontFamily: MONO, marginBottom: 3 }}>{item.name} <span style={{ color: C.dim }}>{item.zh}</span></div>
+      {line("Size", item.size)}
+      {line("Material", item.material)}
+      {line("Water", `${sum.valves} valve${sum.valves > 1 ? "s" : ""} · ${sum.outlets} outlets · ${Math.round(sum.flowLpm)} L/min`)}
+      {sum.buckets > 0 && line("Buckets", `${sum.buckets} tipping (program their dumps in the show)`)}
+      {sum.spinners > 0 && line("Turning", `${sum.spinners} spinning head${sum.spinners > 1 ? "s" : ""}`)}
+      <div style={{ color: C.text, fontSize: 9, fontFamily: MONO, margin: "6px 0 2px" }} title="How hard the water is thrown. 1 = as designed.">Water strength ×</div>
+      <input type="range" aria-label="Water strength" min={POWER_MIN} max={POWER_MAX} step={0.05} value={play.power || 1}
+        onChange={e => set({ power: Number(e.target.value) }, "power")} style={{ width: "100%" }} />
+      <div style={{ color: C.text, fontSize: 9, fontFamily: MONO, margin: "6px 0 2px" }}>Colours</div>
+      <div style={{ display: "flex", gap: 4 }}>
+        {colors.map((c, i) => <input key={i} type="color" aria-label={`Colour ${i + 1}`} value={c}
+          onChange={e => { const next = [...(play.colors || [null, null, null, null])]; while (next.length < 4) next.push(null); next[i] = e.target.value; set({ colors: next }, `color${i}`); }}
+          style={{ width: 28, height: 20, padding: 0, border: `1px solid ${C.line}`, background: "none" }} />)}
+        {play.colors && <button onClick={() => { const { colors: _drop, ...rest } = play; editor.setNodeProps(node.id, { playFeature: rest }, "playFeature:colors"); }} style={{ ...btn(false), padding: "1px 6px" }}>Reset</button>}
+      </div>
+      <div style={{ color: C.dim, fontSize: 9, fontFamily: MONO, marginTop: 6 }}>
+        Its nozzles move and turn with it. Program them in the show: they are listed as "{node.name} · …".
+      </div>
+    </div>
+  );
+}
+
 /** Type-specific properties, below the shared transform block. */
 function FixtureProps({ editor, node }) {
   const set = (k, v) => editor.setNodeProps(node.id, { [k]: v }, k);
 
   if (node.type === NODE_TYPES.MODEL) {
+    const play = playFeatureOf(node.props);
+    if (play) return <PlaySection editor={editor} node={node} play={play} />;
     const shape = shapeOf(node.props);
     if (!shape && !node.props.assetId) return null;
     return (
@@ -699,7 +766,7 @@ function RowHint({ k, d }) {
 export function useLibraryDrop(editor) {
   const onDragOver = useCallback((e) => {
     if (!editor?.enabled) return;
-    if (e.dataTransfer.types.includes("text/aquaflow-fixture") || e.dataTransfer.types.includes("text/aquaflow-model") || e.dataTransfer.types.includes("text/aquaflow-shape")) {
+    if (e.dataTransfer.types.includes("text/aquaflow-fixture") || e.dataTransfer.types.includes("text/aquaflow-model") || e.dataTransfer.types.includes("text/aquaflow-shape") || e.dataTransfer.types.includes("text/aquaflow-play")) {
       e.preventDefault();
       e.dataTransfer.dropEffect = "copy";
     }
@@ -711,6 +778,13 @@ export function useLibraryDrop(editor) {
     if (shapeKind) {
       e.preventDefault();
       const spec = shapeSpec(shapeKind, countShapes(editor.graph, shapeKind) + 1);
+      if (spec) editor.dropAt(e.clientX, e.clientY, spec);
+      return;
+    }
+    const playId = e.dataTransfer.getData("text/aquaflow-play");
+    if (playId) {
+      e.preventDefault();
+      const spec = playFeatureSpec(playId, countPlayFeatures(editor.graph, playId) + 1);
       if (spec) editor.dropAt(e.clientX, e.clientY, spec);
       return;
     }

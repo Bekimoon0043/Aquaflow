@@ -1,5 +1,16 @@
 # AquaFlow Studio — Current Status
 
+## 2026-12-29 — Water parks: design and simulate splash pads and play equipment (Studio 1.2.127, Render 1.9.4)
+
+- **Asked:** look at the water park items in the Chongming "AS spraying series" quotation (PDF) and make AquaFlow able to design and simulate a full water park.
+- **Catalogue** (`frontend/src/engineering/waterPark/catalog.js`): all items in the PDF plus 6 extras (floor jets, floor jet ring, floor geyser, mist ring, octopus slide, body-slide tower), each built from parts with its water outlets, tipping buckets and spinners, sized as quoted.
+- **Studio:** Library → "Water park" (drag or double-click); inspector "Water play" section (flow, outlets, water strength, 4 colours). Each outlet group of an item is its own valve with timeline tracks (`playFixtures`, fixture type `nozzle_play_spray`); `playProgram` writes a ready water-play show (floor looks, curtains, spinners, bucket dumps).
+- **Render and Studio look:** the water leaves from each outlet on the body and falls until it lands; buckets tip and spinners turn with the show.
+- **File:** `Desktop\AquaFlow\Shows\Water Park\Splash_Park.aquapkg`: 63 items in 4 zones (toddler pad, splash pad, kids' pool, slide tower), 73 valves, 625 outlets, ~175 m³/h, 4 zone pumps, 240 s loop, sunny day. Guide: `Desktop\AquaFlow\Guides\Water park design.md`.
+- **Checked:** new tests (83 water park, 3 Render); frontend 148 files / 1,644 tests and Render 23 files / 223 tests passed; Render stills of the splash pad, bucket, pool and overview.
+- **Limits:** the Studio look was not checked in pictures; the classic 3D view shows the equipment but not its water; flows are estimates from nozzle size and height.
+- Bridge report: not written (manual session).
+
 ## 2026-12-28 — Bellagio: real water, falling back to the lake (Studio 1.2.126, Render 1.9.3)
 
 - **Asked:** a power cut stopped the film; make a video of the finished frames with the song. Then: water that ends at the top does not look real; bring the falling water back as before, but more realistic.

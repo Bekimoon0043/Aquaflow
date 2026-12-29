@@ -1477,6 +1477,30 @@ const CURATED_FIXTURES = [
       group:"UV Sterilizer"
     },
     visual3d:{ type:"uv", scale:0.6 }
+  },
+
+  // =========================
+  // WATER PLAY — outlets of splash-pad / water-park equipment (engineering/waterPark).
+  // One valve per emitter of a play feature; its outlets, flow and height come from the feature.
+  // =========================
+  {
+    key:"nozzle_play_spray",
+    category:"Nozzles",
+    family:"Water Play",
+    label:"Water play outlet set (splash pad equipment)",
+    color:"#7fd3ff",
+    icon:"☂",
+    engineering:{
+      heightEfficiency:0.85,
+      dischargeCoeff:0.9,
+      flowLpm:15.27,
+      pressureBar:0.5,
+      jetHeightM:1,
+      nozzleDiaMm:6,
+      group:"Water Play",
+      connectionSize:"DN25",
+      material:"SS304 / FRP"
+    }
   }
 
 ];
