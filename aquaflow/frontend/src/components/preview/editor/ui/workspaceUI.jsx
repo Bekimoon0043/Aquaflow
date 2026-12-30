@@ -20,7 +20,10 @@ import { BUILTIN_MODELS, IMPORT_ACCEPT, filesFromDrop, importModelFiles, listImp
 import { importMessage as describeImport } from "../../../../project/modelImportText.js";
 import { SHAPES, SHAPE_KINDS, countShapes, setShapeField, shapeOf, shapeSize, shapeSpec } from "../../shapes";
 import { MAX_GLOW, MIN_OPACITY, SHAPE_MATERIAL, normalizeMaterial, setMaterialField } from "../../objectMaterial";
+import { FINISHES, FINISH_IDS, MATERIAL_PRESETS, PRESET_BY_ID, PRESET_GROUPS, presetOf } from "../../materialLibrary";
 import AnimationSection from "../../animation/AnimationSection";
+import { SiteTools, LandscapeSection, WaterParkEngineering } from "./WaterParkEngineering";
+import { landscapeOf } from "../../../../engineering/waterPark/terrain.js";
 import { PLAY_ITEMS, PLAY_CATEGORIES, PLAY_ITEM_BY_ID, POWER_MIN, POWER_MAX, countPlayFeatures, paletteOf, playFeatureOf, playFeatureSpec, playFeatureSummary } from "../../../../engineering/waterPark/playFeature.js";
 
 const MONO = "monospace";
@@ -262,6 +265,8 @@ export function LibraryPalette({ editor, compact = false }) {
             </div>
           </div>;
         })}
+        <SiteTools editor={editor} />
+        <WaterParkEngineering />
       </div>}
       <div style={{ marginTop: compact ? 2 : 10, borderTop: `1px solid ${C.line}`, paddingTop: 8 }}>
         {modelCategory && <>
@@ -617,6 +622,25 @@ function MaterialSection({ editor, node, shape }) {
       {!shape && <div style={{ color: C.dim, fontSize: 9, fontFamily: MONO, marginBottom: 5 }}>
         Changes every surface of this one model. Other copies keep their look.
       </div>}
+      <label title="A ready-made material: water, concrete, fiberglass, metal, fabric, plastic, stone or timber, with its grain"
+        style={{ display: "grid", gridTemplateColumns: "62px 1fr", gap: 5, alignItems: "center", color: C.text, fontSize: 9, fontFamily: MONO, marginBottom: 4 }}>
+        <span>Preset</span>
+        <select data-testid="material-preset" aria-label="Material preset" value={presetOf(stored)?.id || ""}
+          onChange={e => { const p = PRESET_BY_ID.get(e.target.value); if (p) editor.setNodeProps(node.id, { material: normalizeMaterial(p.material) }, "material-preset"); }}
+          style={{ background: C.panel, color: C.text, border: `1px solid ${C.line}`, fontSize: 9, fontFamily: MONO }}>
+          <option value="">{stored?.finish ? "(own)" : "Choose…"}</option>
+          {PRESET_GROUPS.map(g => <optgroup key={g} label={g}>{MATERIAL_PRESETS.filter(p => p.group === g).map(p => <option key={p.id} value={p.id}>{p.label}</option>)}</optgroup>)}
+        </select>
+      </label>
+      <label title="The grain of the surface, drawn in every view and in AquaFlow Render"
+        style={{ display: "grid", gridTemplateColumns: "62px 1fr", gap: 5, alignItems: "center", color: C.text, fontSize: 9, fontFamily: MONO, marginBottom: 4 }}>
+        <span>Finish</span>
+        <select data-testid="material-finish" aria-label="Finish" value={shown.finish || "none"} onChange={e => set("finish", e.target.value)}
+          style={{ background: C.panel, color: C.text, border: `1px solid ${C.line}`, fontSize: 9, fontFamily: MONO }}>
+          {FINISH_IDS.map(k => <option key={k} value={k}>{FINISHES[k].label}</option>)}
+        </select>
+      </label>
+      {shown.finish && shown.finish !== "none" && slider("scale", "Grain (m)", "How many metres one picture of the grain covers: smaller = finer", { min: 0.05, max: 5, step: 0.05, idle: FINISHES[shown.finish].scale, asMade: `${FINISHES[shown.finish].scale}` })}
       <label title={shape ? "Colour of the shape" : "Tints the whole model. White leaves its own colours as they are."}
         style={{ display: "grid", gridTemplateColumns: "62px 1fr", gap: 5, alignItems: "center", color: C.text, fontSize: 9, fontFamily: MONO, marginBottom: 4 }}>
         <span>Colour</span>
@@ -684,6 +708,8 @@ function FixtureProps({ editor, node }) {
   if (node.type === NODE_TYPES.MODEL) {
     const play = playFeatureOf(node.props);
     if (play) return <PlaySection editor={editor} node={node} play={play} />;
+    const land = landscapeOf(node.props);
+    if (land) return <LandscapeSection editor={editor} node={node} land={land} />;
     const shape = shapeOf(node.props);
     if (!shape && !node.props.assetId) return null;
     return (

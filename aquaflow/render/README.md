@@ -228,6 +228,14 @@ group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over 
 - **Pool**: wind waves by FFT, a mirrored scene, and slope statistics for waves finer than a pixel.
   Every pool stands at its own water level (`basins[i].waterLevel`). The largest is the mirror; water at
   other levels finds its reflections in the picture itself (screen-space).
+- **Wave pool** (a basin with `use: "wave"` or "wave" in its name): a swell from the machine end toward the beach
+  (`waves: {heightM, periodS, dir}`, plan degrees, 90 = +y; the wavelength from the depth `params.deep`), its
+  slopes growing and its crests steepening as the water shoals, breaking into white lace near the beach (engine `swellOf`).
+- **Terrain** (a site model with `landscape.kind: "terrain"`, Studio Water park page): it is the ground, so a
+  blank site draws no grey plane through its valleys. Roads, paths, car parks, beds and hedges are site models too.
+- **Walk through** (checkbox): explore at eye height (1.65 m). W A S D or the arrows walk, Shift runs, drag to look
+  round, the wheel takes steps. The walker follows the ground and steps up to 0.45 m; walls, pool edges and equipment
+  stop it (`src/walk.js`).
 - **Rivers, falls, water walls** (`src/waterFeatures.js`): see *Water features* below. Running water
   carries its waves and foam with the current; falls are sheets thrown from the lip at the speed the flow
   gives them (or at their own `speed`: a spout, a fall thrown further), smooth at the lip and white with air
@@ -299,7 +307,7 @@ group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over 
   `props.waterFeatures` is read when the project's own are missing. Design scripts should write both.
 - A model material with glTF `extras.aquaflowFilm` (a see-through running-water film made for the Studio's 3D
   view, see `frontend/scripts/afar_water_film.py`) is left out here: this engine draws that water itself.
-- The window title shows the version ("AquaFlow Render 1.9.7"), so the copy on another PC can be checked.
+- The window title shows the version ("AquaFlow Render 1.9.8"), so the copy on another PC can be checked.
 - A surface lying within 3 cm of the main pool's water level is left out of the mirrored view: it would hide everything the
   water reflects.
 - **Water play equipment** (splash pads, tipping buckets, rotating sprays): a site model with `props.playFeature`

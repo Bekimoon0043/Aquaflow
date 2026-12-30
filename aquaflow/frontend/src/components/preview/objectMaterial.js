@@ -13,7 +13,10 @@
  *   glow          "#rrggbb"  colour the surface gives off by itself
  *   glowStrength  0..20      0 = no glow
  *   opacity       0.05..1    1 = solid
+ *   finish        the grain of the surface (materialLibrary.js FINISHES): "concrete", "fiberglass", "brushed", …
+ *   scale         0.02..50   metres one picture of the finish covers (default: the finish's own)
  */
+import { FINISHES, applyFinish } from "./materialLibrary.js";
 
 export const SHAPE_MATERIAL = Object.freeze({ color: "#b9b4a8", roughness: 0.85, metalness: 0, glow: "#ffffff", glowStrength: 0, opacity: 1 });
 
@@ -35,6 +38,8 @@ export function normalizeMaterial(material) {
   if (typeof material.glow === "string" && HEX.test(material.glow)) out.glow = material.glow.toLowerCase();
   const glow = unit(material.glowStrength, 0, MAX_GLOW); if (glow !== null) out.glowStrength = glow;
   const opacity = unit(material.opacity, MIN_OPACITY, 1); if (opacity !== null) out.opacity = opacity;
+  if (typeof material.finish === "string" && FINISHES[material.finish]) out.finish = material.finish;
+  const scale = unit(material.scale, 0.02, 50); if (scale !== null && out.finish) out.scale = scale;
   return Object.keys(out).length ? out : null;
 }
 
@@ -79,9 +84,21 @@ function setOpacity(material, opacity) {
   material.depthWrite = true;
 }
 
-/** Give a shape's own MeshStandardMaterial the look of `fields` (the whole material). */
-export function applyShapeMaterial(material, fields) {
+/** How often a finish repeats over a surface of `size` metres ({x, y, z} or a number): [u, v]. */
+export function finishRepeat(m, size = 1) {
+  const s = Number(m?.scale) > 0 ? Number(m.scale) : FINISHES[m?.finish]?.scale || 1;
+  const L = typeof size === "number" ? size : Math.max(Number(size?.x) || 1, Number(size?.z) || 1, Number(size?.y) || 1);
+  const k = Math.max(0.05, Math.min(400, L / s));
+  return [k, k];
+}
+
+/**
+ * Give a shape's own MeshStandardMaterial the look of `fields` (the whole material). T (three.js) and the shape's
+ * size are needed for a finish (materialLibrary.js); without T the finish is left as it was.
+ */
+export function applyShapeMaterial(material, fields, { T = null, size = 1 } = {}) {
   const m = shapeMaterial(fields);
+  if (T) applyFinish(T, material, m.finish, finishRepeat(m, size));
   material.color.set(m.color);
   material.roughness = m.roughness;
   material.metalness = m.metalness;
@@ -102,9 +119,11 @@ export function applyShapeMaterial(material, fields) {
  * Change the fields that are set on a copy of one of a model's materials. `material` must be the
  * object's own copy, never the material shared by every copy of the model.
  */
-export function applyMaterialOverride(material, fields) {
+export function applyMaterialOverride(material, fields, { T = null } = {}) {
   const m = normalizeMaterial(fields);
   if (!m || !material) return material;
+  // A model's own pictures are mapped over each of its surfaces: the finish once per surface, more often when made finer.
+  if (T && m.finish) { const k = FINISHES[m.finish].scale / (Number(m.scale) || FINISHES[m.finish].scale); applyFinish(T, material, m.finish, [k, k]); }
   // The loader's night fill follows the base colour (modelLibrary applyNightFill).
   const filled = material.emissive && material.emissiveIntensity < 1
     && ((material.emissiveMap && material.emissiveMap === material.map) || (!material.emissiveMap && material.emissive.equals(material.color)));

@@ -11,6 +11,7 @@
  */
 import { buildPlayFeature, bucketTip, bucketFill } from "../../engineering/waterPark/playFeature.js";
 import { SHAPE_NIGHT_FILL } from "./objectMaterial.js";
+import { applyFinish } from "./materialLibrary.js";
 
 const D2R = Math.PI / 180;
 
@@ -125,9 +126,47 @@ export const SLIDE_WATER_MATERIAL = "play slide water";
  * ("play slide"), so a project can run water down the slides only (site model props.waterFlow.materials).
  */
 export const SLIDE_MATERIAL = "play slide";
-function partMaterial(T, color, glass, slide = false) {
-  const m = new T.MeshStandardMaterial({ color, roughness: glass ? 0.12 : slide ? 0.3 : 0.42, metalness: 0 });
-  m.name = glass ? "play PC panel" : slide ? SLIDE_MATERIAL : "play painted FRP";
+/**
+ * The surface of a part, from what the item is made of (catalog.js material) and the part itself: "frp" (gel coat),
+ * "galvanised" or "stainless" (grey metal parts of a steel item), "fabric" (shade cloth), "plastic", "timber".
+ */
+function hexHsl(hex) {
+  const n = parseInt(String(hex || "#888888").replace("#", "").padEnd(6, "8").slice(0, 6), 16) || 0;
+  const r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+  if (d < 1e-6) return { h: 0, s: 0, l };
+  const s = d / (1 - Math.abs(2 * l - 1));
+  const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { h: h / 6, s, l };
+}
+export function partSurface(item, p) {
+  const made = String(item?.material || ""), hsl = hexHsl(p.c);
+  if (p.t === "sheet") return "fabric";
+  if (item?.id === "parked_car") return hsl.l < 0.2 ? "plastic" : "painted";
+  if (/hardwood|timber/i.test(made) && hsl.h > 0.04 && hsl.h < 0.12 && hsl.s > 0.25) return "timber";
+  if (hsl.s < 0.12 && hsl.l > 0.35 && /stainless/i.test(made)) return "stainless";
+  if (hsl.s < 0.12 && hsl.l > 0.3 && /steel|galvanis|aluminium/i.test(made)) return /aluminium/i.test(made) ? "stainless" : "galvanised";
+  if (/cast stone|grc|concrete|blockwork/i.test(made) && hsl.s < 0.35) return "concrete";
+  if (/frp|fiberglass|fibreglass/i.test(made)) return "frp";
+  if (/steel/i.test(made)) return "painted";
+  if (/hdpe|polyester|textilene|plastic/i.test(made)) return "plastic";
+  return "frp";
+}
+const SURFACES = {
+  frp: { name: "play painted FRP", roughness: 0.3, metalness: 0, finish: "fiberglass", repeat: 2 },
+  galvanised: { name: "play galvanised steel", roughness: 0.45, metalness: 0.85, finish: "galvanised", repeat: 2 },
+  stainless: { name: "play stainless steel", roughness: 0.3, metalness: 1, finish: "brushed", repeat: 2 },
+  fabric: { name: "play shade cloth fabric", roughness: 0.92, metalness: 0, finish: "fabric", repeat: 30 },
+  plastic: { name: "play painted FRP", roughness: 0.55, metalness: 0, finish: "plastic", repeat: 3 },
+  painted: { name: "play powder coated steel", roughness: 0.38, metalness: 0.25, finish: "plastic", repeat: 3 },
+  concrete: { name: "play cast stone", roughness: 0.9, metalness: 0, finish: "concrete", repeat: 0.35 },
+  timber: { name: "play timber", roughness: 0.75, metalness: 0, finish: "timber", repeat: 2 },
+};
+function partMaterial(T, color, glass, slide = false, surface = "frp") {
+  const S = SURFACES[surface] || SURFACES.frp;
+  const m = new T.MeshStandardMaterial({ color, roughness: glass ? 0.12 : slide ? 0.3 : S.roughness, metalness: glass || slide ? 0 : S.metalness });
+  m.name = glass ? "play PC panel" : slide ? SLIDE_MATERIAL : S.name;
+  if (!glass && T.DataTexture) applyFinish(T, m, slide ? "fiberglass" : S.finish, [S.repeat, S.repeat]);
   if (glass) { m.transparent = true; m.opacity = 0.6; m.depthWrite = false; }
   else { m.emissive.copy(m.color); m.emissiveIntensity = SHAPE_NIGHT_FILL; }      // the night fill of placed shapes
   return m;
@@ -143,7 +182,7 @@ export function playFeatureObject(T, spec, nodeId = "") {
   group.name = "Play feature";
   if (!f) return group;
   group.name = f.item.name;
-  const materials = new Map(), mat = (c, glass, slide) => { const key = `${c}|${glass ? 1 : 0}|${slide ? 1 : 0}`; if (!materials.has(key)) materials.set(key, partMaterial(T, c, glass, slide)); return materials.get(key); };
+  const materials = new Map(), mat = (c, glass, slide, surface) => { const key = `${c}|${glass ? 1 : 0}|${slide ? 1 : 0}|${surface}`; if (!materials.has(key)) materials.set(key, partMaterial(T, c, glass, slide, surface)); return materials.get(key); };
   const pivots = new Map();
   for (const mv of f.moves) {
     const pivot = new T.Group(); pivot.name = `${mv.kind} ${mv.key}`; pivot.position.set(mv.at[0], mv.at[1], mv.at[2]);
@@ -152,7 +191,7 @@ export function playFeatureObject(T, spec, nodeId = "") {
   for (const p of f.parts) {
     const geo = partGeometry(T, p);
     if (!geo) continue;
-    const mesh = new T.Mesh(geo, mat(p.c, p.glass, !p.glass && p.t === "trough"));
+    const mesh = new T.Mesh(geo, mat(p.c, p.glass, !p.glass && p.t === "trough", partSurface(f.item, p)));
     mesh.castShadow = true; mesh.receiveShadow = true; mesh.name = p.t;
     const pv = p.m && pivots.get(p.m);
     if (pv) { mesh.position.set(-pv.move.at[0], -pv.move.at[1], -pv.move.at[2]); pv.pivot.add(mesh); } else group.add(mesh);
@@ -194,5 +233,5 @@ export function playFeatureObject(T, spec, nodeId = "") {
 /** Free what a play feature object owns. */
 export function disposePlayFeature(group) {
   const seen = new Set();
-  group?.traverse?.((o) => { if (!o.isMesh) return; o.geometry?.dispose?.(); if (!seen.has(o.material)) { seen.add(o.material); o.material?.dispose?.(); } });
+  group?.traverse?.((o) => { if (!o.isMesh) return; o.geometry?.dispose?.(); if (!seen.has(o.material)) { seen.add(o.material); for (const t of Object.values(o.material?.userData?.finishMaps || {})) t.dispose(); o.material?.dispose?.(); } });
 }

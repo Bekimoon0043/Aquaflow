@@ -647,6 +647,7 @@ export const POOL_FRAG = /* glsl */ `
 precision highp float; precision highp sampler2D;
 in vec3 vP; in vec3 vFlow; in float vFoam; out vec4 outC;
 in vec3 vLook;   // user settings of a river (waterLooks.js): white water, foam round stones, wakes (× the usual; 1 on pools)
+in vec4 vSwell; in vec2 vSwellB;   // a wave pool's swell: direction (x, z), height m, wavelength m; period s, 0..1 from the machine to the beach
 uniform sampler2D tMir, tMirPos, tWaveA, tWaveB, tGlow, tChurn, tNoise, tScene, tPos, tContact; uniform mat4 uVP, uVPM; uniform vec3 uCam, uWater, uFloor, uSiteK; uniform vec4 uBox, uCBox; uniform vec2 uPatch; uniform float uMH, uTime, uSeed, uReflect, uChop, uDepth;
 uniform vec3 uAbsorb, uScat; uniform float uCaustic;   // clear water: absorption a metre (r, g, b), the colour it scatters, caustics on the bed
 ${SKY}
@@ -681,6 +682,14 @@ void main(){
   float stir=min(1.6,gl.a+vFoam*1.2); float gust=0.55+0.9*texture(tNoise,vP.xz*0.011+uTime*0.002).r;
   // Where water lands (jets falling back, the foot of a waterfall): 0 = none, 1 = one full jet, many add up.
   float churn=texture(tChurn,g).r, churn0=churn;
+  // A wave pool: swells roll from the machine to the beach, grow as the water shallows and break there into white water.
+  vec2 swSl=vec2(0.0); float swF=0.0;   // swF: white water of a wave pool's breaking crests
+  if(vSwell.z>0.0){ vec2 d=vSwell.xy; float k=6.2832/vSwell.w, om=6.2832/vSwellB.x, u=vSwellB.y, ph=k*dot(vP.xz,d)-om*uTime;
+    float A=0.5*vSwell.z*(0.75+0.6*u)*(1.0-smoothstep(0.9,1.0,u)), sk=1.0+1.5*smoothstep(0.5,0.9,u);
+    swSl=1.4*d*A*k*(cos(ph)+0.3*sk*cos(2.0*ph+0.8));
+    float crest=smoothstep(0.55,1.0,sin(ph+0.35*sk)), brk=smoothstep(0.6,0.92,u);
+    churn+=crest*brk*(1.4+0.8*texture(tNoise,vP.xz*0.35+uTime*0.05).r)+crest*0.12; stir=min(2.2,stir+crest*(0.3+1.2*brk));
+    swF=crest*brk*(0.55+0.45*texture(tNoise,vP.xz*0.5-d*uTime*0.3).r)+smoothstep(0.85,1.0,sin(ph+0.35*sk))*0.12; }
   // Stones and piers that break the surface (the contact map, engine._contact): a collar of white water where the water meets
   // them, a bow wave heaped on the side the current comes from, and a wake of foam and standing waves behind them, as long
   // as the current is fast. In still water only a thin lapping collar.
@@ -706,7 +715,7 @@ void main(){
   }
   float rough=1.0+1.6*min(spd,2.0);   // a fast current is choppy
   float kA=uChop*gust*rough, kB=uChop*gust*(1.0+1.2*stir)*rough;
-  vec2 sl=a.xy*kA+b.yx*kB;
+  vec2 sl=a.xy*kA+b.yx*kB+swSl;
   vec2 va=max(vec2(0.0),a.zw-a.xy*a.xy)*kA*kA+max(vec2(0.0),b.wz-b.yx*b.yx)*kB*kB+1.2e-4;
   // Water heaped against a stone rises toward it; behind it the current breaks into standing waves that do not travel.
   sl+=-away*bow*0.22;
@@ -787,6 +796,7 @@ void main(){
     foam=max(foam,smoothstep(0.70-0.28*rap,0.97,st)*(0.3+0.7*rap));
   }
   foam*=vLook.x;   // setting: white water
+  if(swF>0.01) foam=max(foam,lace(vP.xz-vSwell.xy*uTime*1.2,min(0.62,swF),uTime)*vLook.x);   // a wave pool's crests break into lace toward the beach
   // the collar: a thin line of froth hugging every stone, brighter in running water
   foam=max(foam,cEdge*smoothstep(0.42,0.75,bub+0.25*cEdge)*(0.5+0.5*smoothstep(0.35,0.65,fn))*(0.4+0.5*min(1.0,spd)));   // broken, not a ring
   if(clr>0.5){
@@ -814,7 +824,7 @@ void main(){
     vec3 c=mix(under*(1.0-F),fo,foam*(uDay>0.5?0.85:0.55))+refl*F*uReflect*(1.0-0.5*foam); outC=vec4(c,0.0);
   }
 }`;
-export const POOL_VERT = /* glsl */ `precision highp float; uniform mat4 uVP; in vec3 aFlow; in float aFoam; in vec3 aLook; out vec3 vP; out vec3 vFlow; out float vFoam; out vec3 vLook; void main(){ vec4 w=modelMatrix*vec4(position,1.0); vP=w.xyz; vFlow=aFlow; vFoam=aFoam; vLook=aLook; gl_Position=uVP*w; }`;
+export const POOL_VERT = /* glsl */ `precision highp float; uniform mat4 uVP; in vec3 aFlow; in float aFoam; in vec3 aLook; in vec4 aSwell; in vec2 aSwellB; out vec3 vP; out vec3 vFlow; out float vFoam; out vec3 vLook; out vec4 vSwell; out vec2 vSwellB; void main(){ vec4 w=modelMatrix*vec4(position,1.0); vP=w.xyz; vFlow=aFlow; vFoam=aFoam; vLook=aLook; vSwell=aSwell; vSwellB=aSwellB; gl_Position=uVP*w; }`;
 
 /**
  * Where something solid breaks a water surface (stones in a river, rocks under a fall, the foot of a pier, a bank),

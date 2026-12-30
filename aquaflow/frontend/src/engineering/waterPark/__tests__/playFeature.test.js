@@ -40,8 +40,10 @@ describe("the water play catalogue", () => {
       expect(pos.length).toBeGreaterThan(8);
       for (const v of pos) expect(Number.isFinite(v), `${id} ${p.t}`).toBe(true);
       g.computeBoundingBox();
-      expect(g.boundingBox.min.y, `${id} ${p.t} below the ground`).toBeGreaterThan(-0.5);
-      expect(g.boundingBox.max.y, `${id} ${p.t}`).toBeLessThan(8);
+      // pool equipment is set in the pool's wall, under the deck; slide towers stand up to 10 m
+      const item = PLAY_ITEM_BY_ID.get(id);
+      expect(g.boundingBox.min.y, `${id} ${p.t} below the ground`).toBeGreaterThan(item.cat === "pools" ? -2.5 : -0.5);
+      expect(g.boundingBox.max.y, `${id} ${p.t}`).toBeLessThan(item.cat === "slides" ? 10.5 : 8);
     }
     for (const e of f.emitters) {
       expect(e.H).toBeGreaterThan(0);

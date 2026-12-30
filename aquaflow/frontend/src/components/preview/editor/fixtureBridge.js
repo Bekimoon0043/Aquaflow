@@ -15,6 +15,7 @@
 import { NODE_TYPES, compose, invertAffine, multiply } from "./sceneGraph";
 import { shapeOf } from "../shapes";
 import { playFeatureOf, playFixtures, isPlayFixture } from "../../../engineering/waterPark/playFeature.js";
+import { landscapeOf } from "../../../engineering/waterPark/terrain.js";
 import { equipmentAssetForEngineeringType } from "../equipmentAssets";
 import { classifyFixtureType, resolveFixtureType, lightConfigOf } from "../../../hooks/fixtureTypeMap";
 import { FIXTURE_LIBRARY } from "../../../data/fixtureLibrary";
@@ -338,8 +339,8 @@ const FIXTURE_NODE_TYPES = new Set([
   NODE_TYPES.VALVE, NODE_TYPES.DISTRIBUTOR,
 ]);
 
-/** A site model the project can keep and draw: a model file (props.assetId) or a shape (props.primitive, shapes.js). */
-const isSiteModel = (props) => Boolean(props?.assetId) || Boolean(shapeOf(props)) || Boolean(playFeatureOf(props));
+/** A site model the project can keep and draw: a model file (props.assetId), a shape (props.primitive, shapes.js), play equipment or land (props.landscape). */
+const isSiteModel = (props) => Boolean(props?.assetId) || Boolean(shapeOf(props)) || Boolean(playFeatureOf(props)) || Boolean(landscapeOf(props));
 
 /** A plain copy of a node's props: the shape and the look are objects of their own in every copy. */
 function copyModelProps(props) {
@@ -348,6 +349,7 @@ function copyModelProps(props) {
   for (const key of Object.keys(out)) if (out[key] === undefined) delete out[key];
   if (out.primitive && typeof out.primitive === "object") out.primitive = { ...out.primitive };
   if (out.material && typeof out.material === "object") out.material = { ...out.material };
+  if (out.landscape && typeof out.landscape === "object") out.landscape = structuredClone(out.landscape);
   if (out.playFeature && typeof out.playFeature === "object") out.playFeature = { ...out.playFeature, ...(Array.isArray(out.playFeature.colors) ? { colors: [...out.playFeature.colors] } : {}) };
   return out;
 }

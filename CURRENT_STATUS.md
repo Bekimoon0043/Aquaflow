@@ -1,5 +1,82 @@
 # AquaFlow Studio — Current Status
 
+## 2026-12-30 — Water park design suite: hydraulics, structure, terrain, materials, drawings, costs, walk-through (Studio 1.2.131, Render 1.9.8)
+
+- **Asked (goal):** a water park component library, hydraulic engineering, terrain and landscaping, structural design, a material editor, professional rendering, automatic drawings, cost estimation and a 3D walk-through.
+- **Components** (`engineering/waterPark/catalog.js`): new fountains and pools categories. New items:
+  - tube slide, 4-lane mat racer, toddler slide;
+  - tiered fountain, jumping jets, bubbler row;
+  - wave machine, lazy-river current jet, pool ladder;
+  - entrance gate, ticket office, food kiosk, toilet block, lamp post, parked car.
+
+  Slides and wave items carry their engineering data (`eng`).
+- **Engineering** (`engineering/waterPark/`):
+  - `parkModel.js`: pool uses and depths.
+  - `hydraulics.js`:
+    - Hazen-Williams PVC pipe sizing and pump duty, power and motors;
+    - filters at 30 m/h, turnover by use, balance and pad tanks;
+    - slide supply;
+    - wave pools by linear wave theory;
+    - the lazy river by a momentum balance;
+    - fresh water.
+  - `structure.js`:
+    - simplified Eurocode wind;
+    - CHS S355 columns with buckling;
+    - pad footings (overturning and bearing), base plates, 8.8 anchors;
+    - shade-sail shackles and turnbuckles;
+    - strip footings for buildings and portal towers for the gate;
+    - pool shells and the deck.
+  - `cost.js`: an indicative price book; overrides in `engineering.cost_prices`.
+  - `drawings.js`: nine A1 SVG sheets (site plan, equipment schedule, elevations, sections, hydraulic schematic, structure, cost).
+  - `report.js`: the HTML report.
+- **Terrain and landscape** (`terrain.js`, `preview/landscape.js`):
+  - site models of kind terrain (graded platform, natural ground, cut and fill), road, path, car park, planting bed and hedge;
+  - drawn in the 3D view, the Studio look and Render, with Inspector fields.
+- **Materials** (`preview/materialLibrary.js`):
+  - 21 presets with procedural finishes (colour, normal and roughness maps), Material section (Preset, Finish, Grain);
+  - play equipment picks its finish from what it is made of: FRP, galvanised or stainless steel, fabric, powder coat, cast stone.
+- **Studio UI** (`WaterParkEngineering.jsx`): the Water park page gets:
+  - a Site tools section;
+  - an Engineering section (pool uses, wind, soil);
+  - "Work out the engineering", which shows the summary and the checks;
+  - downloads: drawings, report, cost CSV.
+- **Render:**
+  - wave pools: a swell from the machine to the beach, steepening and breaking into foam (`engine.js swellOf`, `POOL_FRAG`);
+  - a terrain replaces the grey blank ground;
+  - **Walk through** at eye height (`render/src/walk.js`), following the ground and stopped by walls.
+- **Example and documents:**
+  - `scripts/build-water-park.mjs` now builds the whole park in `Desktop\AquaFlow\Shows\Water Park\Water_Park_Full.aquapkg`: slide complex, entrance plaza, wave pool with beach, river current jets, terrain, road, a 48-bay car park, paths, beds, hedges and facilities.
+  - `scripts/water-park-docs.mjs` writes `Water Park\Engineering\`: drawings as HTML and a 9-page PDF, the report and the cost CSV.
+  - Results for that park:
+    - 7 pools, 2,321 m³;
+    - pumps 348 kW used, 388 kW installed;
+    - 2,902 m of pipe;
+    - 164 footings, 2,645 m³ of concrete;
+    - all structural checks pass;
+    - indicative cost $9.65M.
+- **Fixed on the way:**
+  - bodyBox counted a box's plan radius as height (the gate came out 11 m tall);
+  - library decor turned in radians instead of degrees.
+- **Checked:**
+  - Render stills: aerial, wave pool from the beach, entrance, slides, car park, eye-level walk views.
+  - Drawing sheets looked at as images.
+  - Tests:
+
+    | Suite | Result |
+    |---|---|
+    | Frontend preview and water park | 98 files / 1,167 tests passed |
+    | Full frontend | 3,106 of 3,107 passed |
+    | Render | 24 files / 234 tests passed |
+
+    The one full-frontend failure was `usbLights.test.jsx`, a timing test outside this work; it passes when run alone.
+  - Studio and Render builds passed.
+- **Limits:**
+  - Engineering is preliminary, simplified (not for construction), and prices are indicative.
+  - Water surfaces stay flat: the wave pool swell is shading and foam only.
+  - The Engineering panel and the landscape tools were checked by build and unit tests, not driven in the GUI.
+  - No new installer and no video.
+- Bridge report: not written (manual session).
+
 ## 2026-12-29 — Full water park and a 30-second film; water runs down the slides (Studio 1.2.130, Render 1.9.7)
 
 - **Asked:** build a fully realistic water park and a 30-second video that shows different things.

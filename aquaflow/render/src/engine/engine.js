@@ -158,6 +158,23 @@ export function surfaceOf(m = {}) {
   return { blend, glass, opacity, metal: glass ? 0 : c01(m.metalness, 0), rough, cut: blend ? 0 : m.alphaTest || 0.02, cast: !(glass || veil || named), shadowCut: blend ? 0.4 : m.alphaTest || 0.02 };
 }
 
+/**
+ * A wave pool's swell on its surface (POOL_FRAG): basin.use "wave" (or "wave" in its name), basin.waves { heightM,
+ * periodS, dir (plan degrees the waves travel, from +x toward +z) }. Each vertex gets the direction, height and
+ * wavelength, the period, and how far it is from the machine (0) to the beach (1). Other pools stay still.
+ */
+export function swellOf(g, b) {
+  if (!(b.use === "wave" || (!b.use && /wave/i.test(b.name || "")))) return false;
+  const W = b.waves || {}, H = Number(W.heightM) > 0 ? Number(W.heightM) : 1, T = Number(W.periodS) > 0 ? Number(W.periodS) : 4, a = ((Number(W.dir) || 90) * Math.PI) / 180, dx = Math.cos(a), dz = Math.sin(a);
+  const deep = Number(b.params?.deep) > 0 ? Number(b.params.deep) : 1.8, L0 = (9.81 * T * T) / (2 * Math.PI); let L = L0; for (let i = 0; i < 40; i++) L = L0 * Math.tanh((2 * Math.PI * deep) / L);
+  const P = g.attributes.position, n = P.count; let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i < n; i++) { const s = P.getX(i) * dx + P.getZ(i) * dz; lo = Math.min(lo, s); hi = Math.max(hi, s); }
+  const A = new Float32Array(n * 4), B = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) { A.set([dx, dz, H, L], i * 4); B.set([T, ((P.getX(i) * dx + P.getZ(i) * dz) - lo) / Math.max(1e-6, hi - lo)], i * 2); }
+  g.setAttribute("aSwell", new THREE.BufferAttribute(A, 4)); g.setAttribute("aSwellB", new THREE.BufferAttribute(B, 2));
+  return true;
+}
+
 export class RenderEngine {
   constructor({ canvas, onLog = () => {} } = {}) {
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, preserveDrawingBuffer: true, powerPreference: "high-performance" });
@@ -245,6 +262,9 @@ export class RenderEngine {
     // Every pool at its own water level, every river as its sloping ribbon; reflections are about the main pool.
     this.poolScene.clear(); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, big = -1, lo = 1e9; this.mirrorH = 0;
     const surface = (g, outline) => {
+      const n0 = g.attributes.position.count;   // still water unless it is a wave pool (swellOf)
+      if (!g.attributes.aSwell) g.setAttribute("aSwell", new THREE.BufferAttribute(new Float32Array(n0 * 4), 4));
+      if (!g.attributes.aSwellB) g.setAttribute("aSwellB", new THREE.BufferAttribute(new Float32Array(n0 * 2).fill(1), 2));
       const a = new THREE.Mesh(g, this.poolMat); a.frustumCulled = false; this.poolScene.add(a);
       const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0 })); m.userData.kind = 9; this._siteMaterial(m); this.geoScene.add(m); this.env.push(m);
       for (const p of outline) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
@@ -254,6 +274,7 @@ export class RenderEngine {
       const lv = b.level || 0, g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); g.translate(0, lv, 0);
       const n = g.attributes.position.count; g.setAttribute("aFlow", new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute("aFoam", new THREE.BufferAttribute(new Float32Array(n), 1));
       g.setAttribute("aLook", new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));   // a pool: the river look settings at 1 (POOL_VERT)
+      swellOf(g, b);
       const area = Math.abs(THREE.ShapeUtils.area(sh.getPoints())); if (area > big) { big = area; this.mirrorH = lv; } lo = Math.min(lo, lv);
       surface(g, b.outer);
     }

@@ -18,6 +18,10 @@
  *   moves     moving parts: { key, kind: "spin", at, rpm } turns about the upright through `at`;
  *             { key, kind: "tip", at, axis: "x" | "z", deg, emitter, fillS } a tipping bucket, tipped by `deg`
  *             while its dump emitter runs (the show programs the dumps), filling again in fillS seconds.
+ *   eng       engineering data where the body alone does not tell it (optional):
+ *               slide   { platformM, lanes, lengthM, flowLpm, ridersPerHour, kind }   water per lane and rider capacity
+ *               wave    { frontM, chambers, kwPerChamber, heightM, periodS }           a wave machine
+ *               current { flowLpm, kw }                                                 a lazy river booster
  *   emitters  water, one valve each: { key, label, role, H, dmm, outlets: [{ p, th, az, s }], spin? }
  *               H    design height of the nozzles (m): the water leaves at sqrt(2 g H)
  *               th   aim from straight up, degrees: 0 up, 90 level, 180 straight down
@@ -110,6 +114,8 @@ export const PLAY_CATEGORIES = [
   { id: "characters", label: "Characters" },
   { id: "floor", label: "Floor jets" },
   { id: "slides", label: "Slides & towers" },
+  { id: "fountains", label: "Fountains" },
+  { id: "pools", label: "Pool equipment" },
   { id: "park", label: "Park furniture (no water)" },
 ];
 
@@ -404,6 +410,7 @@ export const PLAY_ITEMS = [
 
   // ── slides and towers ──
   { id: "octopus_slide", name: "Octopus Slide", zh: "章鱼滑梯", cat: "slides", size: "H 3.8 m · Ø 8 m (about 10 m with steps)", material: "FRP", colors: ["#2f80ed", "#6fb4f0", "#f5c518", "#1f4fa8"],
+    eng: { slide: { platformM: 2.65, lanes: 4, lengthM: 4.2, flowLpm: 120, ridersPerHour: 480, kind: "children's slides" } },
     build: () => {
       const legs = [45, 135, 225, 315], parts = [{ t: "cyl", p: [0, 0, 0], r: 0.35, h: 2.8, c: 0 }, { t: "cyl", p: [0, 2.6, 0], r: 1.4, h: 0.15, c: 3 }, ...[0, 90, 180, 270].map((a) => post(r3(1.2 * Math.cos(a * D2R)), r3(1.2 * Math.sin(a * D2R)), 2.6, 0.08, 0)),
         { t: "cyl", p: [0, 2.75, 0], r: 0.15, h: 0.6, c: 0 }, dome([0, 3.3, 0], 1.5, 0.5, 1), { t: "ball", p: [0, 3.85, 0], r: 0.18, c: 2 }];
@@ -416,6 +423,7 @@ export const PLAY_ITEMS = [
         { key: "slides", label: "Slide water", role: "spray", H: 0.15, dmm: 10, outlets: legs.map((a) => ({ p: [r3(1.35 * Math.cos(a * D2R)), 2.75, r3(1.35 * Math.sin(a * D2R))], th: 120, az: a, s: 0.06 })) }] };
     } },
   { id: "body_slide_tower", name: "Body Slide Tower", zh: "滑梯塔", cat: "slides", size: "Platform 6 m · open spiral body slide, run-out pool", material: "FRP + galvanised steel", colors: ["#f5c518", "#e8622a", "#2f80ed", "#9aa3ab"],
+    eng: { slide: { platformM: 6, lanes: 1, lengthM: 36, flowLpm: 600, ridersPerHour: 300, kind: "open body slide" } },
     build: () => {
       const Hp = 6, parts = [...[[-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]].map(([x, z]) => post(x, z, Hp + 1.1, 0.1, 3)), { t: "box", p: [0, Hp, 0], s: [2.0, 0.15, 2.0], c: 2 }, { t: "box", p: [0, Hp + 1.05, 0], s: [2.1, 0.08, 2.1], c: 1 }];
       for (let k = 0; k < 18; k++) { const a = k * 40, y = r3(0.33 * (k + 1)), R = 1.6; parts.push({ t: "box", p: [r3(R * Math.cos(a * D2R) - 0), y, r3(R * Math.sin(a * D2R))], s: [0.9, 0.06, 0.4], rot: [0, -a - 90, 0], c: 3 }); }
@@ -425,6 +433,62 @@ export const PLAY_ITEMS = [
       for (let i = 4; i < path.length - 2; i += 5) parts.push({ t: "cyl", p: [path[i][0], 0, path[i][2]], r: 0.08, h: path[i][1] - 0.15, c: 3 });
       return { parts, emitters: [{ key: "slides", label: "Slide start water", role: "spray", H: 0.2, dmm: 15, outlets: [{ p: [0, Hp + 0.25, 1.05], th: 110, az: 90, s: 0.05 }] }] };
     } },
+  { id: "tube_slide", name: "Tube Slide (closed flume)", zh: "封闭滑道", cat: "slides", size: "Platform 8 m · Ø 1.0 m closed spiral flume, 52 m", material: "FRP flume + galvanised steel tower", colors: ["#2f80ed", "#f5c518", "#9aa3ab", "#e8622a"],
+    eng: { slide: { platformM: 8, lanes: 1, lengthM: 52, flowLpm: 1200, ridersPerHour: 240, kind: "closed flume" } },
+    build: () => {
+      const Hp = 8, parts = [...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => post(x, z, Hp + 1.2, 0.12, 2)), { t: "box", p: [0, Hp, 0], s: [2.4, 0.15, 2.4], c: 2 }, { t: "box", p: [0, Hp + 1.15, 0], s: [2.5, 0.08, 2.5], c: 3 }];
+      // stairs: a square stair tower beside the platform, landings every 2 m
+      for (let k = 0; k < 24; k++) { const y = r3(0.33 * (k + 1)), side = Math.floor(k / 6) % 4, u = (k % 6) / 6 - 0.4; const [x, z, a] = [[2.2, -1.3 + u * 2.6, 0], [1.6 - u * 2.6 + 0.5, 2.0, 90], [-1.4, 1.3 - u * 2.6, 180], [-0.5 + u * 2.6, -2.0, 270]][side]; parts.push({ t: "box", p: [r3(x), y, r3(z)], s: [0.9, 0.06, 0.35], rot: [0, -a, 0], c: 2 }); }
+      // the flume: a closed tube spiralling down two and a half turns to a run-out at the far side
+      const path = [[0, Hp + 0.45, 1.2]]; for (let i = 0; i <= 48; i++) { const k = i / 48, a = 90 + k * 900, R = 3.2 + k * 0.6; path.push([r3(R * Math.cos(a * D2R) + k * 5), r3(Hp + 0.2 - k * (Hp - 0.9)), r3(R * Math.sin(a * D2R) + 3 + k * 6)]); }
+      parts.push({ t: "tube", pts: path, r: 0.5, c: 0 });
+      for (let i = 3; i < path.length - 2; i += 4) parts.push({ t: "cyl", p: [path[i][0], 0, path[i][2]], r: 0.1, h: path[i][1] - 0.5, c: 2 });
+      return { parts, emitters: [{ key: "slides", label: "Flume water", role: "spray", H: 0.3, dmm: 40, outlets: [{ p: [0, Hp + 0.5, 1.2], th: 100, az: 90, s: 0.05 }] }] };
+    } },
+  { id: "mat_racer", name: "Mat Racer (4 lanes)", zh: "竞速滑道", cat: "slides", size: "Platform 7 m · 4 lanes × 1.2 m · 38 m long", material: "FRP + galvanised steel", colors: ["#e23b3b", "#f5c518", "#2f80ed", "#2bb673"],
+    eng: { slide: { platformM: 7, lanes: 4, lengthM: 38, flowLpm: 450, ridersPerHour: 720, kind: "multi-lane mat racer" } },
+    build: () => {
+      const Hp = 7, W = 1.2, parts = [...[[-2.8, -1], [2.8, -1], [-2.8, 1], [2.8, 1]].map(([x, z]) => post(x, z, Hp + 1.1, 0.12, 3)), { t: "box", p: [0, Hp, 0], s: [5.8, 0.15, 2.2], c: 3 }, { t: "box", p: [0, Hp + 1.05, 0], s: [5.9, 0.08, 2.3], c: 3 }];
+      for (let k = 0; k < 21; k++) parts.push({ t: "box", p: [3.6, r3(0.33 * (k + 1)), r3(-1 - k * 0.3)], s: [1.0, 0.06, 0.32], c: 3 });
+      // four lanes down a hump profile (drop, a bump, a run-out), each its own colour
+      const prof = [[0, Hp + 0.05], [3, Hp - 1.2], [9, 3.2], [13, 2.4], [17, 2.8], [24, 0.9], [32, 0.3], [38, 0.25]];
+      for (let l = 0; l < 4; l++) { const x = r3(-1.8 + l * W); parts.push({ t: "trough", pts: prof.map(([z, y]) => [x, r3(y), r3(1.1 + z)]), w: W - 0.05, h: 0.28, c: l % 4 });
+        for (const [z, y] of prof.slice(1, -1)) parts.push({ t: "cyl", p: [x, 0, r3(1.1 + z)], r: 0.07, h: r3(Math.max(0.1, y - 0.2)), c: 3 }); }
+      return { parts, emitters: [{ key: "slides", label: "Lane water", role: "spray", H: 0.15, dmm: 12, outlets: [0, 1, 2, 3].map((l) => ({ p: [r3(-1.8 + l * W), Hp + 0.2, 1.15], th: 110, az: 90, s: 0.05 })) }] };
+    } },
+  { id: "toddler_slide", name: "Toddler Slide", zh: "幼儿滑梯", cat: "slides", size: "Deck 1.2 m · slide 2.8 m", material: "FRP + galvanised steel", colors: ["#2bb673", "#f5c518", "#2f80ed", "#9aa3ab"],
+    eng: { slide: { platformM: 1.2, lanes: 1, lengthM: 2.8, flowLpm: 60, ridersPerHour: 180, kind: "toddler slide" } },
+    build: () => ({ parts: [...[[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]].map(([x, z]) => post(x, z, 2.1, 0.05, 3)), { t: "box", p: [0, 1.2, 0], s: [1.2, 0.08, 1.2], c: 1 }, dome([0, 2.1, 0], 0.9, 0.35, 2),
+      ...Array.from({ length: 4 }, (_, k) => ({ t: "box", p: [0, r3(0.25 + k * 0.25), r3(-0.75 - k * 0.22)], s: [0.7, 0.05, 0.25], c: 1 })),
+      { t: "trough", pts: [[0, 1.25, 0.6], [0, 0.9, 1.3], [0, 0.35, 2.4], [0, 0.2, 3.1]], w: 0.6, h: 0.2, c: 0 }],
+      emitters: [{ key: "slides", label: "Slide water", role: "spray", H: 0.1, dmm: 6, outlets: [{ p: [0, 1.35, 0.6], th: 120, az: 90, s: 0.05 }] }] }) },
+
+  // ── fountains ──
+  { id: "tiered_fountain", name: "Tiered Plaza Fountain", zh: "叠水喷泉", cat: "fountains", size: "Ø 4.0 m basin · 3 tiers · H 3.2 m", material: "Cast stone (GRC)", colors: ["#d8d0c0", "#c4b9a5", "#9aa3ab", "#f4efe6"],
+    build: () => ({ parts: [{ t: "lathe", p: [0, 0, 0], prof: [[0, 0], [2.0, 0], [2.0, 0.5], [1.85, 0.5], [1.85, 0.12], [0, 0.12]], c: 0 },
+      { t: "lathe", p: [0, 0, 0], prof: [[0, 0], [0.35, 0], [0.25, 0.6], [0.2, 1.6], [0.16, 2.6], [0, 2.6]], c: 1 },
+      dish([0, 1.2, 0], 1.25, 0, 0.18), dish([0, 2.05, 0], 0.8, 0, 0.14), dish([0, 2.75, 0], 0.45, 0, 0.1), { t: "ball", p: [0, 2.95, 0], r: 0.09, c: 1 }],
+      emitters: [{ key: "top", label: "Crown jet", role: "spray", H: 0.8, dmm: 12, outlets: [{ p: [0, 3.0, 0], th: 0, az: 0, s: 0.04 }] },
+        { key: "curtain", label: "Overflow curtains", role: "curtain", H: 0.08, dmm: 4, outlets: [...ringOut([0, 2.92, 0], 0.46, 16, 170, { s: 0.01 }), ...ringOut([0, 2.22, 0], 0.81, 24, 170, { s: 0.01 }), ...ringOut([0, 1.41, 0], 1.26, 32, 170, { s: 0.01 })] }] }) },
+  { id: "jumping_jets", name: "Jumping Jets (laminar)", zh: "跳泉", cat: "fountains", size: "3 deck nozzles · arcs 4 m long, 1.6 m high", material: "Stainless steel", colors: ["#c8ccd0", "#8a9096", "#ffffff", "#5c6268"],
+    build: () => ({ parts: [-2, 0, 2].map((x) => ({ t: "cyl", p: [x, 0, 0], r: 0.18, h: 0.02, c: 0 })),
+      emitters: [{ key: "spray", label: "Laminar arcs", role: "spray", H: 1.6, dmm: 14, outlets: [-2, 0, 2].map((x, i) => ({ p: [x, 0.03, 0], th: 45, az: i === 1 ? 90 : i === 0 ? 70 : 110, s: 0.004 })) }] }) },
+  { id: "bubbler_row", name: "Bubbler Row (5)", zh: "涌泉排", cat: "fountains", size: "5 bubblers · 1 m apart", material: "Stainless steel", colors: ["#c8ccd0", "#8a9096", "#ffffff", "#5c6268"],
+    build: () => ({ parts: [-2, -1, 0, 1, 2].map((x) => ({ t: "cyl", p: [x, 0, 0], r: 0.12, h: 0.015, c: 0 })),
+      emitters: [{ key: "spray", label: "Bubblers", role: "floor", H: 0.45, dmm: 22, outlets: [-2, -1, 0, 1, 2].map((x) => ({ p: [x, 0.02, 0], th: 0, az: 0, s: 0.12 })) }] }) },
+
+  // ── pool equipment ──
+  { id: "wave_machine", name: "Wave Machine (pneumatic)", zh: "造浪机", cat: "pools", size: "Caisson 12 m wide · 4 chambers · plant room over", material: "Reinforced concrete + stainless grilles", colors: ["#cfcac0", "#5c6268", "#2f80ed", "#9aa3ab"], dry: true,
+    eng: { wave: { frontM: 12, chambers: 4, kwPerChamber: 55, heightM: 1.0, periodS: 4 } },
+    build: () => ({ parts: [{ t: "box", p: [0, 1.0, 0], s: [12.4, 3.6, 4.2], c: 0 }, { t: "box", p: [0, 3.4, -0.3], s: [12.6, 0.25, 4.8], c: 3 },
+      ...[-4.5, -1.5, 1.5, 4.5].flatMap((x) => [{ t: "box", p: [x, -0.4, 2.12], s: [2.6, 1.4, 0.06], c: 1 }, ...Array.from({ length: 6 }, (_, k) => ({ t: "box", p: [x, r3(-1.0 + k * 0.22), 2.16], s: [2.6, 0.05, 0.05], c: 3 }))]),
+      ...[-6, 6].map((x) => ({ t: "box", p: [x, 4.3, -1.6], s: [0.4, 1.6, 0.4], c: 3 })), { t: "box", p: [0, 4.0, 2.0], s: [12.4, 0.06, 0.06], c: 2 }], emitters: [] }) },
+  { id: "river_current_jet", name: "Lazy River Current Jet", zh: "漂流推流器", cat: "pools", size: "Wall inlet 0.6 × 0.4 m · 6000 L/min booster", material: "Stainless steel", colors: ["#c8ccd0", "#5c6268", "#ffffff", "#8a9096"], dry: true,
+    eng: { current: { flowLpm: 6000, kw: 11 } },
+    build: () => ({ parts: [{ t: "box", p: [0, -0.45, 0], s: [0.6, 0.4, 0.06], c: 0 }, ...Array.from({ length: 5 }, (_, k) => ({ t: "box", p: [r3(-0.24 + k * 0.12), -0.45, 0.04], s: [0.03, 0.36, 0.03], c: 1 }))], emitters: [] }) },
+  { id: "pool_ladder", name: "Pool Ladder", zh: "泳池扶梯", cat: "pools", size: "3 treads · H 1.3 m over the deck", material: "Stainless steel 316", colors: ["#d0d4d8", "#9aa3ab", "#ffffff", "#5c6268"], dry: true,
+    build: () => ({ parts: [-0.25, 0.25].map((x) => ({ t: "tube", pts: [[x, -1.0, 0.15], [x, 0.2, 0.15], [x, 0.85, 0.0], [x, 0.85, -0.25], [x, 0, -0.3]], r: 0.022, c: 0 })).concat([-0.8, -0.5, -0.2].map((y) => ({ t: "box", p: [0, y, 0.18], s: [0.48, 0.03, 0.08], c: 0 }))), emitters: [] }) },
+
   // ── park furniture and landscaping (no water): what makes a play area look like a real park ──
   { id: "parasol", name: "Parasol", zh: "遮阳伞", cat: "park", size: "Ø 3 m · H 2.6 m", material: "Aluminium + polyester canopy", colors: ["#f4efe6", "#d94f3d", "#9aa3ab", "#3a3a3a"], dry: true,
     build: () => ({ parts: [{ t: "cyl", p: [0, 0, 0], r: 0.25, r2: 0.2, h: 0.12, c: 3 }, post(0, 0, 2.6, 0.025, 2),
@@ -464,6 +528,26 @@ export const PLAY_ITEMS = [
       ...[0.4, 0.8, 1.2].map((y) => ({ t: "box", p: [0, y, r3(0.3 + 0.35 * (1 - y / 1.5))], s: [0.7, 0.03, 0.12], c: 0 })),
       { t: "box", p: [0, 1.52, 0], s: [0.8, 0.05, 0.7], c: 0 }, { t: "box", p: [0, 1.85, -0.33], s: [0.8, 0.6, 0.04], c: 1 },
       { t: "box", p: [-0.4, 1.7, 0], s: [0.04, 0.04, 0.7], c: 2 }, { t: "box", p: [0.4, 1.7, 0], s: [0.04, 0.04, 0.7], c: 2 }], emitters: [] }) },
+  // ── facilities round the park (no water) ──
+  { id: "entrance_gate", name: "Entrance Gate", zh: "入口大门", cat: "park", size: "W 12 m · H 6.5 m · 2 towers, canopy beam", material: "Steel frame + FRP cladding", colors: ["#2f80ed", "#f5c518", "#ffffff", "#3a3a3a"], dry: true,
+    build: () => ({ parts: [...[-5.2, 5.2].flatMap((x) => [{ t: "box", p: [x, 3.0, 0], s: [1.6, 6.0, 1.6], c: 0 }, { t: "cyl", p: [x, 6.0, 0], r: 1.0, r2: 0.2, h: 1.2, c: 1 }, { t: "box", p: [x, 0.25, 0], s: [1.9, 0.5, 1.9], c: 2 }]),
+      { t: "box", p: [0, 5.2, 0], s: [10.6, 1.2, 0.9], c: 2 }, ...[-3.2, -1.6, 0, 1.6, 3.2].map((x, i) => ({ t: "ball", p: [x, 5.2, 0.5], r: 0.42, s: [1, 1, 0.3], c: i % 2 ? 1 : 0 })),
+      ...[-2.6, 0, 2.6].flatMap((x) => [{ t: "box", p: [x, 0.5, 0], s: [0.25, 1.0, 1.1], c: 3 }, { t: "box", p: [x + 0.65, 0.85, 0], s: [1.0, 0.05, 0.05], c: 2 }])], emitters: [] }) },
+  { id: "ticket_kiosk", name: "Ticket Office", zh: "售票亭", cat: "park", size: "4 × 3 m · H 3.4 m · 2 windows", material: "Rendered blockwork + timber canopy", colors: ["#f4efe6", "#2a9d8f", "#8a6446", "#3a3a3a"], dry: true,
+    build: () => ({ parts: [{ t: "box", p: [0, 1.4, 0], s: [4, 2.8, 3], c: 0 }, { t: "box", p: [0, 3.0, 0.4], s: [4.8, 0.2, 4.0], c: 2 }, { t: "box", p: [0, 3.25, 0.4], s: [4.4, 0.3, 3.6], c: 1 },
+      ...[-1, 1].map((x) => ({ t: "box", p: [x, 1.5, 1.51], s: [1.1, 0.9, 0.04], c: "#9fc6d8", glass: true })), { t: "box", p: [0, 0.95, 1.65], s: [3.6, 0.06, 0.35], c: 2 }], emitters: [] }) },
+  { id: "food_kiosk", name: "Food Kiosk", zh: "小吃亭", cat: "park", size: "5 × 3 m · awning", material: "Steel container + canvas awning", colors: ["#e8622a", "#f4efe6", "#3a3a3a", "#d94f3d"], dry: true,
+    build: () => ({ parts: [{ t: "box", p: [0, 1.3, 0], s: [5, 2.6, 2.6], c: 0 }, { t: "box", p: [0, 1.2, 1.31], s: [3.6, 1.0, 0.04], c: 2 },
+      ...Array.from({ length: 7 }, (_, i) => ({ t: "box", p: [r3(-2.1 + i * 0.7), 2.45, 1.75], s: [0.7, 0.06, 1.1], rot: [-18, 0, 0], c: i % 2 ? 1 : 3 })), { t: "box", p: [0, 0.95, 1.55], s: [3.8, 0.06, 0.45], c: 1 }], emitters: [] }) },
+  { id: "toilet_block", name: "Toilet and Shower Block", zh: "卫生间淋浴", cat: "park", size: "8 × 5 m · H 3.2 m", material: "Blockwork + metal roof", colors: ["#e9e4da", "#5c6268", "#2a9d8f", "#3a3a3a"], dry: true,
+    build: () => ({ parts: [{ t: "box", p: [0, 1.4, 0], s: [8, 2.8, 5], c: 0 }, { t: "box", p: [0, 3.0, 0], s: [8.8, 0.25, 5.8], rot: [4, 0, 0], c: 1 },
+      ...[-2.5, 2.5].map((x) => ({ t: "box", p: [x, 1.05, 2.51], s: [1.0, 2.1, 0.05], c: 2 })), ...[-3.5, 0, 3.5].map((x) => ({ t: "box", p: [x, 2.4, 2.51], s: [1.2, 0.35, 0.04], c: "#9fc6d8", glass: true }))], emitters: [] }) },
+  { id: "lamp_post", name: "Lamp Post", zh: "路灯", cat: "park", size: "H 5 m · LED lantern", material: "Galvanised steel, powder-coated", colors: ["#2f3a33", "#f4efe6", "#9aa3ab", "#3a3a3a"], dry: true,
+    build: () => ({ parts: [{ t: "cyl", p: [0, 0, 0], r: 0.12, r2: 0.09, h: 0.4, c: 0 }, { t: "cyl", p: [0, 0, 0], r: 0.06, r2: 0.045, h: 5.0, c: 0 }, { t: "tube", pts: [[0, 4.9, 0], [0.25, 5.15, 0], [0.7, 5.15, 0]], r: 0.035, c: 0 },
+      { t: "lathe", p: [0.75, 4.85, 0], prof: [[0, 0.32], [0.22, 0.3], [0.28, 0.05], [0.2, 0], [0, 0]], c: 0 }, { t: "cyl", p: [0.75, 4.86, 0], r: 0.19, h: 0.04, c: 1 }], emitters: [] }) },
+  { id: "parked_car", name: "Parked Car", zh: "轿车", cat: "park", size: "4.5 × 1.8 m", material: "—", colors: ["#c0392b", "#20262c", "#c9ccd1", "#111111"], dry: true,
+    build: () => ({ parts: [{ t: "box", p: [0, 0.55, 0], s: [1.78, 0.6, 4.4], c: 0 }, { t: "box", p: [0, 1.05, -0.2], s: [1.6, 0.5, 2.3], c: 0 }, { t: "box", p: [0, 1.05, -0.2], s: [1.62, 0.42, 2.0], c: 1 },
+      ...[[-0.82, -1.35], [0.82, -1.35], [-0.82, 1.4], [0.82, 1.4]].map(([x, z]) => ({ t: "torus", p: [x, 0.34, z], R: 0.24, r: 0.1, rot: [0, 90, 0], c: 3 })), { t: "box", p: [0, 0.6, 2.21], s: [1.5, 0.15, 0.04], c: 2 }], emitters: [] }) },
 ];
 
 

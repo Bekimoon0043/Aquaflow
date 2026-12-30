@@ -8,6 +8,8 @@ import { LENS, SHUTTER_ANGLES, withLens, jetDepthAt, shutterSeconds, shutterTime
 import { frameName, sidecarName, sequencePrefix, settingsKey, planResume, sidecarOf, sequenceNote, wavBytes, fnv } from "./output.js";
 import { DOF_SUB } from "./engine/lens.js";
 import { poseModels } from "./motion.js";
+import * as THREE from "three";
+import { EYE, aimOf, camAt, look, walk, keyInput } from "./walk.js";
 
 const $ = (h) => { const t = document.createElement("template"); t.innerHTML = h.trim(); return t.content.firstChild; };
 const desk = window.afrDesktop || null, SIZES = { "1280x720": "HD 720", "1920x1080": "Full HD", "2560x1440": "QHD", "3840x2160": "4K" };
@@ -17,6 +19,7 @@ app.append($(`<header><b>AquaFlow Render</b><span class="name"></span><button da
   $(`<div id="view"><canvas width="960" height="540" hidden></canvas><div class="empty"><div>Open an AquaFlow project (.aquapkg or .aqua), or drop it here.</div><button class="main" data-a="open">Open project…</button></div><div id="busy"></div></div>`),
   $(`<aside>
     <h2>Camera</h2><label>View<select name="view"></select></label><label>Lens<input type="range" name="fov" min="15" max="90" step="1" value="45"><output></output></label><p class="note">Drag to turn, right-drag to move, wheel to come closer.</p>
+    <label class="check" title="Explore the site on foot at eye height: W A S D or the arrow keys walk, Shift runs, drag to look round, the wheel takes steps. You follow the ground and steps; walls and equipment stop you."><input type="checkbox" name="walk">Walk through (W A S D, drag to look)</label>
     <label class="check" title="Sharp at the focus distance, soft in front of it and behind it, as through a real lens"><input type="checkbox" name="dof">Depth of field</label>
     <div class="dofbox" hidden><label title="How far from the camera the picture is sharp. Empty: the point the camera looks at. A camera key with its own focus wins.">Focus (m)<input type="number" name="focus" min="0.1" step="0.1" placeholder="auto: where the camera looks"></label>
     <label title="How far a far-away light spreads, in % of the picture's width: 1 % is gentle, 3 % strong. What is nearer than half the focus distance blurs more.">Blur<input type="range" name="aperture" min="0" max="5" step="0.1" value="${LENS.aperture}"><output></output></label>
@@ -78,6 +81,7 @@ async function draw(time, opt, camera = cameraNow(time)) { drawing = true; try {
 async function loop() {
   requestAnimationFrame(loop); if (!prj || job || drawing) return;
   if (playing) { t = prj.song ? prj.song.el.currentTime : playing.t0 + (performance.now() - playing.at) / 1000; if (t >= prj.duration) { t = prj.duration; stop(); } showTime(); dirty = performance.now(); }
+  if (walking() && keys.size) { const now = performance.now(), dt = Math.min(0.1, (now - (walkAt || now)) / 1000); walkAt = now; const n = walk(cam, keyInput(keys), dt, groundAt); if (n !== cam) { cam = n; dirty = now; } } else walkAt = 0;
   if (!dirty) return; const still = !playing && performance.now() - dirty > 350;
   if (still) { dirty = 0; drawing = true; busy("Refining…"); await new Promise((r) => setTimeout(r, 20)); await draw(t, { width: 960, height: 540, quality: "draft", pause: async () => { settle(); await new Promise((r) => setTimeout(r, 0)); } }); busy(); }
   else { await draw(t, { width: 640, height: 360, quality: "live" }); settle(); }
@@ -260,10 +264,28 @@ app.addEventListener("change", (e) => { if (e.target.name === "fall" || e.target
 q("[name=view]").addEventListener("change", (e) => { const v = /^v(\d+)/.exec(e.target.value); if (v) { const w = prj.views[Number(v[1])]; cam = { position: { ...w.position }, target: { ...w.target }, fov: w.fov || 45 }; } if (e.target.value === "free") cam = { ...cam, roll: 0 }; q("[name=fov]").value = cam.fov || 45; applyLook(); touch(); });
 let drag = null; canvas.addEventListener("pointerdown", (e) => { if (!prj || job) return; if (picking) return focusAt(e); drag = { x: e.clientX, y: e.clientY, pan: e.button === 2 || e.shiftKey }; canvas.setPointerCapture(e.pointerId); }); canvas.addEventListener("contextmenu", (e) => e.preventDefault()); canvas.addEventListener("pointerup", () => { drag = null; });
 const free = () => { if (q("[name=view]").value === "track") { q("[name=fov]").value = Math.round(cam.fov || 45); q("[name=view]").value = "free"; applyLook(); } };
-canvas.addEventListener("pointermove", (e) => { if (!drag) return; free(); const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; const p = cam.position, g = cam.target, v = { x: p.x - g.x, y: p.y - g.y, z: p.z - g.z }, r = Math.hypot(v.x, v.y, v.z), a = Math.atan2(v.x, v.z), h = Math.asin(v.y / r);
+canvas.addEventListener("pointermove", (e) => { if (!drag) return; free(); const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; if (walking()) { cam = look(cam, dx, dy); touch(); return; } const p = cam.position, g = cam.target, v = { x: p.x - g.x, y: p.y - g.y, z: p.z - g.z }, r = Math.hypot(v.x, v.y, v.z), a = Math.atan2(v.x, v.z), h = Math.asin(v.y / r);
   if (drag.pan) { const k = r * 0.0016, mx = -dx * k * Math.cos(a), mz = dx * k * Math.sin(a); for (const o of [p, g]) { o.x += mx; o.z += mz; o.y += dy * k; } } else { const na = a - dx * 0.005, nh = Math.max(-0.1, Math.min(1.5, h + dy * 0.004)); cam.position = { x: g.x + r * Math.sin(na) * Math.cos(nh), y: Math.max(0.3, g.y + r * Math.sin(nh)), z: g.z + r * Math.cos(na) * Math.cos(nh) }; } touch(); });
-canvas.addEventListener("wheel", (e) => { if (!prj || job) return; e.preventDefault(); free(); const k = Math.exp(e.deltaY * 0.0009), g = cam.target, p = cam.position; cam.position = { x: g.x + (p.x - g.x) * k, y: Math.max(0.3, g.y + (p.y - g.y) * k), z: g.z + (p.z - g.z) * k }; touch(); }, { passive: false });
+canvas.addEventListener("wheel", (e) => { if (!prj || job) return; e.preventDefault(); free(); if (walking()) { cam = walk(cam, { f: e.deltaY < 0 ? 1 : -1 }, 0.5, groundAt); touch(); return; } const k = Math.exp(e.deltaY * 0.0009), g = cam.target, p = cam.position; cam.position = { x: g.x + (p.x - g.x) * k, y: Math.max(0.3, g.y + (p.y - g.y) * k), z: g.z + (p.z - g.z) * k }; touch(); }, { passive: false });
 addEventListener("dragover", (e) => e.preventDefault()); addEventListener("drop", async (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (!f || job) return; if (/^audio\//.test(f.type) && prj) { prj.song = await audioFile(f); msg(`Song: ${f.name}`); } else await load(new Uint8Array(await f.arrayBuffer()), f.name); });
+// Walk through (walk.js): keys held while walking; the ground is what the scene has under a point.
+const keys = new Set(); let walkAt = 0;
+const walking = () => !!prj && !job && q("[name=walk]").checked;
+const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), from = new THREE.Vector3();
+function groundAt(x, z, fromY) {
+  from.set(x, fromY, z); ray.set(from, down); ray.far = 60;
+  const hit = ray.intersectObjects(engine.geoScene.children, true).find((h) => h.object.visible !== false && h.object.isMesh);
+  const water = prj.scene.levelAt ? prj.scene.levelAt(x, z) : 0;
+  return hit ? hit.point.y : Number.isFinite(water) && water <= fromY ? Math.min(0, water) : null;
+}
+q("[name=walk]").addEventListener("change", (e) => {
+  if (!prj) { e.target.checked = false; return; }
+  free(); keys.clear();
+  if (e.target.checked) { const a = aimOf(cam), g = cam.target, y = groundAt(g.x, g.z, 50) ?? 0; cam = camAt({ x: g.x, y: y + EYE, z: g.z }, a.yaw, 0, 60); q("[name=fov]").value = 60; applyLook(); msg("Walking: W A S D or the arrow keys, Shift runs, drag to look round. Untick to fly again."); }
+  touch();
+});
+addEventListener("keydown", (e) => { if (walking() && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && /^(Key[WASD]|Arrow|Shift)/.test(e.code)) { keys.add(e.code); e.preventDefault(); } });
+addEventListener("keyup", (e) => keys.delete(e.code)); addEventListener("blur", () => keys.clear());
 addEventListener("keydown", (e) => { if (e.code === "Space" && !/BUTTON|INPUT|SELECT/.test(e.target.tagName)) { e.preventDefault(); play(); } });
 // Batch work without a window (desktop/main.cjs --job).
 desk?.onJob(async (j) => {

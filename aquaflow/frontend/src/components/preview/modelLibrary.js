@@ -6,9 +6,11 @@ import { NODE_TYPES } from "./editor/sceneGraph";
 import { venueLayout } from "./venueModels";
 import { EQUIPMENT_ASSETS } from "./equipmentAssets";
 import { IMPORT_ACCEPT, MODEL_EXTENSIONS } from "../../project/modelImportText.js";
-import { shapeGeometry, shapeKey, shapeOf } from "./shapes";
+import { shapeGeometry, shapeKey, shapeOf, shapeSize } from "./shapes";
 import { playFeatureObject, disposePlayFeature } from "./playFeatures";
 import { playFeatureOf, playFeatureKey } from "../../engineering/waterPark/playFeature.js";
+import { landscapeOf, landscapeKey } from "../../engineering/waterPark/terrain.js";
+import { landscapeObject, disposeLandscape } from "./landscape.js";
 import { applyMaterialOverride, applyShapeMaterial, materialKey, normalizeMaterial } from "./objectMaterial";
 
 const EQUIPMENT_MODELS = Object.values(EQUIPMENT_ASSETS).map(asset => ({
@@ -475,7 +477,8 @@ export class ModelLayer {
     const visualTypes = new Set([NODE_TYPES.MODEL, NODE_TYPES.PUMP, NODE_TYPES.VALVE, NODE_TYPES.DISTRIBUTOR]);
     const shapeFor = (node) => (node.type === NODE_TYPES.MODEL ? shapeOf(node.props) : null);
     const playFor = (node) => (node.type === NODE_TYPES.MODEL ? playFeatureOf(node.props) : null);
-    const nodes = graph.flatten().map(({ node }) => node).filter(node => visualTypes.has(node.type) && (node.props?.assetId || shapeFor(node) || playFor(node)));
+    const landFor = (node) => (node.type === NODE_TYPES.MODEL ? landscapeOf(node.props) : null);
+    const nodes = graph.flatten().map(({ node }) => node).filter(node => visualTypes.has(node.type) && (node.props?.assetId || shapeFor(node) || playFor(node) || landFor(node)));
     const wanted = new Set(nodes.map(node => node.id));
     for (const [id, entry] of this.instances) {
       if (wanted.has(id)) continue;
@@ -484,8 +487,19 @@ export class ModelLayer {
     }
     await Promise.all(nodes.map(async node => {
       let entry = this.instances.get(node.id);
-      const shape = shapeFor(node), play = shape ? null : playFor(node);
-      if (play) {
+      const shape = shapeFor(node), play = shape ? null : playFor(node), land = shape || play ? null : landFor(node);
+      if (land) {
+        // The land round the site (landscape.js): terrain, roads, beds, hedges, rebuilt only when it changes.
+        const key = landscapeKey(land);
+        if (!entry || !entry.land || entry.landKey !== key) {
+          if (entry) this._release(entry);
+          const object = landscapeObject(this.T, land);
+          object.traverse((o) => { o.userData.nodeId = node.id; });
+          entry = { assetId: null, land: true, landKey: key, materialKey: "", object };
+          this.root.add(object);
+          this.instances.set(node.id, entry);
+        }
+      } else if (play) {
         // Water play equipment: a group of coloured parts, rebuilt only when the item or its colours change.
         const key = playFeatureKey(play);
         if (!entry || !entry.play || entry.playKey !== key) {
@@ -510,13 +524,13 @@ export class ModelLayer {
           mesh.castShadow = true;
           mesh.receiveShadow = true;
           mesh.userData.nodeId = node.id;
-          entry = { assetId: null, shape: true, shapeKey: key, materialKey: null, object: mesh };
+          entry = { assetId: null, shape: true, shapeKey: key, shapeSize: shapeSize(shape), materialKey: null, object: mesh };
           this.root.add(mesh);
           this.instances.set(node.id, entry);
         } else if (entry.shapeKey !== key) {
           entry.object.geometry.dispose();
           entry.object.geometry = shapeGeometry(this.T, shape);
-          entry.shapeKey = key;
+          entry.shapeKey = key; entry.shapeSize = shapeSize(shape); entry.materialKey = null;   // a finish repeats by the size
         }
       } else if (!entry || entry.assetId !== node.props.assetId) {
         try {
@@ -548,11 +562,11 @@ export class ModelLayer {
    * its own copies of them (one per shared material), and gives them back when the look is reset.
    */
   _applyMaterial(entry, material) {
-    if (entry.play) return;                                      // play equipment keeps its painted colours (props.playFeature.colors)
+    if (entry.play || entry.land) return;                        // play equipment keeps its painted colours (props.playFeature.colors), the land its own
     const key = materialKey(material);
     if (entry.materialKey === key) return;
     entry.materialKey = key;
-    if (entry.shape) { applyShapeMaterial(entry.object.material, material); return; }
+    if (entry.shape) { applyShapeMaterial(entry.object.material, material, { T: this.T, size: entry.shapeSize }); return; }
     const fields = normalizeMaterial(material);
     const own = new Map();                                       // the model's material → this object's copy
     entry.object.traverse(object => {
@@ -561,7 +575,7 @@ export class ModelLayer {
       if (!fields) { object.material = shared; delete object.userData.sharedMaterial; return; }
       object.userData.sharedMaterial = shared;
       const copyOf = (source) => {
-        if (!own.has(source)) own.set(source, applyMaterialOverride(cloneMaterial(source), fields));
+        if (!own.has(source)) own.set(source, applyMaterialOverride(cloneMaterial(source), fields, { T: this.T }));
         return own.get(source);
       };
       object.material = Array.isArray(shared) ? shared.map(copyOf) : copyOf(shared);
@@ -576,9 +590,10 @@ export class ModelLayer {
   _release(entry) {
     this.root.remove(entry.object);
     if (entry.mixer) { if (entry.action) this.clipCount -= 1; entry.mixer.stopAllAction(); entry.mixer.uncacheRoot(entry.object); entry.mixer = entry.action = null; this.onClips?.(this.clipCount); }
-    if (entry.shape) { entry.object.geometry?.dispose?.(); entry.object.material?.dispose?.(); }
+    if (entry.shape) { entry.object.geometry?.dispose?.(); for (const t of Object.values(entry.object.material?.userData?.finishMaps || {})) t.dispose(); entry.object.material?.dispose?.(); }
     if (entry.play) { disposePlayFeature(entry.object); entry.play = false; this._countPlayMovers(); }
-    for (const material of entry.ownMaterials || []) material.dispose();
+    if (entry.land) { disposeLandscape(entry.object); entry.land = false; }
+    for (const material of entry.ownMaterials || []) { for (const t of Object.values(material.userData?.finishMaps || {})) t.dispose(); material.dispose(); }
     entry.ownMaterials = [];
   }
 

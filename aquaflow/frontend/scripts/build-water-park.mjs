@@ -5,6 +5,11 @@
 //   C  kids' pool (0.35 m): octopus slide, fruit slides, sea creatures, sailing boat
 //   D  slide tower with an open spiral body slide into its run-out pool
 //   E  family pool (1.0 m) on an island inside a lazy river (0.9 m, with a footbridge), cannons and drip buckets
+//   F  slide complex: a 4-lane mat racer and a closed tube slide, each into its run-out pool
+//   G  entrance plaza: a tiered fountain and jumping jets inside the gate
+//   W  wave pool (beach entry, 2 m at the machine), a pneumatic wave machine; current jets drive the lazy river
+// Round it: graded terrain (a platform for the park, natural hills beyond), an access road, a car park with cars,
+// footpaths, planting beds, hedges, lamp posts, ticket office, food kiosk, toilet block. Materials from the library.
 // Water runs down every slide; bathers stand in the pools; trees, the changing rooms and a café close the view.
 // A 30 s film is on the camera track: seven shots from 60 s to 90 s (Render: View "Camera track of the show").
 // The play nozzles are derived from the placed equipment (playFixtures), one pump per zone; a 4-minute day program
@@ -16,6 +21,8 @@ import { readZip, zipText, createZip } from "/src/project/zipStore.js";
 import { compileStudio, inventory, readStudio } from "/src/show/showModel.js";
 import { playFixtures, playFeatureSummary, PLAY_ITEM_BY_ID } from "/src/engineering/waterPark/playFeature.js";
 import { playProgram } from "/src/engineering/waterPark/playProgram.js";
+import { terrainHeight, parkingBays, normalizeLandscape } from "/src/engineering/waterPark/terrain.js";
+import { PRESET_BY_ID } from "/src/components/preview/materialLibrary.js";
 
 const [tplPath, out] = process.argv.slice(2);
 const NAME = "Splash Park — water play park", END = 240, now = new Date().toISOString();
@@ -118,21 +125,80 @@ furnish("lifeguard_chair", 29.5, 2, { turn: 180 });
 furnish("lifeguard_chair", -7.5, -14, { turn: 0 });
 for (let i = 0; i < 10; i++) furnish("pool_fence", -33 + i * 2.45, -27.2, { turn: 0 });
 
+// F: slide complex west of the park, both slides end in their own run-out pools (the flumes run along +y)
+place("F", "mat_racer", -60, -45);
+place("F", "tube_slide", -48, -45);
+place("F", "toddler_slide", -40, -12, { turn: 90 });
+// G: entrance plaza inside the gate
+place("G", "tiered_fountain", 0, 29);
+place("G", "jumping_jets", -8.5, 27, { turn: 90 });
+place("G", "jumping_jets", 8.5, 27, { turn: -90 });
+place("G", "bubbler_row", 0, 23.5);
+// W: wave pool east of the park; the machine stands behind its deep end and sends the waves toward the beach (+y)
+place("W", "wave_machine", 60, -50.2);
+for (const x of [46.5, 73.5]) place("W", "pool_ladder", x, -40, { turn: x < 60 ? 90 : -90 });
+for (const [x, y] of [[50, 12], [56, 12.5], [64, 12.5], [70, 12]]) { furnish("parasol", x, y, { colors: ["#f4efe6", canopy[(x / 2) % 4 | 0], "#9aa3ab", "#3a3a3a"] }); furnish("sun_lounger", x - 1, y + 0.6, { turn: 80 }); furnish("sun_lounger", x + 1, y + 0.6, { turn: 100 }); }
+furnish("lifeguard_chair", 78.5, -14, { turn: 90 });
+// the lazy river's current: three booster jets in the outer bank, each pushing along the flow
+for (const deg of [100, 220, 320]) { const a = (deg * Math.PI) / 180; place("E", "river_current_jet", 12 + 21 * Math.cos(a), -37 + 12 * Math.sin(a), { h: -0.4, turn: deg + 90 }); }
+// facilities and the park's edge
+furnish("entrance_gate", 0, 36);
+furnish("ticket_kiosk", 11, 39.5, { turn: 180 });
+furnish("food_kiosk", -48, 14, { turn: 180 });
+furnish("toilet_block", -62, 15, { turn: 180 });
+for (const [x, y] of [[-6, 24], [6, 24], [-6, 34], [6, 34], [-14, 38.5], [14, 38.5], [-3, 44], [3, 44], [-40, 18], [-55, 18], [44, 16], [76, 16], [40, -20], [-36, -30]]) furnish("lamp_post", x, y);
+// the car park (its landscape node below) with cars in two thirds of its bays
+const CARPARK = { at: [0, 52], spec: { kind: "parking", rows: 1, bays: 24, bayW: 2.5, bayL: 5, aisle: 6.5 } };
+const carColors = [["#c0392b", "#20262c", "#c9ccd1", "#111111"], ["#f4f4f2", "#20262c", "#c9ccd1", "#111111"], ["#1f3e86", "#20262c", "#c9ccd1", "#111111"], ["#3a3a3c", "#20262c", "#c9ccd1", "#111111"], ["#9aa3ab", "#20262c", "#c9ccd1", "#111111"]];
+parkingBays(normalizeLandscape(CARPARK.spec)).bays.forEach((b, i) => { if ((i * 7) % 3 === 2) return; furnish("parked_car", CARPARK.at[0] + b.x, CARPARK.at[1] + b.y, { turn: b.turn, colors: carColors[(i * 3) % carColors.length] }); });
+
 const decor = [];
 const asset = (assetId, x, y, { turn = 0, scale = 1, name = null } = {}) => decor.push({ id: `decor-${decor.length + 1}`, name: name || assetId.split(":")[1], type: "model", parentId: null, visible: true, locked: false,
-  transform: { position: { x: r3(x), y: 0, z: r3(y) }, rotation: { x: 0, y: r3((-turn * Math.PI) / 180), z: 0 }, scale }, props: { assetId } });
+  transform: { position: { x: r3(x), y: 0, z: r3(y) }, rotation: { x: 0, y: r3(-turn), z: 0 }, scale }, props: { assetId } });
 // Trees round the park, outside the deck: they close the view instead of an empty plain.
 // Two rings, the outer one denser and taller, so no empty plain shows between them.
-for (const [n, RX, RY, s0] of [[40, 52, 46, 1.1], [56, 66, 58, 1.4]]) for (let i = 0; i < n; i++) {
-  const a = (i / n) * 2 * Math.PI + (n === 56 ? 0.05 : 0), rx = RX + 5 * Math.sin(i * 2.7), ry = RY + 4 * Math.cos(i * 1.9);
-  asset(`venue:tree-common-${1 + (i % 3)}`, Math.cos(a) * rx, Math.sin(a) * ry - 10, { turn: i * 47, scale: s0 + 0.35 * Math.abs(Math.sin(i * 1.3)) });
+// The site: a graded platform for the park (level 0), natural ground beyond, rising to hills behind (-y).
+const PLATFORM = [[-84, -70], [90, -70], [90, 76], [-84, 76]];
+const TERRAIN = { kind: "terrain", size: [620, 580], cell: 5, relief: 12, slope: [0.004, -0.035], seed: 11, level: 0, platform: PLATFORM, blend: 30 };
+const groundAt = (x, y) => terrainHeight(TERRAIN, x, y);
+const land = (name, landscape, x = 0, y = 0) => decor.push({ id: `land-${decor.length + 1}`, name, type: "model", parentId: null, visible: true, locked: false,
+  transform: { position: { x: r3(x), y: 0, z: r3(y) }, rotation: { x: 0, y: 0, z: 0 }, scale: 1 }, props: { landscape } });
+land("Site terrain", TERRAIN);
+land("Access road", { kind: "road", pts: [[-200, 66], [-60, 66], [24, 66], [200, 66]], width: 7.5 });
+land("Car park entry", { kind: "road", pts: [[34, 66], [34, 52], [31, 52]], width: 6, lines: false });
+land("Car park", CARPARK.spec, ...CARPARK.at);
+land("Footpath to the gate", { kind: "path", pts: [[0, 61.5], [0, 44], [0, 37]], width: 4, surface: "paving" });
+land("Footpath round the park", { kind: "path", pts: [[-80, 42], [-20, 42], [20, 42], [86, 42]], width: 2.5, surface: "gravel" });
+land("Boardwalk by the wave pool", { kind: "path", pts: [[38, -60], [38, 18]], width: 2.2, surface: "timber" });
+for (const [nm, pts, plants] of [["Bed west of the fountain", [[-15, 25], [-11, 25], [-11, 33], [-15, 33]], "mixed"], ["Bed east of the fountain", [[11, 25], [15, 25], [15, 33], [11, 33]], "mixed"],
+  ["Bed by the gate west", [[-26, 37.5], [-8, 37.5], [-8, 40.5], [-26, 40.5]], "flowers"], ["Bed by the gate east", [[15, 37.5], [26, 37.5], [26, 40.5], [15, 40.5]], "flowers"],
+  ["Grasses by the car park", [[-42, 44], [-33, 44], [-33, 60], [-42, 60]], "grasses"], ["Shrubs by the kiosks", [[-70, 19], [-40, 19], [-40, 21.5], [-70, 21.5]], "shrubs"],
+  ["Beach planting", [[80, -30], [84, -30], [84, 10], [80, 10]], "grasses"]]) land(nm, { kind: "bed", pts, plants, density: plants === "flowers" ? 3 : 1.4, height: plants === "grasses" ? 0.6 : 0.35 });
+land("Boundary hedge west", { kind: "hedge", pts: [[-82, 36], [-6.5, 36]], height: 1.6, width: 0.9 });
+land("Boundary hedge east", { kind: "hedge", pts: [[6.5, 36], [88, 36]], height: 1.6, width: 0.9 });
+land("Boundary hedge north", { kind: "hedge", pts: [[-82, 36], [-82, -66], [88, -66], [88, 36]], height: 2.2, width: 1.0 });
+// Trees on the natural ground round the platform, two loose rings standing on the terrain; a few inside the park.
+for (const [n, RX, RY, s0] of [[60, 118, 112, 1.2], [70, 150, 140, 1.5]]) for (let i = 0; i < n; i++) {
+  const a = (i / n) * 2 * Math.PI + (n === 70 ? 0.05 : 0), rx = RX + 10 * Math.sin(i * 2.7), ry = RY + 9 * Math.cos(i * 1.9), x = Math.cos(a) * rx + 3, y = Math.sin(a) * ry;
+  if (y > 55 && y < 78) continue;   // the road
+  asset(`venue:tree-common-${1 + (i % 3)}`, x, y, { turn: i * 47, scale: s0 + 0.35 * Math.abs(Math.sin(i * 1.3)) });
+  decor.at(-1).transform.position.y = r3(groundAt(x, y));
 }
+for (const [i, [x, y]] of [[-76, -60], [-76, -30], [-76, 0], [-76, 28], [84, -60], [84, 28], [-50, -64], [-30, -66], [50, -64], [-40, 30], [-60, 30], [40, 30], [70, 30], [-46, 50], [44, 50], [-46, 60], [44, 60]].entries())
+  asset(`venue:tree-common-${1 + (i % 3)}`, x, y, { turn: i * 61, scale: 1.0 + 0.25 * Math.abs(Math.sin(i * 1.7)) });
 // A timber footbridge over the lazy river at its east end (over the seam of its outline, below).
 const shape = (name, primitive, x, y, h, material) => decor.push({ id: `decor-${decor.length + 1}`, name, type: "model", parentId: null, visible: true, locked: false,
   transform: { position: { x: r3(x), y: r3(h), z: r3(y) }, rotation: { x: 0, y: 0, z: 0 }, scale: 1 }, props: { primitive, material } });
-const timber = { color: "#8a6446", roughness: 0.8, metalness: 0 };
+const timber = { ...PRESET_BY_ID.get("timber-deck").material, scale: 1 };
 shape("Footbridge deck", { kind: "slab", width: 7, depth: 2.4, thickness: 0.22 }, 31.5, -37, 0.12, timber);
 for (const dy of [-1.17, 1.17]) shape("Footbridge rail", { kind: "wall", length: 7, height: 0.9, thickness: 0.08 }, 31.5, -37 + dy, 0.34, timber);
+
+// The mat racer's start building and the slide tower's stair: fair-faced concrete; a stainless rail on the run-outs.
+const concrete = { ...PRESET_BY_ID.get("concrete-fair").material };
+shape("Slide start stair core", { kind: "box", width: 4, depth: 4, height: 7 }, -66, -46, 0, concrete);
+shape("Wave machine plant room", { kind: "box", width: 16, depth: 6, height: 4.2 }, 60, -56, 0, { ...PRESET_BY_ID.get("concrete-white").material });
+shape("Run-out rail", { kind: "wall", length: 7, height: 1.0, thickness: 0.05 }, -60, -1.6, 0, { ...PRESET_BY_ID.get("steel-stainless").material });
+shape("Beach (sand)", { kind: "slab", width: 36, depth: 6, thickness: 0.05 }, 60, 11, 0.0, { color: "#e6d3a8", roughness: 0.95, metalness: 0, finish: "stone", scale: 0.25 });
 
 // The park's buildings behind the family pool: changing rooms, the café, the plant room.
 asset("venue:building-medium", -24, -56, { turn: 0, name: "Changing rooms" });
@@ -153,13 +219,14 @@ const adults = ["venue:woman-standing", "venue:man-standing", "venue:woman-walki
   asset(i % 2 ? "venue:person-walking" : "venue:woman-walking", x, y, { turn: t, scale: 0.6 + 0.08 * (i % 3), name: `child ${i + 1}` }));
 
 // Water runs down every slide (the water sheet in their troughs: playFeatures.js SLIDE_WATER_MATERIAL), all day.
-for (const m of models) if (["body_slide_tower", "octopus_slide", "strawberry", "pineapple", "grape"].includes(m.props.playFeature.item)) m.props.waterFlow = { amount: 1, speed: 3, materials: ["play slide water"] };
+for (const m of models) if (["body_slide_tower", "octopus_slide", "strawberry", "pineapple", "grape", "mat_racer", "tube_slide", "toddler_slide"].includes(m.props.playFeature.item)) m.props.waterFlow = { amount: 1, speed: 3, materials: ["play slide water"] };
 
 // ── nozzles, pumps ─────────────────────────────────────────────────────────────────────────────
 const play = playFixtures(models, { cx: 0, cy: 0 });   // the furniture has no water and brings no nozzles
 const pumps = [];
-for (const zone of ["A", "B", "C", "D", "E"]) {
+for (const zone of ["A", "B", "C", "D", "E", "F", "G"]) {
   const list = play.filter((f) => zoneOf.get(f.engineering.playFeatureId) === zone), flow = list.reduce((s, f) => s + (Number(f.engineering.flowLpm) || 0), 0);
+  if (!list.length) continue;
   const head = 12 + Math.max(...list.map((f) => (Number(f.z) || 0) + (Number(f.engineering.pressureBar) || 0.5) * 10.197 + 4));
   const kw = (flow / 60000) * 1000 * 9.81 * head / 0.65 / 1000;
   const sizes = [[2.2, "2_2"], [3.0, "3_0"], [4.0, "4_0"], [5.5, "5_5"], [7.5, "7_5"]];
@@ -178,6 +245,8 @@ const ellipse = (cx, cy, rx, ry, n = 40) => Array.from({ length: n }, (_, i) => 
 const kidsPool = ellipse(19.5, 2, 9, 8.6), runout = rect(-14.5, -18.5, -9.5, -12.0);
 const rounded = (cx, cy, w, d, r, n = 8) => { const out = []; for (const [sx, sy, a0] of [[1, 1, 0], [-1, 1, 90], [-1, -1, 180], [1, -1, 270]]) for (let i = 0; i <= n; i++) { const a = ((a0 + (90 * i) / n) * Math.PI) / 180; out.push({ x: r3(cx + sx * (w / 2 - r) + r * Math.cos(a)), y: r3(cy + sy * (d / 2 - r) + r * Math.sin(a)) }); } return out; };
 const familyPool = rounded(12, -37, 26, 9, 2.5);
+const wavePool = [{ x: 48, y: -48 }, { x: 72, y: -48 }, { x: 77, y: 8 }, { x: 43, y: 8 }];
+const matRunout = rect(-63.5, -9, -56.5, -2), tubeRunout = rect(-46, -43, -40, -35);
 // The lazy river: a ring of water 3 m wide round the family pool, 0.9 m deep. One outline: round the outside, across at
 // the east end, back round the inside (the island), and out again 5 cm further on; the footbridge covers that seam.
 const SEAM = 0.0025;   // radians: 5 cm at the outer bank
@@ -188,10 +257,17 @@ const basins = [
   { id: "basin-runout", name: "Slide run-out pool (1.0 m)", type: "polygon", closed: true, outer: runout, holes: [], depthZones: [], waterLevel: 0, clearWater: true },
   { id: "basin-lazy-river", name: "Lazy river (0.9 m)", type: "polygon", closed: true, outer: riverOuter, holes: [], depthZones: [], waterLevel: 0, clearWater: true },
   { id: "basin-family-pool", name: "Family pool (1.0 m)", type: "polygon", closed: true, outer: familyPool, holes: [], depthZones: [], waterLevel: 0, clearWater: true },
+  { id: "basin-wave-pool", name: "Wave pool", use: "wave", type: "polygon", closed: true, outer: wavePool, holes: [], depthZones: [], waterLevel: 0, clearWater: true,
+    params: { shallow: 0, deep: 2.0 }, waves: { heightM: 1, periodS: 4, dir: 90 } },
+  { id: "basin-mat-runout", name: "Mat racer run-out (1.0 m)", use: "runout", type: "polygon", closed: true, outer: matRunout, holes: [], depthZones: [], waterLevel: 0, clearWater: true },
+  { id: "basin-tube-runout", name: "Tube slide run-out (1.0 m)", use: "runout", type: "polygon", closed: true, outer: tubeRunout, holes: [], depthZones: [], waterLevel: 0, clearWater: true },
 ];
 const site_surfaces = [
-  { id: "park-lawn", label: "Park lawn", type: "grass", color: "#5b8f3e", elevation: 0.0, visible: true, points: rect(-260, -240, 260, 240) },
+  { id: "park-lawn", label: "Park lawn", type: "grass", color: "#4c7a36", elevation: 0.0, visible: true, points: rect(-89, -75, 95, 81) },
   { id: "deck", label: "Pool deck", type: "paving", color: "#d8d2c4", elevation: 0.01, visible: true, points: rect(-34, -52, 36, 22) },
+  { id: "deck-west", label: "Slide deck", type: "paving", color: "#d8d2c4", elevation: 0.01, visible: true, points: rect(-72, -54, -35, 22) },
+  { id: "deck-east", label: "Wave pool deck", type: "paving", color: "#d8d2c4", elevation: 0.01, visible: true, points: rect(39, -60, 82, 16) },
+  { id: "plaza", label: "Entrance plaza", type: "paving", color: "#cdbf9f", elevation: 0.01, visible: true, points: rect(-16, 22, 16, 37) },
   { id: "pad-a", label: "Toddler pad (soft blue)", type: "paving", color: "#5aa9d6", elevation: 0.02, wet: 0.85, visible: true, points: ellipse(-15.5, 5, 7.5, 6.8) },
   { id: "pad-b", label: "Splash pad (teal)", type: "paving", color: "#3fb6a8", elevation: 0.02, wet: 0.85, visible: true, points: rect(-7.5, -7, 10, 11) },
   { id: "lawn-w", label: "Lawn west", type: "grass", color: "#4f8a3a", elevation: 0.02, visible: true, points: rect(-34, 13, -8, 22) },
@@ -232,6 +308,11 @@ const views = [
   { id: "toddler", name: "Toddler pad", position: { x: -15.5, y: 3.0, z: 17 }, target: { x: -15.5, y: 0.6, z: 4.5 }, fov: 45 },
   { id: "pool", name: "Kids' pool and octopus", position: { x: 19.5, y: 4.5, z: 20 }, target: { x: 19.5, y: 1.4, z: 2 }, fov: 50 },
   { id: "slide", name: "Slide tower", position: { x: -4, y: 6, z: -4 }, target: { x: -15, y: 3, z: -16 }, fov: 50 },
+  { id: "aerial", name: "Whole site from the air", position: { x: 10, y: 120, z: 175 }, target: { x: 0, y: 0, z: -8 }, fov: 45 },
+  { id: "wave", name: "Wave pool from the beach", position: { x: 60, y: 3.2, z: 20 }, target: { x: 60, y: 0.5, z: -30 }, fov: 55 },
+  { id: "entrance", name: "Entrance and the fountain", position: { x: 6, y: 2.2, z: 58 }, target: { x: 0, y: 2.5, z: 29 }, fov: 50 },
+  { id: "slides", name: "Slide complex", position: { x: -28, y: 8, z: 8 }, target: { x: -55, y: 3, z: -28 }, fov: 55 },
+  { id: "carpark", name: "Car park and road", position: { x: 40, y: 16, z: 86 }, target: { x: 0, y: 0, z: 50 }, fov: 50 },
 ];
 // The film: 30 s of the busy part from 60 s to 90 s (floor chase, ripple and wave; the buckets tip at 79 to 81 s),
 // seven shots with cuts between them. Each shot drifts at constant speed; its last key cuts to the next shot.

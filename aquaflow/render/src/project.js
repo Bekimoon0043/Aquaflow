@@ -124,7 +124,9 @@ export function buildRenderScene({ fixtures, geometry, params, poolType, basins,
   const visible = fixtures.filter((f) => f.visible !== false), isScreen = (f) => /water_?screen/i.test(f.type), isWeir = (f) => /cascade_weir|cascade_curtain|weir|spillway/i.test(f.type);
   // Pools stand at their own water level; rivers slope. A fixture without a height sits at the water it stands in.
   const levels = new Map((basins || []).map((b) => [b.id, num(b.waterLevel)]));
-  const ring = basinsInWorld(basins || [], center).map((b) => ({ ...b, level: levels.get(b.id) || 0 }));
+  // a pool's use and waves (a wave pool's swell, engine swellOf) and its depths ride along
+  const own = new Map((basins || []).map((b) => [b.id, b]));
+  const ring = basinsInWorld(basins || [], center).map((b) => { const o = own.get(b.id) || {}; return { ...b, level: levels.get(b.id) || 0, ...(o.use ? { use: o.use } : {}), ...(o.waves ? { waves: o.waves } : {}), ...(o.params ? { params: o.params } : {}) }; });
   const world = (pts) => (pts || []).map((q) => ({ ...q, x: q.x - center.cx, z: (q.y ?? q.z) - center.cy }));
   const feats = (waterFeatures || []).map((f) => ({ ...f, path: world(f.path), lip: world(f.lip), top: world(f.top) }));
   // Water the designer drew over the site (type "flow"): world frame, every number in range. The engine wets the surfaces under it.
@@ -146,7 +148,7 @@ export function buildRenderScene({ fixtures, geometry, params, poolType, basins,
   const clearOf = new Map((basins || []).map((b) => [b.id, b.clearWater]));
   // A blank site without a drawn basin has no pool at all (an older project gets the stand-in pool of its params).
   const blank = blankSite === true, noPool = blank && !ring.length && !geometry;
-  const outlines = ring.length ? ring.map((b) => ({ outer: b.outer.map((p) => ({ x: p.x, z: p.y })), holes: (b.holes || []).map((h) => h.map((p) => ({ x: p.x, z: p.y }))), level: b.level, clear: clearOf.get(b.id) })) : noPool ? [] : [{ outer: basinPolygon(pool).map(([x, z]) => ({ x, z })), holes: [], level: 0 }];
+  const outlines = ring.length ? ring.map((b) => ({ outer: b.outer.map((p) => ({ x: p.x, z: p.y })), holes: (b.holes || []).map((h) => h.map((p) => ({ x: p.x, z: p.y }))), level: b.level, clear: clearOf.get(b.id), name: b.name, use: b.use, waves: b.waves, params: b.params })) : noPool ? [] : [{ outer: basinPolygon(pool).map(([x, z]) => ({ x, z })), holes: [], level: 0 }];
   const inWater = (p) => outlines.some((b) => inside(b.outer, p.x, p.z) && !b.holes.some((h) => inside(h, p.x, p.z))) || water.surfaces.some((r) => inside(r.outline, p.x, p.z));
   const lamps = [], spots = [];
   // options.showFixtures: ids the show has clips for. A design light outside it is architectural light: always on.
@@ -175,7 +177,7 @@ export function buildRenderScene({ fixtures, geometry, params, poolType, basins,
   // LED screens on the buildings (engineering.media_surfaces, screens.js) light that floor too.
   const leds = ledScreensOf(options.leds);
   const designFloor = hasModels && options.environment !== false && (spots.some((s) => s.design) || leds.length > 0);
-  const env = [...(options.environment === false ? [] : blank ? [...blankSiteMeshes(outlines, modelBoxes), ...groundSurfaces(siteSurfaces, center, outlines)] : hasModels ? (designFloor ? [designGround(outlines)] : []) : defaultSite(outlines)), ...water.banks];
+  const env = [...(options.environment === false ? [] : blank ? [...blankSiteMeshes(outlines, modelBoxes, options.terrain === true), ...groundSurfaces(siteSurfaces, center, outlines)] : hasModels ? (designFloor ? [designGround(outlines)] : []) : defaultSite(outlines)), ...water.banks];
   // Clear water (the bed seen through it, engine._contact): rivers always; a pool when it says so (basin.clearWater), else a pool
   // without fountain jets in it (a natural pool, the plunge pool of a fall). A fountain's pool keeps its show look.
   for (const b of outlines) if (typeof b.clear !== "boolean") b.clear = !jets.some((j) => !j.virtual && inside(b.outer, j.x, j.z));
@@ -266,9 +268,10 @@ export function groundSurfaces(surfaces, center, basins = []) {
   }).filter(Boolean);
 }
 
-function blankSiteMeshes(basins, modelBoxes = []) {
+function blankSiteMeshes(basins, modelBoxes = [], terrain = false) {
   const held = (b) => (modelBoxes || []).some((m) => b.outer.every((p) => p.x >= m.x0 && p.x <= m.x1 && p.z >= m.z0 && p.z <= m.z1));
-  return [blankGround(basins), ...basins.filter((b) => !held(b)).map((b) => poolCoping(b, BLANK_GROUND_Y))];
+  // a site model that brings its own terrain (landscape kind "terrain") is the ground: no grey plane through its valleys
+  return [...(terrain ? [] : [blankGround(basins)]), ...basins.filter((b) => !held(b)).map((b) => poolCoping(b, BLANK_GROUND_Y))];
 }
 
 /** Open .aqua / .aquapkg bytes and build everything the program needs. */
@@ -295,7 +298,7 @@ export async function loadRenderProject(bytes, name = "project.aquapkg") {
   const studioLook = doc.render?.renderStudio?.look, studio = studioLook && Object.keys(studioLook).length ? { ...studio0, look: { ...(studio0.look || {}), ...studioLook } } : studio0;
   // A blank site (engineering.blank_site, true only when the file says so): no stand-in pool, plain ground. The plan boxes of its models tell which pools they stand around.
   const blankSite = eng.blankSite === true, modelBoxes = blankSite ? [...layer.instances.values()].map((e) => new THREE.Box3().setFromObject(e.object)).filter((b) => !b.isEmpty()).map((b) => ({ x0: b.min.x, x1: b.max.x, z0: b.min.z, z1: b.max.z })) : [];
-  const scene = buildRenderScene({ fixtures: eng.fixtures, geometry: eng.geometry, params: eng.params, poolType: eng.poolType, basins: eng.basins, blankSite, modelBoxes, siteSurfaces: eng.siteSurfaces, source: history, hasModels: layer.instances.size > 0, waterFeatures: withKept([eng.waterFeatures, raw?.engineering?.water_features].find((v) => Array.isArray(v) && v.length) || [], kept("waterFeatures")), options: { streetLamps: studio.streetLamps, glows: studio.glows, showFixtures: new Set(clips.map((c) => c.fixtureId)), leds: [raw?.engineering?.media_surfaces, eng.mediaSurfaces].find((v) => Array.isArray(v) && v.length) || [] } });
+  const scene = buildRenderScene({ fixtures: eng.fixtures, geometry: eng.geometry, params: eng.params, poolType: eng.poolType, basins: eng.basins, blankSite, modelBoxes, siteSurfaces: eng.siteSurfaces, source: history, hasModels: layer.instances.size > 0, waterFeatures: withKept([eng.waterFeatures, raw?.engineering?.water_features].find((v) => Array.isArray(v) && v.length) || [], kept("waterFeatures")), options: { terrain: (eng.siteModels || []).some((m) => m?.props?.landscape?.kind === "terrain" && m.visible !== false), streetLamps: studio.streetLamps, glows: studio.glows, showFixtures: new Set(clips.map((c) => c.fixtureId)), leds: [raw?.engineering?.media_surfaces, eng.mediaSurfaces].find((v) => Array.isArray(v) && v.length) || [] } });
   // Water running over a model (sculpture, rocks, a wall): its surfaces get a flowing water film.
   for (const [id, entry] of layer.instances) { const m = (eng.siteModels || []).find((x) => x.id === id), wf = m?.props?.waterFlow; if (!wf || !(num(wf.amount, 1) > 0)) continue; const lv = wf.fixtureId ? (t) => history.level(wf.fixtureId, t) : () => 1; entry.object.traverse((o) => { if (o.isMesh && (!wf.materials || [].concat(o.material).some((mt) => wf.materials.includes(mt.name)))) o.userData.waterFlow = { amount: num(wf.amount, 1), speed: num(wf.speed, 1), level: lv, materials: wf.materials || null, pools: Array.isArray(wf.pools) ? wf.pools : null, radial: wf.radial && Number.isFinite(wf.radial.x) && Number.isFinite(wf.radial.z) ? { x: wf.radial.x, z: wf.radial.z } : null }; }); }
   scene.envMeshes.push(...flowBeds(scene.flows, [layer.root, ...scene.envMeshes]));
