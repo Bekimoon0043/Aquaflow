@@ -307,7 +307,7 @@ group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over 
   `props.waterFeatures` is read when the project's own are missing. Design scripts should write both.
 - A model material with glTF `extras.aquaflowFilm` (a see-through running-water film made for the Studio's 3D
   view, see `frontend/scripts/afar_water_film.py`) is left out here: this engine draws that water itself.
-- The window title shows the version ("AquaFlow Render 1.9.8"), so the copy on another PC can be checked.
+- The window title shows the version ("AquaFlow Render 1.9.9"), so the copy on another PC can be checked.
 - A surface lying within 3 cm of the main pool's water level is left out of the mirrored view: it would hide everything the
   water reflects.
 - **Water play equipment** (splash pads, tipping buckets, rotating sprays): a site model with `props.playFeature`
@@ -321,6 +321,21 @@ group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over 
 - A ground surface may be wet (`site_surfaces[].wet` 0..1, a splash pad): darker and glossy, it mirrors the sky.
 - A pool's `holes` are islands: fixtures there stand on the ground, not on the water level.
 - A fall under 20 L/s per metre is a thin veil and only lightly stirs the water where it lands.
+
+## Rivers and planted sites (1.9.9)
+
+A site model (`.glb`) can bring its own river, solved over its real stones:
+
+- **Water**: a mesh whose material has `extras.aquaflowRiver` (`{ "ripples": 0..2 }`, long ripple lines of a thin sheet) with the vertex
+  attributes `_FLOW` (velocity x, z in m/s; depth in m) and `_FOAM` (white water, turbulence, metres across, metres down the stream).
+  Drawn by `src/riverMesh.js`: ripples ride with the current, clear water over the bed, reflections, threads and froth where it falls.
+- **Wet stone**: vertex attribute `_WET` (0..1) on any solid mesh. Dark, richer in colour and glossy at the waterline.
+- **Stone without stretched pictures**: material `extras.aquaflowTri` (`{ "tile": metres, "moss": 0..1 }`) lays the pictures on in world space.
+- **Leaves**: material `extras.aquaflowLeaf: true`. Sunlight comes through them instead of leaving their back black.
+- With a river in the project the sun's shadow map follows the camera (90 m round it), so stones keep fine shadows.
+
+The Gefersa scripts in `../frontend/scripts` (`gefersa_*.py`, `build-gefersa.mjs`) make all of these from a client's model.
+The flow is for looks: it is not a hydraulic design.
 
 ## Water features
 

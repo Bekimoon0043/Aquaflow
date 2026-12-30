@@ -34,11 +34,11 @@ const { clips, issues } = compileStudio(studio, inventory([], [], { cx: 0, cy: 0
 const sha = (b) => crypto.createHash("sha256").update(b).digest("hex"), idOf = (h) => `custom:${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`;
 const look = { sky: "sunny", sunAz: 300, sunEl: 47, clouds: 0.38, haze: 0.06, exposure: 0.95, bloom: 0.018, wide: 0.004, vignette: 0.2, grain: 0.004, absorb: [0.36, 0.17, 0.23], scatter: [0.010, 0.015, 0.010], caustics: 0.8, chop: 1, collide: false };
 const assets = [], files = [], models = [];
-for (const name of [...runs, ...(fs.existsSync(path.join(dir, "site.glb")) ? ["site"] : [])]) {
+for (const name of [...runs, ...["site", "site_b", "site_c"].filter((n) => fs.existsSync(path.join(dir, `${n}.glb`)))]) {
   const glb = fs.readFileSync(path.join(dir, `${name}.glb`)); validateGlb(glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.length));
   const j = JSON.parse(fs.readFileSync(path.join(dir, `${name}.json`), "utf8")), h = sha(glb), assetId = idOf(h), a = { id: `model:${assetId}`, role: "site_model", source: "library", name: `Gefersa-${name}`, type: "model/gltf-binary", path: null, locator: { assetId }, usedBy: `site-${name}`, size: glb.length, sha256: h, relativePath: null };
   a.packaged = packagedMemberName(a); assets.push(a); files.push({ name: a.packaged, data: new Uint8Array(glb) });
-  models.push({ id: `site-${name}`, name: name === "site" ? "Gefersa site" : `River ${name}`, type: "model", parentId: null, transform: { position: { x: 0, y: r3(j.lowest), z: 0 }, rotation: { x: 0, y: 0, z: 0 }, scale: 1 }, visible: true, locked: true, props: { assetId, assetName: a.name } });
+  models.push({ id: `site-${name}`, name: ({ site: "Ground, roads and hills", site_b: "Buildings", site_c: "Facades, signs and fences" })[name] || `River ${name}`, type: "model", parentId: null, transform: { position: { x: 0, y: r3(j.lowest), z: 0 }, rotation: { x: 0, y: 0, z: 0 }, scale: 1 }, visible: true, locked: true, props: { assetId, assetName: a.name } });
 }
 const block = () => ({ version: 1, views, streetLamps: [], pictures: [], look }), q = 1, geometry = { type: "polygon", closed: true, points: [{ x: -q, y: -q }, { x: q, y: -q }, { x: q, y: q }, { x: -q, y: q }] };
 Object.assign(proj, { nodes: [], connections: [], devices: [], savedAt: now, timelineTracks: [] });

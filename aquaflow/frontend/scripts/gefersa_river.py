@@ -213,7 +213,8 @@ def main():
     got = planting(w, z, ground, other, run, 40 + int(n)); lib = library(); pm = {"blade": g.material("plant blades", rough=0.55, double=True, extras=dict(aquaflowLeaf=True)), "bark": g.material("tree bark", rough=0.95, tex=T["bark"])}
     for k, q in T["leaf"].items(): pm[k] = g.material(f"leaves {k}", rough=0.6, tex=(q,), cut=True, extras=dict(aquaflowLeaf=True))
     # trees behind the planting, on open green, 7 m apart
-    free = np.isfinite(ground) & ~(np.nan_to_num(other, nan=-1e9) > ground - 0.1); room = ndimage.distance_transform_edt(free) * dx; cw = w["wet"].shape[1] // 2; far = np.abs(np.arange(shape[1]) - shape[1] / 2) * dx; ti, tj = np.nonzero((room > 0.45) & (far[None] > 3.0)); trees = []
+    free = np.isfinite(ground) & ~(np.nan_to_num(other, nan=-1e9) > ground - 0.1); room = ndimage.distance_transform_edt(free) * dx; cw = w["wet"].shape[1] // 2; far = np.abs(np.arange(shape[1]) - shape[1] / 2) * dx; high = np.nan_to_num(ground, nan=-1e9) > np.median(w["full"], 1)[:, None] - 0.2   # not below the river: its crown would hang in the water
+    ti, tj = np.nonzero((room > 0.45) & (far[None] > 3.0) & high); trees = []
     for k in rng.permutation(len(ti))[:4000]:
         q = np.array([ti[k], tj[k]]) * dx
         if all(np.hypot(*(q - t)) > (6.5 if A else 7.5) for t in trees): trees.append(q); got.setdefault("tree_a" if rng.random() < 0.55 else "tree_b", []).append((ti[k], tj[k], rng.uniform(0.8, 1.15)))

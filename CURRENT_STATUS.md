@@ -1,5 +1,23 @@
 # AquaFlow Studio — Current Status
 
+## 2026-12-30 (later) — Gefersa river: all five rivers, planted banks and the site around them (Render 1.9.9)
+
+- **Asked:** the client's Gefersa 3D model as a realistic river. S1-S3 like image A (natural stream), S4/S5 like image C (thin sheet, stepped slope); then "make this sides like stone thing" for the S4/S5 edges.
+- **Made** (`frontend/scripts/gefersa_*.py`, `build-gefersa.mjs`):
+  - water solved over the client's real stones (shallow-water solver, 5 cm grid);
+  - wet and mossy stone, clear pools, threads and froth at the falls, long ripple lines on S4/S5;
+  - S4/S5 banks carved into natural fitted stones (`gefersa_stone.py`);
+  - agapanthus, red hot poker, grasses, fern, shrubs and trees; buildings, roads and hills (`gefersa_site.py`).
+- **Render 1.9.9:** river meshes, wet stone, world-space stone pictures, leaves lit through, sun shadows that follow the camera (README, "Rivers and planted sites"). `tools/shoot.mjs` now takes projects above 75 MB.
+- **Delivered:** `Desktop\AquaFlow\Shows\Gefersa\Gefersa_River.aquapkg` (287 MB, 20 views, 60 s walk), 20 stills, installer 1.9.9.
+- **Verified:** 243 Render tests, 6 Python tests. The packaged 1.9.9 program opened the project and rendered all 20 views (Good, 1080p, 5 min 16 s on the GT 730).
+- **Not done / limits:**
+  - No video rendered. The project was not opened in the Studio.
+  - The model came without pictures: surfaces are CC0 pictures, not the client's own.
+  - Flows (100 and 90 L/s) are for looks, not a hydraulic design. S5 still let out 125 of 90 L/s when the solver stopped.
+  - The "Future extension glass" blocks are left out; the facade lattices are thinned.
+- Bridge report: not written (manual session).
+
 ## 2026-12-30 — Water park design suite: hydraulics, structure, terrain, materials, drawings, costs, walk-through (Studio 1.2.131, Render 1.9.8)
 
 - **Asked (goal):** a water park component library, hydraulic engineering, terrain and landscaping, structural design, a material editor, professional rendering, automatic drawings, cost estimation and a 3D walk-through.
