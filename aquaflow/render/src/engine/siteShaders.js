@@ -25,6 +25,9 @@ out vec3 vP, vN; out vec2 vT; out float vW; out vec3 vC;
 #include <skinning_pars_vertex>
 #ifdef VCOL
 #endif
+#ifdef WETV
+in float _wet; out float vWet;   // wet stone a model carries (riverMesh.js)
+#endif
 void main(){
   mat4 m=modelMatrix;
   #ifdef USE_INSTANCING
@@ -39,6 +42,9 @@ void main(){
   vec4 w=m*vec4(transformed,1.0); vP=w.xyz; vN=mat3(m)*objectNormal; vT=(uUvM*vec3(uv,1.0)).xy;
   #else
   vec4 w=m*vec4(position,1.0); vP=w.xyz; vN=mat3(m)*normal; vT=(uUvM*vec3(uv,1.0)).xy;
+  #endif
+  #ifdef WETV
+  vWet=_wet;
   #endif
   #ifdef VCOL
   vC=color.rgb;
@@ -57,6 +63,13 @@ uniform sampler2D tCLevel, tCBed; uniform vec4 uCBox;   // the water level map o
 uniform float uMetal, uHasRM, uHasMM, uHasAO, uAoK, uOpacity, uBlend, uSub, uSubN, uLevel, uRain; uniform vec2 uNS;   // metal share; roughness / metal / occlusion pictures; see-through: opacity, 1 = blended; sub-frame
 uniform sampler2D map, emap, nmap, rmap, mmap, aomap, tNoise, tFlowA, tFlowB, tFlowK; uniform vec4 uFlowBox;
 in vec3 vP, vN; in vec2 vT; in float vW; in vec3 vC;
+#ifdef WETV
+in float vWet;
+#endif
+#ifdef TRI
+uniform vec2 uTri;   // material extras.aquaflowTri { tile, moss }: pictures laid on from three sides in world space, tile metres a picture; moss 0..1 on what faces up
+vec4 tri3(sampler2D s, vec3 p, vec3 w){ return texture(s,p.zy)*w.x+texture(s,p.xz)*w.y+texture(s,p.xy)*w.z; }
+#endif
 layout(location=0) out vec4 oP; layout(location=1) out vec4 oN; layout(location=2) out vec4 oA; layout(location=3) out vec4 oE;
 float nz(vec2 p){ return texture(tNoise,p).r; }
 float hh(vec2 p){ vec3 q=fract(vec3(p.xyx)*0.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
@@ -107,7 +120,7 @@ void main(){
   // Near the water level every level face goes; higher up (a raised plaza, steps, to 3 m) only faces whose own normal points up, so
   // the underside of a canopy or a bridge stays in the reflection.
   { float hy=vP.y-uMH; if(uMirror>0.5&&uLevel>0.5&&cam.y<vP.y&&((abs(N.y)>0.92&&abs(hy)<0.7)||(N.y>0.92&&hy>=0.7&&hy<3.0))) discard; }
-  if(dot(N,cam-vP)<0.0) N=-N;
+  if(dot(N,cam-vP)<0.0&&!(uKind>6.5&&uKind<7.5)) N=-N;   // a leaf (kind 7) keeps its normal: it is lit through from behind
   vec3 Ng=N; vec4 c=vec4(uColor*vC,1.0); float ro=uRough, me=uMetal, occ=1.0, al=uOpacity;
   // Wet from the model's own running water (props.waterFlow), else from a flow the designer drew over it.
   float wet=uWet, drawn=0.0, glowW=0.0, dRun=0.0, dA=0.0, dT=0.0; vec4 fa=vec4(0.0), fb=vec4(0.0); vec2 dO=vec2(1.0,0.0), tuv=vT, fk=vec2(1.0);
@@ -131,9 +144,22 @@ void main(){
       vec2 k=vec2(gy.y*off.x-gy.x*off.y,gx.x*off.y-gx.y*off.x)/det; tuv+=tx*k.x+ty*k.y;
     }
   }
+  #ifdef TRI
+  // each stone (a vertex colour of its own) takes another part of the picture; slow stains hide that it repeats
+  vec3 tw=pow(abs(Ng),vec3(5.0)); tw/=tw.x+tw.y+tw.z; vec3 tp=vP/uTri.x+fract(vC*vec3(37.1,53.7,71.3)*4.0);
+  c.rgb*=tri3(map,tp,tw).rgb*(0.72+0.56*(tri3(tNoise,vP*0.21,tw).r*0.6+tri3(tNoise,vP*0.83,tw).r*0.4)); if(uHasRM>0.5) ro*=tri3(rmap,tp,tw).g; if(uHasAO>0.5) occ=mix(1.0,tri3(aomap,tp,tw).r,uAoK);
+  if(uHasN>0.5){ vec3 nx=texture(nmap,tp.zy).xyz*2.0-1.0, ny=texture(nmap,tp.xz).xyz*2.0-1.0, nz3=texture(nmap,tp.xy).xyz*2.0-1.0;
+    N=normalize(N+uNS.x*(tw.x*vec3(0.0,nx.y,nx.x)+tw.y*vec3(ny.x,0.0,ny.y)+tw.z*vec3(nz3.x,nz3.y,0.0))); }
+  if(uTri.y>0.0){ float mk=uTri.y*smoothstep(0.50,0.80,Ng.y*0.75+0.45*tri3(tNoise,vP*0.55,tw).r+0.22*(tri3(tNoise,vP*3.1,tw).r-0.5)-0.12);
+    #ifdef WETV
+    mk*=smoothstep(0.02,0.35,vWet)*(1.0-smoothstep(0.80,0.98,vWet));
+    #endif
+    c.rgb=mix(c.rgb,vec3(0.060,0.085,0.018)*(0.55+0.9*tri3(tNoise,vP*6.0,tw).r),mk*0.85); ro=mix(ro,0.95,mk); }
+  #else
   if(uHasMap>0.5){ vec4 t=texture(map,tuv); if(uBlend<0.5&&t.a<uCut) discard; c.rgb*=t.rgb; al*=t.a; }
   // The pictures of a PBR material (glTF): roughness in green, metal in blue, occlusion in red.
   if(uHasRM>0.5) ro*=texture(rmap,vT).g; if(uHasMM>0.5) me*=texture(mmap,vT).b; if(uHasAO>0.5) occ=mix(1.0,texture(aomap,vT).r,uAoK);
+  #endif
   ro=clamp(ro,0.03,1.0);
   if(uBlend>0.5){
     // A see-through surface that is not glass (a veil, a banner, the soft edge of a leaf; glass has its own pass, GLASS_FRAG)
@@ -143,11 +169,13 @@ void main(){
     float slab=floor(log2(max(vW,0.01))*9.0)+(gl_FrontFacing?0.0:0.5);
     if(fract(hh(gl_FragCoord.xy+slab*7.31)+(uSub+0.5)/uSubN)>=al) discard;
   }
+  #ifndef TRI
   if(uHasN>0.5){
     vec3 dp1=dFdx(vP),dp2=dFdy(vP); vec2 u1=dFdx(vT),u2=dFdy(vT); vec3 a=cross(dp2,N),b=cross(N,dp1);
     vec3 T=a*u1.x+b*u2.x,B=a*u1.y+b*u2.y; float iv=inversesqrt(max(1e-12,max(dot(T,T),dot(B,B))));
     vec3 n=texture(nmap,vT).xyz*2.0-1.0; n.xy*=uNS; N=normalize(mat3(T*iv,B*iv,N)*n);
   }
+  #endif
   if(uKind>0.5&&uKind<1.5){          // paving: 0.6 m stone slabs, joints, stains
     vec2 p=vP.xz/0.6; p.x+=0.5*mod(floor(p.y),2.0); vec2 f=fract(p), id=floor(p);
     float far=clamp(1.0-vW/55.0,0.0,1.0);
@@ -174,6 +202,11 @@ void main(){
         c.rgb*=1.0-0.5*k; ro=mix(ro,min(ro,0.14),k); me*=1.0-k; }
     }
   }
+  #ifdef WETV
+  { // stone at the waterline of a river mesh: dark, richer in colour and glossy, with an uneven edge
+    float k=smoothstep(0.30,0.62,vWet+0.34*(nz(vP.xz*1.9+vP.y*0.7)-0.5)+0.16*(nz(vP.xz*7.3-vP.y*2.1)-0.5));
+    float l=dot(c.rgb,vec3(0.3,0.55,0.15)); c.rgb=mix(c.rgb,max(vec3(0.0),mix(vec3(l),c.rgb,1.25))*0.48,k); ro=mix(ro,min(ro,0.16+0.25*ro),k); }
+  #endif
   if(uRain>0.0&&uKind<8.5&&!(uKind>1.5&&uKind<2.5)&&uLava<0.5){
     // After rain (the look's Wet ground): ground that faces up is darker and glossy, and in its hollows lie shallow
     // puddles, flat and mirror smooth. More rain: more and larger puddles.
@@ -383,7 +416,9 @@ void main(){
     // Daylight: the sky's light from above, the ground's bounce from below (uGround), occluded more deeply than at night;
     // the sun's direct light (uSunC toward uSunL) where the sun map sees it.
     vec3 amb=mix(uGround,mix(uSkyLow,uSkyTop,0.4)*mix(0.55,0.9,smoothstep(0.65,1.0,uCloud)),N.y*0.5+0.5);
-    vec3 sun=uSunC*max(0.0,dot(N,uSunL))*sunVis(P.xyz,N)*mix(1.0,ao,0.35);
+    float leaf=step(6.5,A.a)*step(A.a,7.49), dl=dot(N,uSunL); vec3 through=vec3(0.55,0.60,0.25)*(0.10+0.55*max(0.0,-dl));   // kind 7: sunlight that comes through a leaf, yellower
+    if(leaf>0.5&&dl<0.0) N=-N;   // its shadow is looked up from the lit side
+    vec3 sun=uSunC*mix(vec3(max(0.0,dl)),vec3(0.80*max(0.0,dl))+through,leaf)*sunVis(P.xyz,N)*mix(1.0,ao,0.35);
     c=A.rgb*diffuseOf(E.a,Nr.w)*(amb*ao*ao*ao+sun)*mocc+E.rgb*uEmisGain;
   } else {
   vec3 amb=mix(uGround,uSkyLow*2.2+uSkyTop,N.y*0.5+0.5);
