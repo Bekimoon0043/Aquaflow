@@ -7,6 +7,7 @@ import * as S from "./siteShaders.js";
 import { createWavePatch } from "./waves.js";
 import { buildFlowMap, flowBounds } from "@af/engineering/waterFlow.js";
 import { riverMeshes, RIVER_VERT, RIVER_FRAG } from "../riverMesh.js";
+import { patchesOf, cullFor } from "../cull.js";   // large planted sites: only what the camera sees
 import { waterOptics, WATER_COLOURS } from "@af/engineering/waterLooks.js";
 import { mediaLayout, mediaKey, slotRect, drawTestGrid, isVideo, MEDIA_ATLAS } from "../media.js";
 import { screenGeometry, contentAt, contentTransform, mediaTimeAt } from "@af/engineering/mediaSurfaces.js";
@@ -264,6 +265,7 @@ export class RenderEngine {
     this.models.clear(); if (sc.models) this.models.add(sc.models);
     this._rivers(sc.models);   // water meshes a model carries (riverMesh.js): taken out of the site before it gets its materials
     this.models.traverse((o) => { if (o.isMesh) this._siteMaterial(o); });
+    this._patches();
     for (const o of [...(this.env || [])]) this.geoScene.remove(o); this.env = [];
     for (const m of sc.envMeshes || []) { this._siteMaterial(m); this.geoScene.add(m); this.env.push(m); }
     for (const e of this.ledList || []) { e.tex?.dispose(); e.mat.dispose(); e.fix.dispose(); e.face.geometry.dispose(); e.body.geometry.dispose(); }
@@ -411,6 +413,14 @@ export class RenderEngine {
       const m = new THREE.Mesh(o.geometry, mat); m.frustumCulled = false; m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld); this.riverScene.add(m); this.rivers.push({ mesh: m, from: o });
     }
   }
+  /** Instanced plants as patches, and the list of what is tested against each view (cull.js). Glass panes keep their mesh. */
+  _patches() {
+    const all = [], big = []; this.models.updateMatrixWorld(true); this.models.traverse((o) => { if (o.isMesh && o.visible && !o.isSkinnedMesh) all.push(o); });
+    for (const o of all) { const p = o.userData.glass ? [o] : patchesOf(o); if (p[0] !== o) { const at = o.parent; at.remove(o); for (const q of p) at.add(q); } big.push(...p); }
+    this.models.updateMatrixWorld(true); for (const o of big) if (o.isInstancedMesh) o.computeBoundingSphere(); else if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); this.cullList = big;
+  }
+  /** The site as seen through vp: what lies outside is not drawn. eye, pixels: see cullFor. */
+  _site(vp, eye = null, pixels = 0) { const undo = cullFor(this.cullList || [], vp, eye, pixels); try { this.renderer.render(this.geoScene, this.cam); } finally { undo(); } }
   _siteMaterial(o) {
     if (o.userData.afr) return; o.userData.afr = true; o.frustumCulled = false; o.castShadow = o.receiveShadow = false;
     // A see-through water film a model carries for the Studio's 3D view (material extras.aquaflowFilm): left out here, this engine draws that water itself (props.waterFlow).
@@ -578,7 +588,8 @@ export class RenderEngine {
     for (const m of this.geoMats || []) { const u = m.uniforms; u.uVP.value = vp; u.uCam.value = cam; u.uMirror.value = mirror; u.uMH.value = this.mirrorH; u.uClip.value = this.clipY; u.uTime.value = t; u.tFlowA.value = fm?.a || this.black; u.tFlowB.value = fm?.b || this.black; u.tFlowK.value = fm?.k || this.black; u.uFlowBox.value = fm?.box || NO_FLOW; u.uSub.value = mirror ? i / 2 : i; u.uSubN.value = mirror ? Math.ceil(q.sub / 2) : q.sub; u.uRain.value = L.wet || 0; u.tCLevel.value = this.contact?.level.texture || this.black; u.tCBed.value = this.contact?.bed.texture || this.black; u.uCBox.value = this.contact?.box || NO_FLOW; u.uLevel.value = this.levelMirror || L.wet > 0.02 ? 1 : 0; if (m.userData.wet) u.uWet.value = m.userData.wet.amount * Math.max(0, Math.min(1, m.userData.wet.level(t))); }
     for (const e of this.ledList || []) { const u = e.mat.uniforms; u.uVP.value = vp; u.uCam.value = cam; u.uMirror.value = mirror; u.uMH.value = this.mirrorH; u.uSub.value = mirror ? i / 2 : i; u.uSubN.value = mirror ? Math.ceil(q.sub / 2) : q.sub; }
     r.setRenderTarget(set.geo); const gl = r.getContext(); r.state.buffers.depth.setMask(true); r.state.buffers.color.setMask(true);
-    r.setClearColor(0, 0); r.clear(true, true, false); gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 1e4]); r.render(this.geoScene, this.cam);
+    r.setClearColor(0, 0); r.clear(true, true, false); gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 1e4]);
+    if (mirror) r.render(this.geoScene, this.cam); else this._site(vp, cam, this._pixels || set.H);
     const set4 = (u) => { u.tPos.value = g[0]; u.tNor && (u.tNor.value = g[1]); u.tAlb && (u.tAlb.value = g[2]); u.tEmi && (u.tEmi.value = g[3]); u.uVP.value = vp; u.uCam.value = cam; u.uRes.value = res; u.uSeed && (u.uSeed.value = seed); };
     const b = this.base.u; set4(b); b.uInvVP.value = inv; b.uSite.value.fromArray(L.site); b.uGround.value.fromArray(L.ground); b.uTime.value = t; b.uAO.value = q.ao && !mirror ? 1 : 0; this._seed = seed; this._sky(b); this._sun(b);
     if (mirror) b.uVP.value = vp; this._draw(this.base, set.hdr);
@@ -592,7 +603,7 @@ export class RenderEngine {
       // (it has the water in it); the first sub-frame has none yet and reads the lit scene so far. The mirrored view only gets sky and ground.
       const rf = this.refl.u; set4(rf); rf.uVPM.value = this._vpm; rf.uSite.value.fromArray(L.site); rf.uGround.value.fromArray(L.ground); rf.uMH.value = this.mirrorH; rf.uMirror.value = mirror; rf.uReflect.value = L.reflect; this._sky(rf);
       rf.tScene.value = mirror ? this.black : i > 0 ? this.prev.texture : this.sceneCopy.texture; rf.tMir.value = mirror ? this.black : this.mir.hdr.texture; rf.tMirPos.value = mirror ? this.black : this.mir.geo.textures[0];
-      rf.uPlanar.value = mirror ? 0 : 1; rf.uSteps.value = mirror ? 0 : q.ssr ?? 30; this._draw(this.refl, set.hdr);
+      rf.uPlanar.value = mirror || this._noMirror ? 0 : 1; rf.uSteps.value = mirror ? 0 : q.ssr ?? 30; this._draw(this.refl, set.hdr);
     }
     if (!mirror) {
       const p = this.poolMat.uniforms; p.tScene.value = this.sceneCopy.texture; p.tPos.value = g[0]; p.tMir.value = this.mir.hdr.texture; p.tMirPos.value = this.mir.geo.textures[0]; p.tGlow.value = this.glowRT.textures[0]; p.tContact.value = this.contact?.map.texture || this.black; p.uCBox.value = this.contact?.box || NO_FLOW; p.tChurn.value = this.glowRT.textures[1]; p.uVP.value = vp; p.uVPM.value = this._vpm; p.uCam.value = cam; p.uMH.value = this.mirrorH; p.uSiteK.value.fromArray(L.site); p.uWater.value.fromArray(L.water); p.uFloor.value.fromArray(L.floor); p.uBox.value = this.box; p.uTime.value = t; p.uSeed.value = seed; p.uReflect.value = L.reflect; p.uChop.value = L.chop; p.uDepth.value = L.depth; p.uAbsorb.value.fromArray(L.absorb || LOOK.absorb); p.uScat.value.fromArray(L.scatter || LOOK.scatter); p.uCaustic.value = L.caustics ?? 1; this._sky(p); this._sun(p); this._draw(this.poolScene, set.hdr);
@@ -740,7 +751,7 @@ export class RenderEngine {
         rt.viewport.set(x, y, plan.tile, plan.tile); rt.scissor.set(x, y, plan.tile, plan.tile); rt.scissorTest = true;
         r.setRenderTarget(rt); r.state.buffers.depth.setMask(true); r.state.buffers.color.setMask(true);
         gl.clearBufferfv(gl.COLOR, 0, [1e9, 0, 0, 1]); r.clear(false, true, false);
-        this.smVP.copy(m); this.smLP.set(e.x, e.y, e.z); r.render(this.geoScene, this.cam);
+        this.smVP.copy(m); this.smLP.set(e.x, e.y, e.z); this._site(m);
         this.smDrawn.set(e.id, key);
       }
     } finally {
@@ -792,7 +803,7 @@ export class RenderEngine {
     const kept = []; this.geoScene.traverse((o) => { if (!o.isMesh || !o.visible) return; kept.push([o, o.material]); o.material = Array.isArray(o.material) ? o.material.map((x) => x?.userData?.cast || this.smSkip) : o.material?.userData?.cast || this.smSkip; });
     try {
       r.setRenderTarget(this.sunRT); r.state.buffers.depth.setMask(true); r.state.buffers.color.setMask(true); const gl = r.getContext();
-      gl.clearBufferfv(gl.COLOR, 0, [1e9, 0, 0, 1]); r.clear(false, true, false); this.smVP.copy(this.sunVP); this.smLP.copy(this.sunLP); r.render(this.geoScene, this.cam);
+      gl.clearBufferfv(gl.COLOR, 0, [1e9, 0, 0, 1]); r.clear(false, true, false); this.smVP.copy(this.sunVP); this.smLP.copy(this.sunLP); this._site(this.sunVP);
       this.sunKey = key;
     } finally { for (const [o, m] of kept) o.material = m; r.setRenderTarget(null); }
   }
@@ -903,7 +914,8 @@ export class RenderEngine {
       const vp = P.clone().multiply(v), vpm = M.multiply(v); if (mirror || !(dof || moving)) this._vpm = vpm;
       const seed = (i * 0.7548 + frame * 0.569) % 61 + i;
       // The mirrored scene is seen through the waves: a new one every second sub-frame is plenty.
-      if (mirror) this._view(this.mir, vpm, eye, 1, q, t, seed, i); this._view(this.main, vp, eye, 0, q, t, seed, i);
+      this._pixels = (height * pc.projectionMatrix.elements[5]) / 2; const flat = this.rivers.length > 0 && !(this.box?.z > 0); this._noMirror = flat;   // a river without a pool: nothing reads the mirrored scene
+      if (mirror && !flat) this._view(this.mir, vpm, eye, 1, q, t, seed, i); this._view(this.main, vp, eye, 0, q, t, seed, i);
       if (leds) { for (const e of this.ledList) { const u = e.mat.uniforms; u.tPos.value = this.main.geo.textures[0]; u.uFixK.value = 1 / q.sub; } this._draw(this.ledFixScene, this.ledFix, i === 0 ? {} : null); }
       this.copy.u.tSrc.value = this.main.hdr.texture; this.copy.u.uK.value = 1 / q.sub; this._draw(this.copy, this.accum);
       if (pause) await pause(i);

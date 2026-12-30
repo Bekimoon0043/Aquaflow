@@ -1,5 +1,15 @@
 # AquaFlow Studio — Current Status
 
+## 2026-12-30 (evening) — Gefersa film camera; projects without fountains play their camera (Render 1.9.10)
+
+- **Asked:** "give amazing camera movement to show the river in detail".
+- **Made:** ten shots, 115 s, over all five rivers (`frontend/scripts/gefersa-camera.mjs`): aerial reveal, glides, close fall and ripple shots with focus blur, top-down, half orbit, crane-up finale.
+- **Fixed (Render 1.9.10):** a project without show clips was 1 s long, so its camera never played; the 60 s walk delivered earlier today had this fault, and River Study too. `showLength` in `project.js`.
+- **Faster:** plants are drawn in patches, only where the camera looks (`src/cull.js`); no mirrored view for a river without a pool.
+- **Verified:** 250 Render tests. `gefersa_clear.py`: the camera stays at least 0.31 m from everything solid. 30 frames along the path looked at. The packaged 1.9.10 wrote a short test clip (9 frames).
+- **Not done:** the film itself. Measured on the GT 730, 720p: Good about 9 s a frame with focus blur, about 4 s without; Draft about 3.5 s with.
+- Bridge report: not written (manual session).
+
 ## 2026-12-30 (later) — Gefersa river: all five rivers, planted banks and the site around them (Render 1.9.9)
 
 - **Asked:** the client's Gefersa 3D model as a realistic river. S1-S3 like image A (natural stream), S4/S5 like image C (thin sheet, stepped slope); then "make this sides like stone thing" for the S4/S5 edges.

@@ -307,7 +307,7 @@ group or nozzle: `{ "Dancers": "hide", "dance-5": "show" }` (a nozzle wins over 
   `props.waterFeatures` is read when the project's own are missing. Design scripts should write both.
 - A model material with glTF `extras.aquaflowFilm` (a see-through running-water film made for the Studio's 3D
   view, see `frontend/scripts/afar_water_film.py`) is left out here: this engine draws that water itself.
-- The window title shows the version ("AquaFlow Render 1.9.9"), so the copy on another PC can be checked.
+- The window title shows the version ("AquaFlow Render 1.9.10"), so the copy on another PC can be checked.
 - A surface lying within 3 cm of the main pool's water level is left out of the mirrored view: it would hide everything the
   water reflects.
 - **Water play equipment** (splash pads, tipping buckets, rotating sprays): a site model with `props.playFeature`
@@ -336,6 +336,11 @@ A site model (`.glb`) can bring its own river, solved over its real stones:
 
 The Gefersa scripts in `../frontend/scripts` (`gefersa_*.py`, `build-gefersa.mjs`) make all of these from a client's model.
 The flow is for looks: it is not a hydraulic design.
+
+Large planted sites (`src/cull.js`): instanced plants are cut into patches; patches and meshes outside the view are not drawn, and patches whose plants are
+under 14 pixels tall draw only a share of them. Shadow maps always get every plant.
+
+A project without any show clips (a river or a site alone) plays to the last key of its camera track (since 1.9.10; before, 1 s).
 
 ## Water features
 

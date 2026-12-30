@@ -274,6 +274,11 @@ function blankSiteMeshes(basins, modelBoxes = [], terrain = false) {
   return [...(terrain ? [] : [blankGround(basins)]), ...basins.filter((b) => !held(b)).map((b) => poolCoping(b, BLANK_GROUND_Y))];
 }
 
+/** Seconds a project plays: to the end of its last clip; without any clips (a site or a river alone) to the camera track's last key. */
+export function showLength(clips, cameraTrack) {
+  const track = clips.length ? null : normalizeCameraTrack(cameraTrack); return clips.reduce((m, c) => Math.max(m, c.end), Math.max(1, track?.enabled ? track.keys.at(-1)?.t || 0 : 0));
+}
+
 /** Open .aqua / .aquapkg bytes and build everything the program needs. */
 export async function loadRenderProject(bytes, name = "project.aquapkg") {
   await openProjectBytes({ bytes, name });
@@ -282,7 +287,7 @@ export async function loadRenderProject(bytes, name = "project.aquapkg") {
   // The Show Programmer's clips are the show; an old project only has the flat timeline.
   const programmed = raw?.programmer?.timelineClips || []; let clips = clipsOf(show.timelineTracks), skipped = 0, source = { fixtures: eng.fixtures, clips };
   if (programmed.length) { const plan = createFullShowPreview(programmed, eng.fixtures, "render", { skipUnsupported: true }); clips = plan.visualClips; skipped = plan.skippedClips || 0; source = previewPlanProject(plan, eng.fixtures); }
-  const duration = clips.reduce((m, c) => Math.max(m, c.end), 1), history = createShowHistory(source);
+  const duration = showLength(clips, raw?.render?.cameraTrack), history = createShowHistory(source);
   const root = new THREE.Scene(), layer = new ModelLayer(THREE, root), graph = new SceneGraph();
   const warnings = skipped ? [`${skipped} clips use a channel the 3D view cannot show and are left out.`] : []; const warn = console.warn; console.warn = (...a) => { if (String(a[0]).includes("ModelLayer")) warnings.push(`Model not loaded: ${a[1]?.message || a[1]}`); warn(...a); };
   layer.playLevel = (id, t) => history.level(id, t);   // tipping buckets of water play equipment follow their dump nozzles
