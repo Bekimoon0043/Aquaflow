@@ -1,5 +1,14 @@
 # AquaFlow Studio — Current Status
 
+## 2027-01-01 — F1 "Utubaa" show, 109 short patterns; leaning jets start clean (Studio 1.2.133)
+
+- **Asked:** the crossed sticks were hard to see; S4 over 10 m; S1 5 m with a 60 degree cone; more play with light; no long patterns.
+- **Made:** the score in `frontend/scripts/build-utubaa-f1.mjs` is new: 109 patterns, one bar (3.08 s) each, five of them two bars. Crossed sticks use 8 and then 6 jets in one row. S4 12 m, S1 5 m and 60 degrees in full. Blast times are unchanged, so the song with blasts is still right. The script leaves out stored levels that lie on a straight line (smaller file).
+- **Studio 1.2.133:** a swinging jet that starts while it leans no longer draws a line from its tip back to the nozzle (`EasyScene.js`).
+- **Verified:** 3,108 frontend tests; stills of all 109 patterns; the packaged 1.2.133 opened the show on a hidden desktop and played its first 20 s. Backend tests not run (backend unchanged). No new unit test for the jet fix.
+- **Delivered:** show, pictures and beat sheet in `outputs/F1_Pool_Fountain_Design/` (not in git); `Desktop\AquaFlow\Installers\AquaFlowSetup-1.2.133.exe`, unsigned, not installed, not on the update server.
+- **Open:** pumps for S4 at 12 m and S1 at 5 m; the centre blasts fire again after 6.15 s, the data sheet says 25 s.
+
 ## 2027-01-01 — F1 "Utubaa" music show, 45 patterns; variation nozzle draws leaf and ball (Studio 1.2.132)
 
 - **Asked:** a show for the wider F1 pool on "Utubaa / Sherere" with the blast sound in it. Then, after the client's own film of the pool: rainbows and S1 as in that film, the infinity loop always as one sign, no pattern under 7 m, all five centre blasts together.

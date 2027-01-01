@@ -1,4 +1,4 @@
-// "Utubaa / Sherere" show for the F1 wide pool: the client's approved 45-pattern plan.
+// "Utubaa / Sherere" show for the F1 wide pool: the client's plan, one look a bar.
 //   vite-node --root . scripts/build-utubaa-f1.mjs <pool.aquapkg> <out.aquapkg> <blasts.json> [song-with-blasts.mp3]
 // Without the song it only writes <blasts.json> (shot times for mix-utubaa-blasts.py); with it, the package.
 //
@@ -8,7 +8,7 @@
 // makes one arch, 18 m high; the side pair (9 m) starts outside the infinity loop and flows in, 18 m long;
 // a third, outer pair (7 m) joins later and lands at the feet of the side pair.
 // S1 is a variation nozzle, as in the film: thin column, leaf, ball, one nozzle after the other round the ring.
-// No running water under 7 m (the edge frame: 3 m at most). The infinity loop always plays as one sign.
+// No running water under 7 m, except S1 (5 m, client) and the edge frame (3 m at most). Staffs (S4) 12 m. The infinity loop always plays as one sign.
 // Lamps run 0.27 s (one "tak") ahead of the water; water is commanded on the beat. Starts green, turns warm.
 import fs from "node:fs";
 import crypto from "node:crypto";
@@ -20,7 +20,7 @@ import { solveReachSpeed } from "/src/components/preview/elevatedNozzles.js";
 import { RENDER_PHYSICS, SOLVER_DT } from "/src/components/preview/designTrajectory.js";
 
 const [src, out, blastsPath, songPath] = process.argv.slice(2);
-const NAME = "F1 Utubaa Show - 45 Patterns";
+const NAME = "F1 Utubaa Show";
 const BPM = 78, BEAT = 60 / BPM, BAR = 4 * BEAT, T0 = 0.137, TAK1 = 0.27, TAK2 = 0.56, LEAD = 0.27, END = 351.9;
 const r3 = (v) => Math.round(v * 1000) / 1000;
 const at = (bar, beat = 0) => T0 + bar * BAR + beat * BEAT;
@@ -80,10 +80,10 @@ for (const f of E1) {
 }
 for (const f of of("S7-AirM")) { f.engineering.jetHeightM = 27; f.model.physics.designHeightM = 27; }
 for (const f of of("S7-AirL")) { f.engineering.jetHeightM = 30; f.model.physics.designHeightM = 30; }
-for (const [g, h] of [["S3-1D", 20], ["S2-Run", 10], ["S4-Run", 8], ["S1-Var", 8]]) for (const f of of(g)) { f.engineering.jetHeightM = h; f.model.physics.designHeightM = h; }
-// The variation nozzle: its cone opens from a thin column (fan_angle 0) to 76 degrees (100).
-for (const f of of("S1-Var")) { f.type = f.model.type = "nozzle_vario_jet"; f.engineering = { ...f.engineering, nozzleStyle: "Variation nozzle (variable cone)", group: "Variation jet", sprayAngleDeg: 0, varioSpanDeg: 76, varioBall: true,
-  heightNote: "8 m, as in the client's film. Flow and pressure above are the old 3 m catalogue values: take the real ones from the supplier." };
+for (const [g, h] of [["S3-1D", 20], ["S2-Run", 10], ["S4-Run", 12], ["S1-Var", 5]]) for (const f of of(g)) { f.engineering.jetHeightM = h; f.model.physics.designHeightM = h; }
+// The variation nozzle: its cone opens from a thin column (fan_angle 0) to 60 degrees (100).
+for (const f of of("S1-Var")) { f.type = f.model.type = "nozzle_vario_jet"; f.engineering = { ...f.engineering, nozzleStyle: "Variation nozzle (variable cone)", group: "Variation jet", sprayAngleDeg: 0, varioSpanDeg: 60, varioBall: true,
+  heightNote: "5 m and a 60 degree cone, as the client asked. Flow and pressure above are the old 3 m catalogue values: take the real ones from the supplier." };
   for (const k of ["solenoidVoltage", "wattage", "responseMs", "maxSwitchesPerS", "driver", "referenceSource", "referenceNote"]) delete f.engineering[k]; }
 
 // One lamp per edge nozzle, so the frame can light up before its water.
@@ -103,7 +103,7 @@ Object.assign(eng.equipment_schedule.find((r) => r.group === "E1"), { height_m: 
   placement: "Full closed edge ring: 168 nozzles, pitch 1.50 m, 1.05 m inside the edge, lands 7-11 m inside" });
 Object.assign(eng.equipment_schedule.find((r) => r.group === "S7"), { height_m: "27 / 30" });
 Object.assign(eng.equipment_schedule.find((r) => r.group === "S5"), { height_m: "7 (outer pair) / 9 (side pair) / 18 (centre pair)" });
-for (const [g, h] of [["S1", "0-8"], ["S2", "0-10"], ["S4", "0-8"]]) eng.equipment_schedule.find((r) => r.group === g).height_m = h;
+for (const [g, h] of [["S1", "0-5"], ["S2", "0-10"], ["S4", "0-12"]]) eng.equipment_schedule.find((r) => r.group === g).height_m = h;
 Object.assign(eng.legend_totals, { light_36w_non_midhole: eng.legend_totals.light_36w_non_midhole + 168, light_36w_total_placed: eng.legend_totals.light_36w_total_placed + 168 });
 
 // ─── groups ─────────────────────────────────────────────────────────────────
@@ -125,6 +125,9 @@ pairG("ringOut", "Ring · from the front", upFromFront(ring));
 pairG("star", "Star · 132", star);
 pairG("triA", "Star · triangles A", star.filter((_, i) => Math.floor(i / 6) % 2 === 0)); pairG("triB", "Star · triangles B", star.filter((_, i) => Math.floor(i / 6) % 2 === 1));
 pairG("loop", "Infinity · 75", S3);
+// Crossing jets: one row only, along the front of the loop, each pair far enough apart to read as an X.
+const frontRow = S3.filter((f) => f.y > 2.5), nearest = (xs) => xs.map((x) => frontRow.reduce((a, f) => (Math.abs(f.x - x) < Math.abs(a.x - x) ? f : a)));
+[[-21.5, -9, 4.3, 14.8], [-14.8, -4.3, 9, 21.5], [-18, -6, 7.5], [-7.5, 6, 18]].forEach((xs, k) => pairG(`x${k}`, `Infinity · crossing ${k + 1}`, nearest(xs)));
 pairG("loopA", "Infinity · odd", nth(S3, 2, 0)); pairG("loopB", "Infinity · even", nth(S3, 2, 1));
 
 const staffL = upFromFront(left(S4)), staffR = upFromFront(right(S4)), half = (l, k) => (k ? l.slice(l.length / 2) : l.slice(0, l.length / 2));
@@ -153,7 +156,7 @@ const flow = (g, t, d, f) => water.push(base(g, P, t, d, { effect: "field", fiel
 /** Lamps of a water group (or a lamp group), one tak ahead of the time given. */
 const lampId = (g) => lampGroup[g] || g;
 const glow = (g, t, d, color, level = 70) => lights.push(base(lampId(g), `${P} · light`, t - LEAD, d, { effect: "static", intensity: level, color }));
-const glowBeat = (g, t, d, cyc, env, color, high = 95) => lights.push(base(lampId(g), `${P} · light`, t - LEAD, d, { effect: "curve", cycles: cyc, envelope: pts(env), intensity: high, sampleRate: 25, ease: 0, color }));
+const glowBeat = (g, t, d, cyc, env, color, high = 95) => lights.push(base(lampId(g), `${P} · light`, t - LEAD, d, { effect: "curve", cycles: cyc, envelope: pts(env), intensity: high, sampleRate: 12, ease: 0, color }));
 const glowFlow = (g, t, d, f, color, low = 8, high = 95) => lights.push(base(lampId(g), `${P} · light`, t - LEAD, d, { effect: "field", color, field: { ...f, low, high, lowFar: low, highFar: high, stairs: 0 } }));
 /** Water and its own lamps in one go; the lamps keep a little light for the falling water. */
 const both = (g, t, d, cyc, env, high, color, floor = 0.3) => { beat(g, t, d, cyc, env, high); glowBeat(g, t, d, cyc, env.map(([x, v]) => [x, Math.max(floor, v > 0.05 ? 1 : 0)]), color); };
@@ -164,7 +167,7 @@ const cone = (g, t, d, cyc, env, spread = 0) => water.push(base(g, `${P} · cone
 /** Ball after ball round the ring. */
 const ballRun = (t, d, cyc, dir, color) => { const g = dir > 0 ? "ring" : "ringRev";
   beat(g, t, d, cyc, BALL, 100, { spread: 1 }); cone(g, t, d, cyc, OPEN, 1);
-  lights.push(base(lampId(g), `${P} · light`, t - LEAD, d, { effect: "curve", cycles: cyc, spread: 1, envelope: pts([[0, 1], [0.85, 1], [0.93, 0.15], [0.96, 0.15], [1, 1]]), intensity: 95, sampleRate: 25, ease: 0, color })); };
+  lights.push(base(lampId(g), `${P} · light`, t - LEAD, d, { effect: "curve", cycles: cyc, spread: 1, envelope: pts([[0, 1], [0.85, 1], [0.93, 0.15], [0.96, 0.15], [1, 1]]), intensity: 95, sampleRate: 12, ease: 0, color })); };
 /** Balls together, or column only (`open` false). */
 const ballAll = (g, t, d, cyc, color, shift = 0) => { const s = (env) => (shift ? [[0, 0], [shift, 0], ...env.slice(1).map(([x, v]) => [shift + x * (1 - shift), v])] : env);
   beat(g, t, d, cyc, s(BALL), 100); cone(g, t, d, cyc, s(OPEN)); glow(g, t, d, color, 90); };
@@ -178,7 +181,7 @@ const shot = (groups, t, color) => {                          // an air blast: f
   for (const g of groups) {
     const n = SG.find((x) => x.id === g).memberFixtureIds.length, d = 2.6;
     water.push(base(g, `${P} · blast`, t, d, { effect: "curve", envelope: pts([[0, 0], [0.04, 1], [0.34, 1], [0.95, 0], [1, 0]]), intensity: 100, sampleRate: 25, ease: 0 }));
-    lights.push(base(lampId(g), `${P} · light`, t - LEAD, 5.2, { effect: "curve", envelope: pts([[0, 1], [0.7, 0.9], [1, 0]]), intensity: 100, sampleRate: 20, ease: 0, color }));
+    lights.push(base(lampId(g), `${P} · light`, t - LEAD, 5.2, { effect: "curve", envelope: pts([[0, 1], [0.7, 0.9], [1, 0]]), intensity: 100, sampleRate: 12, ease: 0, color }));
     shots.push({ t: r3(t), group: g, n, big: !/^air[LR]$/.test(g), pan: g === "airL" ? -0.7 : g === "airR" ? 0.7 : 0 });
   }
 };
@@ -188,7 +191,7 @@ const arches = (which, t, d, colors) => {
     water.push(base(g, `${P} · rainbow`, t, d - 0.5, { effect: "static", intensity: 100 }));
     const n = Math.round(d / BAR);
     for (let i = 0; i < n; i++) lights.push(base(lampId(g), `${P} · rainbow light`, t - LEAD + i * BAR, BAR, { effect: "static", intensity: 100, color: colors[i % colors.length] }));
-    lights.push(base(lampId(g), `${P} · rainbow light out`, t - LEAD + d, 2.6, { effect: "curve", envelope: pts([[0, 1], [0.6, 0.8], [1, 0]]), intensity: 100, sampleRate: 20, ease: 0, color: colors[(n - 1) % colors.length] })); }
+    lights.push(base(lampId(g), `${P} · rainbow light out`, t - LEAD + d, 2.6, { effect: "curve", envelope: pts([[0, 1], [0.6, 0.8], [1, 0]]), intensity: 100, sampleRate: 12, ease: 0, color: colors[(n - 1) % colors.length] })); }
 };
 const q = (b, n = 4) => b / n;                                // beats → part of a bar
 const HIT = [[0, 1], [0.5, 1], [0.58, 0], [0.97, 0], [1, 1]];   // on for the first half of each cycle
@@ -197,93 +200,159 @@ const COMET = [[0, 0], [0.03, 1], [0.16, 0.85], [0.42, 0], [1, 0]];
 // A wave along the whole infinity loop: the sign stands 7 m high everywhere, the crest runs through it.
 const RIVER = [[0, 0.42], [0.05, 1], [0.2, 0.85], [0.5, 0.42], [1, 0.42]];
 const around = (period, dir = 1, crests = 1, env = COMET, high = 100) => drawn(env, { path: "around", period, crests, direction: dir, high });
-const bars = (a, b, fn) => { for (let k = a; k < b; k++) fn(k, at(k), k - a); };
-const pat = (n, name, a, b, fn) => { P = `${String(n).padStart(2, "0")} ${name}`; PAT.push([n, name, a, b]); fn(at(a), (b - a) * BAR); };
-const PAT = [];
 /** Draw a list of lamps or jets on, one after the other, and keep them. */
 const draw = (d, sweep, rise = 0.25) => { const per = d * 2 + 2; return drawn([[0, 0], [rise / per, 1], [0.7, 1], [0.72, 0], [1, 0]], { path: "around", period: per, crests: sweep / per }); };
 
-// ─── the 45 patterns ────────────────────────────────────────────────────────
-const e1 = LEAD;                                             // the first lamps start at 0:00
-pat(1, "Roots", 0, 2, (t, d) => { lights.push(base("tree", `${P} · light`, 0, t + d - LEAD, { effect: "field", color: C.g1, field: { ...draw(d, d * 1.7, 0.6), high: 90 } })); });
-pat(2, "Crown", 2, 4, (t, d) => { glow("tree", t, d, C.g1, 90); glowFlow("marks", t, d, draw(d, BAR, 0.5), C.g1, 0, 90); });
-pat(3, "Walking ring", 4, 7, (t, d) => { glow("tree", t, d, C.g1, 65); bars(4, 7, (k, s, i) => ballRun(s, BAR, 1, i % 2 ? -1 : 1, C.g2)); });
-pat(4, "Breathing ring", 7, 10, (t, d) => { glow("tree", t, d, C.g1, 35); ballAll("ringA", t, d, 3, C.g2); ballAll("ringB", t, d, 3, C.lime, 0.5); });
-const FRAME = [[0, 0], [0.03, 1], [0.6, 1], [0.66, 0], [1, 0]];   // the whole edge up for the bar, down for its last beat
-pat(5, "The frame wakes", 10, 12, (t, d) => { glow("tree", t, d, C.g1, 80); glow("edge", t, d, C.g2, 75); beat("edge", at(10), BAR, 1, FRAME, 70); beat("edge", at(11), BAR, 1, FRAME, 100); both("ring", t, d, 1, [[0, 0], [0.01, 1], [0.95, 1], [0.97, 0], [1, 0]], 100, C.lime); });
-pat(6, "The frame rises", 12, 14, (t, d) => { glow("edge", t, d, C.g2, 95); bars(12, 14, (k, s) => beat("edge", s, BAR, 1, FRAME, 100)); ballAll("ring", t, d, 4, C.lime); });
-pat(7, "Staff grows", 14, 17, (t) => {
-  run("staffL", t, BAR, { ...draw(BAR, BAR * 0.7, 0.15) }, C.g1, 0); glow("staffR", t, BAR, C.g1, 30);
-  run("staffR", at(15), BAR, { ...draw(BAR, BAR * 0.7, 0.15) }, C.g1, 0); glow("staffL", at(15), BAR, C.g1, 30);
-  both("staffL", at(16), BAR, 2, HIT, 100, C.g2); both("staffR", at(16), BAR, 2, OFF, 100, C.g2); });
-pat(8, "Staffs crossed", 17, 21, (t, d) => { both("staffX", t, d, 4, HIT, 100, C.g1); both("staffY", t, d, 4, OFF, 100, C.lime);
-  both("ringA", t, d, 4, OFF, 100, C.lime, 0.1); both("ringB", t, d, 4, HIT, 100, C.lime, 0.1); });
-pat(9, "Endless river", 21, 24, () => bars(21, 24, (k, s, i) => run("loop", s, BAR, around(BAR, i % 2 ? -1 : 1, 1, RIVER, 85), C.lime, 45)));
-const meet = (inward) => drawn(RIVER, { path: "from-point", origin: "centre", inward, period: BAR, crests: 0.8, high: 90 });
-pat(10, "Two rivers meet", 24, 27, () => bars(24, 27, (k, s, i) => run("loop", s, BAR, meet(i % 2 === 0), i ? C.yel : C.lime, 45)));
-pat(11, "Star opens", 27, 29, () => bars(27, 29, (k, s, i) => { flow("star", s, BAR, drawn([[0, 0], [0.06, 1], [0.66, 1], [0.72, 0], [1, 0]], { path: "together", period: BAR, origin: "centre", low: 0, high: i ? 100 : 70, lowFar: 0, highFar: i ? 70 : 100 }));
-  glowFlow("star", s, BAR, drawn([[0, 0], [0.05, 1], [0.7, 1], [0.95, 0.3], [1, 0.3]], { path: "from-point", origin: "centre", inward: i === 1, period: BAR, crests: 0.2 }), C.yel, 12); }));
-const ripple = (high) => drawn([[0, 0.42], [0.12, 1], [0.35, 0.7], [0.6, 0.42], [1, 0.42]], { path: "from-point", origin: "centre", period: 2 * BEAT, crests: 1.5, high });
-pat(12, "Ripple", 29, 32, (t, d) => { run("loop", t, d, ripple(85), C.yel, 40); glowFlow("star", t, d, ripple(100), C.gold, 10); });
+// ─── the score: one look a bar (3.08 s); only rainbows, the walk-off and the fade last two bars ──
+const FRAME = [[0, 0], [0.03, 1], [0.6, 1], [0.66, 0], [1, 0]];     // the whole edge up, down for the last beat
+const STAND = [[0, 0], [0.01, 1], [0.86, 1], [0.88, 0], [1, 0]];    // down before the next look starts
+const J2 = [[0, 0], [0.03, 1], [0.42, 1], [0.47, 0], [1, 0]];
 const BTT = [[0, 1], [0.17, 1], [0.2, 0.15], [0.35, 0.15], [0.37, 0.9], [0.48, 0.9], [0.52, 0.15], [0.7, 0.15], [0.73, 0.9], [0.84, 0.9], [0.88, 0], [0.97, 0], [1, 1]];   // boom, tak, tak inside two half beats
-pat(13, "Drum strike", 32, 34, () => { both("staffs", at(32), BAR, 4, BTT, 100, C.gold, 0.35); both("staffL", at(33), BAR, 2, HIT, 100, C.gold, 0.25); both("staffR", at(33), BAR, 2, OFF, 100, C.amb, 0.25); });
-pat(14, "Spears left, right", 34, 37, (t, d) => { glow("staffs", t, d, C.amb, 60); shot(["airL"], at(34), C.ww); shot(["airR"], at(35), C.ww); shot(["airL"], at(36), C.ww); });
-pat(15, "Shoulder lean", 37, 40, (t, d) => { beat("loop", t, d, 1, [[0, 0], [0.01, 1], [0.97, 1], [1, 0]], 60); lean("loop", t, d, 3, [[0, 0], [0.13, -26], [0.45, -26], [0.63, 26], [0.92, 26], [1, 0]]); glow("loop", t, d, C.ww, 90); });
-pat(16, "Open arms", 40, 43, (t, d) => { beat("loop", t, d, 1, [[0, 0], [0.01, 1], [0.96, 1], [1, 0]], 68); fan("loop", t, d, BAR, [[0, 0], [0.16, 1], [0.6, 1], [0.8, 0.1], [1, 0]], 34);
-  glow("loop", t, d, C.gold, 85); glowBeat("ring", t, d, 6, HIT, C.ww, 90); });
-pat(17, "Morning star", 43, 46, (t, d) => { glow("tree", t, d, C.gold, 85); arches("cs", t, d, [C.ww, C.gold, C.gold]); bars(43, 46, (k, s, i) => ballRun(s, BAR, 1, i % 2 ? -1 : 1, C.ww)); });
-pat(18, "Crossed sticks", 46, 49, (t, d) => { const X = [[0, 0], [0.14, 28], [0.44, 28], [0.64, -28], [0.94, -28], [1, 0]];
-  for (const [g, s, c] of [["loopA", 1, C.ww], ["loopB", -1, C.amb]]) { beat(g, t, d, 1, [[0, 0], [0.01, 1], [0.97, 1], [1, 0]], 60); lean(g, t, d, 3, X.map(([x, a]) => [x, a * s])); glow(g, t, d, c, 85); } });
-const RUNNER = [[0, 0.7], [0.03, 1], [0.15, 0.95], [0.4, 0.7], [1, 0.7]];
-pat(19, "Two runners", 49, 51, (t, d) => { bars(49, 51, (k, s, i) => run("star", s, BAR, around(BAR, i ? -1 : 1, 2, RUNNER), C.amb, 20)); ballRun(t, d, 2, 1, C.ww); });
-pat(20, "Stamping feet", 51, 53, (t, d) => { both("triA", t, d, 4, HIT, 100, C.red, 0.3); both("triB", t, d, 4, OFF, 100, C.red, 0.3); both("ringA", t, d, 4, OFF, 100, C.ww, 0.2); both("ringB", t, d, 4, HIT, 100, C.ww, 0.2); });
-const BOW = (s) => [[0, 0], [0.12, 0], [0.35, 28 * s], [0.62, 28 * s], [0.88, 0], [1, 0]];
-const STAND = [[0, 0], [0.01, 1], [0.95, 1], [0.97, 0], [1, 0]];
-pat(21, "Men bow", 53, 56, (t, d) => { both("staffL", t, d, 1, STAND, 100, C.ww); glow("staffR", t, d, C.red, 65); beat("loop", t, d, 1, STAND, 58); lean("loop", t, d, 3, BOW(1)); glow("loop", t, d, C.gold, 85); });
-pat(22, "Women answer", 56, 58, (t, d) => { both("staffR", t, d, 1, STAND, 100, C.red); glow("staffL", t, d, C.ww, 60); beat("loop", t, d, 1, STAND, 58); lean("loop", t, d, 2, BOW(-1)); glow("loop", t, d, C.amb, 85); });
-pat(23, "They meet", 58, 60, (t, d) => { flow("loop", t, d, drawn([[0, 0], [0.01, 1], [0.9, 1], [0.95, 0], [1, 0]], { path: "together", period: d, origin: "centre", low: 0, high: 90, highFar: 60 }));
-  fan("loop", t, d, BAR, [[0, 0], [0.2, -1], [0.65, -1], [0.95, 0], [1, 0]], 36); glow("loop", t, d, C.gold, 85); glow("staffL", t, d, C.ww, 55); glow("staffR", t, d, C.red, 55); });
-pat(24, "Stairs", 60, 64, (t, d) => { bars(60, 64, (k, s, i) => run("loop", s, BAR, { ...drawn([[0, 0.65], [0.04, 1], [0.5, 1], [0.58, 0.65], [1, 0.65]], { path: "from-point", origin: "centre", inward: i % 2 === 0, period: BAR, crests: 0.35, high: 100, highFar: 56 }), stairs: 5, lowFar: 0 }, C.gold, 12));
-  both("ring", t, d, 8, HIT, 100, C.ww, 0.15); });
-pat(25, "Valley", 64, 67, (t, d) => { flow("loop", t, d, drawn([[0, 0], [0.04, 1], [0.7, 1], [0.76, 0], [1, 0]], { path: "together", period: BAR, origin: "centre", low: 0, high: 40, lowFar: 0, highFar: 100 }));
-  glow("loop", t, d, C.amb, 85); glowBeat("star", t, d, 6, HIT, C.ww, 85); });
-const SAW = [[0, 0.1], [0.9, 1], [0.93, 0.05], [1, 0.1]];
-pat(26, "Spiral", 67, 70, (t, d) => { run("star", t, d, around(BAR, 1, 1, [[0, 0.7], [0.9, 1], [0.93, 0.7], [1, 0.7]]), C.ww, 30); ballRun(t, d, 3, -1, C.red); });
-pat(27, "The wall jumps", 70, 74, () => { const J = [[0, 0], [0.02, 1], [0.24, 1], [0.27, 0], [1, 0]];
-  beat("loop", at(70), 2 * BAR, 2, J, 100); beat("loop", at(72), BAR, 2, [[0, 0], [0.04, 1], [0.48, 1], [0.54, 0], [1, 0]], 90); beat("loop", at(73), 1.9 * BEAT, 1, [[0, 0], [0.04, 1], [0.5, 1], [0.56, 0], [1, 0]], 100);
-  glow("loop", at(70), 3 * BAR, C.ww, 95); glow("loop", at(73), 227.1 - at(73) + LEAD, C.ww, 100); });
-pat(28, "UTUBAA", 74, 76, () => shot(["airC"], at(74), C.ww));
-pat(29, "The house", 76, 79, (t, d) => { glow("tree", t, d, C.gold, 95); shot(["airC"], t, C.ww); arches("cs", t, d, [C.gold, C.ww, C.amb]); arches("o", at(77), 2 * BAR, [C.ww, C.amb]); ballRun(at(77), 2 * BAR, 2, 1, C.gold); });
-pat(30, "The frame jumps", 79, 81, (t, d) => { glow("edge", t, d, C.ww, 95); beat("edge", t, d, 4, [[0, 0], [0.03, 1], [0.45, 1], [0.5, 0], [1, 0]], 100); ballAll("ring", t, d, 4, C.gold); });
-pat(31, "Frame and staffs", 81, 84, (t, d) => { both("edge", t, d, 3, [[0, 0], [0.02, 1], [0.44, 1], [0.48, 0], [1, 0]], 100, C.amb, 0.4); both("staffs", t, d, 3, [[0, 0], [0.5, 0], [0.52, 1], [0.94, 1], [0.97, 0], [1, 0]], 100, C.red, 0.5); });
-const CALL = (high) => drawn([[0, 0.4], [0.04, 1], [0.5, 1], [0.58, 0.4], [1, 0.4]], { path: "from-point", origin: "centre", period: BAR, crests: 0.12, high });
-pat(32, "The caller", 84, 86, (t, d) => { run("loop", at(84), BAR, CALL(95), C.red, 40); run("loop", at(85), BAR, CALL(95), C.amb, 40); glow("star", t, d, C.ww, 50); });
-pat(33, "The crowd", 86, 88, (t, d) => { both("star", t, d, 4, HIT, 100, C.ww, 0.3); both("ring", t, d, 4, HIT, 100, C.gold, 0.3); glow("loop", t, d, C.red, 35); });
-pat(34, "Chase", 88, 90, (t, d) => { ballRun(t, d, 2, 1, C.ww); run("loop", t, d, around(BAR, -1, 2, RIVER, 85), C.amb, 40); });
-pat(35, "Stop", 90, 92, (t, d) => glow("tree", t, d, C.gold, 95));
-pat(36, "Lion crouches", 92, 94, (t, d) => { both("loopA", t, d, 8, HIT, 38, C.red, 0.5); both("loopB", t, d, 8, OFF, 38, C.red, 0.5); both("staffs", t, d, 1, STAND, 100, C.amb); });
-pat(37, "Lion jumps", 94, 97, (t, d) => { beat("loop", t, d, 3, [[0, 0], [0.03, 1], [0.4, 1], [0.46, 0], [1, 0]], 93); fan("loop", t, d, BAR, [[0, 0], [0.04, 0], [0.3, 1], [0.5, 1], [0.9, 0], [1, 0]], 24); glow("loop", t, d, C.red, 95);
-  shot(["airL", "airR"], at(94), C.ww); shot(["airL", "airR"], at(96), C.ww); });
-// The song stops at 5:03 for 0.8 s: the water drops with it and comes back.
-pat(38, "The mane", 97, 99, (t, d) => { const a = 303 - t, b = 303.8 - t, M = [[0, 0], [0.01, 1], [a / d, 1], [a / d + 0.01, 0], [b / d, 0], [b / d + 0.01, 1], [0.97, 1], [1, 0]];
-  both("star", t, d, 1, M, 100, C.gold); beat("loop", t, d, 1, M, 60); fan("loop", t, d, BAR, [[0, 0.2], [0.2, 1], [0.5, 0.4], [0.75, 1], [1, 0.2]], 36); glow("loop", t, d, C.amb, 85); });
-pat(39, "The frame calls", 99, 101, (t, d) => { both("edge", t, d, 1, [[0, 0], [0.015, 1], [0.45, 1], [0.48, 0], [1, 0]], 100, C.amb, 0.5); glow("star", t, d, C.ww, 50); ballAll("ring", t, d, 2, C.ww); });
-pat(40, "Star answers", 101, 103, (t, d) => { glow("edge", t, d, C.amb, 50); both("star", at(101), BAR, 2, HIT, 100, C.ww, 0.3); both("star", at(102), BAR, 2, HIT, 100, C.red, 0.3); });
-pat(41, "The shield", 103, 104, (t, d) => { both("ring", t, d, 1, STAND, 100, C.red); both("star", t, d, 1, STAND, 80, C.gold); both("staffs", t, d, 1, STAND, 100, C.red); });
-// The client wants all five centre blasts together every time. They fire twice 6.15 s apart (28-29 and 42-43), but the
+const D = BAR;
+const meet = (inward) => drawn(RIVER, { path: "from-point", origin: "centre", inward, period: BAR, crests: 0.8, high: 90 });
+const ripple = (high, n = 2) => drawn([[0, 0.42], [0.12, 1], [0.35, 0.7], [0.6, 0.42], [1, 0.42]], { path: "from-point", origin: "centre", period: n * BEAT, crests: 1.5, high });
+const RUNNER = [[0, 0.75], [0.03, 1], [0.15, 0.95], [0.4, 0.75], [1, 0.75]];
+const hill = (mid, far) => drawn(STAND, { path: "together", period: BAR, origin: "centre", low: 0, high: mid, lowFar: 0, highFar: far });
+// Light play: the water stands, a second colour moves through it (the brighter lamp wins).
+const BAND = [[0, 0], [0.04, 1], [0.28, 1], [0.34, 0], [1, 0]];
+const lightRun = (g, t, d, a, b, { dir = 1, crests = 2, beats = 2 } = {}) => { glow(g, t, d, a, 45); lights.push(base(lampId(g), `${P} · running light`, t - LEAD, d, { effect: "field", color: b, field: { ...drawn(BAND, { path: "around", period: beats * BEAT, crests, direction: dir }), low: 0, high: 100, lowFar: 0, highFar: 100, stairs: 0 } })); };
+const lightSwap = (g, t, d, a, b, n = 2) => { glowBeat(g, t, d, n, HIT, a); glowBeat(g, t, d, n, OFF, b); };
+/** Balls whose colour changes when the column opens. */
+const ballTurn = (t, d, dir, a, b) => { const g = dir > 0 ? "ring" : "ringRev"; beat(g, t, d, 1, BALL, 100, { spread: 1 }); cone(g, t, d, 1, OPEN, 1);
+  for (const [c, env] of [[a, [[0, 1], [0.2, 1], [0.24, 0], [0.9, 0], [0.94, 1], [1, 1]]], [b, [[0, 0], [0.2, 0], [0.24, 1], [0.7, 1], [0.85, 0], [1, 0]]]])
+    lights.push(base(lampId(g), `${P} · light`, t - LEAD, d, { effect: "curve", cycles: 1, spread: 1, envelope: pts(env), intensity: 100, sampleRate: 12, ease: 0, color: c })); };
+const ballsOddEven = (t, a, b) => { ballAll("ringA", t, D, 2, a); ballAll("ringB", t, D, 2, b, 0.5); };
+const stand = (g, t, lvl) => beat(g, t, D, 1, STAND, lvl);
+const sway = (t, lvl, deg, color, light = 75) => { stand("loop", t, lvl); lean("loop", t, D, 1, deg); glow("loop", t, D, color, light); };
+const open = (t, lvl, v, amp, color) => { stand("loop", t, lvl); fan("loop", t, D, BAR, v, amp); glow("loop", t, D, color, 75); };
+const jump = (g, t, n, lvl, color) => { beat(g, t, D, n, J2, lvl); glow(g, t, D, color, 90); };
+/** Crossed sticks: a few jets only, so each X is clear; the other lamps of the loop glow low. */
+const sticks = (t, k, a, b) => { glow("loop", t, D, C.amb, 16);
+  for (const [g, s, c] of [[`x${k}`, 1, a], [`x${k + 1}`, -1, b]]) { water.push(base(g, P, t, D - 0.4, { effect: "static", intensity: 62 })); lean(g, t, D, 1, [[0, 24 * s], [1, 24 * s]]); glow(g, t, D, c, 70); } };
+const rise = (g, t, color) => run(g, t, D, { ...draw(D, D * 0.55, 0.12) }, color, 0);
+
+const PAT = [], look = {};
+let bar = 0;
+/** n bars of one look. view: the camera; what: the line for the beat sheet. */
+const pat = (n, view, name, what, fn) => { const i = PAT.length + 1; P = `${String(i).padStart(2, "0")} ${name}`; PAT.push([i, name, bar, bar + n, view, what]); fn(at(bar), n * BAR); bar += n; };
+
+pat(1, "near", "Roots", "Light grows from the roots of the tree. No water.", (t) => lights.push(base("tree", `${P} · light`, 0, t + D - LEAD, { effect: "field", color: C.g1, field: { ...draw(D, D * 0.85, 0.3), high: 90 } })));
+pat(1, "near", "Crown", "The whole tree glows, the staff marks light up. No water.", (t) => { glow("tree", t, D, C.g1, 90); glowFlow("marks", t, D, draw(D, D * 0.7, 0.3), C.g1, 0, 90); });
+pat(1, "high", "Balls walk", "S1 balls open one after another round the ring.", (t) => { glow("tree", t, D, C.g1, 60); ballRun(t, D, 1, 1, C.g2); });
+pat(1, "high", "Balls walk back", "The other way; each one turns from green to lime as it opens.", (t) => { glow("tree", t, D, C.g1, 60); ballTurn(t, D, -1, C.g1, C.lime); });
+pat(1, "high", "Balls answer", "Every second S1 opens, then the others.", (t) => { glow("tree", t, D, C.g1, 40); ballsOddEven(t, C.g2, C.lime); });
+pat(1, "high", "Ring of light", "S1 stands 5 m high; a lime light runs round it.", (t) => { stand("ring", t, 100); lightRun("ring", t, D, C.g1, C.yel, { crests: 2 }); });
+pat(1, "high", "Star wakes", "The star stands 8 m high; light runs round it.", (t) => { stand("star", t, 80); lightRun("star", t, D, C.g1, C.lime, { crests: 2 }); });
+pat(1, "frame", "The frame wakes", "The whole edge rises together. The star stands.", (t) => { glow("edge", t, D, C.g2, 80); beat("edge", t, D, 1, FRAME, 80); stand("star", t, 80); glow("star", t, D, C.lime, 80); });
+pat(1, "frame", "The frame rises", "Edge up to 3 m. All S1 balls open together, the star jumps.", (t) => { glow("edge", t, D, C.g2, 95); beat("edge", t, D, 1, FRAME, 100); ballAll("ring", t, D, 2, C.lime); jump("star", t, 1, 90, C.g1); });
+pat(1, "near", "Left staff grows", "Light, then water, climbs the left staff to 12 m.", (t) => { rise("staffL", t, C.g1); glow("staffR", t, D, C.g1, 25); });
+pat(1, "near", "Right staff grows", "The right staff answers.", (t) => { rise("staffR", t, C.g1); glow("staffL", t, D, C.g1, 25); });
+pat(1, "near", "Staffs of light", "Both staffs stand 12 m high; yellow bands of light run along them.", (t) => { stand("staffs", t, 100); for (const [g, d] of [["staffL", 1], ["staffR", 1]]) lightRun(g, t, D, C.g1, C.yel, { dir: d, crests: 2 }); });
+pat(1, "near", "Staffs crossed", "Left head with right foot, then they change.", (t) => { both("staffX", t, D, 1, HIT, 100, C.g1); both("staffY", t, D, 1, OFF, 100, C.lime); });
+pat(1, "near", "Staffs and balls", "The change is twice as fast; S1 answers.", (t) => { both("staffX", t, D, 2, HIT, 100, C.lime); both("staffY", t, D, 2, OFF, 100, C.g2); ballsOddEven(t, C.yel, C.lime); });
+pat(1, "near", "Endless river", "A 17 m crest runs along the whole infinity sign.", (t) => run("loop", t, D, around(BAR, 1, 1, RIVER, 85), C.lime, 45));
+pat(1, "near", "River turns", "The crest runs back, two crests now.", (t) => run("loop", t, D, around(BAR, -1, 2, RIVER, 85), C.lime, 35));
+pat(1, "near", "Rivers meet", "Crests run from both ends to the centre.", (t) => run("loop", t, D, meet(true), C.yel, 40));
+pat(1, "near", "Rivers part", "And back out again.", (t) => run("loop", t, D, meet(false), C.yel, 40));
+pat(1, "near", "Sign of light", "The infinity sign stands 12 m high; gold light runs along it.", (t) => { stand("loop", t, 60); lightRun("loop", t, D, C.lime, C.gold, { crests: 3 }); });
+pat(1, "near", "Star points", "The star is high at its points.", (t) => { flow("star", t, D, hill(75, 100)); lightSwap("star", t, D, C.yel, C.gold); });
+pat(1, "near", "Star runner", "Two crests race round the star.", (t) => run("star", t, D, around(BAR, 1, 2, RUNNER), C.yel, 20));
+pat(1, "near", "Ripple", "Rings of water spread from the centre.", (t) => run("loop", t, D, ripple(85), C.yel, 40));
+pat(1, "near", "Star and balls", "The triangles change places; S1 balls go round.", (t) => { both("triA", t, D, 2, HIT, 100, C.gold, 0.25); both("triB", t, D, 2, OFF, 100, C.yel, 0.25); ballRun(t, D, 1, 1, C.ww); });
+pat(1, "near", "Hill", "The infinity sign climbs in steps to 20 m in the centre.", (t) => run("loop", t, D, { ...hill(100, 45), stairs: 5 }, C.gold, 40));
+pat(1, "near", "Valley", "Now the sides are 20 m high and the centre low.", (t) => { flow("loop", t, D, hill(40, 100)); glow("loop", t, D, C.yel, 85); });
+pat(1, "near", "Staffs run", "A crest of water runs along both staffs.", (t) => { for (const g of ["staffL", "staffR"]) run(g, t, D, around(2 * BEAT, 1, 1, [[0, 0.9], [0.05, 1], [0.4, 1], [0.45, 0], [0.9, 0], [1, 0.9]]), C.gold, 25); });
+pat(1, "near", "Lean and sway", "The whole sign leans left, then right.", (t) => sway(t, 62, [[0, 0], [0.12, -24], [0.42, -24], [0.62, 24], [0.9, 24], [1, 0]], C.gold));
+pat(1, "near", "Two jumps", "The whole sign jumps twice.", (t) => { jump("loop", t, 2, 90, C.gold); });
+pat(1, "near", "Balls in gold", "S1 balls go round; they turn from white to gold.", (t) => { glow("tree", t, D, C.gold, 70); ballTurn(t, D, 1, C.ww, C.gold); stand("star", t, 75); glow("star", t, D, C.amb, 55); });
+pat(1, "near", "Star middle", "The star jumps on every second beat.", (t) => { jump("star", t, 2, 100, C.amb); });
+pat(1, "near", "Arms open", "The sign opens from the middle.", (t) => open(t, 68, [[0, 0], [0.2, 1], [0.7, 1], [0.95, 0.2], [1, 0]], 30, C.gold));
+pat(1, "near", "Arms and light", "Staffs stand; white light runs up, the ring answers.", (t) => { stand("staffs", t, 100); for (const g of ["staffL", "staffR"]) lightRun(g, t, D, C.amb, C.ww, { crests: 1, beats: 1 }); ballAll("ring", t, D, 2, C.gold); });
+pat(1, "near", "Drum strike", "Both staffs hit boom, tak, tak.", (t) => both("staffs", t, D, 4, BTT, 100, C.gold, 0.35));
+pat(1, "near", "Drum left, right", "Left staff, right staff, in turn.", (t) => { both("staffL", t, D, 2, HIT, 100, C.gold, 0.25); both("staffR", t, D, 2, OFF, 100, C.red, 0.25); });
+// bars 34–36
+pat(1, "wide", "Left spears", "Five side blasts on the left, 27 m.", (t) => { glow("staffs", t, D, C.amb, 55); shot(["airL"], t, C.ww); });
+pat(1, "wide", "Right spears", "Five side blasts on the right.", (t) => { glow("staffs", t, D, C.red, 55); shot(["airR"], t, C.ww); });
+pat(1, "wide", "Left again", "The left spears once more; the star stands.", (t) => { glow("staffs", t, D, C.amb, 55); shot(["airL"], t, C.ww); stand("star", t, 80); glow("star", t, D, C.red, 60); });
+pat(1, "near", "Shoulder left", "The sign leans to the left.", (t) => sway(t, 62, [[0, 0], [0.2, -25], [0.8, -25], [1, 0]], C.ww));
+pat(1, "near", "Shoulder right", "And to the right, in red.", (t) => sway(t, 62, [[0, 0], [0.2, 25], [0.8, 25], [1, 0]], C.red));
+pat(1, "near", "Stamp", "Star triangles change places on the beat.", (t) => { both("triA", t, D, 2, HIT, 100, C.red, 0.25); both("triB", t, D, 2, OFF, 100, C.ww, 0.25); });
+pat(1, "near", "River in gold", "A 17 m crest runs along the sign.", (t) => run("loop", t, D, around(BAR, 1, 2, RIVER, 85), C.gold, 35));
+pat(1, "near", "Ring and star light", "Star 9 m, S1 balls odd and even; the star changes colour.", (t) => { stand("star", t, 90); lightSwap("star", t, D, C.gold, C.red); ballsOddEven(t, C.ww, C.gold); });
+pat(1, "near", "Small hill", "The centre of the sign grows.", (t) => { flow("loop", t, D, hill(95, 42)); glow("loop", t, D, C.amb, 75); });
+pat(2, "arch", "Rainbows", "The centre arch and the two side rainbows. S1 balls go round under them.", (t, d) => { glow("tree", t, d, C.gold, 85); arches("cs", t, d, [C.ww, C.gold]); ballRun(t, D, 1, 1, C.ww); ballTurn(t + D, D, -1, C.ww, C.red); });
+pat(1, "near", "Balls together", "All S1 balls open twice, white and red.", (t) => { glow("tree", t, D, C.gold, 85); ballAll("ring", t, D, 2, C.red); });
+pat(1, "near", "Crossed sticks", "A few jets cross like sticks: white and red, clear to see.", (t) => sticks(t, 0, C.ww, C.red));
+pat(1, "near", "Sticks change", "Other jets cross; the colours change sides.", (t) => sticks(t, 2, C.red, C.gold));
+pat(1, "near", "Staffs flash", "Staffs 12 m; gold and red change along them.", (t) => { stand("staffs", t, 100); lightSwap("staffX", t, D, C.gold, C.red); lightSwap("staffY", t, D, C.red, C.gold); });
+pat(1, "near", "Two runners", "Two crests race round the star.", (t) => run("star", t, D, around(BAR, 1, 2, RUNNER), C.amb, 20));
+pat(1, "near", "Runners turn", "They run back; S1 balls go the other way.", (t) => { run("star", t, D, around(BAR, -1, 2, RUNNER), C.red, 20); ballRun(t, D, 1, 1, C.ww); });
+pat(1, "near", "Stamping feet", "Triangles change on every tak.", (t) => { both("triA", t, D, 4, HIT, 100, C.red, 0.3); both("triB", t, D, 4, OFF, 100, C.gold, 0.3); });
+pat(1, "near", "Feet and staffs", "Star and staffs stamp in turn.", (t) => { both("star", t, D, 2, HIT, 100, C.red, 0.2); both("staffs", t, D, 2, OFF, 100, C.ww, 0.2); });
+pat(1, "near", "Men bow", "Left staff stands, the whole sign bows right.", (t) => { both("staffL", t, D, 1, STAND, 100, C.ww); sway(t, 58, [[0, 0], [0.25, 26], [0.75, 26], [1, 0]], C.gold); });
+pat(1, "near", "Women answer", "Right staff stands, the whole sign bows back.", (t) => { both("staffR", t, D, 1, STAND, 100, C.red); sway(t, 58, [[0, 0], [0.25, -26], [0.75, -26], [1, 0]], C.amb); });
+pat(1, "near", "They meet", "The sign closes like two hands, 18 m in the centre.", (t) => { flow("loop", t, D, hill(90, 60)); fan("loop", t, D, BAR, [[0, 0], [0.25, -1], [0.7, -1], [0.95, 0], [1, 0]], 32); glow("loop", t, D, C.gold, 75); });
+pat(1, "near", "Hands open", "And opens.", (t) => open(t, 72, [[0, 0], [0.25, 1], [0.75, 1], [1, 0]], 26, C.ww));
+pat(1, "frame", "Frame and star", "Edge up once, the star jumps twice.", (t) => { both("edge", t, D, 1, FRAME, 100, C.amb, 0.4); jump("star", t, 2, 100, C.ww); });
+pat(1, "frame", "Frame and staffs", "Edge up, then staffs up.", (t) => { both("edge", t, D, 1, J2, 100, C.ww, 0.4); both("staffs", t, D, 1, [[0, 0], [0.48, 0], [0.5, 1], [0.9, 1], [0.93, 0], [1, 0]], 100, C.red, 0.4); });
+pat(1, "near", "Red balls", "S1 balls go round, white to red.", (t) => { ballTurn(t, D, -1, C.ww, C.red); stand("star", t, 80); lightRun("star", t, D, C.amb, C.ww, { crests: 1 }); });
+pat(1, "near", "Stairs up", "Steps climb to 20 m in the centre.", (t) => run("loop", t, D, { ...hill(100, 42), stairs: 5 }, C.gold, 40));
+pat(1, "near", "Stairs out", "The steps climb at the sides.", (t) => run("loop", t, D, { ...hill(42, 100), stairs: 5 }, C.amb, 40));
+pat(1, "near", "Fast ripple", "Quick rings spread from the centre.", (t) => run("loop", t, D, ripple(90, 1.5), C.gold, 35));
+pat(1, "near", "Light on the wall", "The sign stands 14 m high; red light runs along it.", (t) => { stand("loop", t, 70); lightRun("loop", t, D, C.gold, C.red, { crests: 3, beats: 1.5 }); });
+pat(1, "near", "Deep valley", "20 m at the sides; the star stands in the valley.", (t) => { flow("loop", t, D, hill(38, 100)); glow("loop", t, D, C.amb, 75); stand("star", t, 75); glow("star", t, D, C.ww, 75); });
+pat(1, "near", "Spiral", "The star climbs round the circle.", (t) => run("star", t, D, around(BAR, 1, 1, [[0, 0.75], [0.9, 1], [0.93, 0.75], [1, 0.75]]), C.ww, 30));
+pat(1, "near", "Spiral back", "The other way, with red balls.", (t) => { run("star", t, D, around(BAR, -1, 1, [[0, 0.75], [0.9, 1], [0.93, 0.75], [1, 0.75]]), C.gold, 30); ballRun(t, D, 1, 1, C.red); });
+pat(1, "near", "Staffs race", "Water runs along both staffs.", (t) => { for (const g of ["staffL", "staffR"]) run(g, t, D, around(2 * BEAT, 1, 1, [[0, 0.9], [0.05, 1], [0.4, 1], [0.45, 0], [0.9, 0], [1, 0.9]]), C.ww, 25); });
+pat(1, "near", "Staffs race back", "Back, in red; S1 balls answer.", (t) => { for (const g of ["staffL", "staffR"]) run(g, t, D, around(2 * BEAT, -1, 1, [[0, 0.9], [0.05, 1], [0.4, 1], [0.45, 0], [0.9, 0], [1, 0.9]]), C.red, 25); ballsOddEven(t, C.ww, C.gold); });
+pat(1, "near", "Three drums", "Ring, star and staffs on the drum.", (t) => { both("star", t, D, 2, HIT, 100, C.gold, 0.2); both("staffs", t, D, 2, OFF, 100, C.red, 0.2); });
+pat(1, "near", "The wall jumps", "Every jet of the sign jumps to 20 m.", (t) => jump("loop", t, 1, 100, C.ww));
+pat(1, "near", "Wall and staffs", "The staffs answer the wall.", (t) => { both("loop", t, D, 1, [[0, 0], [0.02, 1], [0.3, 1], [0.34, 0], [1, 0]], 92, C.ww, 0.4); both("staffs", t, D, 1, [[0, 0], [0.48, 0], [0.5, 1], [0.9, 1], [0.93, 0], [1, 0]], 100, C.gold, 0.3); });
+pat(1, "near", "Double jump", "Two jumps in one bar.", (t) => jump("loop", t, 2, 90, C.gold));
+// The song stops at 3:47.1: the last jump falls into the dark.
+pat(1, "near", "Last jump", "One last jump, then all goes dark.", (t) => { beat("loop", t, 1.9 * BEAT, 1, [[0, 0], [0.04, 1], [0.5, 1], [0.56, 0], [1, 0]], 100); glow("loop", t, 227.1 - t + LEAD, C.ww, 100); });
+// bars 74–78. All five centre blasts together every time (client). They fire twice 6.15 s apart (74-76 and 104-106), but the
 // OASE AirNozzle 50 E data sheet says 25 s to refill: the real plant needs a faster refill or a second set.
-pat(42, "All spears", 104, 106, (t) => shot(["airC", "airL", "airR"], t, C.ww));
-// As the film from 1:25: all six rainbows run, the five blasts go up through the arch, the star and the balls play inside.
-pat(43, "House of all", 106, 109, (t, d) => { shot(["airC"], t, C.ww); arches("cso", t, d, [C.gold, C.ww, C.amb]); both("star", at(107), 2 * BAR, 4, HIT, 75, C.amb, 0.35); ballRun(t, d, 3, 1, C.red); });
-pat(44, "Dancers leave", 109, 111, (t, d) => { glow("tree", t, d, C.gold, 90); const per = d * 2 + 2, off = (x) => drawn([[0, 0], [0.005, 1], [x, 1], [x + 0.02, 0], [1, 0]], { path: "together", period: per });
-  ringOut(t, d, off); });
-function ringOut(t, d) {                                     // one jet after another goes down, the front ones first
+pat(1, "wide", "UTUBAA", "All five centre blasts together, 30 m, alone.", (t) => shot(["airC"], t, C.ww));
+pat(1, "wide", "Echo", "S1 balls run round in gold under the falling water.", (t) => { glow("tree", t, D, C.gold, 90); ballRun(t, D, 1, 1, C.gold); });
+pat(2, "low", "The house", "Five centre blasts through the arch; then the outer rainbows join.", (t, d) => { glow("tree", t, d, C.gold, 95); shot(["airC"], t, C.ww); arches("cs", t, d, [C.gold, C.ww]); arches("o", t + D, D, [C.ww]); ballTurn(t + D, D, 1, C.ww, C.gold); });
+pat(1, "frame", "Frame and balls", "The edge jumps twice, the balls open inside it, the star stands.", (t) => { both("edge", t, D, 2, J2, 100, C.ww, 0.4); ballAll("ring", t, D, 2, C.gold); stand("star", t, 78); glow("star", t, D, C.amb, 60); });
+pat(1, "frame", "The frame jumps", "Edge and star jump in turn.", (t) => { both("edge", t, D, 2, J2, 100, C.ww, 0.4); both("star", t, D, 2, OFF, 100, C.red, 0.2); });
+pat(1, "frame", "Frame, then staffs", "Edge up, staffs down, then they change.", (t) => { both("edge", t, D, 2, J2, 100, C.amb, 0.4); both("staffs", t, D, 2, OFF, 100, C.red, 0.3); });
+pat(1, "frame", "Frame of light", "The staffs stand; light runs round the whole edge without water.", (t) => { lightRun("edge", t, D, C.amb, C.ww, { crests: 4 }); stand("staffs", t, 100); lightSwap("staffs", t, D, C.red, C.gold); });
+pat(1, "near", "The caller", "The sign calls from its centre, 19 m high.", (t) => run("loop", t, D, drawn([[0, 0.4], [0.04, 1], [0.5, 1], [0.58, 0.4], [1, 0.4]], { path: "from-point", origin: "centre", period: BAR, crests: 0.12, high: 95 }), C.red, 40));
+pat(1, "near", "The crowd", "Star and S1 answer together.", (t) => { both("star", t, D, 2, HIT, 100, C.ww, 0.3); ballAll("ring", t, D, 2, C.gold); });
+pat(1, "near", "Caller again", "He calls from the sides.", (t) => run("loop", t, D, drawn([[0, 0.4], [0.04, 1], [0.5, 1], [0.58, 0.4], [1, 0.4]], { path: "from-point", origin: "centre", inward: true, period: BAR, crests: 0.12, high: 95 }), C.amb, 40));
+pat(1, "near", "Crowd with staffs", "Staffs and star answer.", (t) => { both("staffs", t, D, 2, HIT, 100, C.red, 0.3); both("star", t, D, 2, OFF, 100, C.ww, 0.3); });
+pat(1, "near", "Chase", "The crest runs one way, the balls the other.", (t) => { run("loop", t, D, around(BAR, -1, 2, RIVER, 85), C.amb, 35); ballRun(t, D, 1, 1, C.ww); });
+pat(1, "near", "Arms wide", "The sign opens wide.", (t) => open(t, 72, [[0, 0], [0.2, 1], [0.75, 1], [1, 0]], 32, C.red));
+pat(1, "near", "Lights on the star", "The star stands 10 m high; white light runs round it fast.", (t) => { stand("star", t, 100); lightRun("star", t, D, C.red, C.ww, { crests: 3, beats: 1.5 }); });
+pat(1, "near", "Shoulder dance", "Left, right, quick.", (t) => sway(t, 60, [[0, 0], [0.1, -22], [0.24, -22], [0.38, 22], [0.5, 22], [0.62, -22], [0.74, -22], [0.88, 22], [1, 0]], C.ww));
+pat(1, "near", "Last ball", "One last turn of S1 balls before the stop.", (t) => { glow("tree", t, D, C.gold, 90); ballRun(t, D * 0.96, 1, -1, C.gold); });
+pat(1, "near", "Stop", "Only the gold tree stays while the drums stop.", (t) => glow("tree", t, D, C.gold, 95));
+pat(1, "near", "Lion crouches", "The sign shakes at 8 m, in red.", (t) => { both("loopA", t, D, 4, HIT, 40, C.red, 0.4); both("loopB", t, D, 4, OFF, 40, C.red, 0.4); });
+pat(1, "near", "Lion waits", "The staffs stand; red light runs along them.", (t) => { stand("staffs", t, 100); for (const g of ["staffL", "staffR"]) lightRun(g, t, D, C.amb, C.red, { crests: 2, beats: 1 }); });
+pat(1, "wide", "Lion jumps", "Ten side blasts, 27 m; the sign jumps.", (t) => { shot(["airL", "airR"], t, C.ww); jump("loop", t, 1, 90, C.red); });
+pat(1, "wide", "Lion opens", "The sign opens.", (t) => open(t, 75, [[0, 0], [0.25, 1], [0.8, 1], [1, 0]], 26, C.red));
+pat(1, "wide", "Lion jumps again", "Ten side blasts again; the star stands.", (t) => { shot(["airL", "airR"], t, C.ww); stand("star", t, 90); glow("star", t, D, C.gold, 75); });
+pat(1, "near", "The mane", "The sign fans out like a mane.", (t) => open(t, 64, [[0, 0.2], [0.25, 1], [0.5, 0.4], [0.75, 1], [1, 0.2]], 32, C.gold));
+// The song stops at 5:03 for 0.8 s: the water drops with it and comes back.
+pat(1, "near", "Mane stops", "Star and staffs drop with the music and come back.", (t) => { const a = (303 - t) / D, b = (303.8 - t) / D, M = [[0, 0], [0.01, 1], [a, 1], [a + 0.02, 0], [b, 0], [b + 0.02, 1], [0.98, 1], [1, 0]]; both("star", t, D, 1, M, 100, C.gold, 0.1); both("staffs", t, D, 1, M, 100, C.red, 0.1); });
+pat(1, "frame", "The frame calls", "Edge up once; the staffs answer.", (t) => { both("edge", t, D, 1, J2, 100, C.amb, 0.5); both("staffs", t, D, 1, [[0, 0], [0.48, 0], [0.5, 1], [0.9, 1], [0.93, 0], [1, 0]], 100, C.ww, 0.3); });
+pat(1, "frame", "Frame and star again", "Edge and star jump together twice.", (t) => { both("edge", t, D, 2, J2, 100, C.ww, 0.4); jump("star", t, 2, 100, C.red); });
+pat(1, "near", "Star answers", "The star jumps, white then red.", (t) => { beat("star", t, D, 2, J2, 100); lightSwap("star", t, D, C.ww, C.red, 1); });
+pat(1, "near", "Balls answer again", "S1 balls odd and even, the staffs stand.", (t) => { ballsOddEven(t, C.ww, C.red); stand("staffs", t, 100); glow("staffs", t, D, C.gold, 65); });
+pat(1, "near", "The shield", "Star, S1 and staffs make a shield.", (t) => { stand("ring", t, 100); glow("ring", t, D, C.red, 90); stand("star", t, 85); glow("star", t, D, C.gold, 80); stand("staffs", t, 100); glow("staffs", t, D, C.red, 80); });
+pat(1, "wide", "All spears", "Fifteen blasts together: centre 30 m, sides 27 m.", (t) => shot(["airC", "airL", "airR"], t, C.ww));
+pat(1, "wide", "Red echo", "S1 balls run under the falling water.", (t) => { ballTurn(t, D, 1, C.ww, C.red); glow("tree", t, D, C.gold, 90); });
+pat(2, "low", "House of all", "The peak: five centre blasts, all six rainbows, star and red balls.", (t, d) => { shot(["airC"], t, C.ww); arches("cso", t, d, [C.gold, C.ww]); both("star", t + D, D, 2, HIT, 78, C.amb, 0.35); ballRun(t, d, 2, 1, C.red); });
+pat(1, "near", "Last dance", "Sign, staffs and S1 once more together.", (t) => { open(t, 70, [[0, 0], [0.2, 1], [0.75, 1], [1, 0]], 28, C.gold); stand("staffs", t, 100); glow("staffs", t, D, C.red, 75); ballAll("ring", t, D, 2, C.ww); });
+pat(2, "near", "Dancers leave", "The S1 jets go out one after another.", (t, d) => { glow("tree", t, d, C.gold, 90);
   const ids = SG.find((g) => g.id === "ringOut").memberFixtureIds;
-  ids.forEach((id, i) => { const g = `ringOut${i + 1}`, n = Math.max(0.5, ((i + 1) / ids.length) * (d - 0.4)); pairG(g, `Ring jet ${i + 1}`, [byId.get(id)]); beat(g, t, n, 1, STAND, 100); glow(g, t, n + 0.5, C.ww, 85); });
-}
-pat(45, "Last light", 111, 114, (t, d) => { const per = d * 2 + 2;   // the crown goes dark first, the roots last
+  ids.forEach((id, i) => { const g = `ringOut${i + 1}`, n = Math.max(0.5, ((i + 1) / ids.length) * (d - 0.4)); pairG(g, `Ring jet ${i + 1}`, [byId.get(id)]); beat(g, t, n, 1, [[0, 0], [0.01, 1], [0.95, 1], [0.97, 0], [1, 0]], 100); glow(g, t, n + 0.5, C.ww, 85); }); });
+pat(1, "near", "Gold tree", "Only the tree. Its light changes from gold to amber.", (t) => { glowBeat("tree", t, D, 1, [[0, 1], [0.5, 0.9], [1, 0.2]], C.gold); glow("tree", t, D, C.amb, 60); });
+pat(2, "near", "Last light", "The tree goes dark, the roots last.", (t, d) => { const per = d * 2 + 2;
   lights.push(base("tree", `${P} · light`, t - LEAD, d + LEAD, { effect: "field", color: C.amb, field: { ...drawn([[0, 0], [0.001, 1], [0.44, 1], [0.48, 0], [1, 0]], { path: "around", period: per, direction: -1, crests: (d * 0.8) / per, offset: 0 }), high: 85 } })); });
-void e1; void q; void TAK1;
 
 // The cone of S1 stays closed (a thin column) whenever no pattern opens it.
 { let from = 0;
@@ -292,19 +361,21 @@ void e1; void q; void TAK1;
 
 // Lamps stay on for the water still falling after a pattern, unless the same lamps have a new cue.
 const membersOf = new Map(SG.map((g) => [g.id, new Set(g.memberFixtureIds)]));
-const TAIL = 1.3;
+const TAIL = BEAT;
 for (const a of lights.slice()) {
   if (a.start < 0) { a.duration = r3(a.duration + a.start); a.start = 0; }
   const end = a.start + a.duration, me = membersOf.get(a.groupId);
   if (Math.abs(end - 227.1) < 0.3 || /blast|rainbow/.test(a.name)) continue;      // the song stops: all dark
   const next = lights.some((b) => b !== a && b.start + b.duration > end + 0.1 && b.start < end + TAIL && [...membersOf.get(b.groupId)].some((id) => me.has(id)));
-  if (!next) lights.push({ ...base(a.groupId, `${a.name} out`, end, TAIL, { effect: "curve", envelope: pts([[0, 1], [0.5, 0.8], [1, 0]]), intensity: 60, sampleRate: 20, ease: 0, color: a.color }) });
+  if (!next && (a.effect === "static" || (a.effect === "field" && a.field.path !== "together"))) a.duration = r3(a.duration + TAIL);      // one clip, off on the beat
+  else if (!next) lights.push({ ...base(a.groupId, `${a.name} out`, end, TAIL, { effect: "curve", envelope: pts([[0, 1], [0.5, 0.8], [1, 0]]), intensity: 60, sampleRate: 12, ease: 0, color: a.color }) });
 }
 
 // ─── checks the client's rules ──────────────────────────────────────────────
 const fail = [];
 PAT.forEach(([n, , a], i) => { if (n !== i + 1 || a !== (i ? PAT[i - 1][3] : 0)) fail.push(`pattern ${n} out of order`); });
-if (PAT.length !== 45 || PAT.at(-1)[3] !== 114) fail.push("not 45 patterns / 114 bars");
+if (PAT.at(-1)[3] !== 114) fail.push(`${PAT.at(-1)[3]} bars, not 114`);
+if (PAT.some(([, , a, b]) => b - a > 2)) fail.push("a pattern is longer than two bars");
 const last = new Map();
 for (const s of shots.sort((a, b) => a.t - b.t)) { const wait = 6, p = last.get(s.group); if (p !== undefined && s.t - p < wait) fail.push(`${s.group} fires again after ${r3(s.t - p)} s`); else if (s.big && p !== undefined && s.t - p < 25) console.log(`note: centre blasts fire again after ${r3(s.t - p)} s (data sheet: 25 s)`); last.set(s.group, s.t); }
 for (const w of water) { const g = lampGroup[w.groupId] ? w.groupId : null; if (g && /^edge$/.test(g) && (w.effect !== "curve" || w.spread)) fail.push("edge water must move together"); }
@@ -321,6 +392,12 @@ console.log(`${PAT.length} patterns · ${kinds(water)} water + ${kinds(lights)} 
 for (const [k, l] of Object.entries(RAIN)) console.log(`${k} rainbow: lean ${r3(l.lean)}°, top after ${r3(l.t)} s, lands ${r3(landing(l))} m out`);
 if (!songPath) process.exit(0);
 
+// Studio draws straight lines between the stored levels: levels already on the line are not stored.
+const thin = (k) => { const out = [k[0], k[1]]; let i = 0;
+  const on = (a, b) => { for (let q = a + 2; q < b; q += 2) if (Math.abs(k[a + 1] + (k[b + 1] - k[a + 1]) * (k[q] - k[a]) / (k[b] - k[a]) - k[q + 1]) > 0.25) return false; return true; };
+  while (i < k.length - 2) { let n = i + 2; while (n + 2 < k.length && on(i, n + 2)) n += 2; out.push(k[n], k[n + 1]); i = n; } return out; };
+if (!process.env.FULL_KEYS) for (const c of clips) if (c.keys) c.keys = thin(c.keys);
+
 // ─── project ────────────────────────────────────────────────────────────────
 const byTrack = new Map();
 for (const c of clips) (byTrack.get(c.trackId) || byTrack.set(c.trackId, []).get(c.trackId)).push(c);
@@ -331,8 +408,8 @@ const sha256 = crypto.createHash("sha256").update(song).digest("hex");
 const asset = { ...proj.assetManifest.assets[0], name: songName, size: song.length, sha256 };
 asset.packaged = packagedMemberName(asset);
 proj.assetManifest = { ...proj.assetManifest, generatedAt: now, assets: [asset] };
-proj.programmer = { ...proj.programmer, studio, timelineClips: clips, cues: [], audioDuration: END, notes: "Utubaa / Sherere, 45 patterns. Blast sounds are mixed into the song.",
-  audioFileReference: { name: songName, size: song.length, type: "audio/mpeg", path: null }, patternDefinitions: [{ id: "f1-utubaa-45", name: NAME, duration: END }] };
+proj.programmer = { ...proj.programmer, studio, timelineClips: clips, cues: [], audioDuration: END, notes: "Utubaa / Sherere, one look a bar. Blast sounds are mixed into the song.",
+  audioFileReference: { name: songName, size: song.length, type: "audio/mpeg", path: null }, patternDefinitions: [{ id: "f1-utubaa", name: NAME, duration: END }] };
 proj.show = { ...proj.show, id: "f1-utubaa-show", name: NAME, bpm: BPM, duration: END, loop: false };
 proj.project = { ...proj.project, id: "project-f1-utubaa", name: NAME, revision: 1, createdAt: now, modifiedAt: now };
 eng.name = NAME; proj.savedAt = now;
@@ -340,7 +417,7 @@ const { cx, cy } = poolCenter(eng.geometry, eng.params, eng.pool_type);
 const W = (x, y, h) => ({ x: r3(x - cx), y: h, z: r3(y - cy) });
 // Seen from the straight wall. Wide for the frame and the blasts, closer for the rest.
 const VIEW = { wide: [W(0, 78, 27), W(0, 0, 9), 50], frame: [W(0, 72, 30), W(0, 2, 2), 54], near: [W(0, 54, 20), W(0, 0, 5), 48], high: [W(0, 46, 27), W(0, 1, 1), 48], low: [W(0, 62, 11), W(0, 0, 10.5), 50], arch: [W(0, 50, 22), W(0, 0, 6), 50] };
-const useView = (n) => ([14, 28, 29, 37, 42, 43].includes(n) ? (n === 29 || n === 43 ? "low" : "wide") : [5, 6, 30, 31, 39, 40].includes(n) ? "frame" : [3, 4].includes(n) ? "high" : n === 17 ? "arch" : "near");
+const useView = (n) => PAT[n - 1][4];
 const keys = [];
 PAT.forEach(([n, , a, b], i) => { const v = VIEW[useView(n)], s = i ? at(a) : 0, e = Math.min(END, at(b));
   const key = (t) => keys.push({ id: `cam-${keys.length + 1}`, t: r3(t), position: v[0], target: v[1], fov: v[2], roll: 0, ease: "smooth" });
@@ -351,3 +428,5 @@ proj.render = { ...proj.render, environment: "night", cameraMode: "animated", ac
     { id: "guest", name: "Front, guest height", position: W(0, 62, 4), target: W(0, 0, 11), fov: 55 }, ...proj.render.cameraViews.filter((c) => c.id === "plan")] };
 fs.writeFileSync(out, createZip([{ name: "project.aqua", data: JSON.stringify(proj) }, { name: "manifest.json", data: JSON.stringify(proj.assetManifest, null, 2) }, { name: asset.packaged, data: new Uint8Array(song) }]));
 console.log(`→ ${out} · ${(fs.statSync(out).size / 1048576).toFixed(1)} MB · ${fixtures.length} fixtures`);
+const mm = (x) => `${Math.floor(x / 60)}:${(x % 60).toFixed(1).padStart(4, "0")}`;
+fs.writeFileSync(blastsPath.replace(/\.json$/, "") + "-score.json", JSON.stringify(PAT.map(([n, name, a, b, , what]) => ({ n, name, a: n === 1 ? 0 : r3(at(a)), b: r3(at(b)), time: `${mm(n === 1 ? 0 : at(a))} to ${mm(at(b))}`, what }))));

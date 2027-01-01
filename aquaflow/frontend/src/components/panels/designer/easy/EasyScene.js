@@ -1581,7 +1581,15 @@ export class EasyScene {
             if (landed) streams.cut();
           };
           streams.cut();
-          let prevAge = -1, prevOn = false;
+          let prevAge = -1, prevOn = false, prevL = 0;
+          // A leaning jet that starts: its very first, weak drops would draw a line from the tip back to the
+          // nozzle. This is the age of the oldest water that already left with the full push of `level`.
+          const firmAge = (from, to, level) => {
+            let a0 = from, a1 = to;
+            for (let b = 0; b < 6; b += 1) { const mid = (a0 + a1) / 2; if (lv(t - mid) >= 0.9 * level) a0 = mid; else a1 = mid; }
+            return a0;
+          };
+          const leans = (tau) => { if (!out.swing) return jet.aimTiltDeg > 0; launch(tau); return dy < 0.99; };
           for (let i = 0; i <= segs; i += 1) {
             const age = (i / segs) * flyMax;
             const L = lv(t - age);
@@ -1594,17 +1602,17 @@ export class EasyScene {
                 const mid = (a0 + a1) / 2;
                 if ((lv(t - mid) >= 0.01) === prevOn) a0 = mid; else a1 = mid;
               }
-              // A leaning jet that starts: its very first, weak drops would draw a line from the tip back to the nozzle.
-              if (prevOn && jet.aimTiltDeg > 0 && !out.swing) {
-                const firm = 0.9 * lv(t - prevAge);
-                a0 = prevAge; a1 = age;
-                for (let b = 0; b < 6; b += 1) { const mid = (a0 + a1) / 2; if (lv(t - mid) >= firm) a0 = mid; else a1 = mid; }
-              }
+              if (prevOn && leans(t - prevAge)) a0 = firmAge(prevAge, age, prevL);
               const edge = prevOn ? a0 : a1;
               if (prevOn) { emit(edge, lv(t - edge)); streams.cut(); landedBefore = false; }
               else { streams.cut(); landedBefore = false; emit(edge, lv(t - edge)); }
             }
-            prevAge = age; prevOn = on;
+            // The same start caught halfway by a sample: the water still gaining power is not joined to the firm water.
+            else if (on && prevOn && L < 0.75 * prevL && leans(t - prevAge)) {
+              const edge = firmAge(prevAge, age, prevL);
+              emit(edge, lv(t - edge)); streams.cut();
+            }
+            prevAge = age; prevOn = on; prevL = L;
             if (on) emit(age, L);
           }
           streams.cut();
