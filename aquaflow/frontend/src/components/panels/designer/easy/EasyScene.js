@@ -63,6 +63,9 @@ const HOT_WHITE = 0.45;             // the white-hot base of a lit jet
 const SHEET_WIDTH = 2.4;            // Vario cone outlets overlap into a filled sheet
 const NO_FLOW = [];
 const SMOOTH_GAIN = 1.5;            // smooth streams are solid water: brighter than a stream of drops
+/** The thin skin of a ball breaks up soon after it has opened. */
+const ballFade = (age) => Math.max(0, Math.min(1, (1.15 - age) / 0.5));
+const BALL_GAIN = 0.11;               // … brighter on a variation nozzle that turns all its water into the ball (engineering.varioBall)
 const SHEET_GAIN = 0.02;            // … each one dimmer (water and spray): ~54 start together at the nozzle, the sheet keeps its colour
 const BEAM_TAN = 0.4;               // underwater lamp beam: ~45° full angle
 const LAMP_DEPTH = 0.25;            // underwater lamps sit this far below the surface
@@ -475,7 +478,13 @@ export function outletsOf(jet, t, rot, src = null) {
     const open = src?.fan ? Math.max(0, Math.min(100, src.fan(jet.id, t))) : 0;
     // engineering.varioSpanDeg: the full V at 100 (default 40°); a wide cone also gets a thick third ring.
     const span = jet.varioSpanDeg > 0 ? jet.varioSpanDeg : 40;
-    const half = ((open / 100) * (span / 2) * Math.PI) / 180;
+    const halfAt = (o) => ((Math.max(0, Math.min(100, o)) / 100) * (span / 2) * Math.PI) / 180;
+    // engineering.varioBall: every drop keeps the cone it left with (thAt) and the whole column goes into
+    // the sheet, so an opening cone draws a leaf, then a ball. The rings stay while that water is in the air.
+    const traced = !!(jet.varioBall && src?.fan);
+    let half = halfAt(open);
+    if (traced) for (let a = 0.1; a <= 1.2; a += 0.1) half = Math.max(half, halfAt(src.fan(jet.id, t - a)));
+    const first = out.length;
     // The rings are dense and drawn as wide overlapping sheets (`sheet`), so an open Vario reads as
     // a filled, translucent glowing cone — a flame, a mushroom, a teardrop — not a fan of lines.
     out.push({ th: 0, ph: 0, spread: 0.012 + half * 0.08 });
@@ -483,7 +492,12 @@ export function outletsOf(jet, t, rot, src = null) {
       for (let i = 0; i < 24; i += 1) out.push({ th: half, ph: (i * Math.PI * 2) / 24, spread: 0.02 + half * 0.1, sheet: true });
       for (let i = 0; i < 12; i += 1) out.push({ th: half * 0.5, ph: (i * Math.PI * 2) / 12 + 0.13, spread: 0.02, sheet: true });
     }
-    if (half > 0.4) for (let i = 0; i < 18; i += 1) out.push({ th: half * 0.75, ph: (i * Math.PI * 2) / 18 + 0.1, spread: 0.05 + half * 0.08, sheet: true });
+    if (half > 0.4 && !traced) for (let i = 0; i < 18; i += 1) out.push({ th: half * 0.75, ph: (i * Math.PI * 2) / 18 + 0.1, spread: 0.05 + half * 0.08, sheet: true });
+    if (traced) {
+      const full = (tau) => Math.min(1, halfAt(src.fan(jet.id, tau)) / 0.16);
+      out[first].keep = (tau) => 1 - full(tau);
+      for (const o of out.slice(first + 1)) { const share = o.th / half; o.thAt = (tau) => share * halfAt(src.fan(jet.id, tau)); o.keep = full; }
+    }
   } else if (jet.bell) {
     // Mushroom / bell head: a ring of short jets thrown outward and falling into a dome.
     for (let i = 0; i < 20; i += 1) out.push({ th: 0.85, ph: (i * Math.PI * 2) / 20, spread: 0.02 });
@@ -1267,7 +1281,7 @@ export class EasyScene {
       this._lampJets = new Map((this.data.jets || []).flatMap((j) => (j.lightIds?.length ? j.lightIds : j.lightId ? [j.lightId] : []).map((id) => [id, j])));
       this._lampIds = (this.data.items || []).filter((it) => it.role === "light").map((it) => it.id);
     }
-    const mesh = this.poolGlow, mtx = this._mtx || (this._mtx = new THREE.Matrix4()), c = this._col || (this._col = new THREE.Color());
+    const mesh = this.poolGlow, mtx = this._mtx || (this._mtx = new THREE.Matrix4()), c = this._poolCol || (this._poolCol = new THREE.Color());
     const hex = this._hexCol || (this._hexCol = new THREE.Color());
     const lensGeo = this.lampPoints.geometry, lp = lensGeo.attributes.position.array, lc = lensGeo.attributes.tint.array, ls = lensGeo.attributes.size.array;
     let activeLamps = 0;
@@ -1487,7 +1501,7 @@ export class EasyScene {
       // An air blast throws foaming water in a wide column: its drops scatter far more than a jet's.
       if (jet.blast) for (const out of outlets) out.spread = Math.max(out.spread || 0, 0.07);
       const each = Math.max(8, Math.floor((per * weightOf(jet)) / outlets.length));
-      const segs = streamSegments({ activeJets: active.length, outlets: outlets.length, swing: !!jet.swing });
+      const segs = Math.max(jet.varioBall && outlets.length > 1 ? 28 : 0, streamSegments({ activeJets: active.length, outlets: outlets.length, swing: !!jet.swing }));   // a ball is a curve: 4 chords would cut straight through it
       const flyMax = T - SPLASH_S;
       for (const out of outlets) {
         // Smooth streams: a bubbler's foam and a fog cloud stay what they are.
@@ -1502,6 +1516,7 @@ export class EasyScene {
         const launch = (tau) => {
           dx = sdx; dy = sdy; dz = sdz; ox = o.x; oz = o.z; y0 = oyBase;
           if (out.play) { ox = o.x + out.dx; oz = o.z + out.dz; y0 = o.y + out.dy; }
+          if (out.thAt) { const th = out.thAt(tau), sn = Math.sin(th); dx = sn * Math.cos(out.ph); dz = sn * Math.sin(out.ph); dy = Math.cos(th); return; }
           if (!out.swing) return;
           const st = pose(src.pan(jet.id, tau), src.tilt(jet.id, tau), rot, src.roll?.(jet.id, tau));
           if (out.n > 1) {
@@ -1528,7 +1543,8 @@ export class EasyScene {
             const slope = upOnly && age > lastAge ? (yNow - lastY) / (age - lastAge) : Infinity;   // m/s the stream climbs here
             const climb = Math.max(0, Math.min(1, slope / 1.5));
             lastY = yNow; lastAge = age;
-            const vanish = upOnly ? topVanish(age, vy) * climb : fallVanish(Math.min(age, tLand), vy, jet.hideFall);
+            const kept = out.keep ? out.keep(t - age) * (out.thAt ? ballFade(age) : 1) : 1, sheetGain = out.thAt ? BALL_GAIN : SHEET_GAIN;
+            const vanish = kept * (upOnly ? topVanish(age, vy) * climb : fallVanish(Math.min(age, tLand), vy, jet.hideFall));
             if (vanish < 0.01) { streams.cut(); landedBefore = false; return; }
             const landed = age >= tLand;
             // Water already in the lake: end the stream at its landing point, once.
@@ -1547,7 +1563,7 @@ export class EasyScene {
             // The crown dissolves into spray instead of ending in a flat cut: soften the last fifth of the rise.
             const tTop = vy / G;
             const crown = tTop > 0 && age < tTop ? 0.55 + 0.45 * Math.min(1, (tTop - age) / (0.2 * tTop)) : 1;
-            const e = lk * (guide + 1.6 * Math.exp(-dB / hotR)) * stGain * (1 - 0.55 * breakup) * Math.sqrt(L) * back * crown * vanish * (out.sheet ? SHEET_GAIN : 1);
+            const e = lk * (guide + 1.6 * Math.exp(-dB / hotR)) * stGain * (1 - 0.55 * breakup) * Math.sqrt(L) * back * crown * vanish * (out.sheet ? sheetGain : 1);
             // White-hot where the water leaves the lit nozzle (the lamp overexposes the aerated base),
             // turning into the lamp's colour higher up — as every Depence jet does.
             const hot = out.sheet ? 0 : lk * stGain * HOT_WHITE * Math.exp((-3 * dB) / hotR) * Math.sqrt(L) * vanish;
@@ -1560,7 +1576,7 @@ export class EasyScene {
             const spreadK = smooth ? SMOOTH_GAIN * (1 + 1.2 * breakup) * plumeLight(rise) : Math.min(1, Math.sqrt(0.3 / Math.max(0.05, w / (out.sheet ? SHEET_WIDTH : 1))));
             // The night's faint ambient on the water scales with the sheet too, or 54 overlapping sheets
             // would add it up into a grey-white haze.
-            const amb = (out.sheet ? SHEET_GAIN : 1) * vanish;
+            const amb = (out.sheet ? sheetGain : 1) * vanish;
             streams.point(px, py, pz, w, (lc.r * e + hot) * spreadK + ar * amb, (lc.g * e + hot) * spreadK + ag * amb, (lc.b * e + hot) * spreadK + ab * amb, ...(smooth ? [(t - launched) * 17 + (rec.streamSeed ??= jit[lit.length % jit.length] * 997), Math.max(rise, Math.min(1, 1 - slope / Math.max(0.1, vy)))] : NO_FLOW));
             if (landed) streams.cut();
           };
@@ -1577,6 +1593,12 @@ export class EasyScene {
               for (let b = 0; b < 6; b += 1) {
                 const mid = (a0 + a1) / 2;
                 if ((lv(t - mid) >= 0.01) === prevOn) a0 = mid; else a1 = mid;
+              }
+              // A leaning jet that starts: its very first, weak drops would draw a line from the tip back to the nozzle.
+              if (prevOn && jet.aimTiltDeg > 0 && !out.swing) {
+                const firm = 0.9 * lv(t - prevAge);
+                a0 = prevAge; a1 = age;
+                for (let b = 0; b < 6; b += 1) { const mid = (a0 + a1) / 2; if (lv(t - mid) >= firm) a0 = mid; else a1 = mid; }
               }
               const edge = prevOn ? a0 : a1;
               if (prevOn) { emit(edge, lv(t - edge)); streams.cut(); landedBefore = false; }
@@ -1609,7 +1631,7 @@ export class EasyScene {
           // Past its apex a crown drop either falls back (a few) or fades away as spray (most).
           const faller = Math.abs(jit[(j + 5) % jit.length]) < FALL_KEEP;
           const fade = crownFade(Math.min(age, tLand), vy, dy, faller)
-            * fallVanish(Math.min(age, tLand), vy, jet.hideFall, 0.6 + 0.8 * Math.abs(jit[(j + 4) % jit.length]));
+            * (out.keep ? out.keep(tau) * (out.thAt ? ballFade(age) : 1) : 1) * fallVanish(Math.min(age, tLand), vy, jet.hideFall, 0.6 + 0.8 * Math.abs(jit[(j + 4) % jit.length]));
           if (fade < 0.01) continue;
           if (age < tLand) {
             const fx = (1 - Math.exp(-DRAG * age)) / DRAG;
@@ -1627,7 +1649,7 @@ export class EasyScene {
             const dB = Math.hypot(px - lx, py + LAMP_DEPTH, pz - lz);
             const lum = lk * (guide + 1.6 * Math.exp(-dB / hotR));
             // The coherent stream is drawn as a ribbon; drops show mostly where it breaks into spray.
-            const e = lum * gain * (SPRAY_FLOOR + (1 - SPRAY_FLOOR) * breakup) * fade * (out.sheet ? SHEET_GAIN : 1);
+            const e = lum * gain * (SPRAY_FLOOR + (1 - SPRAY_FLOOR) * breakup) * fade * (out.sheet ? (out.thAt ? BALL_GAIN : SHEET_GAIN) : 1);
             const am = fade * (out.sheet ? SHEET_GAIN : 1);
             col[k] = lc.r * e + ar * am; col[k + 1] = lc.g * e + ag * am; col[k + 2] = lc.b * e + ab * am;
             // The same drop as the camera records it: a streak back along its path over one shutter.

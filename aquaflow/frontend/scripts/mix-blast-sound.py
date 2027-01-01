@@ -98,4 +98,5 @@ def main():
     print(f"song peak {peak:.2f} rms {rms:.3f}, {len(times)} blasts of {shooters} shooters at {times}, mix peak {np.max(np.abs(mix)):.2f} -> {out}")
 
 
-main()
+if __name__ == "__main__":
+    main()

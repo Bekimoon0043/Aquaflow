@@ -1,5 +1,21 @@
 # AquaFlow Studio — Current Status
 
+## 2027-01-01 — F1 "Utubaa" music show, 45 patterns; variation nozzle draws leaf and ball (Studio 1.2.132)
+
+- **Asked:** a show for the wider F1 pool on "Utubaa / Sherere" with the blast sound in it. Then, after the client's own film of the pool: rainbows and S1 as in that film, the infinity loop always as one sign, no pattern under 7 m, all five centre blasts together.
+- **Made:** `frontend/scripts/build-utubaa-f1.mjs` (the show) and `mix-utubaa-blasts.py` (blast sound in the song). Rainbows keep running: centre arch 18 m, side pair 9 m, outer pair 7 m. S1 goes column, leaf, ball round the ring. 168 edge lamps added; all six rainbow nozzles moved. Show, pictures and beat sheet: `outputs/F1_Pool_Fountain_Design/` (not in git).
+- **Studio 1.2.132:**
+  - a Vario jet with `engineering.varioBall` keeps each drop's own cone, so an opening cone draws a leaf and then a ball; other Vario shows look as before;
+  - fixed a 3D view crash since 1.2.129 (one field used for a colour and for the collision map);
+  - a leaning jet that starts no longer draws a line from its tip back to the nozzle.
+- **Verified:** 3,108 frontend and 66 desktop tests. Stills of all 45 patterns in the dev build. The packaged 1.2.132 ran on a hidden desktop: engine healthy, show opened, first 45 s played with the S1 leaves visible. Backend tests not run.
+- **Delivered:** `Desktop\AquaFlow\Installers\AquaFlowSetup-1.2.132.exe`, unsigned. Not installed; not put on the update server.
+- **Not done / limits:**
+  - AquaFlow Render does not draw the ball yet, only an opening cone.
+  - Centre blasts fire twice 6.15 s apart; the nozzle's data sheet asks 25 s.
+  - S1, S2 and S4 are higher than their pumps were sized for; the edge nozzles have no pumps.
+- Bridge report: not written (drive E: is not connected).
+
 ## 2026-12-30 (evening) — Gefersa film camera; projects without fountains play their camera (Render 1.9.10)
 
 - **Asked:** "give amazing camera movement to show the river in detail".

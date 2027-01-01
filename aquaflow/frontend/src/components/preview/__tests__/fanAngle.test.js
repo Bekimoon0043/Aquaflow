@@ -32,6 +32,16 @@ describe("Vario fan-angle width control", () => {
     expect(Math.max(...wide.map(out => out.th))).toBeCloseTo(0.75, 3);
     expect(Math.max(...thick.map(out => out.th))).toBeCloseTo(0.75 / 9, 3);
   });
+
+  it("keeps the cone every drop of a variation nozzle left with, so an opening cone draws a ball", () => {
+    const src = { fan: (_, t) => Math.max(0, Math.min(100, t * 100)) };
+    const jet = { id: "v", kind: "jet", vario: true, varioSpanDeg: 76 };
+    const [core, ...skin] = outletsOf({ ...jet, varioBall: true }, 1, 0, src);
+    expect(skin[0].thAt(1)).toBeCloseTo((38 * Math.PI) / 180, 5);
+    expect(skin[0].thAt(0.5)).toBeCloseTo((19 * Math.PI) / 180, 5);
+    expect([core.keep(0), core.keep(1)]).toEqual([1, 0]);
+    expect(outletsOf(jet, 1, 0, src).some((o) => o.thAt || o.keep)).toBe(false);
+  });
 });
 
 describe("1D motion preview compatibility", () => {
